@@ -11,11 +11,12 @@ using PadShift.Lab.Tools;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Tray;
 
 namespace PadShift.Lab.App;
 
-/// <summary>Connects the running parts to the overlay, the app window, and the lab tools. Closing the app window ends PadShift.</summary>
-internal sealed class LabApplication(string dataFolder) : Application
+/// <summary>Connects the running parts to the overlay, the app window, and the lab tools. The app window hides in the tray, where PadShift is ended.</summary>
+internal sealed class LabApplication(string dataFolder, SingleInstance instance) : Application
 {
     public override void Initialize()
     {
@@ -53,7 +54,16 @@ internal sealed class LabApplication(string dataFolder) : Application
         app.Screens.Changed += (_, _) => overlay.Rebuild(app.Screens.All);
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         desktop.MainWindow = app;
-        desktop.Exit += (_, _) => host.Dispose();
+        TrayPresence? tray = null;
+        app.Icon = new WindowIcon(new MemoryStream(TrayPicture.Draw(64, isAwake: true)));
+        // Opened comes again each time the window returns from the tray.
+        app.Opened += (_, _) => tray ??= new TrayPresence(app, () => desktop.Shutdown());
+        instance.Listen(() => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
+        desktop.Exit += (_, _) =>
+        {
+            tray?.Dispose();
+            host.Dispose();
+        };
         base.OnFrameworkInitializationCompleted();
 
         // Reads the device again, since several changes can arrive before the first one is handled.

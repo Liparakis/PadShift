@@ -120,14 +120,17 @@ internal sealed class AppWindow : Window
             Draw();
             _liveTimer.Start();
         };
-        Closing += (_, _) =>
+        Closing += (_, e) =>
         {
             Save();
             SaveHabits();
+            if (!StaysInTray() || e.CloseReason != WindowCloseReason.WindowClosing) return;
+            e.Cancel = true;
+            PutAway();
         };
         session.ViewChanged += OnSessionChanged;
         library.Changed += Draw;
-        LoadMist();
+        Mist.ShowOn(_mist, problems);
         Draw();
     }
 
@@ -150,12 +153,31 @@ internal sealed class AppWindow : Window
 
     public void ToggleShown()
     {
-        if (IsActive)
+        if (IsActive) PutAway();
+        else Reveal();
+    }
+
+    /// <summary>Asked before the window is minimized or closed. True only while an icon can bring it back.</summary>
+    public Func<bool> StaysInTray { get; set; } = () => false;
+
+    /// <summary>The window was hidden, and only the icon is left.</summary>
+    public event Action? PutAwayInTray;
+
+    /// <summary>Hides the window in the tray, or minimizes it when there is no icon.</summary>
+    public void PutAway()
+    {
+        if (!StaysInTray())
         {
             WindowState = WindowState.Minimized;
             return;
         }
 
+        Hide();
+        PutAwayInTray?.Invoke();
+    }
+
+    public void Reveal()
+    {
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
 
@@ -431,8 +453,10 @@ internal sealed class AppWindow : Window
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property != WindowStateProperty || _liveTimer is null) return;
-        _liveTimer.IsEnabled = WindowState != WindowState.Minimized;
+        if (change.Property != WindowStateProperty && change.Property != IsVisibleProperty || _liveTimer is null) return;
+        _liveTimer.IsEnabled = IsVisible && WindowState != WindowState.Minimized;
+        // Minimized from outside, such as by its taskbar button. It is asked again later, since showing it passes through here too.
+        if (!_liveTimer.IsEnabled && StaysInTray()) Dispatcher.UIThread.Post(() => { if (IsVisible && WindowState == WindowState.Minimized) PutAway(); });
         Draw();
     }
 
@@ -470,20 +494,5 @@ internal sealed class AppWindow : Window
         if (Problems.Count == _shownProblems) return;
         _shownProblems = Problems.Count;
         Toast(Problems[^1]);
-    }
-
-    private async void LoadMist()
-    {
-        try
-        {
-            var image = await Task.Run(Mist.Create);
-            _mist.OpacityMask = new ImageBrush(image) { Stretch = Stretch.Fill };
-        }
-        catch (Exception e)
-        {
-            // Only decoration. Nothing awaits this, so an error would otherwise end the program.
-            _mist.IsVisible = false;
-            Problems.Add($"The background could not be drawn: {e.Message}");
-        }
     }
 }

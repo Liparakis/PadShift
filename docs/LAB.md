@@ -13,8 +13,10 @@ dotnet run --project PadShift.Lab -c Release
 | To | Do this |
 |---|---|
 | Stop or resume PadShift | Hold **View + Menu** for one second, or press **Ctrl + Alt + F12** |
-| Quit | Close the PadShift window. With the controller, move the pointer to its X and pull **RT** |
-| Show or minimize the window | **View + X** |
+| Hide in the tray | Minimize or close the window. PadShift stays on, next to the clock |
+| Bring it back | Click its icon, press **View + X**, or start PadShift again |
+| Quit | Right-click the icon and choose **Close**. With the controller, move the pointer to the icon and press **X**. `--quit` does the same from a script |
+| Show or hide the window | **View + X** |
 | Use PadShift inside a full-screen app | Hold **View + Menu**. PadShift is silent there until you do |
 
 The mouse and keyboard always keep working. Stopping, quitting, unplugging the controller, or a crash releases a held click.

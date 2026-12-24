@@ -140,7 +140,7 @@ PadShift places windows itself and does not use Win + arrow. That shortcut opens
 | View + D-pad left | Make it yours: calibration and habits |
 | View + LB / RB | Previous or next saved profile of this controller type. Profiles that belong to apps are skipped |
 | View + Y | Developer view on or off |
-| View + X | Show or minimize the PadShift window |
+| View + X | Show or hide the PadShift window |
 | View + A | Mark this moment, to discuss later |
 | View + Menu, held for one second | **Stop or resume PadShift and release everything held** |
 

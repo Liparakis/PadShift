@@ -58,6 +58,27 @@ internal static class Win32
     [StructLayout(LayoutKind.Sequential)]
     public struct Input { public uint Type; public InputData Data; }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct NotifyIconData
+    {
+        public uint Size;
+        public nint Window;
+        public uint Id, Flags, Message;
+        public nint Icon;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Tip;
+        public uint State, StateMask;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)] public string? Info;
+        public uint Version;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)] public string? InfoTitle;
+        public uint InfoFlags;
+        public Guid Item;
+        public nint BalloonIcon;
+    }
+
+    [DllImport("shell32", CharSet = CharSet.Unicode, EntryPoint = "Shell_NotifyIconW")] public static extern bool ShellNotifyIcon(uint action, ref NotifyIconData data);
+    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "RegisterWindowMessageW")] public static extern uint RegisterWindowMessage(string name);
+    [DllImport("user32")] public static extern nint CreateIconFromResourceEx(byte[] data, uint size, bool isIcon, uint version, int width, int height, uint flags);
+    [DllImport("user32")] public static extern bool DestroyIcon(nint icon);
     [DllImport("user32")] public static extern bool EnumWindows(EnumWindowsCallback callback, nint parameter);
     [DllImport("user32")] public static extern bool IsWindowVisible(nint window);
     [DllImport("user32")] public static extern bool IsIconic(nint window);

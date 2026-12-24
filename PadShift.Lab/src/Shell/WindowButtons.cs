@@ -20,7 +20,7 @@ internal sealed class WindowButtons(AppWindow app) : Screen(app)
     {
         var isMaximized = App.WindowState == WindowState.Maximized;
         return Row(0,
-            WindowButton("minimize", Icons.Minimize, () => App.WindowState = WindowState.Minimized, "Minimize"),
+            WindowButton("minimize", Icons.Minimize, App.PutAway, "Minimize"),
             WindowButton("maximize", isMaximized ? Icons.Restore : Icons.Maximize, () => App.WindowState = isMaximized ? WindowState.Normal : WindowState.Maximized, isMaximized ? "Restore" : "Maximize"),
             WindowButton("close", Icons.CloseWindow, App.Close, "Close"));
     }

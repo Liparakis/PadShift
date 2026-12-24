@@ -280,13 +280,15 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);
 
     private string StateText(ControllerType type) =>
-        type != App.Library.Connected ? "Not connected" : State switch
-        {
-            SessionState.Running => "Connected",
-            SessionState.Stopped => "Paused",
-            SessionState.Silent => "Resting while a full-screen app is open",
-            _ => "Connect a controller",
-        };
+        type != App.Library.Connected ? "Not connected" : StatusOf(State);
+
+    public static string StatusOf(SessionState state) => state switch
+    {
+        SessionState.Running => "Connected",
+        SessionState.Stopped => "Paused",
+        SessionState.Silent => "Resting while a full-screen app is open",
+        _ => "Connect a controller",
+    };
 
     // The label of the focused button, and of every button that is down on the real controller.
     private void ShowLabels()

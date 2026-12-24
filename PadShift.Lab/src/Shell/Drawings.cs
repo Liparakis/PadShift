@@ -57,6 +57,8 @@ internal static class Icons
 {
     public const string Minimize = "M5 12H19";
     public const string Maximize = "M5.5 5.5H18.5V18.5H5.5Z";
+    public const string Window = "M4 6.5A2 2 0 0 1 6 4.5H18A2 2 0 0 1 20 6.5V17.5A2 2 0 0 1 18 19.5H6A2 2 0 0 1 4 17.5ZM4 9H20";
+    public const string Power = "M12 3.5V11.5M7.2 6.6A7.5 7.5 0 1 0 16.8 6.6";
     public const string Restore = "M5 8.5H15.5V19H5ZM8.5 8.5V5H19V15.5H15.5";
     public const string CloseWindow = "M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5";
     public const string Cursor = "M5 4L19.5 10.8L13.2 13L10.8 19.5Z";

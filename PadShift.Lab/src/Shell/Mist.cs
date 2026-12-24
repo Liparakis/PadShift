@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
@@ -15,8 +17,24 @@ internal static class Mist
     private const int Height = 720;
     private const int Cells = 65536;
 
+    /// <summary>Draws it in the background and then shows it.</summary>
+    public static async void ShowOn(Border place, List<string> problems)
+    {
+        try
+        {
+            var image = await Task.Run(Create);
+            place.OpacityMask = new ImageBrush(image) { Stretch = Stretch.Fill };
+        }
+        catch (Exception e)
+        {
+            // Only decoration. Nothing awaits this, so an error would otherwise end the program.
+            place.IsVisible = false;
+            problems.Add($"The background could not be drawn: {e.Message}");
+        }
+    }
+
     /// <summary>Takes a noticeable moment, so call it on a background thread. Only its opacity matters.</summary>
-    public static WriteableBitmap Create()
+    private static WriteableBitmap Create()
     {
         var grid = new float[Cells];
         var seed = 217u;

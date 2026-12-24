@@ -9,10 +9,18 @@ internal static class Program
     public static int Main(string[] arguments)
     {
         if (HeldButtonGuard.RunIfRequested(arguments)) return 0;
-        using var single = new Mutex(true, @"Local\PadShift.Lab", out var isFirst);
-        if (!isFirst) return 1;
+        using var instance = new SingleInstance();
+        var isQuit = arguments is ["--quit"];
+        if (!instance.IsFirst)
+        {
+            if (isQuit) instance.AskToQuit();
+            else instance.AskToShow();
+            return 0;
+        }
+
+        if (isQuit) return 0;
         HeldButtonGuard.Start();
-        return AppBuilder.Configure(() => new LabApplication(DataFolder(arguments)))
+        return AppBuilder.Configure(() => new LabApplication(DataFolder(arguments), instance))
             .UsePlatformDetect()
             .StartWithClassicDesktopLifetime([]);
     }
