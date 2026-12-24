@@ -1,0 +1,196 @@
+# Discovery: finding targets without slowing other apps
+
+**Status: built in the lab.** Budgets are starting values and can be changed while it runs.
+
+## Principle
+
+**Discovery quality is allowed to degrade. Desktop responsiveness is not.**
+
+## Goal
+
+Navigation always reads a local snapshot. Discovery keeps it current while the apps being read stay as fast as if PadShift were not running.
+
+## What was measured before building
+
+Chrome 156 on a Ryzen 7 5700X, 2026-12-22, with throwaway tools. Chrome only. Other apps are not measured yet.
+
+### Processor cost over 8 seconds
+
+Test page with about 3,500 nodes. Five runs per strategy in rotating order. Median, with range.
+
+| Strategy | Chrome, idle page | Chrome, busy page | Probe, busy page |
+|---|---|---|---|
+| **Baseline, discovery disabled** | 438 ms (391 to 562) | 2,016 ms (1,203 to 3,344) | n/a |
+| Queried once, then left alone | 359 ms (281 to 547) | 1,656 ms (1,438 to 5,438) | 31 ms |
+| Full scan, 10 times a second requested | 8,031 ms (7,859 to 8,156) | 10,734 ms (9,141 to 13,453) | 391 ms |
+| Full scan every second | 1,281 ms (1,234 to 1,312) | 4,609 ms (2,672 to 7,016) | 94 ms |
+| Scan only after a change event | 484 ms (78 to 516) | 3,531 ms (3,109 to 9,281) | 594 ms |
+
+- **Constant scanning is ruled out.** It used almost one full processor core inside Chrome, even on a page where nothing changed.
+- **Event-driven discovery showed no measurable cost on an idle page.**
+- On the busy page event-driven cost was higher in the median, but ranges overlap. The page sent about 1,200 events a second.
+- Being queried once cost about 18 MB of Chrome memory. No processor difference was measurable.
+- Page animation stayed at 240 frames a second in every case. That result alone would have been misleading, as the next test shows.
+
+### Freezing the app's input thread
+
+Measured by repeatedly sending Chrome's window a harmless empty message and timing the reply. Fifteen runs per strategy. Median of the longest stall in each scan.
+
+| Page | No scan | One full scan | Split scan, visible parts only |
+|---|---|---|---|
+| Wikipedia article | 0.1 ms | 49.8 ms | 0.3 ms |
+| GitHub repository | 0.4 ms | 26.3 ms | 1.3 ms |
+| Test page, 700 items in one flat list | 0.1 ms | 90.7 ms | **65.2 ms** |
+
+- **One bulk query is the wrong unit of work.** Chrome cannot handle input until it finishes.
+- Splitting gave the same 87 targets on Wikipedia. On GitHub it missed one or two of 111, not explained.
+- Splitting does not reduce total work. On GitHub it used about twice the processor time. It must be combined with fewer scans.
+- **Solved in the lab:** a container with hundreds of direct children stalled Chrome when read at once: 629 ms for one request, with a 72 ms stall. Reading one child at a time takes about 0.33 ms each, with stalls of 0.3 ms or less. Long lists are read only around the visible part.
+- YouTube did not load correctly in this run and is excluded.
+
+### Reported elsewhere, not verified here
+
+- Chromium's own documentation says detailed accessibility modes are expensive. ([Chromium](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/modules/accessibility/))
+- A browser reportedly stayed slow after an automation tool closed, because accessibility stayed active. ([issue report](https://github.com/CursorTouch/Windows-MCP/issues/660)) Large, long sessions and page loading need their own test.
+
+## What was measured in the lab
+
+Chrome 156, debug build, temporary profiles, single runs. A feasibility signal and not a benchmark.
+
+| Page | Targets | First targets ready | Longest Chrome stall on a later full reread |
+|---|---|---|---|
+| GitHub repository | 128 | 0.33 s | 0.3 to 2 ms across all pages |
+| Wikipedia article | 96 | 0.28 s | as above |
+| List of 3,500 items | 64 | 0.70 s | as above |
+
+- Nothing was read while a page did not change.
+- Click checks were right 60 out of 60 times on four pages. Median 1.4 ms, longest about 10 ms.
+- **First contact still causes one stall.** Chrome prepares its accessibility data when it is first asked. That froze its input for about 5 to 15 ms on normal pages and 70 ms on the 3,500-item list. PadShift can only avoid it by not reading the app.
+- On a page changing its content more than 90 times per frame, discovery turned itself off, as intended.
+
+### Comparison with discovery off
+
+**Not done yet.** The finished lab has not been compared with discovery off. The panel can run it: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
+
+### PadShift at rest
+
+Controller connected, nobody using it, 20 seconds each, three runs. Debug build. Share of one processor core.
+
+| State | Median | Range |
+|---|---|---|
+| Settings panel open | 2.3% | 2.1 to 4.6% |
+| Settings panel hidden | 0.5% | 0.3 to 0.7% |
+| Panel hidden, no controller | 0.5% | 0.1 to 0.6% |
+
+The open panel costs most, because it redraws its numbers twice a second. Memory was about 145 to 165 MB.
+
+## Design
+
+### When discovery runs
+
+- **Never** with no ability on, when PadShift is stopped, when a game has focus, or when the controller has been idle for a few seconds.
+- Only for visible windows, and first for the active one.
+- Only after something changed: an event from the app, a window moving, or PadShift's own scrolling.
+- An app is not contacted at all until the user navigates in it by target. This avoids switching on accessibility for no reason.
+
+### How changes are handled
+
+```text
+App event -> mark region dirty -> wait for quiet -> read region in small steps -> publish new snapshot
+```
+
+- **Coalescing:** an event only sets a mark on a region. A thousand events on one region are one mark.
+- **Incremental:** only dirty regions are read again. Unchanged regions are reused in the next snapshot.
+- **Bounded:** at most 64 dirty regions for each window. Beyond that they merge into one whole-window mark. Marks are state, not a queue of work, so nothing important is lost.
+- **Backpressure:** one read at a time for each app. If an app answers slowly, PadShift waits longer before the next step. If events flood in, it unsubscribes for a while and refreshes on demand.
+- Bulk caching is used inside each small step, so one call returns everything needed for that step.
+
+### Budgets to test
+
+| Budget | Starting value |
+|---|---|
+| Longest single call to an app | 8 ms |
+| Share of time spent reading an app while navigating | 5% of one core |
+| Reads while nothing changes | Zero |
+| Reads while the controller is idle | Zero |
+
+Steps shrink when calls run long and grow when they are quick. A call cannot be interrupted once sent, so the size of the next step is the control. When a budget is exceeded, discovery slows down. If an app stays too expensive, its discovery level goes down.
+
+**A budget is not a guarantee.** One call can take longer than 8 ms, and PadShift cannot stop it. What it can do is ask for little at a time, notice slow answers, and ask for less from then on. Calls run on a background thread with a 300 ms timeout, so a slow app never delays the controller.
+
+### Discovery levels
+
+| Level | What is read |
+|---|---|
+| Full | Everything visible in the window |
+| Near | Only the area around the pointer |
+| Points | A sparse grid of single points. Small targets are missed |
+| Off | Nothing. The D-pad sends arrow keys, and PadShift says so |
+
+The level drops by one after a call of 50 ms or more, a complete read that keeps the app busy for 1.2 s, or when at least five calls and one in ten are over the slow call limit. It drops by two after a call of 200 ms or a timeout. The first read of a window only counts at 200 ms or a timeout, because of the one-time preparation described above.
+
+### Remembering what apps cost
+
+- Costs are remembered for each page during the session, and for each app between sessions.
+- One heavy page does not limit a whole browser. The app itself drops only after three of its pages did.
+- Each lowered level is tried again later, one step up. The wait starts at 2 minutes, doubles after each failure, and ends at one day.
+- Apps are saved by program and window type. Page titles are never saved.
+
+### Windows that move or change size
+
+Before this rule, moving a window for one second caused 837 requests into Chrome, and its targets were gone afterwards.
+
+- While the active window changes place or size, nothing is read. Reading starts 150 ms after it stands still.
+- A window that only moved keeps its targets. They are shifted along, without asking the app.
+- A window that changed size is read again, since its contents were laid out anew.
+- A read ends early when its window moves.
+- After an idle pause, a jump waits until the window list was checked again.
+
+### Stale snapshots must not cause wrong clicks
+
+| State | Meaning | Behavior |
+|---|---|---|
+| Fresh | No change reported since it was read | Jump and click normally |
+| Suspect | Something changed, or the page is scrolling | Highlight turns dashed. A click needs the check below |
+| Expired | Window closed, moved, or covered | Targets removed |
+
+Every click on a jumped-to target is checked first, whatever its state, since apps can miss reporting changes:
+
+1. Ask the app what is at that point now. This took about 1.5 ms in Chrome.
+2. Compare identity, type, and position with the snapshot.
+3. If they match, click. If not, or if there is no answer within 30 ms, **do not click**. Give a distinct signal and refresh.
+
+Once the user moves the pointer freely, a click is an ordinary click on what they see and needs no check.
+
+A tiny gap remains between the check and the click. It cannot be removed completely, since the app can change at any moment.
+
+## Measuring in the lab
+
+- **Discovery off** is always available as a baseline, and having no ability on is the same.
+- PadShift: processor time, memory, reads, events, and dirty regions.
+- Target app: processor time, memory, and longest input-thread stall.
+- The stall probe is itself a small load. It runs only during a measurement.
+- Comparisons alternate discovery on and off, at least five times each, and report the range.
+- Apps still to cover: Discord, File Explorer, Windows Settings, and one heavy web app. Include page loading and an hour-long session.
+
+A discovery change that makes an app measurably slower than the baseline during ordinary use does not ship.
+
+## The desktop
+
+Only the icon list is read, not the whole desktop window. Wallpaper programs put their own window inside it. With Wallpaper Engine, one call that touches that window took 400 to 650 ms on the owner's PC, so the desktop was rated as too slow and only the 4 or 5 icons nearest the pointer were known. Reading the 40 icons takes about 18 ms.
+
+Its icons are read one by one. All 40 in one request usually took about 30 ms, but one of 50 took 353 ms, and two such requests turn reading off. In single requests the longest was 4.5 ms, for about the same total. So only containers with at most 16 children are read in one request.
+
+## The on-screen keyboard
+
+PadShift draws its own, so it is neither a window nor a target, and nothing about it is read. While it is open the magnet, the ring and jumps are off.
+
+## Dialogs and moving content
+
+A dialog inside an app is no window of its own. Its change event comes from an element PadShift does not know yet, so the parents are asked until a known one is found, and that part is read again. With more than 8 new elements the whole window is read. When an app marks a dialog as modal, everything its page lists before the dialog is behind it and is no target. An overlay that is not marked as modal does not hide what is behind it.
+
+While an app is changing, the 6 targets nearest to the pointer are located again every 40 ms, within the same budget. A full read waits up to 1.2 s for movement to end. On a test page scrolling at about 190 px/s, the box nearest to the middle was off by a median of 93 px before the read waited and 0 px after (90th percentile 54, about 220 samples each, one run each). A moving window is followed every 16 ms.
+
+## Hover bars
+
+Some apps report buttons all the time but show them only while the pointer is over a list row, such as Discord's message actions. Nothing in UI Automation tells that they are hidden. They stick out above their row, which no other row button in Discord did (21 of 21 against 0 of 43). A button like that is a target only while the pointer is over its row or on the button. A hover bar that lies fully inside its row is not recognised.

@@ -1,0 +1,60 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Media;
+using PadShift.Core.Input;
+
+namespace PadShift.Lab.Shell;
+
+/// <summary>
+/// The edge of a button on a controller drawing, on the sheet of <see cref="ControllerArt"/>. Traced from the images by
+/// <c>design/controllers/outline.py</c>, so the two have to be made together.
+/// </summary>
+/// <remarks>For the UI thread only.</remarks>
+internal sealed class ButtonOutline(Rect box, Func<Geometry> make)
+{
+    private const string FaceName = "face";
+    private static readonly Lazy<Dictionary<string, ButtonOutline>> Traced = new(Load);
+
+    /// <summary>Where the button counts as being when going from one to the next. Around the outline, or inside it for the arms of a D-pad.</summary>
+    public Rect Box { get; } = box;
+
+    /// <summary>Only made when it is first drawn.</summary>
+    public Geometry Shape => field ??= make();
+
+    /// <summary>The outline of a button. An extra button has no picture and so no outline.</summary>
+    public static ButtonOutline Of(PadControl control, ControllerType type) => Traced.Value[Key(type, PadControls.IdOf(control))];
+
+    /// <summary>The touchpad or middle button that PadShift's eyes are on. Some controllers have neither there.</summary>
+    public static ButtonOutline OfFace(ControllerType type) =>
+        Traced.Value.GetValueOrDefault(Key(type, FaceName)) ?? Rounded(ControllerArt.Of(type).Face, 16);
+
+    /// <summary>Where a level line that comes from one side meets the edge.</summary>
+    public Point EdgeAt(double y, bool fromLeft)
+    {
+        var bounds = Shape.Bounds;
+        var x = fromLeft ? bounds.Left : bounds.Right;
+        while (bounds.Left <= x && x <= bounds.Right && !Shape.FillContains(new Point(x, y))) x += fromLeft ? 1 : -1;
+        return new Point(x, y);
+    }
+
+    private static ButtonOutline Rounded(Rect box, double radius) => new(box, () => new RectangleGeometry(box, radius, radius));
+
+    private static string Key(ControllerType type, string button) => $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]} {button}";
+
+    private static Dictionary<string, ButtonOutline> Load()
+    {
+        using var file = typeof(ButtonOutline).Assembly.GetManifestResourceStream("outlines.txt") ?? throw new InvalidOperationException("The outlines are missing from the app.");
+        using var reader = new StreamReader(file);
+        var outlines = new Dictionary<string, ButtonOutline>();
+        while (reader.ReadLine() is { } line)
+        {
+            var parts = line.Split(' ', 7);
+            var path = parts[6];
+            outlines[$"{parts[0]} {parts[1]}"] = new ButtonOutline(new Rect(Number(2), Number(3), Number(4), Number(5)), () => Geometry.Parse(path));
+
+            double Number(int i) => double.Parse(parts[i], CultureInfo.InvariantCulture);
+        }
+
+        return outlines;
+    }
+}

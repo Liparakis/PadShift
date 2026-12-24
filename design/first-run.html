@@ -1,0 +1,619 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PadShift · First run</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--s:1;--silver:#bfc0c6;--unit:min(1vw,1.8vh);font:clamp(16px,1.15vw,32px) "Helvetica Neue",Helvetica,Arial,sans-serif}
+body{margin:0;background:#000;color:white;overflow:hidden;font-size:calc(1rem * var(--s));letter-spacing:-.02em}
+#scene{height:100svh;position:relative;isolation:isolate;overflow:hidden}
+canvas,.veil{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.veil{background:linear-gradient(#0009,transparent 23% 74%,#000b),radial-gradient(ellipse at center,#0008 18%,transparent 62%,#0008);z-index:-1}
+header,footer{position:absolute;left:5.4%;right:5.4%;display:flex;align-items:center;justify-content:space-between;color:var(--silver);z-index:2}
+header{top:5.7%;font-variant-numeric:tabular-nums}
+.brand{font-size:1.28em;letter-spacing:-.055em;color:#eee}
+#count{display:flex;gap:.65em;align-items:center}
+#count span{height:1em;width:1px;transform:rotate(22deg);background:#777}
+footer{bottom:5%;gap:1em}
+footer div,button,.hint{display:inline-flex;align-items:center;justify-content:center;gap:.55em}
+footer div{gap:1.4em}
+button{color:inherit;font:inherit;letter-spacing:inherit;background:none;padding:.38em .22em;cursor:pointer;border:none;touch-action:none}
+button:hover,button:focus-visible{color:white;outline:1px solid #fff;outline-offset:5px;border-radius:.25em}
+button:disabled{visibility:hidden}
+button svg,.hint svg,p svg{height:1.4em;width:auto;vertical-align:middle;flex-shrink:0;color:white}
+main{position:absolute;inset:12% 4% 14%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;outline:none}
+h1{font-size:calc(5.3 * var(--unit));line-height:1.12;letter-spacing:-.065em;font-weight:300;margin:0;color:#f7f7f8}
+p{margin:.65em 0 0;color:var(--silver);font-size:max(1.32em,1.65vw);line-height:1.35}
+#stage{position:relative;width:min(64vw,105vh);height:34vh;margin-top:4.2vh;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
+#note{position:absolute;top:calc(100% - 2.4vh);width:100%;line-height:1.35;color:var(--silver)}
+#note button{padding:0;text-decoration:underline;text-underline-offset:.25em;color:white}
+.eyes{display:flex;justify-content:center;gap:1em;margin-bottom:3.3vh;transition:transform 90ms}
+.eyes i{width:.28em;height:.28em;background:white;box-shadow:0 0 6px white,0 0 20px #ffffff90;border-radius:50%}
+.sleep i{height:.1em;width:.4em}
+#wake{display:flex;flex-direction:column;align-items:center;gap:5vh;outline:none;cursor:pointer}
+#wake h1{font-size:calc(6.7 * var(--unit))}
+#pad{width:min(28vw,48vh);overflow:visible;filter:drop-shadow(0 0 35px #ffffff17)}
+#wake:hover #pad{filter:drop-shadow(0 0 32px #ffffff38)}
+#choices{display:flex;gap:2vw;margin-top:6vh}
+.option,.primary{font-size:1.35em;padding:.65em 1.3em;border:1px solid #ffffff40;border-radius:3em!important;color:var(--silver)}
+.option.selected,.primary{background:white;color:black;border-color:white;box-shadow:0 0 40px #ffffff20}
+.option.selected svg,.primary svg{color:black}
+#arena{position:absolute;inset:0;border-radius:2vh}
+.orb,.target{position:absolute;transform:translate(-50%,-50%);border-radius:100%;display:grid;place-items:center;padding:0}
+.orb{width:1em;height:1em;background:white;box-shadow:0 0 12px white,0 0 55px 16px #fff6;pointer-events:none}
+.target{width:10vh;height:10vh;border:1px solid #ffffff65;background:#101014}
+.target:before{content:'';border-radius:100%;width:.5em;height:.5em;background:#eee}
+.target.active{border:3px solid white;outline:1px solid #fff6;outline-offset:7px;box-shadow:0 0 40px #fff4;background:#33343a}
+.target.active:before{box-shadow:0 0 12px white;width:1em;height:1em}
+.target.visited:before{border-radius:0;width:.7em;height:.35em;border:solid white;border-width:0 0 2px 2px;transform:rotate(-45deg)}
+.target:hover{border-radius:100%}
+.track{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#trigger{position:relative;width:8em;height:26vh;display:block;border:1px solid #ffffff50;border-radius:4em 4em 2em 2em;background:#101014;box-shadow:inset 0 0 30px black;overflow:visible}
+#shoe{position:absolute;left:5%;width:90%;height:36%;background:#33343a;border:2px solid white;border-radius:5em 5em 2em 2em;display:grid;place-items:center;box-shadow:0 8px 0 #18181c,0 9px 0 #aaa,0 18px 22px black;transition:top 65ms}
+#shoe svg{height:2em}
+.mark{position:absolute;white-space:nowrap;display:flex;gap:.7em;align-items:center;transform:translateY(-50%);color:var(--silver)}
+.mark:before{content:'';width:3.5em;height:1px;background:#aaa}
+#desk{width:100%;height:100%;position:relative;border:1px solid #ffffff40;border-radius:1vh;background:#0006;overflow:hidden}
+#win,#preview{position:absolute;width:44%;height:72%;top:14%;left:28%;border:1px solid #999;border-radius:.7vh;background:#101014;box-shadow:0 6px 25px #000}
+#preview{width:50%;height:100%;top:0;background:#fff2;border:2px dashed white;box-shadow:none}
+#bar{height:26%;background:#33343a;display:flex;width:100%;gap:.28em;cursor:grab}
+#bar:before{content:'';width:25%;height:3px;background:white;border-radius:2px}
+#win.grab{border:2px solid white;box-shadow:0 0 22px #fff4}
+#win .eyes{position:absolute;top:60%;left:50%;transform:translateX(-50%)}
+#ring{width:29vh;height:29vh;position:absolute;transform:rotate(-90deg);pointer-events:none}
+#chord{height:28vh;width:28vh;border-radius:50%;flex-direction:column;gap:.7em}
+#chord svg{height:1.9em}
+.rows{width:min(100%,36em);display:grid;gap:.4vh}
+.row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff24;color:var(--silver);font-size:1.3em;padding:0 .7em;height:7.8vh}
+.row button{padding:.3em .65em}
+.row.selected{outline:2px solid white;border-radius:.4em;background:#101014;color:white;box-shadow:0 0 24px #fff1}
+.row output{display:inline-block;min-width:6em;text-align:center}
+#tip{display:flex;align-items:center;gap:.55em}
+#tip svg{height:1.25em}
+@media(max-aspect-ratio:3/2){#stage{width:82vw}#pad{width:36vw}#wake h1{font-size:8vw}h1{font-size:6.5vw}footer,header{left:4%;right:4%}footer div{gap:.65em}}
+@media(max-width:1050px){footer{font-size:.87em}#note{font-size:.95em}p{font-size:1.16em}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.reduce *{transition:none!important}
+</style>
+<body>
+<div id="scene">
+<canvas id="atmosphere" aria-hidden="true"></canvas><div class="veil"></div>
+<header><span class="brand">PadShift</span><span id="count"></span></header>
+<main id="main" tabindex="-1" aria-live="polite"></main>
+<footer id="hints"></footer>
+</div>
+<template id="controller">
+<svg id="pad" aria-hidden="true" viewBox="0 0 400 240" fill="none" stroke="#96969b" stroke-width="1.25">
+<defs>
+<linearGradient id="shell" x2="0" y2="1"><stop stop-color="#59595d"/><stop offset=".09" stop-color="#303033"/><stop offset=".5" stop-color="#171719"/><stop offset="1" stop-color="#070708"/></linearGradient>
+<radialGradient id="stick" cx=".46" cy=".35"><stop stop-color="#121213"/><stop offset=".76" stop-color="#1b1b1e"/><stop offset=".94" stop-color="#39393c"/><stop offset="1" stop-color="#111"/></radialGradient>
+<filter id="glow" x="-150%" y="-300%" width="400%" height="700%"><feGaussianBlur stdDeviation="3"/></filter>
+<g id="half">
+<path fill="#19191b" d="M47 36Q53 12 62 10Q85 2 103 8L107 22Z"/>
+<path fill="url(#shell)" stroke="#d4d4d6" d="M200 20Q137 20 103 15Q55 9 37 49C18 90 5 168 12 207Q16 229 32 229C57 229 65 170 99 158L200 158"/>
+<path d="M24 221Q46 230 68 148Q74 128 104 119M47 35Q70 12 109 21" stroke="#ffffff" opacity=".28"/>
+<circle cx="142" cy="142" r="36" fill="#080809" stroke="#474749"/>
+<circle cx="142" cy="142" r="27" fill="url(#stick)" stroke="#aaa"/>
+<circle cx="142" cy="142" r="21" stroke="#555" stroke-dasharray="1 2"/>
+<rect x="98" y="38" width="7" height="17" rx="3.5" transform="rotate(-16 98 38)" fill="#080809"/>
+</g>
+<g id="arm"><path d="M70 76L62 69V51Q62 47 66 47H78Q82 47 82 51V69L74 76Z" fill="#0b0b0d"/><path d="M69 58L72 55L75 58" stroke="#ccc"/></g>
+<circle id="face" r="15" fill="#0c0c0e"/>
+</defs>
+<use href="#half"/><use href="#half" transform="translate(400) scale(-1 1)"/>
+<path d="M110 22Q200 27 290 22L272 87Q270 99 257 99H143Q130 99 128 87Z" fill="#0b0b0d" stroke="#777"/>
+<path d="M111 24L130 88Q132 96 141 96M289 24L270 88Q268 96 259 96" stroke="#eee"/>
+<use href="#arm"/><use href="#arm" transform="rotate(90 72 80)"/><use href="#arm" transform="rotate(180 72 80)"/><use href="#arm" transform="rotate(270 72 80)"/>
+<use href="#face" x="328" y="49"/><use href="#face" x="297" y="80"/><use href="#face" x="359" y="80"/><use href="#face" x="328" y="111"/>
+<g stroke="#eee" stroke-width="1.6"><path d="M328 42L336 55H320ZM291 74H303V86H291ZM322 105L334 117M334 105L322 117"/><circle cx="359" cy="80" r="7"/></g>
+<path stroke="#555" stroke-dasharray="2 4" stroke-width="3" d="M181 111H219M185 117H215"/>
+<rect x="191" y="133" width="18" height="5" rx="2.5" fill="#080809"/>
+<g stroke="white" stroke-linecap="round"><path id="sleep" d="M185 62h5m20 0h5" stroke-width="2.8"/><use href="#sleep" stroke-width="6" filter="url(#glow)"/></g>
+</svg>
+</template>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$("atmosphere");
+const gl=canvas.getContext("webgl",{alpha:false,antialias:false,powerPreference:"low-power"});
+let paused=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let selected=0,target=0,shade=0,time=0;
+
+let render=()=>{};
+function fallback(){
+ canvas.style.display="none";
+ render=()=>{
+  $("scene").style.background=
+  `radial-gradient(ellipse at 50% 44%,#000 19%,transparent 65%),radial-gradient(ellipse at 12% 35%,rgba(164,167,176,${.18+shade*.23}),transparent 60%),radial-gradient(ellipse at 88% 65%,#33343a,transparent 58%),#000`;
+ };
+}
+if(gl){
+const vertex=`
+attribute vec2 position;
+void main(){
+ gl_Position=vec4(position,0.,1.);
+}`;
+const fragment=`
+precision highp float;
+uniform vec2 resolution;
+uniform float time;
+uniform float shade;
+
+float hash(vec2 p){
+ vec3 p3=fract(vec3(p.xyx)*.1031);
+ p3+=dot(p3,p3.yzx+33.33);
+ return fract((p3.x+p3.y)*p3.z);
+}
+float noise(vec2 p){
+ vec2 i=floor(p);
+ vec2 f=fract(p);
+ f=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(
+ mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+ mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+mat2 rot(float a){
+ float c=cos(a),s=sin(a);
+ return mat2(c,-s,s,c);
+}
+float fbm(vec2 p){
+ float v=0.;
+ float a=.54;
+ for(int i=0;i<4;i++){
+  v+=a*noise(p);
+  p=rot(.58)*p*2.03+vec2(3.2,8.1);
+  a*=.435;
+ }
+ return v;
+}
+void main(){
+ vec2 uv=gl_FragCoord.xy/resolution;
+ float aspect=resolution.x/resolution.y;
+ vec2 p=uv-.5;
+ p.x*=mix(1.,aspect,.40);
+
+ // Extremely slow atmospheric evolution.
+ float t=time*.006;
+
+ // Broad, continuous, organically folded currents.
+ vec2 q=vec2(
+  fbm(p*2.5+vec2(t*.28,t*.21)),
+  fbm(p*2.5+vec2(5.2,1.3)-t*.23)
+ );
+
+ vec2 r=vec2(
+  fbm(p*3.1+2.55*q+vec2(1.7,9.2)+t*.35),
+  fbm(p*3.1+2.55*q+vec2(8.3,2.8)-t*.24)
+ );
+
+ float mist=fbm(p*3.15+2.85*r+q*.5+t*.12);
+ float detail=fbm(p*4.4+2.7*r-t*.15);
+
+ // The atmosphere folds around an empty center.
+ vec2 d=p-vec2(0.,.04);
+ d.x*=.88;
+ float distanceField=length(d);
+ float distortion=(mist-.5)*.24+(q.x-.5)*.12;
+ float edge=distanceField+distortion;
+
+ float presence=smoothstep(.15,.55,edge);
+ float envelope=exp(-pow(abs(edge-.43)*5.3,2.));
+ float density=pow(max(0.,mist*.85+detail*.3-.20),2.);
+
+ float illumination=.24+.17*shade;
+ float vapor=density*(.28+envelope*1.25)*presence;
+ float silk=pow(max(0.,1.-abs(mist-.52)*3.2),3.);
+
+ float light=vapor*illumination*2.55;
+ light+=silk*envelope*.015*presence;
+ light+=.025*envelope*presence;
+ light*=.65+.55*uv.y;
+
+ float abyss=smoothstep(.12,.48,edge);
+ light*=abyss;
+
+ float haze=shade*shade*.25*smoothstep(.08,.65,edge);
+ vec3 col=vec3(1.)*light;
+ col+=vec3(1.)*haze;
+
+ // Pure continuous shading. No grain or particles.
+ gl_FragColor=vec4(max(col,vec3(0.)),1.);
+}`;
+function compile(type,src){
+ const shader=gl.createShader(type);
+ gl.shaderSource(shader,src);
+ gl.compileShader(shader);
+ if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+ return shader;
+}
+try{
+ const program=gl.createProgram();
+ gl.attachShader(program,compile(gl.VERTEX_SHADER,vertex));
+ gl.attachShader(program,compile(gl.FRAGMENT_SHADER,fragment));
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error("Shader link failed");
+ gl.useProgram(program);
+ const buffer=gl.createBuffer();
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const pos=gl.getAttribLocation(program,"position");
+ gl.enableVertexAttribArray(pos);
+ gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+ const uniforms={};
+ ["time","resolution","shade"].forEach(n=>uniforms[n]=gl.getUniformLocation(program,n));
+ render=()=>{
+  gl.viewport(0,0,canvas.width,canvas.height);
+  gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
+  gl.uniform1f(uniforms.time,time);
+  gl.uniform1f(uniforms.shade,shade);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+ };
+}catch(e){fallback()}
+}else{fallback()}
+function resize(){
+ const w=$("scene").clientWidth,h=$("scene").clientHeight;
+ const scale=Math.min(1.5,Math.sqrt(320000/(w*h)));
+ canvas.width=Math.round(w*scale);
+ canvas.height=Math.round(h*scale);
+ render();
+}
+
+
+const main=$('main'),footer=$('hints'),now=()=>performance.now(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
+const ps=['Cross','Circle','Square','Triangle','L1','R1','L2','R2','Create','Options','L3','R3','Up','Down','Left','Right']
+const xb=['A','B','X','Y','LB','RB','LT','RT','View','Menu','LS','RS',...ps.slice(12)]
+const keys=['Enter','Escape','x','y','q','e','1','3','Tab','m','l','r','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
+const symbols=['M10 10L22 22M22 10L10 22','M23 16a7 7 0 1 1-14 0a7 7 0 1 1 14 0','M10 10H22V22H10Z','M16 9L24 22H8Z']
+let xbox=false,manual=false,step=0,choice=false,done=false,help=false,auto,assist,until=0,pad=null,previous=[],held=new Set(),neutral=[],dead=.12
+let x,y,visited,pos,travel,clicked,grab,latched,snap,stopped,start,easy,first,row=0,drag=null,activePad=-1
+const labels=['Text size','Reduced motion','Rumble strength','Hold time'],values=[['Standard','Large','Larger'],['Off','On'],['Off','Low','Medium','High'],['0.4 s','0.7 s','1.0 s']]
+const prefs=[0,+paused,2,1],eyes='<div class="eyes" aria-hidden="true"><i></i><i></i></div>'
+function svg(body,w=32,label=''){
+ return '<svg viewBox="0 0 '+w+' 32" width="'+w+'" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" '+(label?'role="img" aria-label="'+label+'"':'aria-hidden="true"')+'>'+body+'</svg>'
+}
+function glyph(i,isXbox=xbox){
+ let name=(isXbox?xb:ps)[i],wide=i>=4&&i<8
+ let outline=wide?'<rect x="2" y="4" width="40" height="24" rx="8"/>':'<circle cx="16" cy="16" r="14"/>'
+ if(i===8||i===9){
+ let path=isXbox?(i===8?'M12 12H26V24H12ZM19 9V7H5V19H9':'M7 10H25M7 16H25M7 22H25'):(i===8?'M9 10L5 6M16 8V3M23 10L27 6M6 22H26V15H6Z':'M9 9H23M9 16H23M9 23H23')
+ return svg('<path d="'+path+'"/>',32,name)
+ }
+ return svg(outline+(!isXbox&&i<4?'<path d="'+symbols[i]+'"/>':'<text x="50%" y="22" text-anchor="middle" fill="currentColor" stroke="none" font-family="Arial" font-size="17">'+name+'</text>'),wide?44:32,name)
+}
+const dpad=svg('<path d="M11 2H21V11H30V21H21V30H11V21H2V11H11Z"/>')
+function action(i,label,cmd=i){return '<button data-do="'+cmd+'" title="'+keys[i]+'">'+glyph(i)+label+'</button>'}
+function hints(){
+ let left=step?action(1,step===8?'Setup':'Back'):'<span id="tip">'+svg('<rect x="1" y="5" width="42" height="23" rx="3"/><path stroke-dasharray="1 5" d="M7 11H39M7 17H39"/><path d="M14 23H30"/>',44)+'Keyboard and mouse work too</span>'
+ let center='',right=step<7?action(3,'Skip'+(step?'':' setup')):''
+ if(choice)center=action(0,'Choose')
+ else if(done)center=action(0,'Continue')
+ else if(step===1)center=action(2,'Change buttons')
+ else if(step===2)center='<span class="hint">'+glyph(7)+' Pull · 3</span>'
+ else if(step===3)center='<span class="hint">'+dpad+' Jump</span>'
+ else if(step===4)center=action(2,latched?'Let go':'Toggle grip')
+ else if(step===5)center=action(2,easy?'Hold together':'One at a time')
+ else if(step===6){center='<span class="hint">'+dpad+' Adjust</span>';right=action(0,'Continue')+action(3,'Skip')}
+ else if(step===7)right=action(2,'Change buttons')
+ else if(step===8)right=action(3,'Run again')
+ footer.innerHTML='<div>'+left+'</div><div>'+center+'</div><div>'+right+'</div>'
+}
+function layout(title,sub,content,note='',showEyes=true){
+ main.innerHTML=(showEyes?eyes:'')+'<h1>'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'<div id="stage">'+content+'</div><div role="status" id="note">'+note+'</div>'
+}
+const nodes=[[16,71],[16,26],[50,26],[50,71],[84,71],[84,26]]
+function show(n,choose=false){
+ clearTimeout(auto);clearTimeout(assist);until=now()+4200
+ step=n;choice=choose;help=done=grab=latched=clicked=stopped=easy=false;first=drag=start=null;snap=0;travel=0
+ $('count').innerHTML=n===8?'Hybrid': '<b style="font-weight:400;color:white">0'+(n+1)+'</b><span></span>08'
+ $('count').ariaLabel=n===8?'Hybrid movement':'Step '+(n+1)+' of 8'
+ main.focus({preventScroll:true})
+ if(choose){
+ main.innerHTML=eyes+'<h1>Which buttons?</h1><p>Match the symbols on your controller.</p><div id="choices">'+['PlayStation','Xbox'].map((a,i)=>'<button data-do="choose'+i+'" class="option">'+glyph(0,!!i)+a+'</button>').join('')+'</div>'
+ highlight()
+ }else if(!n){
+ main.innerHTML='<div id="wake" role="button" aria-label="Press any button to wake PadShift">'+$('controller').innerHTML+'<h1>Press any button.</h1></div>'
+ }else if(n===1){
+ x=21;y=50
+ layout('Move the light.','Use the left stick to wake the ring.','<div id="arena"><button aria-label="Wake the ring" class="target" style="left:79%;top:50%" data-do="ring"></button><div class="orb"></div></div>',restNote())
+ move(0,0)
+ }else if(n===2){
+ layout('Make it click.','Pull '+glyph(7)+' until it clicks, then release.','<button id="trigger" aria-label="Pull trigger" aria-pressed="false"><span id="shoe">'+glyph(7)+'</span><span class="mark" style="right:110%;top:40.4%;flex-direction:row-reverse">Release · 35%</span><span class="mark" style="left:110%;top:59.6%">Click · 65%</span></button>','0%')
+ trigger(0)
+ }else if(n===3){
+ pos=0;visited=new Set([0])
+ layout('Jump between lights.','Use the D-pad to visit each point.','<svg class="track" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M16 71V26H50V71H84V26" stroke="#ffffff55" fill="none" vector-effect="non-scaling-stroke"/></svg>'+nodes.map(([a,b],i)=>'<button data-do="node'+i+'" class="target" aria-label="Point '+(i+1)+'" style="left:'+a+'%;top:'+b+'%"></button>').join(''))
+ jump(0)
+ }else if(n===4){
+ x=28;y=14
+ layout('Hold a window.','Hold '+glyph(4)+' on the title bar. Push the left stick past either side.','<div id="desk"><div hidden id="preview"></div><div id="win"><button id="bar" aria-label="Grab title bar"></button>'+eyes+'</div></div>','Release when the outline appears.',false)
+ }else if(n===5){
+ layout('Always a way out.','','<svg id="ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="none" stroke="#33343a" stroke-width="2"/><circle id="arc" cx="60" cy="60" r="56" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" fill="none" stroke="white" stroke-width="3"/></svg><button id="chord" aria-label="Hold to stop or resume"><span class="hint">'+glyph(8)+' + '+glyph(9)+'</span><span id="seconds"></span></button>','Keyboard and mouse always keep working.')
+ safety()
+ }else if(n===6){
+ layout('Make it yours.','Up and down to choose. Left and right to adjust.','<div class="rows">'+labels.map((v,i)=>'<div class="row" data-row="'+i+'"><span>'+v+'</span><span><button aria-label="Decrease '+v+'" data-do="minus'+i+'">‹</button><output></output><button aria-label="Increase '+v+'" data-do="plus'+i+'">›</button></span></div>').join('')+'</div>')
+ settings(0)
+ }else if(n===7){
+ main.innerHTML=eyes+'<h1>You’re ready.</h1><p>Hybrid is on. Steer with the stick or jump with the D-pad.</p><div style="margin-top:6vh"><button class="primary" data-do="0">'+glyph(0)+' Go to desktop</button></div>'
+ }else{
+ x=50;y=50
+ layout('Desktop','Try the pointer here. '+glyph(7)+' or '+glyph(0)+' clicks.','<div id="arena"><div class="orb"></div></div>','Desktop preview · PadShift is active')
+ move(0,0)
+ }
+ hints()
+ if(!choice&&n>0&&n<7)assist=setTimeout(showHelp,5500)
+}
+function highlight(){
+ document.querySelectorAll('.option').forEach((el,i)=>{el.classList.toggle('selected',i===+xbox);el.setAttribute('aria-pressed',i===+xbox)})
+}
+function showHelp(){
+ if(step===5&&start!==null||step===4&&snap||step===2&&clicked){assist=setTimeout(showHelp,1500);return}
+ if(done||choice)return
+ help=true
+ $('note').innerHTML=['','Use the arrows, move the mouse or '+action(0,'Jump to ring'),'Hold 3 or press the trigger on screen. Release after the click.','Follow the line with the arrows or click each point.','Hold Q and press ← or →. Or drag the title bar to either side.','Hold Tab + M or press and hold the circle. '+action(2,easy?'Hold together':'One at a time'),'Use the arrows or click ‹ and ›. Enter to finish.'][step]
+ if(step===5&&easy&&start===null)safety()
+}
+function finish(msg){
+ if(done)return
+ done=true;clearTimeout(assist);$('note').textContent=msg;hints();buzz(.45)
+ auto=setTimeout(()=>show(step+1),1350)
+}
+function restNote(){if(!pad)return "Pointer deadzone · 12% until a controller rests";return 'Pointer deadzone · '+Math.round(dead*100)+'%'+(neutral.length?' set from the resting stick':' · rest the stick to calibrate')}
+function move(dx,dy){
+ if(done||choice)return
+ x=clamp(x+dx,2,98);y=clamp(y+dy,5,95)
+ let orb=main.querySelector('.orb')
+ orb.style.left=x+'%';orb.style.top=y+'%'
+ main.querySelector('.eyes').style.transform='translate('+((x-50)/3)+'px,'+((y-50)/3)+'px)'
+ if(step===1&&Math.hypot((x-79)*$('arena').offsetWidth/100,(y-50)*$('arena').offsetHeight/100)<innerHeight*.085){
+ orb.style.left='79%';orb.style.top='50%';main.querySelector('.target').classList.add('active')
+ finish('Awake. '+restNote())
+ }
+}
+function trigger(v){
+ if(done)return
+ travel=v;$('shoe').style.top=v*64+'%'
+ if(v>=.65&&!clicked){clicked=true;buzz(.7);$('trigger').style.borderColor='white'}
+ $('trigger').setAttribute('aria-pressed',clicked)
+ if(clicked&&v<=.35)return finish('Released. That’s a click.')
+ if(v||!help)$('note').textContent=(clicked?'Clicked · ':'')+Math.round(v*100)+'%'
+}
+function jump(i){
+ if(i===undefined||done)return
+ pos=i;visited.add(i)
+ main.querySelectorAll('.target').forEach((el,j)=>{el.className='target'+(j===i?' active':visited.has(j)?' visited':'');el.setAttribute('aria-current',i===j)})
+ $('note').textContent=visited.size+' of 6 visited'
+ if(visited.size===6)finish('All six reached.')
+ else if(visited.size>1)buzz(.18)
+}
+function windowMove(dx,dy){
+ if(!grab||done)return
+ x=clamp(x+dx,-8,64);y=clamp(y+dy,0,28)
+ snap=x<0?-1:x>56?1:0
+ $('win').style.left=x+'%';$('win').style.top=y+'%'
+ $('preview').hidden=!snap;$('preview').style.left=snap===1?'50%':'0'
+ $('note').textContent=snap?(latched?'Tap '+(xbox?'X':'Square')+' to snap.':'Release to snap.'):'Push past the left or right edge.'
+}
+function grip(on){
+ if(done)return
+ grab=on;$('win').classList.toggle('grab',on)
+ if(on)windowMove(0,0)
+ else if(snap){
+ Object.assign($('win').style,{left:snap===1?'50%':'0',top:'0',width:'50%',height:'100%'})
+ $('preview').hidden=true;finish('Snapped to the '+(snap===1?'right.':'left.'))
+ }else $('note').textContent='Grab the title bar again to keep moving.'
+}
+function safety(){
+ let verb=stopped?'resume':'stop',names=xbox?xb:ps
+ main.querySelector('h1').textContent=stopped?'PadShift stopped.':'Always a way out.'
+ main.querySelector('.eyes').classList.toggle('sleep',stopped)
+ let sub=main.querySelector('p')
+ if(!sub){sub=document.createElement('p');$('stage').before(sub)}
+ sub.innerHTML=easy?(first===null?'Tap '+glyph(8)+' then '+glyph(9)+' to '+verb+'.':'Now tap '+glyph(first===8?9:8)+' to '+verb+'.'):'Hold '+glyph(8)+' + '+glyph(9)+' for one second to '+verb+'.'
+ $('seconds').textContent=(easy?'Tap':'Hold')+' to '+verb
+ $('arc').style.strokeDashoffset=first===null?100:50
+ $('note').textContent=easy?'Tab then M · Or tap the circle twice.':'Keyboard and mouse always keep working.'
+}
+function chord(i){
+ if(done||start!==null)return
+ if(easy){
+ if(first===null){first=i;safety();return}
+ if(first===i)return
+ }else if(!(held.has(8)&&held.has(9))&&i!==-1)return
+ start=now()
+}
+function progress(t){
+ if(start===null)return
+ let f=clamp((t-start)/1000,0,1)
+ $('arc').style.strokeDashoffset=(easy?50:100)*(1-f)
+ $('seconds').textContent=(f*1).toFixed(1)+' s'
+ if(f>=1){
+ start=null;first=null;stopped=!stopped;safety()
+ if(!stopped){$('arc').style.strokeDashoffset=0;$('seconds').textContent='Active';finish('PadShift resumed.')}
+ else buzz(.7)
+ }
+}
+function settings(delta){
+ const old=prefs[row]
+ prefs[row]=clamp(old+delta,0,values[row].length-1)
+ document.documentElement.style.setProperty('--s',[1,1.12,1.23][prefs[0]])
+ paused=!!prefs[1];document.body.classList.toggle('reduce',paused)
+ main.querySelectorAll('.row').forEach((el,i)=>{
+ el.classList.toggle('selected',i===row);el.querySelector('output').textContent=values[i][prefs[i]]
+ el.querySelector('button').disabled=!prefs[i];el.querySelector('button:last-child').disabled=prefs[i]===values[i].length-1
+ })
+ $('note').textContent=['Text changes throughout setup.',paused?'Mist and transitions are still.':'Mist moves briefly after input.',pad?.vibrationActuator?'Adjust to feel the strength.':'Rumble preview needs a compatible controller.','Safety always takes one second.'][row]
+ if(row===2&&delta)buzz(1)
+ if(row===3){$('note').innerHTML+='<div style="height:3px;background:white;margin:.25em auto 0;width:10em"></div>';if(!paused)$('note').lastChild.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],parseFloat(values[3][prefs[3]])*1000)}
+}
+function buzz(strength){
+ const a=pad?.vibrationActuator
+ if(!a?.playEffect||!prefs[2])return
+ try{a.playEffect('dual-rumble',{duration:85,strongMagnitude:strength*prefs[2]/3,weakMagnitude:strength*prefs[2]/3}).catch(()=>{})}catch{}
+}
+
+
+function wake(){
+ let id=pad?.id||''
+ if(!manual&&/xbox|xinput|045e|microsoft/i.test(id))xbox=true
+ else if(!manual&&/sony|054c|dualsense|dualshock|playstation/i.test(id))xbox=false
+ else if(!manual)return show(0,true)
+ show(1)
+}
+function direction(i){
+ let dx=+(i===15)-+(i===14),dy=+(i===13)-+(i===12)
+ if(choice){if(dx){xbox=dx>0;highlight();hints()}return}
+ if(step===1||step===8)move(dx*14,dy*18)
+ if(step===3){
+ let [a,b]=nodes[pos]
+ const next=nodes.findIndex(([c,d])=>dx?d===b&&Math.sign(c-a)===dx:c===a&&Math.sign(d-b)===dy)
+ if(next>=0)jump(next)
+ }
+ if(step===4&&grab)windowMove(dx*70,dy*14)
+ if(step===6){row=clamp(row+dy,0,3);settings(dx)}
+}
+function press(i){
+ until=now()+4200
+ if(i===3&&step!==7)return show(step===8?0:step?Math.min(7,step+1):7)
+ if(choice){
+ if(i===1)return show(step)
+ if(i===0){manual=true;return show(step||1)}
+ if(i>=14)direction(i)
+ return
+ }
+ if(!step)return wake()
+ if(i===1)return show(step-1)
+ if(done){if(i===0)show(step+1);return}
+ if(i>=12&&i<=15)return direction(i)
+ if(i===2&&(step===1||step===7))return show(step,true)
+ if(step===1&&i===0&&help)return move(79-x,50-y)
+ if(step===4){
+ if(i===4&&!latched)grip(true)
+ if(i===2){latched=!latched;grip(latched);hints()}
+ }
+ if(step===5){
+ if(i===2){easy=!easy;start=first=null;safety();hints()}
+ if(i===8||i===9)chord(i)
+ }
+ if(i===0&&step>=6&&step<8)show(step+1)
+ else if(step===8&&(i===0||i===7)){
+ $('note').textContent='Clicked · Desktop preview';buzz(.35)
+ if(!paused)main.querySelector('.orb').animate([{scale:1.55},{scale:1}],180)
+ }
+}
+function release(i){
+ if(choice||done)return
+ if(step===4&&i===4&&!latched&&grab)grip(false)
+ if(step===5&&(i===8||i===9)&&!easy&&start!==null){start=null;safety()}
+ if(step===2&&i===7)trigger(0)
+}
+function keyIndex(e){return keys.indexOf(e.key.length===1?e.key.toLowerCase():e.key)}
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ let i=keyIndex(e)
+ if(i<0){if(!step&&!choice&&!e.repeat)wake();return}
+ e.preventDefault()
+ if(e.repeat){if(i>=12&&!choice&&!done&&[1,4,8].includes(step))direction(i);return}
+ held.add(i);press(i)
+ if(step===2&&i===7&&!done)trigger(.7)
+})
+addEventListener('keyup',e=>{let i=keyIndex(e);held.delete(i);release(i)})
+document.addEventListener('click',e=>{
+ let btn=e.target.closest('[data-do]'),cmd=btn?.dataset.do
+ if(!cmd){
+ if(!step&&!choice)return wake()
+ if(step===6&&e.target.closest('.row')){row=+e.target.closest('.row').dataset.row;settings(0)}
+ if(step===8&&e.target.closest('#arena'))press(0)
+ return
+ }
+ if(cmd.startsWith('choose')){xbox=cmd.endsWith('1');press(0)}
+ else if(cmd==='ring')move(79-x,50-y)
+ else if(cmd.startsWith('node'))jump(+cmd.slice(-1))
+ else if(/minus|plus/.test(cmd)){row=+cmd.slice(-1);settings(cmd.startsWith('plus')?1:-1)}
+ else press(+cmd)
+})
+document.addEventListener('pointerdown',e=>{
+ until=now()+4200
+ if(done||choice)return
+ if(e.target.closest('#bar')){latched=false;hints();grip(true);drag={kind:'win',px:e.clientX,py:e.clientY,a:x,b:y}}
+ if(e.target.closest('#trigger')){drag={kind:'trigger',py:e.clientY};trigger(.7)}
+ if(e.target.closest('#chord')){drag={kind:'chord'};chord(easy?(first===null?8:9):-1)}
+})
+addEventListener('pointermove',e=>{
+ if(done||choice)return
+ if(drag?.kind==='win'){
+ const r=$('desk').getBoundingClientRect()
+ windowMove(drag.a+(e.clientX-drag.px)*100/r.width-x,drag.b+(e.clientY-drag.py)*100/r.height-y)
+ }else if(drag?.kind==='trigger')trigger(clamp(.7+(e.clientY-drag.py)/$('trigger').offsetHeight,0,1))
+ else if((step===1||step===8)&&$('arena')){
+ let r=$('arena').getBoundingClientRect()
+ if(e.clientY>=r.top&&e.clientY<=r.bottom)move((e.clientX-r.left)*100/r.width-x,(e.clientY-r.top)*100/r.height-y)
+ }
+})
+function up(){
+ if(drag?.kind==='win')grip(false)
+ if(drag?.kind==='trigger')trigger(0)
+ if(drag?.kind==='chord')release(8)
+ drag=null
+}
+addEventListener('pointerup',up);addEventListener('pointercancel',up)
+function resetInput(){
+ held.clear();drag=null;previous=[];pad=null
+ if(choice||done)return
+ if(step===5){start=first=null;safety()}
+ if(step===4){latched=grab=false;$('win').classList.remove('grab');$('preview').hidden=true;hints()}
+ if(step===2){clicked=false;trigger(0)}
+}
+addEventListener('blur',resetInput)
+addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===activePad)resetInput()})
+function poll(dt){
+ let pads=navigator.getGamepads?.()
+ if(!pads)return
+ let g=Array.from(pads).find(p=>p&&p.buttons.some(b=>b.pressed))||pads[activePad]||Array.from(pads).find(Boolean)
+ if(!g)return
+ if(activePad!==g.index){previous=[];activePad=g.index;neutral=[]}
+ pad=g
+ let ax=g.axes[0]||0,ay=g.axes[1]||0,m=Math.hypot(ax,ay)
+ if(m<.2&&neutral.length<45){
+ neutral.push(m);dead=clamp(Math.max(...neutral)+.055,.075,.22)
+ if(step===1&&!choice&&!done&&!help)$('note').textContent=restNote()
+ }
+ let buttons=g.buttons.map(b=>b.pressed)
+ for(let i=0;i<buttons.length;i++){
+ if(!!previous[i]===buttons[i])continue
+ if(buttons[i]){held.add(i);press(i)}
+ else{held.delete(i);if(i!==7)release(i)}
+ }
+ previous=buttons
+ if(choice||done)return
+ if(step===2&&!heldKeyboardTrigger()&&!drag&&g.buttons[7]?.value!==undefined&&travel!==g.buttons[7].value)trigger(g.buttons[7].value)
+ if(m>dead&&(step===1||step===4&&grab||step===8)){
+ let speed=dt*80*(m-dead)/(1-dead)/m*(held.has(6)?.28:1)
+ until=now()+4000
+ if(step===4)windowMove(ax*speed,ay*speed*2)
+ else move(ax*speed,ay*speed*$('arena').offsetWidth/$('arena').offsetHeight)
+ }
+}
+function heldKeyboardTrigger(){return held.has(7)&&!pad?.buttons[7]?.pressed}
+let last=now(),drawn=0
+function frame(t){
+ let dt=clamp((t-last)/1000,0,.05);last=t
+ if(!document.hidden){
+ poll(dt)
+ if(start!==null)progress(t)
+ if(step===2&&!done&&held.has(7)&&!pad?.buttons[7]?.pressed&&travel<1)trigger(Math.min(1,travel+dt*1.6))
+ if(!paused&&t<until&&t-drawn>=85){time+=.085;canvas.style.transform="scale("+(1.014-.014*Math.cos(time*.32))+")";drawn=t}
+ }
+ requestAnimationFrame(frame)
+}
+addEventListener('resize',resize)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()})
+show(0)
+const startup=setInterval(()=>{if(!document.hidden&&!step&&!choice)poll(0)},16)
+setTimeout(()=>clearInterval(startup),1800)
+resize();requestAnimationFrame(frame)
+</script>
+</body>
+</html>
+
+
+

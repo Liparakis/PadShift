@@ -1,0 +1,100 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using PadShift.Core.Input;
+using PadShift.Core.Session;
+using PadShift.Lab.Overlay;
+using PadShift.Lab.Tools;
+using PadShift.Lab.Profiles;
+using PadShift.Lab.Shell;
+using PadShift.Lab.Storage;
+
+namespace PadShift.Lab.App;
+
+/// <summary>Connects the running parts to the overlay, the app window, and the lab tools. Closing the app window ends PadShift.</summary>
+internal sealed class LabApplication(string dataFolder) : Application
+{
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        RequestedThemeVariant = ThemeVariant.Dark;
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+        var host = new LabHost(new LabFolder(dataFolder));
+        var library = new ProfileLibrary(host.Folder, host.Session, ControllerType.DualSense, host.Problems);
+        var state = new OverlayState(host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected);
+        var overlay = new OverlayController(state);
+        var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
+        var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show);
+
+        host.Input.DeviceChanged += () => Dispatcher.UIThread.Post(Connect);
+        Connect();
+        host.AppInFrontChanged += name => Dispatcher.UIThread.Post(() => library.Follow(name));
+        host.Session.ViewChanged += overlay.RequestRefresh;
+        host.Session.AppCommandRequested += app.RequestCommand;
+        host.Session.CommandRequested += command => Dispatcher.UIThread.Post(() => Execute(command, host, library, app, tools));
+        host.Discovery.SceneChanged += () =>
+        {
+            if (state.IsDeveloperViewOn) overlay.RequestRefresh();
+        };
+        host.Input.Failed += e => Dispatcher.UIThread.Post(() =>
+        {
+            host.Problems.Add($"The controller stopped working: {e.Message}");
+            app.Draw();
+        });
+
+        overlay.Rebuild(app.Screens.All);
+        app.Screens.Changed += (_, _) => overlay.Rebuild(app.Screens.All);
+        desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        desktop.MainWindow = app;
+        desktop.Exit += (_, _) => host.Dispose();
+        base.OnFrameworkInitializationCompleted();
+
+        // Reads the device again, since several changes can arrive before the first one is handled.
+        void Connect()
+        {
+            if (host.Input.Monitor.Device is { } device) library.Connect(library.Controllers.Of(device));
+        }
+    }
+
+    private static void Execute(LabCommand command, LabHost host, ProfileLibrary library, AppWindow app, LabPanel tools)
+    {
+        switch (command)
+        {
+            case LabCommand.NextConfiguration:
+                library.Step(1);
+                break;
+            case LabCommand.PreviousConfiguration:
+                library.Step(-1);
+                break;
+            case LabCommand.ToggleDeveloperView:
+                tools.ToggleDeveloperView();
+                break;
+            case LabCommand.ToggleApp:
+                app.ToggleShown();
+                break;
+            case LabCommand.Calibrate:
+                app.OpenTuning();
+                break;
+            case LabCommand.MarkMoment:
+                try
+                {
+                    host.Folder.Mark(library.Connected, library.Active.Name, host.Session, DateTimeOffset.Now);
+                    host.Session.Announce("Moment marked");
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    host.Problems.Add($"Could not write to {host.Folder.Root}: {e.Message}");
+                    app.Draw();
+                }
+
+                break;
+        }
+    }
+}

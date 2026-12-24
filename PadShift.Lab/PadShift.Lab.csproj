@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <ProjectReference Include="../PadShift.Core/PadShift.Core.csproj" />
+    <ProjectReference Include="../PadShift.Platform.Windows/PadShift.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="assets/**" Exclude="assets/controllers/outlines.txt" />
+    <EmbeddedResource Include="assets/controllers/outlines.txt" LogicalName="outlines.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PadShift.Lab.Tests" />
+  </ItemGroup>
+</Project>

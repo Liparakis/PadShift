@@ -1,0 +1,94 @@
+using PadShift.Core.Input;
+using PadShift.Core.Settings;
+using PadShift.Lab.Overlay;
+
+namespace PadShift.Lab.Widgets;
+
+/// <summary>Says in words what each role does. Must match <c>docs/CONTROLS.md</c>.</summary>
+internal static class RoleTexts
+{
+    /// <summary>One short line, for choosing a role.</summary>
+    public static string Name(PadControl role) => role switch
+    {
+        PadControl.A => "Click",
+        PadControl.B => "Back",
+        PadControl.X => "Right-click",
+        PadControl.Y => "On-screen keyboard",
+        PadControl.LeftBumper => "Previous tab, window controls",
+        PadControl.RightBumper => "Next tab",
+        PadControl.LeftTrigger => "Precise pointer",
+        PadControl.RightTrigger => "Click and drag",
+        PadControl.View => "Switch windows, movement models",
+        PadControl.Menu => "Start menu",
+        PadControl.LeftStick => "Move pointer",
+        PadControl.RightStick => "Scroll",
+        PadControl.LeftStickClick => "Go to the active window",
+        PadControl.RightStickClick => "Middle click",
+        _ when PadControls.IsExtra(role) => "Nothing yet",
+        _ when PadControls.IsDirection(role) => $"{(PadControls.PadOf(role) switch
+        {
+            PadControl.LeftStick => "Move pointer",
+            PadControl.RightStick => "Scroll",
+            _ => "Jump",
+        })} {PadControls.DirectionOf(role).ToString().ToLowerInvariant()}",
+        _ => "Jump between targets",
+    };
+
+    /// <summary>What a control does in two or three words, for its label.</summary>
+    public static string Short(PadControl control, ControlMap map) => EffectOf(control, map) switch
+    {
+        PadControl.Y => "Keyboard",
+        PadControl.LeftBumper => "Previous tab",
+        PadControl.LeftTrigger => "Slow",
+        PadControl.RightTrigger => "Click, drag",
+        PadControl.View => "Switch windows",
+        PadControl.DPad => "Jump",
+        var role => Name(role),
+    };
+
+    /// <summary>What a control does. A direction does what its whole stick or D-pad does, that way.</summary>
+    public static string Of(PadControl control, ControlMap map) => Name(EffectOf(control, map));
+
+    private static PadControl EffectOf(PadControl control, ControlMap map) => PadControls.IsDirection(control)
+        ? PadControls.FirstDirectionOf(map.RoleOf(PadControls.PadOf(control))) + (int)PadControls.DirectionOf(map.RoleOf(control))
+        : map.RoleOf(control);
+
+    /// <summary>Everything a control does in a profile, as pairs of when and what.</summary>
+    /// <param name="action">The name of the custom action it runs, if any. The layers keep their buttons.</param>
+    public static IReadOnlyList<(string When, string What)> Describe(PadControl control, LabConfiguration profile, ControllerType type, string? action)
+    {
+        var usual = DescribeRole(control, profile, type);
+        return action is null ? usual
+            : [("Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d is ("Hold", "Window controls" or "Movement"))];
+    }
+
+    private static IReadOnlyList<(string When, string What)> DescribeRole(PadControl control, LabConfiguration profile, ControllerType type)
+    {
+        var (map, abilities) = (profile.Settings.Controls, profile.Abilities);
+        var role = EffectOf(control, map);
+        var window = $"With {ButtonNames.Of(map.ControlFor(PadControl.LeftBumper), type)} held";
+        var models = $"With {ButtonNames.Of(map.ControlFor(PadControl.View), type)} held";
+        return role switch
+        {
+            PadControl.A => [("Press", "Click"), ("Hold", "Drag"), (models, "Mark this moment for the lab")],
+            PadControl.B => [("Tap", "Back"), ("Hold", "Escape"), (window, "Hold to close the window")],
+            PadControl.X => [("Press", "Right-click"), (window, "Minimize"), (models, "Show or hide PadShift")],
+            PadControl.Y => [("Press", "On-screen keyboard"), (window, "Maximize or restore"), (models, "Developer view")],
+            PadControl.LeftBumper => [("Tap", "Previous tab"), ("Hold", "Window controls"), (models, "Previous profile")],
+            PadControl.RightBumper => [("Press", "Next tab"), (models, "Next profile")],
+            PadControl.LeftTrigger => [("Hold", "Slow the pointer")],
+            PadControl.RightTrigger => [("Pull", "Click"), ("Hold", "Drag")],
+            PadControl.View => [("Tap", "Switch windows"), ("Hold", "Movement")],
+            PadControl.Menu => [("Tap", "Start menu")],
+            PadControl.LeftStick => [("Move", "Move the pointer"), ("Click", "Go to the active window"), (window, "Move it by its title bar. Push past an edge to snap.")],
+            // The name already says it all.
+            >= PadControl.LeftStickUp => [],
+            PadControl.RightStick => [("Move", "Scroll"), ("Click", "Middle click"), (window, "Pick an edge or corner, then resize")],
+            _ =>
+            [
+                ("Press", abilities.HasFlag(Abilities.Jumps) ? "Jump between items" : "Arrow keys"),
+                (window, "Snap to halves and quarters"), (models, "Turn movement help on or off"),
+            ],
+        };
+    }
+}

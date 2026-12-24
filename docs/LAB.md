@@ -1,0 +1,134 @@
+# Using the interaction lab
+
+The lab exists to find out which way of navigating feels best. It is a test tool, not the product.
+
+## Start and stop
+
+Needs Windows 11 and the .NET 10 SDK. From the repository folder:
+
+```powershell
+dotnet run --project PadShift.Lab -c Release
+```
+
+| To | Do this |
+|---|---|
+| Stop or resume PadShift | Hold **View + Menu** for one second, or press **Ctrl + Alt + F12** |
+| Quit | Close the PadShift window. With the controller, move the pointer to its X and pull **RT** |
+| Show or minimize the window | **View + X** |
+| Use PadShift inside a full-screen app | Hold **View + Menu**. PadShift is silent there until you do |
+
+The mouse and keyboard always keep working. Stopping, quitting, unplugging the controller, or a crash releases a held click.
+
+**If you run Steam:** Steam can also turn the controller into a mouse on the desktop. If things happen twice, turn that off in Steam's controller settings.
+
+## Suggested session
+
+1. Turn abilities on or off with **View + D-pad**. Up is the magnet, right is slow near items, down is D-pad jumps. Left opens calibration.
+2. Do the same task with different mixes: play a video, change a Windows setting, open a Discord channel, switch windows, resize a window.
+3. When something feels wrong, press **View + A**. It saves the time, abilities, configuration and timings, so we can discuss it.
+4. Change values in the **Pointer** widget. They apply at once and are saved to the current profile within a second. Double-click a slider, or press **X** on it, to reset it. The mark on its line is the default.
+5. For every other value, open the lab tools at the top right. That panel does not take focus from the app you are testing.
+6. Choose **+** in the **Profiles** widget to try something without changing the current one. **View + LB** and **View + RB** switch between profiles.
+
+Each controller type has its own profiles, and there is no limit on how many. PadShift recognizes the controller and returns to the profile you last used with that type. Controllers it does not recognize share one set. Create, rename, and delete them in the **Profiles** widget.
+
+All controls are in [CONTROLS.md](CONTROLS.md).
+
+## The PadShift window
+
+Everything is on one desk, and you decide where each part goes. Your controller shows what you press, and a line connects every button to what it does.
+
+| Part | What it does |
+|---|---|
+| Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. The D-pad as a whole is its label, **Jump**; its four arrows are buttons of their own. With the controller, press **A** on a button, go to another, and press **A** again |
+| The eyes | Closed while PadShift is paused. Clicking them does nothing: hold View + Menu for one second, or press Ctrl+Alt+F12 |
+| Controller name | Shows another controller type, connected or not |
+| Movement | Three abilities to turn on or off, and **Make it yours** for calibration and habits |
+| Pointer | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
+| Profiles | All profiles of the shown controller type |
+| Top right | Void or Light theme, undo, arrange, lab tools |
+
+Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Choose a button and then **Swap**, or drag its label. The same dialog gives it an action of your own: keys, an app, a link, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, up to 128, are in one list under the drawing. They repeat a job instead of taking it away.
+
+### Arrange the desk
+
+Everything stays where it is until you choose the arrows at the top right. While you arrange, each widget is a plain card with its name, and the controller shows no labels.
+
+- **With a mouse, or the left stick and RT:** drag the controller or a card. It snaps to the others. Drag its bottom right corner to resize it.
+- **With the D-pad:** **A** picks up a widget and the D-pad moves it, **LB** and **RB** resize it, **Y** hides it, **X** puts it back, and **B** is done. Hidden widgets wait beside **Done**.
+- **Reset** puts everything back. It is there while you arrange.
+
+The layout is the same for all controllers and profiles. **Undo** does not include it.
+
+While this window is in front and the pointer is on it, the controller moves its focus instead of jumping between targets. The left stick still moves the pointer. Move the pointer off the window to use the desktop and other apps.
+
+**Undo** takes back the last 50 changes made since PadShift started, including a deleted profile. Remapping always swaps two buttons, so no role is ever lost. The stop gesture stays on the real View and Menu buttons and cannot be remapped.
+
+### Profiles for apps
+
+The four squares in the **Profiles** widget choose apps for the current profile. PadShift switches to it when one of them comes to the front.
+
+- A profile with apps is used only in those apps. Everywhere else the general profile is used, which is the last one you chose without apps.
+- In PadShift's own window the chosen profile is active, so changes can be felt at once.
+- Each controller type has its own choices. An app has one profile per type. **Default** cannot belong to an app.
+- Apps are told apart by program file. Several apps that share one program count as one.
+- Buttons that are held during a switch keep their meaning until all are let go.
+- Shared profiles do not say which apps you use.
+
+### Sharing profiles
+
+The arrow in the **Profiles** widget shares the current profile, or adds one, as a code or a file.
+
+- The code is the whole profile. The same profile always gives the same code, and a code always gives that exact profile. Nothing is uploaded, and codes never expire.
+- The name is part of the profile, so another name gives another code. The controller type is not: a profile is added to the controller you are looking at.
+- A profile you already have is not added twice. If only its name is taken, it gets a number.
+- A wrong or cut-off code is refused. Values outside the allowed range are limited.
+- PadShift tells you when an added profile stays on in full-screen apps.
+- Codes start with `PADSHIFT1`. They leave out default values, so changing a default needs a new prefix. See `ShareCode`.
+
+## Reading the highlight
+
+| Look | Meaning |
+|---|---|
+| Solid white ring, eyes open | What the pointer is on, whether the D-pad, the stick or your mouse put it there. Not shown with no ability on, or for your mouse once the controller was unused for a few seconds |
+| Dotted ring, eyes closed | The app changed since it was read, or the target is being checked |
+| Message starting with **!** | Something was refused or is limited, with the reason |
+| Message with closed eyes | PadShift is stopped, or no controller is connected |
+
+Hold **LB** or **View** for a moment to see what the buttons do. Holding **View** also shows which abilities are on. A quick tap shows neither. Hints and messages appear on the display with the pointer.
+
+A refused click means the target moved or changed, so PadShift did not click.
+
+## Measuring the effect on an app
+
+1. Jump to something in the app.
+2. Open **Effect on the app being used** in the lab tools and choose **Start**.
+3. Keep navigating for about 70 seconds. Discovery turns on and off by itself.
+
+D-pad jumps only work in the rounds with discovery on. Keep moving the pointer and scrolling the same way in both, or the rounds are not comparable.
+
+## Files
+
+Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
+
+| File | Contents |
+|---|---|
+| `configurations\<controller type>\*.json` | Saved profiles of that controller type |
+| `last-used.json` | The general profile of each controller type |
+| `apps.json` | Which app uses which profile |
+| `app.json` | The theme |
+| `layout.json` | Where you put the widgets, their size, and which are hidden |
+| `actions.json`, `scripts` | Your own actions and their scripts |
+| `controllers.json` | Controllers you set up: name, drawing, extra buttons, and a hash that recognizes the device. The serial number itself is not saved |
+| `*.unreadable` | A profile PadShift could not read. It is kept, not deleted |
+| `marks.jsonl` | Moments you marked |
+| `habits.json` | What PadShift learned, without names. **Forget** in **Make it yours** clears it |
+| `app-costs.json` | Which apps were slow to read. **Forget slow apps** clears it |
+
+Window titles, typed text, and names of buttons and links are never saved.
+
+## Controller pictures
+
+PadShift knows six controllers: DualSense, DualShock 4, Xbox, Xbox 360, Switch Pro and a pair of Joy-Cons. A DualShock 3 counts as a DualShock 4, and everything else as an Xbox controller. You can set any controller up as your own.
+
+The pictures come from 3D models by others ([credits](CREDITS.md)). In `design/controllers`, `prepare.py` and `polish.py` turn a downloaded model into clean, named parts without logos, `render.py` renders them with Blender, and `pack.py` makes the images and prints the positions for `ControllerArt.cs`. `outline.py` then traces the edge of every button into `outlines.txt`. The view is tilted by 30 degrees, so that the shoulder buttons can be seen. `PAD_TILT` changes the angle.

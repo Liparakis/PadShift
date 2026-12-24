@@ -1,0 +1,75 @@
+using System.Numerics;
+using PadShift.Core.Diagnostics;
+using PadShift.Core.Discovery;
+using PadShift.Core.Session;
+using PadShift.Core.Settings;
+using PadShift.Lab.Actions;
+using PadShift.Lab.Storage;
+using PadShift.Platform.Windows.Actions;
+using PadShift.Platform.Windows.Controllers;
+using PadShift.Platform.Windows.Desktop;
+using PadShift.Platform.Windows.Discovery;
+
+namespace PadShift.Lab.App;
+
+/// <summary>Creates and owns everything that runs without a window. Disposing it releases all input.</summary>
+internal sealed class LabHost : IDisposable
+{
+    private readonly WindowsDesktop _desktop = new();
+    private readonly StopShortcut _shortcut;
+
+    public LabHost(LabFolder folder)
+    {
+        Folder = folder;
+        folder.LoadCosts(Ledger, Problems);
+        var timings = new LabTimings();
+        LabSession? session = null;
+        Discovery = new UiaDiscovery(Ledger, timings, () => session?.Settings ?? LabSettings.Default);
+        Session = session = new LabSession(_desktop, Discovery, timings) { Abilities = Abilities.Jumps };
+        folder.LoadHabits(Session.Habits, Problems);
+        Actions = new UserActions(folder, Problems);
+        Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);
+        Session.ActionRequested += Run;
+        _shortcut = new StopShortcut(Session.ToggleStopped);
+        if (!_shortcut.IsRegistered) Problems.Add("Ctrl+Alt+F12 is used by another program, so it cannot stop PadShift.");
+        Input = new ControllerInput(Session, _desktop);
+    }
+
+    public LabFolder Folder { get; }
+    public CostLedger Ledger { get; } = new(TimeProvider.System);
+    public UiaDiscovery Discovery { get; }
+    public LabSession Session { get; }
+    public ControllerInput Input { get; }
+    public UserActions Actions { get; }
+    public ActionRunner Runner { get; }
+
+    /// <summary>See <see cref="WindowsDesktop.AppInFrontChanged"/>.</summary>
+    public event Action<string?>? AppInFrontChanged
+    {
+        add => _desktop.AppInFrontChanged += value;
+        remove => _desktop.AppInFrontChanged -= value;
+    }
+
+    /// <summary>Safe from any thread.</summary>
+    public Vector2 PointerPosition => _desktop.PointerPosition;
+
+    /// <summary>Things that did not work, for the panel to show.</summary>
+    public List<string> Problems { get; } = [];
+
+    // On the input thread.
+    private void Run(string id)
+    {
+        if (Actions.Find(id) is { } action) Runner.Run(action);
+        else Session.Announce("This button's action is not on this computer");
+    }
+
+    public void Dispose()
+    {
+        // Input first, since stopping it releases whatever is held.
+        Input.Dispose();
+        _shortcut.Dispose();
+        Discovery.Dispose();
+        _desktop.Dispose();
+        Folder.SaveCosts(Ledger);
+    }
+}

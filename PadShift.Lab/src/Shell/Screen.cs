@@ -1,0 +1,117 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using PadShift.Core.Input;
+using PadShift.Core.Session;
+using PadShift.Lab.Overlay;
+
+namespace PadShift.Lab.Shell;
+
+/// <summary>A widget or a dialog. Built again after every change, so it keeps no control for long.</summary>
+internal abstract class Screen(AppWindow app)
+{
+    protected AppWindow App { get; } = app;
+    protected Theme Theme => App.Skin;
+
+    public abstract string Title { get; }
+
+    /// <summary>What is focused when the screen is entered, or when the focused control is gone.</summary>
+    public abstract string FirstFocus { get; }
+
+    public abstract Control Build();
+
+    /// <summary>How wide it is as a dialog.</summary>
+    public virtual double Width => 620;
+
+    /// <summary>Called when a dialog is closed or replaced by another.</summary>
+    public virtual void Closed() { }
+
+    /// <summary>What stands in for the widget while the desk is arranged. Only its name, so nothing competes with the layout.</summary>
+    public virtual Control BuildCard()
+    {
+        var name = Text(Title, 20, 0.6);
+        name.HorizontalAlignment = HorizontalAlignment.Center;
+        return name;
+    }
+
+    /// <summary>Returns true when the screen used the command itself.</summary>
+    public virtual bool Handle(AppCommand command, string focus) => false;
+
+    /// <summary>Called when one of this screen's controls is focused, to show its details.</summary>
+    public virtual void Focused(string id) { }
+
+    /// <summary>Called with the controller's state while the window is visible.</summary>
+    public virtual void Live(in PadState reading) { }
+
+    /// <summary>A key of a keyboard, before it is taken as a command. Returns true when it was used.</summary>
+    public virtual bool KeyPressed(Key key, KeyModifiers modifiers) => false;
+
+    /// <summary>Text typed on a keyboard. Returns true when it was used.</summary>
+    public virtual bool Typed(string text) => false;
+
+    protected ActionButton Button(string id, ButtonLook look, object content, Action press, string? label = null) =>
+        new(id, look, Theme, content, press, label) { FontSize = 17 };
+
+    /// <summary>A round button with only a drawing. Its name is its tooltip.</summary>
+    protected ActionButton Tool(string id, string icon, Action press, string label)
+    {
+        var button = new ActionButton(id, ButtonLook.Part, Theme, new IconView(icon, 21), press, label) { Width = 44, Height = 44 };
+        ToolTip.SetTip(button, label);
+        return button;
+    }
+
+    /// <summary>A list row with a check mark when it is the choice in use.</summary>
+    protected ActionButton Choice(string id, object content, bool isChosen, Action press, string label)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 24 };
+        row.Children.Add(content as Control ?? Text((string)content, 18));
+        if (isChosen)
+        {
+            var tick = new IconView(Icons.Tick, 20, weight: 2.4);
+            Grid.SetColumn(tick, 1);
+            row.Children.Add(tick);
+        }
+
+        return new ActionButton(id, ButtonLook.Item, Theme, row, press, label) { IsChosen = isChosen };
+    }
+
+    /// <summary>What the control that plays a role is called on the user's controller.</summary>
+    protected static string Name(PadControl role, AppWindow app) =>
+        ButtonNames.Of(app.Library.Current.Settings.Controls.ControlFor(role), app.Library.Shown);
+
+    protected GlyphView Glyph(PadControl role, double height = 22) => App.Glyph(role, height);
+
+    protected static TextBlock Text(string text, double size, double opacity = 1) => new()
+    {
+        Text = text,
+        FontSize = size,
+        Opacity = opacity,
+        TextWrapping = TextWrapping.Wrap,
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    protected static TextBlock Heading(string text, double size) => new()
+    {
+        Text = text,
+        FontSize = size,
+        FontWeight = FontWeight.SemiBold,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+    };
+
+    protected static StackPanel Row(double spacing, params Control[] children) => Stack(Orientation.Horizontal, spacing, children);
+    protected static StackPanel Column(double spacing, params Control[] children) => Stack(Orientation.Vertical, spacing, children);
+
+    private static StackPanel Stack(Orientation orientation, double spacing, Control[] children)
+    {
+        var stack = new StackPanel { Orientation = orientation, Spacing = spacing };
+        if (orientation == Orientation.Horizontal)
+        {
+            foreach (var child in children) child.VerticalAlignment = VerticalAlignment.Center;
+        }
+
+        stack.Children.AddRange(children);
+        return stack;
+    }
+}

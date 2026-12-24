@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="PadShift.Core/PadShift.Core.csproj" />
+  <Project Path="PadShift.Core/test/PadShift.Core.Tests.csproj" />
+  <Project Path="PadShift.Platform.Windows/PadShift.Platform.Windows.csproj" />
+  <Project Path="PadShift.Lab/PadShift.Lab.csproj" />
+  <Project Path="PadShift.Lab/test/PadShift.Lab.Tests.csproj" />
+</Solution>

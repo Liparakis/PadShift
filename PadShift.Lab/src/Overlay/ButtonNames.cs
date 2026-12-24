@@ -1,0 +1,39 @@
+using PadShift.Core.Input;
+
+namespace PadShift.Lab.Overlay;
+
+/// <summary>What people call a control on their own controller.</summary>
+internal static class ButtonNames
+{
+    public static string Of(PadControl control, ControllerType type) => (control, type.Symbols) switch
+    {
+        (PadControl.LeftStick, _) => "Left stick",
+        (PadControl.RightStick, _) => "Right stick",
+        (PadControl.DPad, _) => "D-pad",
+        (PadControl.LeftStickClick, _) => "Left stick click",
+        (PadControl.RightStickClick, _) => "Right stick click",
+        (PadControl.LeftPaddle1, _) => "Left paddle 1",
+        (PadControl.RightPaddle1, _) => "Right paddle 1",
+        (PadControl.LeftPaddle2, _) => "Left paddle 2",
+        (PadControl.RightPaddle2, _) => "Right paddle 2",
+        ( >= PadControl.Extra1, _) => $"Extra button {control - PadControl.Extra1 + 1}",
+        _ when PadControls.IsDirection(control) => $"{Of(PadControls.PadOf(control), type)} {PadControls.DirectionOf(control).ToString().ToLowerInvariant()}",
+        (PadControl.A, ButtonSymbols.PlayStation) => "Cross",
+        (PadControl.B, ButtonSymbols.PlayStation) => "Circle",
+        (PadControl.X, ButtonSymbols.PlayStation) => "Square",
+        (PadControl.Y, ButtonSymbols.PlayStation) => "Triangle",
+        (PadControl.View, _) => ViewAndMenu(type).View,
+        (PadControl.Menu, _) => ViewAndMenu(type).Menu,
+        _ => ButtonGlyphs.Text(control, type.Symbols) ?? control.ToString(),
+    };
+
+    private static (string View, string Menu) ViewAndMenu(ControllerType type) =>
+        type.Look == ControllerType.DualShock4 ? ("Share", "Options")
+        : type.Look == ControllerType.Xbox360 ? ("Back", "Start")
+        : type.Symbols switch
+        {
+            ButtonSymbols.PlayStation => ("Create", "Options"),
+            ButtonSymbols.Nintendo => ("Minus", "Plus"),
+            _ => ("View", "Menu"),
+        };
+}

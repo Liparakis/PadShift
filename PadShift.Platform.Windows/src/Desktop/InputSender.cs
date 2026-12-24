@@ -1,0 +1,135 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using PadShift.Core.Session;
+using PadShift.Platform.Windows.Native;
+
+namespace PadShift.Platform.Windows.Desktop;
+
+/// <summary>
+/// Sends mouse and keyboard input. Keys are always sent as a complete press, in one call, so only
+/// the primary mouse button can ever be held. Input thread only.
+/// </summary>
+internal sealed class InputSender : IDisposable
+{
+    private const uint MouseType = 0;
+    private const uint KeyType = 1;
+    private const uint KeyUp = 2;
+    private const uint ExtendedKey = 1;
+    private const uint UnicodeKey = 4;
+    private const uint ScanCodeKey = 8;
+    private const ushort ShiftScanCode = 0x2A;
+    private const int SwappedButtonsMetric = 23;
+    private const ushort Control = 0x11, Shift = 0x10, Tab = 0x09, Windows = 0x5B, Escape = 0x1B, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28;
+
+    private static readonly Dictionary<DesktopKey, ushort[]> Keys = new()
+    {
+        [DesktopKey.Escape] = [Escape],
+        [DesktopKey.Up] = [Up], [DesktopKey.Down] = [Down], [DesktopKey.Left] = [Left], [DesktopKey.Right] = [Right],
+        [DesktopKey.PreviousTab] = [Control, Shift, Tab],
+        [DesktopKey.NextTab] = [Control, Tab],
+        [DesktopKey.StartMenu] = [Windows],
+        [DesktopKey.SwitchWindows] = [Windows, Tab],
+        [DesktopKey.Backspace] = [0x08], [DesktopKey.Delete] = [0x2E], [DesktopKey.Enter] = [0x0D], [DesktopKey.Space] = [0x20],
+        [DesktopKey.NextLanguage] = [Windows, 0x20],
+    };
+
+    private readonly EventWaitHandle _heldFlag = HeldButtonGuard.CreateFlag();
+    private bool _releaseFailed;
+
+    public void PressKey(DesktopKey key) => PressKeys(Keys[key]);
+
+    /// <summary>Presses keys together and lets go of them again, all in one call.</summary>
+    public void PressKeys(ushort[] keys)
+    {
+        var inputs = keys.Select(k => Key(k, 0)).Concat(keys.AsEnumerable().Reverse().Select(k => Key(k, KeyUp))).ToArray();
+        Send(inputs);
+    }
+
+    /// <summary>Presses the key at a place of a real keyboard. Everything goes in one call, so Shift cannot stay held.</summary>
+    public void TypeKey(int scanCode, bool isShifted)
+    {
+        var key = (ushort)scanCode;
+        if (isShifted) Send(Raw(ShiftScanCode, ScanCodeKey), Raw(key, ScanCodeKey), Raw(key, ScanCodeKey | KeyUp), Raw(ShiftScanCode, ScanCodeKey | KeyUp));
+        else Send(Raw(key, ScanCodeKey), Raw(key, ScanCodeKey | KeyUp));
+    }
+
+    public void TypeText(string text) => Send([.. text.SelectMany(c => (Win32.Input[])[Raw(c, UnicodeKey), Raw(c, UnicodeKey | KeyUp)])]);
+
+    public void MovePointer(Vector2 position)
+    {
+        const uint moveAbsoluteOnAllDisplays = 0x0001 | 0x8000 | 0x4000;
+        var (left, top) = (Win32.GetSystemMetrics(76), Win32.GetSystemMetrics(77));
+        var (width, height) = (Win32.GetSystemMetrics(78), Win32.GetSystemMetrics(79));
+        Send(Mouse(moveAbsoluteOnAllDisplays, 0, Scale((int)position.X - left, width), Scale((int)position.Y - top, height)));
+
+        // Windows divides the desktop into 65536 steps. Aiming at the middle of a pixel avoids rounding to its neighbor.
+        static int Scale(int offset, int size) => (int)((offset * 65536L + 32768) / Math.Max(1, size));
+    }
+
+    public void SetButton(PointerButton button, bool down)
+    {
+        if (button == PointerButton.Back)
+        {
+            const uint sideButton = 0x0080;
+            Send(Mouse(down ? sideButton : sideButton << 1, 1));
+            return;
+        }
+
+        // Input is sent as physical buttons, so left-handed setups need them exchanged.
+        var swapped = Win32.GetSystemMetrics(SwappedButtonsMetric) != 0;
+        var pressFlag = button switch
+        {
+            PointerButton.Middle => 0x0020u,
+            PointerButton.Primary => swapped ? 0x0008u : 0x0002u,
+            _ => swapped ? 0x0002u : 0x0008u,
+        };
+        var isPrimary = button == PointerButton.Primary;
+
+        // Raised first, so the guard knows even if this process dies right after the press.
+        if (isPrimary && down) _heldFlag.Set();
+        var sent = Send(Mouse(down ? pressFlag : pressFlag << 1));
+        if (!isPrimary || down) return;
+        _releaseFailed = !sent;
+        if (sent) _heldFlag.Reset();
+    }
+
+    /// <summary>Windows refuses input on the lock screen. A refused release is sent again until it works.</summary>
+    public void RetryRelease()
+    {
+        if (_releaseFailed) SetButton(PointerButton.Primary, false);
+    }
+
+    public void Scroll(int vertical, int horizontal)
+    {
+        const uint wheel = 0x0800;
+        const uint horizontalWheel = 0x1000;
+        if (vertical != 0) Send(Mouse(wheel, -vertical));
+        if (horizontal != 0) Send(Mouse(horizontalWheel, horizontal));
+    }
+
+    public void Dispose() => _heldFlag.Dispose();
+
+    private static bool Send(params Win32.Input[] inputs) =>
+        Win32.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Win32.Input>()) == inputs.Length;
+
+    private static Win32.Input Mouse(uint flags, int data = 0, int x = 0, int y = 0) => new()
+    {
+        Type = MouseType,
+        Data = new Win32.InputData { Mouse = new Win32.MouseInput { Flags = flags, Data = data, X = x, Y = y } },
+    };
+
+    private static Win32.Input Raw(ushort code, uint flags) =>
+        new() { Type = KeyType, Data = new Win32.InputData { Key = new Win32.KeyInput { Scan = code, Flags = flags } } };
+
+    // Keys that a full keyboard has twice, or only on newer ones. Without the flag Windows takes them for the number pad.
+    private static bool IsExtended(ushort key) => key is Windows or (>= 0x21 and <= 0x28) or (>= 0x2C and <= 0x2E) or (>= 0xA6 and <= 0xB7);
+
+    private static Win32.Input Key(ushort key, uint flags) => new()
+    {
+        Type = KeyType,
+        Data = new Win32.InputData
+        {
+            Key = new Win32.KeyInput { Key = key, Flags = flags | (IsExtended(key) ? ExtendedKey : 0) },
+        },
+    };
+}

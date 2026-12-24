@@ -1,0 +1,66 @@
+using System.Numerics;
+using PadShift.Core.Geometry;
+
+namespace PadShift.Core.Session;
+
+public enum PointerButton { Primary, Secondary, Middle, Back }
+
+/// <summary>Keyboard actions the session can ask for. The platform decides the actual keys.</summary>
+public enum DesktopKey
+{
+    Escape, Up, Down, Left, Right, PreviousTab, NextTab, StartMenu, SwitchWindows, Backspace, Delete, Enter, Space, NextLanguage,
+}
+
+/// <summary>
+/// Everything the session does to the desktop. Called only from the input thread. Implementations
+/// must return quickly and never wait for another application.
+/// </summary>
+public interface IDesktop
+{
+    Vector2 PointerPosition { get; }
+
+    /// <summary>True while a full-screen app, such as a game, has focus.</summary>
+    bool IsFullscreenAppActive { get; }
+
+    void MovePointer(Vector2 position);
+
+    /// <summary>Presses or releases a button. Only <see cref="PointerButton.Primary"/> is ever held.</summary>
+    void SetButton(PointerButton button, bool down);
+
+    /// <param name="vertical">In 1/120 notches. Positive scrolls down.</param>
+    /// <param name="horizontal">In 1/120 notches. Positive scrolls right.</param>
+    void Scroll(int vertical, int horizontal);
+
+    /// <summary>Sends a complete key press, so no key can remain held.</summary>
+    void PressKey(DesktopKey key);
+
+    /// <summary>Presses the key at this place of a real keyboard once, with Shift if wanted.</summary>
+    void TypeKey(int scanCode, bool isShifted);
+
+    /// <summary>What <see cref="TypeKey"/> types in the language of the app in front, or null for nothing.</summary>
+    string? CharacterOf(int scanCode, bool isShifted);
+
+    void TypeText(string text);
+
+    /// <summary>The focused window, or null when it cannot be controlled, for example because it runs as administrator.</summary>
+    ActiveWindow? GetActiveWindow();
+
+    /// <summary>Asks for a new place or size. The app follows in its own time.</summary>
+    void SetWindowBounds(long windowId, PixelRect bounds);
+
+    /// <summary>
+    /// True while the app has not acted on the last request. Asking again before that would build up a
+    /// backlog, and the window would keep moving after the stick is released.
+    /// </summary>
+    bool IsWindowBusy(long windowId);
+
+    /// <summary>The part of the nearest display that windows can use, without the taskbar.</summary>
+    PixelRect WorkAreaAt(Vector2 point);
+
+    void ToggleMaximized(long windowId);
+    void Minimize(long windowId);
+    void Close(long windowId);
+}
+
+/// <param name="Bounds">The visible frame, without the invisible resize border.</param>
+public readonly record struct ActiveWindow(long Id, PixelRect Bounds, bool IsMaximized);

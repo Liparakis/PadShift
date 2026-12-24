@@ -1,0 +1,219 @@
+using System.Globalization;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using PadShift.Core.Calibration;
+using PadShift.Core.Habits;
+using PadShift.Core.Input;
+using PadShift.Core.Session;
+using PadShift.Core.Settings;
+using PadShift.Lab.Shell;
+using PadShift.Lab.Widgets;
+
+namespace PadShift.Lab.Calibration;
+
+/// <summary>A minute of small tests that fits the sticks, the click, and the pointer to this controller and this user.</summary>
+/// <remarks>What was measured is tried out at once. The profile only changes when the user accepts the result.</remarks>
+internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
+{
+    private enum Step { Rest, Round, Pull, Aim, Result }
+
+    private const int Pulls = 4;
+    private const double Pulled = 0.15, LetGo = 0.08, Steering = 0.2;
+    private readonly StickGauge _left = new(), _right = new();
+    private readonly List<double> _peaks = [];
+    private readonly LabSettings _before = app.Library.Current.Settings;
+    private readonly Tuning _learned = app.Session.Habits.Coach.Tuning;
+    private LabSettings _trial = CalibrationAdvice.Learned(app.Library.Current.Settings, app.Session.Habits.Coach.Tuning);
+    private bool _isUsed;
+    private PointerRounds? _rounds;
+    private TargetField? _field;
+    private double _peak;
+    private Step _step;
+
+    public override string Title => "Calibrate";
+    public override double Width => 980;
+    public override string FirstFocus => _step == Step.Result && HasChanges ? "use" : "cancel";
+    private bool HasChanges => _trial != _before || Added != Abilities.None;
+    private Abilities Added => (_rounds?.Abilities ?? Abilities.None) & ~App.Library.Current.Abilities;
+
+    public override Control Build()
+    {
+        (string Title, Control Content) shown = _step switch
+        {
+            Step.Rest => ("Let go of both sticks", Gauges()),
+            Step.Round => ("Roll both sticks around the edge", Gauges()),
+            Step.Pull => ($"Click with {Shell.Screen.Name(PadControl.RightTrigger, App)} as you usually would, {Pulls} times", Dots()),
+            Step.Aim => (_rounds!.Round == 0 ? "Click the circles, big and small" : "Again, with a small change", _field ??= new TargetField(_rounds.Round, RoundDone)),
+            _ => (HasChanges ? "This fits you better" : "Your settings already fit you", Result()),
+        };
+        var (title, content) = shown;
+        Detach(content);
+        content.HorizontalAlignment = HorizontalAlignment.Center;
+        var heading = Heading(title, 28);
+        heading.HorizontalAlignment = HorizontalAlignment.Center;
+        var buttons = Row(12);
+        buttons.HorizontalAlignment = HorizontalAlignment.Center;
+        if (_step == Step.Result && HasChanges) buttons.Children.Add(Button("use", ButtonLook.Action, "Use these", Use));
+        // A worn stick may never reach the whole edge.
+        if (_step == Step.Round) buttons.Children.Add(Button("next", ButtonLook.Action, "Next", SticksDone));
+        buttons.Children.Add(Button("cancel", ButtonLook.Action, _step == Step.Result && !HasChanges ? "Close" : "Cancel", () => App.CloseDialog()));
+        // The pulls also click, and the pointer may well be on a button.
+        buttons.IsHitTestVisible = _step != Step.Pull;
+        return Column(26, heading, new Border { MinHeight = 400, Child = content }, buttons);
+    }
+
+    public override void Live(in PadState reading)
+    {
+        // Roles can be on other controls, and each role has its own deadzone.
+        var map = _before.Controls;
+        var isSwapped = map.ControlFor(PadControl.LeftStick) == PadControl.RightStick;
+        var (left, right) = isSwapped ? (reading.RightStick, reading.LeftStick) : (reading.LeftStick, reading.RightStick);
+        switch (_step)
+        {
+            case Step.Rest:
+                _left.Rest(left);
+                _right.Rest(right);
+                if (App.Monitor.Device is not null && _left.IsRested && _right.IsRested) Go(Step.Round);
+                break;
+            case Step.Round:
+                _left.Push(left);
+                _right.Push(right);
+                if (_left.IsRound && _right.IsRound) SticksDone();
+                break;
+            case Step.Pull:
+                Pull(map.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger ? reading.LeftTrigger : reading.RightTrigger);
+                break;
+            case Step.Aim when _field is not null:
+                App.Session.Practice = _field.Practice(_rounds!.Abilities);
+                if (left.Length() > Steering) _field.Steered();
+                break;
+        }
+    }
+
+    public override bool Handle(AppCommand command, string focus)
+    {
+        if (command != AppCommand.Accept || _step is not Step.Aim) return false;
+        _field?.Click();
+        return true;
+    }
+
+    // The tried settings were never saved, so the profile's own come back.
+    public override void Closed()
+    {
+        App.Session.Practice = null;
+        if (!_isUsed) App.Session.Habits.Coach.Set(_learned);
+        App.Library.Apply();
+    }
+
+    private void SticksDone()
+    {
+        Try(CalibrationAdvice.Sticks(_trial, _left.Range, _right.Range));
+        Go(Step.Pull);
+    }
+
+    private void Pull(double depth)
+    {
+        if (depth > Pulled) _peak = Math.Max(_peak, depth);
+        else if (depth < LetGo && _peak > 0)
+        {
+            _peaks.Add(_peak);
+            _peak = 0;
+            if (_peaks.Count == Pulls)
+            {
+                Try(CalibrationAdvice.Trigger(_trial, _peaks));
+                _rounds = new PointerRounds(_trial, App.Library.Current.Abilities);
+                Go(Step.Aim);
+            }
+            else App.Draw();
+        }
+    }
+
+    private void RoundDone(IReadOnlyList<AimTry> tries)
+    {
+        var isMore = _rounds!.Add(tries);
+        App.Session.Practice = null;
+        Try(_rounds.Settings);
+        Go(isMore ? Step.Aim : Step.Result);
+    }
+
+    // What was learned is already part of the tried settings, so it must not count twice.
+    private void Try(LabSettings settings)
+    {
+        App.Session.Habits.Coach.Set(Tuning.None);
+        App.Session.Settings = _trial = settings;
+    }
+
+    private void Go(Step step)
+    {
+        (_step, _field) = (step, null);
+        App.Draw(FirstFocus);
+    }
+
+    private void Use()
+    {
+        _isUsed = true;
+        App.Session.Habits.Coach.Set(Tuning.None);
+        App.Library.Change("Calibration", p => p with { Settings = _trial, Abilities = p.Abilities | Added });
+        App.CloseDialog();
+        App.Toast("Calibrated");
+    }
+
+    private StackPanel Gauges()
+    {
+        Detach(_left);
+        Detach(_right);
+        var row = Row(90, _left, _right);
+        row.VerticalAlignment = VerticalAlignment.Center;
+        return row;
+    }
+
+    private StackPanel Dots()
+    {
+        var row = Row(20, [.. Enumerable.Range(0, Pulls).Select(i => new Border
+        {
+            Width = 44, Height = 44, CornerRadius = new Avalonia.CornerRadius(22), BorderBrush = Theme.Ink, BorderThickness = new Avalonia.Thickness(2.5),
+            Background = i < _peaks.Count ? Theme.Ink : null,
+        })]);
+        row.VerticalAlignment = VerticalAlignment.Center;
+        return row;
+    }
+
+    // Every number is in the lab tools. Here it only matters what will feel different.
+    private IEnumerable<string> Changes()
+    {
+        foreach (var ability in AbilityTexts.All.Where(a => Added.HasFlag(a))) yield return $"{AbilityTexts.NameOf(ability)} turned on";
+        if (_trial.PointerSpeed != _before.PointerSpeed) yield return _trial.PointerSpeed > _before.PointerSpeed ? "Faster pointer" : "Slower pointer";
+        if (_trial.PointerCurve != _before.PointerCurve) yield return "Finer small movements";
+        if (_trial.MagnetPull != _before.MagnetPull || _trial.MagnetSlowdown != _before.MagnetSlowdown) yield return "Items hold the pointer more";
+        if (_trial.ClickPressPoint != _before.ClickPressPoint) yield return _trial.ClickPressPoint < _before.ClickPressPoint ? "Lighter click" : "Firmer click";
+        if ((_trial.LeftInnerDeadzone, _trial.LeftOuterDeadzone, _trial.RightInnerDeadzone, _trial.RightOuterDeadzone) !=
+            (_before.LeftInnerDeadzone, _before.LeftOuterDeadzone, _before.RightInnerDeadzone, _before.RightOuterDeadzone)) yield return "Fitted to your sticks";
+    }
+
+    private StackPanel Result()
+    {
+        var rows = Column(14);
+        rows.VerticalAlignment = VerticalAlignment.Center;
+        if (_rounds is { } rounds)
+        {
+            rows.Children.Add(Row(70, Misses("Big circles", rounds.LargeMisses), Misses("Small circles", rounds.SmallMisses)));
+            rows.Children.Add(new Border { Height = 8 });
+        }
+
+        foreach (var change in Changes()) rows.Children.Add(Row(12, new IconView(Icons.Tick, 18, 2.4), Text(change, 18)));
+        return rows;
+    }
+
+    private StackPanel Misses(string name, (double Before, double After) misses)
+    {
+        var (before, after) = (Show(misses.Before), Show(misses.After));
+        return Column(2, Text(name, 16, Theme.Quiet), Heading(before == after ? after : $"{before} → {after}", 34), Text("misses each", 14, Theme.Quiet));
+        static string Show(double each) => each.ToString("0.#", CultureInfo.InvariantCulture);
+    }
+
+    private static void Detach(Control control)
+    {
+        if (control.Parent is Panel panel) panel.Children.Remove(control);
+        else if (control.Parent is Border border) border.Child = null;
+    }
+}

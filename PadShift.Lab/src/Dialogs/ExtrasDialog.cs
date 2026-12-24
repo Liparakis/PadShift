@@ -1,0 +1,39 @@
+using Avalonia.Controls;
+using PadShift.Core.Input;
+using PadShift.Lab.Overlay;
+using PadShift.Lab.Shell;
+using PadShift.Lab.Widgets;
+
+namespace PadShift.Lab.Dialogs;
+
+/// <summary>Every paddle and extra button of a controller, however many there are. Pressing one on the controller finds it.</summary>
+internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Shell.Screen(app)
+{
+    private const string Prefix = "extra:";
+    private UInt128 _down;
+
+    private ControlMap Map => App.Library.Current.Settings.Controls;
+
+    public override string Title => "Extra buttons";
+    public override string FirstFocus => Prefix + (first ?? App.Library.Shown.Extras.FirstOrDefault());
+
+    public override Control Build() => Column(14, Heading(Title, 28), Text("Press one on your controller to find it", 16, Theme.Quiet), new ScrollViewer
+    {
+        MaxHeight = 400,
+        Content = Column(2, [.. App.Library.Shown.Extras.Select(BuildExtra)]),
+    });
+
+    public override void Live(in PadState reading)
+    {
+        var pressed = reading.Extras & ~_down;
+        _down = reading.Extras;
+        if (pressed != 0) App.Focus(Prefix + (PadControl.LeftPaddle1 + (int)UInt128.TrailingZeroCount(pressed)));
+    }
+
+    private ActionButton BuildExtra(PadControl extra)
+    {
+        var name = ButtonNames.Of(extra, App.Library.Shown);
+        var does = App.Actions.NameFor(extra, Map) ?? RoleTexts.Of(extra, Map);
+        return Choice(Prefix + extra, Row(14, Text(name, 18), Text(does, 15, Theme.Quiet)), false, () => App.Open(new ActionDialog(App, extra)), $"{name}: {does}");
+    }
+}

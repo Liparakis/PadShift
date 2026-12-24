@@ -1,0 +1,125 @@
+using System.Text.Json;
+using PadShift.Core.Actions;
+using PadShift.Core.Input;
+
+namespace PadShift.Core.Settings;
+
+/// <summary>A saved experiment. Unknown parameters are kept so an older build cannot erase them.</summary>
+public sealed record LabConfiguration(string Name, Abilities Abilities, LabSettings Settings)
+{
+    public IReadOnlyDictionary<string, double> Unknown { get; init; } = new Dictionary<string, double>();
+}
+
+public sealed class ConfigurationFormatException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>Reads and writes the versioned JSON format for saved experiments.</summary>
+/// <remarks>
+/// Version 2 added "controls": the role of each remapped control. Version 3 added directions, stick clicks,
+/// and extra buttons to it. Version 4 added "actions", the ID of the custom action of a control, and extra buttons
+/// above the sixth. Older files stay valid as they are, and a profile that needs neither is still written as version 3,
+/// so older builds can read it and its share code stays the same. Version 5 added "abilities", for mixes that have no
+/// "model" name. The "aim" model and its values were removed. A file with them is read as the hybrid model.
+/// </remarks>
+public static class ConfigurationFormat
+{
+    public const int Version = 5;
+    private const int VersionWithoutAbilities = 4;
+    private const string RemovedValues = "aim.";
+    private const int VersionWithoutActions = 3;
+    private const int ExtrasBeforeVersion4 = 6;
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
+
+    private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
+
+    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities);
+
+    public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
+
+    /// <summary>The shortest file that reads back as the same profile while the defaults stay the same.</summary>
+    internal static string WriteChanges(LabConfiguration configuration) =>
+        Write(configuration, ParameterCatalog.All.Where(p => p.Get(configuration.Settings) != p.Default), Compact);
+
+    private static string Write(LabConfiguration configuration, IEnumerable<Parameter> parameters, JsonSerializerOptions options)
+    {
+        var values = new SortedDictionary<string, double>(StringComparer.Ordinal);
+        foreach (var (id, value) in configuration.Unknown) values[id] = value;
+        foreach (var parameter in parameters) values[parameter.Id] = parameter.Get(configuration.Settings);
+        var map = configuration.Settings.Controls;
+        var last = PadControls.Extra(ExtrasBeforeVersion4);
+        var isNew = map.Actions.Count > 0 || PadControls.All.Any(c => c > last && map.RoleOf(c) != c);
+        var model = AbilityNames.ModelOf(configuration.Abilities);
+        return JsonSerializer.Serialize(
+            new Document(
+                model is null ? Version : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
+                Write(PadControls.All.Where(c => map.RoleOf(c) != c), c => PadControls.IdOf(map.RoleOf(c))),
+                Write(map.Actions.Select(a => a.Control), c => map.ActionOf(c)!),
+                model is null ? AbilityNames.Of(configuration.Abilities) : null), options);
+    }
+
+    private static SortedDictionary<string, string>? Write(IEnumerable<PadControl> controls, Func<PadControl, string> value)
+    {
+        var changed = controls.ToDictionary(PadControls.IdOf, value);
+        return changed.Count == 0 ? null : new SortedDictionary<string, string>(changed, StringComparer.Ordinal);
+    }
+
+    private static ControlMap ReadControls(SortedDictionary<string, string>? saved, SortedDictionary<string, string>? savedActions)
+    {
+        var actions = new Dictionary<PadControl, string>();
+        foreach (var (control, action) in savedActions ?? [])
+        {
+            if (PadControls.Find(control) is not { } from || !CustomAction.IsId(action)) throw new ConfigurationFormatException($"The action of '{control}' is not valid.");
+            actions[from] = action;
+        }
+
+        var changes = new Dictionary<PadControl, PadControl>();
+        foreach (var (control, role) in saved ?? [])
+        {
+            if (PadControls.Find(control) is not { } from || PadControls.Find(role) is not { } to)
+            {
+                throw new ConfigurationFormatException($"Unknown control '{control}' or role '{role}'.");
+            }
+
+            changes[from] = to;
+        }
+
+        return ControlMap.FromChanges(changes, actions) ?? throw new ConfigurationFormatException("The remapped controls do not fit together.");
+    }
+
+    public static LabConfiguration Read(string json)
+    {
+        Document? document;
+        try
+        {
+            document = JsonSerializer.Deserialize<Document>(json, Options);
+        }
+        catch (JsonException e)
+        {
+            throw new ConfigurationFormatException("The file is not a valid lab configuration.", e);
+        }
+
+        if (document is null || document.Version < 1) throw new ConfigurationFormatException("The file has no format version.");
+        if (document.Version > Version)
+        {
+            throw new ConfigurationFormatException(
+                $"The file uses format {document.Version}. This build supports up to {Version}.");
+        }
+
+        var abilities = (document.Abilities is { } names ? AbilityNames.From(names) : AbilityNames.FromModel(document.Model))
+            ?? throw new ConfigurationFormatException("The file uses a way to move that this build does not know.");
+
+        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions) };
+        var unknown = new Dictionary<string, double>();
+        foreach (var (id, value) in document.Parameters ?? [])
+        {
+            if (ParameterCatalog.Find(id) is { } parameter) settings = parameter.Apply(settings, value);
+            else if (!id.StartsWith(RemovedValues, StringComparison.Ordinal)) unknown[id] = value;
+        }
+
+        return new LabConfiguration(document.Name ?? "Unnamed", abilities, settings) { Unknown = unknown };
+    }
+}

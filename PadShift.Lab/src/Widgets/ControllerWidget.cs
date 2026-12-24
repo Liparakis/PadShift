@@ -1,0 +1,360 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using PadShift.Core.Input;
+using PadShift.Core.Session;
+using PadShift.Lab.Dialogs;
+using PadShift.Lab.Overlay;
+using PadShift.Lab.Shell;
+
+namespace PadShift.Lab.Widgets;
+
+/// <summary>
+/// The connected controller, live, with what each button does wired to it. An action is dragged from one button to
+/// another, or picked up and put down.
+/// </summary>
+internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
+{
+    private const string PartPrefix = "part:";
+    public static readonly Size Size = new(1000, 474);
+    /// <summary>The room around the controller itself, where its labels are.</summary>
+    public static readonly Thickness Surroundings = new(200, 68, 200, 40);
+    private const string LabelPrefix = "label:";
+    private const string ExtrasId = "extras";
+    private const double PadWidth = 620;
+    private const double PadTop = 40;
+    // Labels lie in a column on each side of the controller.
+    private const double LabelWidth = 196;
+    private const double LabelsTop = 78;
+    private const double LabelsHeight = 316;
+    private const double TallestRow = 45;
+    // Between the grips.
+    private const double ExtrasTop = 368;
+    private static readonly double PadLeft = (Size.Width - PadWidth) / 2;
+
+    private readonly Panel _caption = new() { Width = Size.Width, Height = 62 };
+    private readonly Dictionary<PadControl, ActionButton> _labels = [];
+    private ActionButton? _extras;
+    private PadView? _pad;
+    private EyesView? _eyes;
+    private WiringView? _wire;
+    private OutlineView? _wholeDPad;
+    private PadControl? _carried;
+    private PadState _reading;
+    private string _focused = IdOf(PadControl.A);
+
+    public override string Title => "Controller";
+    public override string FirstFocus => _focused;
+
+    /// <summary>Whether an action was picked up and not put down yet.</summary>
+    public bool IsCarrying => _carried is not null;
+
+    /// <summary>The action that is being carried, in words.</summary>
+    public string CarriedText => _carried is { } carried ? Job(carried, isShort: true) : "";
+
+    private ControlMap Map => App.Library.Current.Settings.Controls;
+    private SessionState State => App.Session.View.State;
+
+    /// <summary>The button that a place or a label on this widget stands for.</summary>
+    public static PadControl? PartOf(string id) =>
+        id.StartsWith(PartPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[PartPrefix.Length..])
+        : id.StartsWith(LabelPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[LabelPrefix.Length..]) : null;
+
+    /// <summary>What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its label.</summary>
+    public static string IdOf(PadControl control) => (control == PadControl.DPad ? LabelPrefix : PartPrefix) + control;
+
+    // What a button does when it is pressed on its own.
+    private string Job(PadControl control, bool isShort) =>
+        App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
+
+    public override bool Handle(AppCommand command, string focus)
+    {
+        if (command != AppCommand.Back || !IsCarrying) return false;
+        Cancel();
+        return true;
+    }
+
+    public override void Focused(string id)
+    {
+        _focused = id;
+        ShowCaption();
+        ShowLabels();
+        if (_wire is not null) _wire.Chosen = PartOf(id);
+        if (_eyes is null) return;
+        Vector target = PartOf(id) is { } part ? ArtOf().BoxOf(part).Center - ArtOf().Face.Center : default;
+        _eyes.Look = target == default ? default : target / Math.Max(1, target.Length);
+    }
+
+    /// <summary>Lets the eyes look at another widget.</summary>
+    public void LookAway(Vector direction)
+    {
+        if (_eyes is not null) _eyes.Look = direction;
+    }
+
+    public void PickUp(PadControl control)
+    {
+        _carried = control;
+        App.Draw(IdOf(control));
+    }
+
+    /// <summary>Puts the carried action back where it was.</summary>
+    public void Cancel()
+    {
+        if (_carried is not { } carried) return;
+        _carried = null;
+        App.Draw(IdOf(carried));
+    }
+
+    /// <summary>Like <see cref="Cancel"/>, for a caller that draws and focuses itself. Returns whether there was one.</summary>
+    public bool Drop()
+    {
+        var had = IsCarrying;
+        _carried = null;
+        return had;
+    }
+
+    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick can only be swapped.</summary>
+    public void Press(PadControl control)
+    {
+        if (_carried is not { } carried)
+        {
+            if (ControlMap.CanRun(control)) App.Open(new ActionDialog(App, control));
+            else PickUp(control);
+            return;
+        }
+
+        _carried = null;
+        if (carried != control && ControlMap.SameKind(carried).Contains(control))
+        {
+            App.Library.Change("Remapping", p => p with { Settings = p.Settings with { Controls = p.Settings.Controls.Assign(control, p.Settings.Controls.RoleOf(carried)) } });
+        }
+
+        App.Draw(IdOf(control));
+    }
+
+    public override void Live(in PadState reading)
+    {
+        if (_pad is not null) _pad.Reading = reading;
+        if (reading.Buttons == _reading.Buttons && reading.Extras == _reading.Extras && reading.LeftTrigger == _reading.LeftTrigger && reading.RightTrigger == _reading.RightTrigger) return;
+        _reading = reading;
+        ShowLabels();
+    }
+
+    /// <summary>Only the controller, without labels and lines.</summary>
+    public override Control BuildCard() => new Border
+    {
+        Padding = new Thickness(PadLeft, PadTop, PadLeft, 0),
+        Child = new PadView(App.Library.Shown, Theme, PadWidth) { VerticalAlignment = VerticalAlignment.Top },
+    };
+
+    public override Control Build()
+    {
+        var type = App.Library.Shown;
+        var art = ControllerArt.Of(type);
+        var allowed = _carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null;
+        var isAwake = State == SessionState.Running || type != App.Library.Connected;
+        var sheet = new Canvas { Width = Size.Width, Height = Size.Height };
+        var wires = AddLabels(sheet, type, art, allowed);
+        _pad = new PadView(type, Theme, PadWidth)
+        {
+            Clear = allowed, IsAwake = isAwake, Reading = type == App.Library.Connected ? App.Monitor.Latest : default,
+            Remapped = [.. ControllerArt.Spots.Append(PadControl.DPad).Where(c => Map.RoleOf(c) != c || Map.ActionOf(c) is not null)], IsHitTestVisible = false,
+        };
+        Place(_pad, PadLeft, PadTop);
+        _wire = new WiringView(wires) { Width = Size.Width, Height = Size.Height, IsHitTestVisible = false, Chosen = PartOf(_focused) };
+        Place(_wire, 0, 0);
+        _eyes = new EyesView(Math.Min(9, Math.Min(art.Face.Width / 14, art.Face.Height / 5))) { IsOpen = isAwake, IsHitTestVisible = false };
+        var face = ButtonOutline.OfFace(type).Box;
+        (_eyes.Width, _eyes.Height) = (face.Width, face.Height);
+        Place(_eyes, face.X + PadLeft, face.Y + PadTop + PadView.Headroom);
+        foreach (var control in ControllerArt.Spots.Where(c => allowed?.Contains(c) != false))
+        {
+            PlaceSpot(new ActionButton(IdOf(control), ButtonLook.Spot, Theme, new Panel(), () => Press(control), $"{ButtonNames.Of(control, type)}: {Job(control, isShort: false)}") { Outline = ButtonOutline.Of(control, type) });
+        }
+
+        var dPad = ButtonOutline.Of(PadControl.DPad, type);
+        _wholeDPad = new OutlineView(dPad, Theme);
+        Place(_wholeDPad, dPad.Box.X + PadLeft, dPad.Box.Y + PadTop + PadView.Headroom);
+
+        AddHead(sheet, type);
+        _extras = null;
+        if (type.Extras.Count > 0 && !IsCarrying)
+        {
+            // One small button however many there are, since nobody can know where they are on the controller.
+            var count = type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons";
+            _extras = new ActionButton(ExtrasId, ButtonLook.Label, Theme, Text(count, 14.5), () => App.Open(new ExtrasDialog(App)), count) { Padding = new Thickness(14, 5), HorizontalAlignment = HorizontalAlignment.Center };
+            Place(new Panel { Width = PadWidth, Children = { _extras } }, PadLeft, ExtrasTop);
+        }
+
+        (_caption.Parent as Panel)?.Children.Remove(_caption);
+        Place(_caption, 0, Size.Height - _caption.Height);
+        ShowCaption();
+        ShowLabels();
+        return sheet;
+
+        void PlaceSpot(ActionButton spot)
+        {
+            var box = spot.Outline!.Box;
+            (spot.Width, spot.Height) = (box.Width, box.Height);
+            (spot.HorizontalContentAlignment, spot.VerticalContentAlignment) = (HorizontalAlignment.Stretch, VerticalAlignment.Stretch);
+            Place(spot, box.X + PadLeft, box.Y + PadTop + PadView.Headroom);
+        }
+
+        void Place(Control control, double x, double y)
+        {
+            Canvas.SetLeft(control, x);
+            Canvas.SetTop(control, y);
+            sheet.Children.Add(control);
+        }
+    }
+
+    /// <summary>Adds a label for every whole button, beside the half of the controller it is on, in an order that keeps the lines apart.</summary>
+    private Dictionary<PadControl, WiringView.Wire> AddLabels(Canvas sheet, ControllerType type, ControllerArt art, HashSet<PadControl>? allowed)
+    {
+        _labels.Clear();
+        var wires = new Dictionary<PadControl, WiringView.Wire>();
+        var buttons = ControllerArt.Spots.Append(PadControl.DPad).Where(c => c <= PadControl.DPad).Select(c => (Control: c, Box: art.BoxOf(c))).ToList();
+        foreach (var isLeft in new[] { true, false })
+        {
+            var column = buttons.Where(b => b.Box.Center.X < ControllerArt.SheetWidth / 2 == isLeft)
+                .OrderBy(b => Math.Round(b.Box.Center.Y / 12)).ThenBy(b => isLeft ? b.Box.X : -b.Box.X).ToList();
+            var row = Math.Min(TallestRow, LabelsHeight / Math.Max(1, column.Count - 1));
+            var top = LabelsTop + (LabelsHeight - row * (column.Count - 1)) / 2;
+            for (var i = 0; i < column.Count; i++)
+            {
+                var (control, box) = column[i];
+                var middle = top + i * row;
+                var height = Math.Min(35, row - 3);
+                var label = BuildLabel(control, type, isLeft, height);
+                label.Opacity = allowed?.Contains(control) == false ? 0.2 : 1;
+                label.IsHitTestVisible = allowed?.Contains(control) != false;
+                label.Focusable = control == PadControl.DPad && label.IsHitTestVisible;
+                var place = new Panel { Width = LabelWidth, Children = { label } };
+                Canvas.SetLeft(place, isLeft ? 0 : Size.Width - LabelWidth);
+                Canvas.SetTop(place, middle - height / 2);
+                sheet.Children.Add(place);
+                _labels[control] = label;
+                var toSheet = new Vector(PadLeft, PadTop + PadView.Headroom);
+                wires[control] = new WiringView.Wire(new Point(isLeft ? LabelWidth + 4 : Size.Width - LabelWidth - 4, middle), ButtonOutline.Of(control, type).EdgeAt(box.Center.Y, isLeft) + toSheet, box.Translate(toSheet));
+            }
+        }
+
+        return wires;
+    }
+
+    private ActionButton BuildLabel(PadControl control, ControllerType type, bool isLeft, double height)
+    {
+        var isChanged = Map.RoleOf(control) != control || Map.ActionOf(control) is not null;
+        var text = Text(Job(control, isShort: true), Math.Min(16, height * 0.52));
+        text.FontWeight = isChanged ? FontWeight.Bold : FontWeight.Normal;
+        text.TextWrapping = TextWrapping.NoWrap;
+        var glyph = new GlyphView(control, type.Symbols, Math.Min(22, height * 0.68));
+        return new ActionButton(LabelPrefix + control, ButtonLook.Label, Theme, isLeft ? Row(9, text, glyph) : Row(9, glyph, text), () => Press(control))
+        {
+            Height = height, Padding = isLeft ? new Thickness(14, 0, 8, 0) : new Thickness(8, 0, 14, 0), StandsFor = IdOf(control),
+            HorizontalAlignment = isLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+        };
+    }
+
+    private void AddHead(Canvas sheet, ControllerType type)
+    {
+        // Filled while the controller is in use, hollow otherwise. The text says the same.
+        var isInUse = type == App.Library.Connected && State == SessionState.Running;
+        var light = new IconView(Icons.Light, 14, 2.4, isInUse ? Icons.Light : null);
+        var name = Heading(type.Name, 22);
+        var state = Text(StateText(type), 13.5, Theme.Quiet);
+        name.HorizontalAlignment = state.HorizontalAlignment = HorizontalAlignment.Center;
+        var pick = new ActionButton("type", ButtonLook.Label, Theme, Row(16, light, Column(0, name, state), new IconView(Icons.Open, 14, 2.6)),
+            () => App.Open(new ControllersDialog(App)), $"Controller: {type.Name}, {StateText(type)}")
+        {
+            Padding = new Thickness(20, 6, 20, 8), HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        // Only as wide as a name needs, so the rest of the row can be dragged.
+        var head = Column(0, pick);
+        head.Width = 400;
+        Canvas.SetLeft(head, (Size.Width - head.Width) / 2);
+        sheet.Children.Add(head);
+    }
+
+    private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);
+
+    private string StateText(ControllerType type) =>
+        type != App.Library.Connected ? "Not connected" : State switch
+        {
+            SessionState.Running => "Connected",
+            SessionState.Stopped => "Paused",
+            SessionState.Silent => "Resting while a full-screen app is open",
+            _ => "Connect a controller",
+        };
+
+    // The label of the focused button, and of every button that is down on the real controller.
+    private void ShowLabels()
+    {
+        var focused = PartOf(_focused);
+        if (_wholeDPad is not null) _wholeDPad.IsVisible = focused == PadControl.DPad;
+        if (_extras is not null) _extras.IsLit = _reading.Extras != 0 || _focused == ExtrasId;
+        foreach (var (control, label) in _labels)
+        {
+            label.IsLit = control == focused || control switch
+            {
+                PadControl.LeftTrigger => _reading.LeftTrigger > 0.3,
+                PadControl.RightTrigger => _reading.RightTrigger > 0.3,
+                PadControl.LeftStick => (_reading.Buttons & PadButtons.LeftStick) != 0,
+                PadControl.RightStick => (_reading.Buttons & PadButtons.RightStick) != 0,
+                PadControl.DPad => (_reading.Buttons & (PadButtons.Up | PadButtons.Down | PadButtons.Left | PadButtons.Right)) != 0,
+                _ => (_reading.Buttons & PadControls.ButtonOf(control)) != 0,
+            };
+        }
+    }
+
+    private void ShowCaption()
+    {
+        var type = App.Library.Shown;
+        _caption.Children.Clear();
+        if (_focused == ExtrasId)
+        {
+            Say("Paddles and everything else your controller has", 1);
+            return;
+        }
+
+        if (PartOf(_focused) is not { } part)
+        {
+            Say($"Hold {ButtonNames.Of(PadControl.View, type)} + {ButtonNames.Of(PadControl.Menu, type)} for one second to {(State == SessionState.Stopped ? "resume" : "pause")} from anywhere", Theme.Quiet);
+            return;
+        }
+
+        if (_carried is { } carried)
+        {
+            var job = Job(carried, isShort: false);
+            Say(part == carried ? $"Put “{job}” on a lit button" : $"Swap “{job}” with “{Job(part, isShort: false)}”", 1);
+            return;
+        }
+
+        var details = RoleTexts.Describe(part, App.Library.Current, type, App.Actions.NameFor(part, Map));
+        if (details.Count == 0)
+        {
+            Say($"{ButtonNames.Of(part, type)}: {Job(part, isShort: false)}", 1);
+            return;
+        }
+
+        var row = Row(40, [.. details.Select(d => (Control)Column(1, Text(d.When, 14, Theme.Quiet), Narrow(d.What)))]);
+        foreach (var detail in row.Children) detail.VerticalAlignment = VerticalAlignment.Top;
+        row.HorizontalAlignment = HorizontalAlignment.Center;
+        _caption.Children.Add(row);
+
+        void Say(string line, double opacity)
+        {
+            var block = Text(line, 18, opacity);
+            (block.HorizontalAlignment, block.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Top);
+            _caption.Children.Add(block);
+        }
+
+        static TextBlock Narrow(string text)
+        {
+            var block = Text(text, 16);
+            block.MaxWidth = 250;
+            return block;
+        }
+    }
+}

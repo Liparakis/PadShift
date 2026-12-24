@@ -1,0 +1,114 @@
+using System.Diagnostics;
+using PadShift.Core.Actions;
+using PadShift.Core.Input;
+using PadShift.Lab.Storage;
+
+namespace PadShift.Lab.Actions;
+
+/// <summary>The custom actions on this computer, and the files of those that are scripts.</summary>
+/// <remarks>Changed on the UI thread only. <see cref="Find"/> is safe from any thread, since the list is replaced and never changed.</remarks>
+internal sealed class UserActions
+{
+    public const int LongestName = 18;
+    private const int MostActions = 500;
+
+    private readonly LabFolder _folder;
+    private readonly List<string> _problems;
+    private readonly bool _canSave;
+    private volatile IReadOnlyList<CustomAction> _all;
+
+    public UserActions(LabFolder folder, List<string> problems)
+    {
+        (_folder, _problems) = (folder, problems);
+        var loaded = folder.LoadActions(problems);
+        (_all, _canSave) = (loaded ?? [], loaded is not null);
+    }
+
+    public IReadOnlyList<CustomAction> All => _all;
+
+    public CustomAction? Find(string? id) => _all.FirstOrDefault(a => a.Id == id);
+
+    /// <summary>The name of the action that a control runs, or null when it plays its role.</summary>
+    public string? NameFor(PadControl control, ControlMap map) =>
+        map.ActionOf(control) is not { } id ? null : Find(id)?.Name ?? "Missing action";
+
+    public static string? NameProblem(string name) =>
+        name.Length == 0 ? "Enter a name." : name.Length > LongestName ? $"Use up to {LongestName} characters." : null;
+
+    /// <summary>Makes something a usable name to start from.</summary>
+    public static string Shorten(string name)
+    {
+        var clean = string.Concat(name.Where(c => !char.IsControl(c))).Trim();
+        return clean.Length == 0 ? "Action" : clean[..Math.Min(clean.Length, LongestName)].Trim();
+    }
+
+    /// <summary>Adds an action, or returns null and reports why it could not be saved.</summary>
+    /// <param name="target">Not used for a script, which gets a file of its own.</param>
+    public CustomAction? Add(string name, ActionKind kind, string target)
+    {
+        var id = CustomAction.NewId();
+        var action = new CustomAction(id, name, kind, target);
+        if (_all.Count >= MostActions) return Fail($"There is room for {MostActions} actions.");
+        try
+        {
+            if (action.IsScript)
+            {
+                action = action with { Target = id[(id.LastIndexOf('/') + 1)..] + LabFolder.ExtensionOf(kind) };
+                _folder.CreateScript(action.Target, Template(kind, name));
+            }
+
+            return Save([.. _all, action]) ? action : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return Fail($"The script was not made: {e.Message}");
+        }
+    }
+
+    public void Rename(string id, string name) => Save([.. _all.Select(a => a.Id == id ? a with { Name = name } : a)]);
+
+    /// <summary>Forgets an action. Its script file stays, since it may be the only copy.</summary>
+    public void Remove(string id) => Save([.. _all.Where(a => a.Id != id)]);
+
+    /// <summary>Opens a script for editing. Always in Notepad, since opening a script file itself could run it.</summary>
+    public void Edit(CustomAction action)
+    {
+        try
+        {
+            using var editor = Process.Start(new ProcessStartInfo("notepad.exe") { ArgumentList = { Path.Combine(_folder.Scripts, action.Target) } });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            _problems.Add($"Notepad did not open. The script is in {_folder.Scripts}");
+        }
+    }
+
+    private bool Save(IReadOnlyList<CustomAction> actions)
+    {
+        try
+        {
+            if (!_canSave) throw new IOException("The file there could not be read, so it is not replaced.");
+            _folder.SaveActions(actions);
+            _all = actions;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Fail($"Your actions are not saved in {_folder.Root}: {e.Message}");
+            return false;
+        }
+    }
+
+    private CustomAction? Fail(string problem)
+    {
+        _problems.Add(problem);
+        return null;
+    }
+
+    private static string Template(ActionKind kind, string name) => kind switch
+    {
+        ActionKind.Cmd => $"@echo off\r\nrem {name}\r\nrem Write your commands below, then save.\r\n\r\n",
+        ActionKind.Bash => $"#!/usr/bin/env bash\n# {name}\n# Write your commands below, then save.\n\n",
+        _ => $"// {name}\r\n// Write your C# below, then save. No class or Main is needed.\r\n\r\nConsole.WriteLine(\"It works\");\r\n",
+    };
+}

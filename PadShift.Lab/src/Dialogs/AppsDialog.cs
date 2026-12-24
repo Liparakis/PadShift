@@ -1,0 +1,43 @@
+using Avalonia.Controls;
+using PadShift.Lab.Profiles;
+using PadShift.Lab.Shell;
+using PadShift.Platform.Windows.Desktop;
+
+namespace PadShift.Lab.Dialogs;
+
+/// <summary>Chooses the apps that switch to the current profile by themselves.</summary>
+internal sealed class AppsDialog : Shell.Screen
+{
+    private const string Prefix = "app:";
+    private readonly IReadOnlyList<string> _apps;
+
+    public AppsDialog(AppWindow app) : base(app)
+    {
+        // Kept in place while the dialog is open, so nothing moves under the user's thumb.
+        var chosen = app.Library.AppsOf(app.Library.Current.Name).ToList();
+        _apps = [.. chosen, .. AppWindows.Open().Except(chosen)];
+    }
+
+    public override string Title => $"Apps for {App.Library.Current.Name}";
+    public override string FirstFocus => _apps.Count > 0 ? Prefix + _apps[0] : "done";
+
+    public override Control Build()
+    {
+        var name = App.Library.Current.Name;
+        var list = Column(2, [.. _apps.Select(BuildApp)]);
+        return Column(16,
+            Heading(Title, 28),
+            Text(App.Library.AppsOf(name).Any() ? "PadShift uses this profile in these apps only." : "Choose apps, and PadShift switches to this profile in them.", 16, Theme.Quiet),
+            new ScrollViewer { MaxHeight = 340, Content = _apps.Count > 0 ? list : Text("Open an app first, then come back.", 18) },
+            Row(12, Button("done", ButtonLook.Action, "Done", () => App.CloseDialog())));
+    }
+
+    private ActionButton BuildApp(string app)
+    {
+        var owner = App.Library.ProfileOf(app);
+        var isChosen = owner == App.Library.Current.Name;
+        var note = owner is null || isChosen ? "" : owner;
+        return Choice(Prefix + app, Row(12, Text(AppNames.Of(app), 18), Text(note, 15, Theme.Quiet)), isChosen, () => App.Library.ToggleApp(app),
+            note.Length > 0 ? $"{AppNames.Of(app)}, uses {note}" : AppNames.Of(app));
+    }
+}

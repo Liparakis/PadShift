@@ -1,0 +1,172 @@
+using System.Numerics;
+using PadShift.Core.Input;
+using PadShift.Core.Settings;
+using PadShift.Core.Tests.Fixtures;
+using PadShift.Core.Typing;
+
+namespace PadShift.Core.Tests.Typing;
+
+public class OnScreenKeyboardTests
+{
+    private static SessionHarness Typing()
+    {
+        var lab = new SessionHarness(Abilities.Jumps);
+        lab.Tap(PadButtons.Y);
+        Assert.NotNull(lab.Lab.View.Keyboard);
+        lab.Log.Clear();
+        return lab;
+    }
+
+    // Walks to a key the way a user would.
+    private static void Type(SessionHarness lab, string text)
+    {
+        foreach (var letter in text)
+        {
+            var (row, index) = Find(letter);
+            for (var i = 0; i < 30 && lab.Lab.View.Keyboard!.Row != row; i++) lab.Tap(lab.Lab.View.Keyboard.Row < row ? PadButtons.Down : PadButtons.Up);
+            for (var i = 0; i < 30 && lab.Lab.View.Keyboard!.Index != index; i++) lab.Tap(lab.Lab.View.Keyboard.Index < index ? PadButtons.Right : PadButtons.Left);
+            lab.Tap(PadButtons.A);
+        }
+    }
+
+    private static (int Row, int Index) Find(char letter)
+    {
+        for (var row = 0; row < KeyboardLayout.Rows.Count; row++)
+        {
+            for (var i = 0; i < KeyboardLayout.Rows[row].Count; i++)
+            {
+                if (KeyboardLayout.Rows[row][i] is { Kind: KeyKind.Character } key && FakeDesktop.Letter(key.ScanCode) == letter) return (row, i);
+            }
+        }
+
+        throw new ArgumentException($"No key types {letter}.");
+    }
+
+    [Fact]
+    public void EveryRowIsFullAndHasNoOverlap()
+    {
+        Assert.All(KeyboardLayout.Rows, row =>
+        {
+            Assert.Equal(KeyboardLayout.Columns, row.Sum(k => k.Width));
+            Assert.All(row.Zip(row.Skip(1)), pair => Assert.Equal(pair.First.X + pair.First.Width, pair.Second.X));
+        });
+    }
+
+    [Fact]
+    public void LettersAreTypedAndThePointerStaysWhereItIs()
+    {
+        var lab = Typing();
+        var pointer = lab.Desktop.PointerPosition;
+        Type(lab, "hey");
+        lab.Hold(new PadState { LeftStick = new Vector2(1, 0) }, 0.1);
+        Assert.Equal(["type h", "type e", "type y"], lab.Log);
+        Assert.Equal(pointer, lab.Desktop.PointerPosition);
+        Assert.Null(lab.Lab.View.Highlight);
+    }
+
+    [Fact]
+    public void ButtonsHaveTheirTypingJobs()
+    {
+        var lab = Typing();
+        foreach (var button in (PadButtons[])[PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu, PadButtons.RightStick]) lab.Tap(button);
+        Assert.Equal(["Backspace", "Space", "Left", "Right", "Enter", "Delete"], lab.Log);
+    }
+
+    [Fact]
+    public void ShiftWorksHeldOnceAndLocked()
+    {
+        var lab = Typing();
+        lab.Hold(new PadState { LeftTrigger = 1 }, 0.05);
+        lab.Hold(new PadState { LeftTrigger = 1, Buttons = PadButtons.A }, 0.05);
+        lab.Idle(0.05);
+        lab.Tap(PadButtons.A);
+        lab.Tap(PadButtons.LeftStick);
+        lab.Tap(PadButtons.A);
+        lab.Tap(PadButtons.A);
+        lab.Tap(PadButtons.LeftStick);
+        lab.Tap(PadButtons.LeftStick);
+        Assert.True(lab.Lab.View.Keyboard!.IsLocked);
+        lab.Tap(PadButtons.A);
+        lab.Tap(PadButtons.A);
+        Assert.Equal(["type G", "type g", "type G", "type g", "type G", "type G"], lab.Log);
+    }
+
+    [Fact]
+    public void ASuggestionFinishesTheWordAndNothingIsKept()
+    {
+        var lab = Typing();
+        Type(lab, "tomo");
+        Assert.Equal("tomorrow", Assert.Single(lab.Lab.View.Keyboard!.Words));
+        while (lab.Lab.View.Keyboard!.Row >= 0) lab.Tap(PadButtons.Up);
+        lab.Tap(PadButtons.A);
+        Assert.Equal("text rrow ", lab.Log[^1]);
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+
+        // A word that no list knows is never suggested later.
+        Type(lab, "zqxjk");
+        lab.Tap(PadButtons.Y);
+        Type(lab, "zqx");
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+    }
+
+    [Fact]
+    public void ErasingAlsoShortensTheWordBeingGuessed()
+    {
+        var lab = Typing();
+        Type(lab, "tomx");
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+        lab.Tap(PadButtons.X);
+        Assert.Contains("tomorrow", lab.Lab.View.Keyboard!.Words);
+    }
+
+    [Fact]
+    public void HoldingXKeepsErasingAndStopsWithIt()
+    {
+        var lab = Typing();
+        lab.Hold(new PadState { Buttons = PadButtons.X }, 1);
+        Assert.InRange(lab.Log.Count(l => l == "Backspace"), 8, 20);
+        lab.Idle(0.05);
+        var count = lab.Log.Count;
+        lab.Idle(1);
+        Assert.Equal(count, lab.Log.Count);
+    }
+
+    [Fact]
+    public void ClosingItDoesNotAlsoGoBackAndGivesTheButtonsBack()
+    {
+        var lab = Typing();
+        lab.Hold(new PadState { Buttons = PadButtons.B }, 1);
+        lab.Idle(0.1);
+        Assert.Null(lab.Lab.View.Keyboard);
+        Assert.Empty(lab.Log);
+        lab.Tap(PadButtons.B);
+        Assert.Contains("Back down", lab.Log);
+    }
+
+    [Fact]
+    public void ItClosesWhenTheControllerIsGoneOrPadShiftComesToTheFront()
+    {
+        var lab = Typing();
+        lab.Hold(null, 0.05);
+        Assert.Null(lab.Lab.View.Keyboard);
+        lab = Typing();
+        lab.Lab.IsAppInFront = true;
+        lab.Idle(0.05);
+        Assert.Null(lab.Lab.View.Keyboard);
+    }
+
+    [Fact]
+    public void EveryDirectionAlwaysReachesAKey()
+    {
+        var lab = Typing();
+        Type(lab, "th");
+        var random = new Random(1);
+        PadButtons[] ways = [PadButtons.Up, PadButtons.Down, PadButtons.Left, PadButtons.Right];
+        for (var i = 0; i < 500; i++)
+        {
+            lab.Tap(ways[random.Next(4)]);
+            var view = lab.Lab.View.Keyboard!;
+            Assert.InRange(view.Index, 0, (view.Row < 0 ? view.Words.Count : KeyboardLayout.Rows[view.Row].Count) - 1);
+        }
+    }
+}

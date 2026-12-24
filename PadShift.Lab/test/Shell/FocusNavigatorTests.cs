@@ -1,0 +1,44 @@
+using Avalonia;
+using PadShift.Core.Input;
+using PadShift.Lab.Shell;
+
+namespace PadShift.Lab.Tests.Shell;
+
+public class FocusNavigatorTests
+{
+    private static readonly (int Right, int Down)[] Directions = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+
+    public static TheoryData<string> Types => [.. ControllerType.All.Select(t => t.Id)];
+
+    [Theory]
+    [MemberData(nameof(Types))]
+    public void EveryControlOnEveryControllerCanBeReachedFromEveryOther(string id)
+    {
+        var type = ControllerType.All.Single(t => t.Id == id);
+        var boxes = ControllerArt.Spots.Select(c => ButtonOutline.Of(c, type).Box).ToList();
+        Assert.Equal(24, boxes.Count);
+        for (var start = 0; start < boxes.Count; start++)
+        {
+            var reached = new HashSet<int> { start };
+            var open = new Queue<int>([start]);
+            while (open.TryDequeue(out var from))
+            {
+                foreach (var (right, down) in Directions)
+                {
+                    if (FocusNavigator.Next(boxes, from, right, down) is { } next && reached.Add(next)) open.Enqueue(next);
+                }
+            }
+
+            Assert.Equal(boxes.Count, reached.Count);
+        }
+    }
+
+    [Fact]
+    public void StaysInTheRowAndStopsAtTheEdge()
+    {
+        Rect[] boxes = [new(0, 0, 100, 40), new(180, 0, 100, 40), new(110, 60, 100, 40)];
+        Assert.Equal(1, FocusNavigator.Next(boxes, 0, 1, 0));
+        Assert.Null(FocusNavigator.Next(boxes, 0, -1, 0));
+        Assert.Null(FocusNavigator.Next(boxes, 0, 0, -1));
+    }
+}

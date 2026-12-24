@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PadShift.Core.Tests" />
+    <EmbeddedResource Include="src/Typing/words.txt" LogicalName="words.txt" />
+  </ItemGroup>
+</Project>

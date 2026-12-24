@@ -1,0 +1,74 @@
+using Avalonia;
+using PadShift.Lab.Shell;
+
+namespace PadShift.Lab.Arrangement;
+
+/// <summary>Where a widget is on the sheet, and how large.</summary>
+internal readonly record struct Place(double X, double Y, double Scale = 1, bool IsHidden = false);
+
+/// <summary>A widget that can be moved, resized, and hidden.</summary>
+/// <param name="Id">Saved, so it must not change.</param>
+/// <param name="HasFrame">False for a widget that lies directly on the background.</param>
+/// <param name="Inset">How far inside its edges the outline for arranging lies.</param>
+internal sealed record Piece(string Id, Screen Screen, Size Size, Place Home, bool HasFrame = true, bool CanHide = true, Thickness Inset = default);
+
+/// <summary>The places of all widgets. Only holds what the user changed, so a better default still reaches everyone else.</summary>
+internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved)
+{
+    public const double Margin = 40;
+    public const double Step = 20;
+    public const double ScaleStep = 0.05;
+    private const double Smallest = 0.5;
+    private const double Largest = 1.6;
+    private const double SnapReach = 7;
+    public static readonly Size Sheet = new(1280, 720);
+
+    // Also keeps places of widgets that this version does not know.
+    private readonly Dictionary<string, Place> _changed = new(saved);
+
+    public IReadOnlyDictionary<string, Place> Changed => _changed;
+
+    public Place Of(Piece piece) => _changed.TryGetValue(piece.Id, out var place) ? Fit(piece, place) : piece.Home;
+
+    public Rect BoundsOf(Piece piece) => BoundsAt(piece, Of(piece));
+
+    public void Put(Piece piece, Place place) => _changed[piece.Id] = Fit(piece, place);
+    public void Reset(Piece piece) => _changed.Remove(piece.Id);
+    public void ResetAll() => _changed.Clear();
+
+    public static Rect BoundsAt(Piece piece, Place place) => new(new Point(place.X, place.Y), piece.Size * place.Scale);
+
+    /// <summary>Keeps the middle of the widget on the sheet, so it can always be found and taken hold of again.</summary>
+    private static Place Fit(Piece piece, Place place)
+    {
+        var scale = Math.Clamp(place.Scale, Smallest, Largest);
+        var half = piece.Size * scale / 2;
+        return new Place(
+            Math.Clamp(place.X, -half.Width, Sheet.Width - half.Width), Math.Clamp(place.Y, -half.Height, Sheet.Height - half.Height),
+            scale, place.IsHidden && piece.CanHide);
+    }
+
+    /// <summary>Lines a moving widget up with the sheet and the others, where it nearly is already.</summary>
+    /// <returns>Its new corner, and the lines it met.</returns>
+    public static (Point Corner, double? Vertical, double? Horizontal) Snap(Rect moving, IReadOnlyList<Rect> others)
+    {
+        var (right, vertical) = Nearest([moving.Left, moving.Center.X, moving.Right], [Margin, Sheet.Width / 2, Sheet.Width - Margin, .. others.SelectMany(o => new[] { o.Left, o.Center.X, o.Right })]);
+        var (down, horizontal) = Nearest([moving.Top, moving.Center.Y, moving.Bottom], [Sheet.Height / 2, .. others.SelectMany(o => new[] { o.Top, o.Center.Y, o.Bottom })]);
+        return (moving.TopLeft + new Vector(right, down), vertical, horizontal);
+    }
+
+    private static (double Offset, double? Line) Nearest(double[] edges, double[] lines)
+    {
+        var (offset, met) = (SnapReach, (double?)null);
+        foreach (var edge in edges)
+        {
+            foreach (var line in lines)
+            {
+                if (Math.Abs(line - edge) >= Math.Abs(offset)) continue;
+                (offset, met) = (line - edge, line);
+            }
+        }
+
+        return met is null ? (0, null) : (offset, met);
+    }
+}

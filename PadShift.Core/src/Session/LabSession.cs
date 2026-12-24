@@ -1,0 +1,496 @@
+using System.Diagnostics;
+using System.Numerics;
+using PadShift.Core.Diagnostics;
+using PadShift.Core.Discovery;
+using PadShift.Core.Geometry;
+using PadShift.Core.Habits;
+using PadShift.Core.Input;
+using PadShift.Core.Motion;
+using PadShift.Core.Navigation;
+using PadShift.Core.Scene;
+using PadShift.Core.Settings;
+using PadShift.Core.Typing;
+using PadShift.Core.Windowing;
+
+namespace PadShift.Core.Session;
+
+/// <summary>
+/// Turns controller readings into desktop actions. The heart of the interaction lab.
+/// </summary>
+/// <remarks>
+/// <para><see cref="Update"/> runs on the input thread and never waits. <see cref="Settings"/>,
+/// <see cref="Abilities"/>, and <see cref="ToggleStopped"/> may be used from any thread and take effect on the
+/// next update. Events are raised on the input thread.</para>
+/// <para>There is one pointer. Choosing a target moves the pointer onto it, and moving the pointer
+/// by any other means, including the real mouse, drops the choice.</para>
+/// </remarks>
+public sealed class LabSession
+{
+    // How long a jump waits for a window that is being read for the first time.
+    private const double FirstReadWait = 0.6;
+    private const double MaximumStep = 0.05;
+    private const float LandingTolerance = 2.5f;
+
+    private readonly IDesktop _desktop;
+    private readonly IDiscovery _discovery;
+    private readonly LayerArbiter _input = new();
+    private readonly TriggerSwitch _trigger = new();
+    private readonly ButtonActions _buttons;
+    private readonly ControlRemapper _remapper = new();
+    private readonly DirectionRepeater _repeater = new();
+    private readonly PointerMotion _motion = new();
+    private readonly ClickStabilizer _stabilizer = new();
+    private readonly Magnet _magnet = new();
+    private readonly JumpNavigator _jumps = new();
+    private readonly HoverFinder _hover = new();
+    private readonly HabitTracker _habits;
+    private readonly HighlightChooser _highlight = new();
+    private readonly OnScreenKeyboard _keyboard;
+    private readonly WindowManipulation _windows = new();
+    private readonly ScrollMotion _scroll = new();
+    private readonly SessionGate _gate = new();
+    private readonly ClickController _clicks;
+    private readonly OwnWindow _ownWindow = new();
+
+    private volatile LabSettings _settings = LabSettings.Default;
+    private volatile int _abilities;
+    private ControlMap _controls = ControlMap.Default;
+    private bool _inApp;
+    private volatile PracticeTarget? _practice;
+    private int _toggleRequested;
+    private string? _announcement;
+    private double _now;
+    private Vector2 _pointer;
+    private Vector2 _landing;
+    private Target? _focus;
+    private Target? _nearby;
+    private (Direction Direction, double Deadline)? _waitingJump;
+    private double _lastTargetUse = double.NegativeInfinity;
+    private long _noticeId;
+    private double _noticeAt;
+    private UsageCounts _usage = new(0, 0, 0, 0);
+    private LabView _view = LabView.Initial;
+    private LabView? _published;
+
+    public LabSession(IDesktop desktop, IDiscovery discovery, LabTimings timings)
+    {
+        _desktop = desktop;
+        _discovery = discovery;
+        Timings = timings;
+        _clicks = new ClickController(desktop, discovery, timings);
+        _buttons = new ButtonActions(desktop, Run);
+        _keyboard = new OnScreenKeyboard(desktop);
+        _habits = new HabitTracker(Habits);
+    }
+
+    public LabTimings Timings { get; }
+    public LabView View => Volatile.Read(ref _view);
+    public UsageCounts Usage => Volatile.Read(ref _usage);
+
+    public LabSettings Settings
+    {
+        get => _settings;
+        set => _settings = value;
+    }
+
+    public Abilities Abilities
+    {
+        get => (Abilities)_abilities;
+        set => _abilities = (int)value;
+    }
+
+    /// <summary>A target in PadShift's own window that acts like an item of an app, to measure how the user hits it.</summary>
+    public PracticeTarget? Practice
+    {
+        get => _practice;
+        set => _practice = value;
+    }
+
+    /// <summary>What was learned about the user. Shared with the app, which saves it.</summary>
+    public HabitMemory Habits { get; } = new();
+
+    /// <summary>
+    /// True while PadShift's own window has focus. While the pointer is on it, the buttons and D-pad arrive as
+    /// <see cref="AppCommandRequested"/>. The pointer, RT, scrolling, and LB keep working. See <see cref="OwnWindow"/>.
+    /// </summary>
+    public bool IsAppInFront
+    {
+        get => _ownWindow.IsInFront;
+        set => _ownWindow.IsInFront = value;
+    }
+
+    // They need items read from other apps, so PadShift's own window has a plain pointer.
+    private Abilities Active => _inApp ? Abilities.None : Abilities;
+    private Target? NearbyItem => TitleBar.Is(_nearby) ? null : _nearby;
+
+    public event Action? ViewChanged;
+    public event Action<AppCommand>? AppCommandRequested;
+    public event Action<LabCommand>? CommandRequested;
+    /// <summary>Asks to run a custom action, by its ID. The handler must return at once and says itself what went wrong.</summary>
+    public event Action<string>? ActionRequested;
+    /// <summary>Asks for a short rumble. The value is a relative strength from 0 to 1.</summary>
+    public event Action<double>? RumbleRequested;
+
+    /// <summary>Stops or resumes PadShift, for example from the keyboard shortcut.</summary>
+    public void ToggleStopped() => Interlocked.Exchange(ref _toggleRequested, 1);
+
+    /// <summary>Shows a short message on the next update, for example after a configuration changed.</summary>
+    public void Announce(string text) => Interlocked.Exchange(ref _announcement, text);
+
+    /// <summary>Releases everything held. Call from the input thread before it ends.</summary>
+    public void Shutdown() => Release(default);
+
+    /// <param name="pad">The latest reading, or null when no controller is connected.</param>
+    /// <param name="now">Seconds on a clock that only moves forward.</param>
+    public void Update(PadState? pad, double now)
+    {
+        var seconds = Math.Clamp(now - _now, 0, MaximumStep);
+        _now = now;
+        var settings = Habits.IsOn ? Habits.Coach.Apply(_settings) : _settings;
+
+        // The profile can change with the app in front. Buttons in use keep their meaning until all are let go.
+        if (View.State == SessionState.Running && pad is { } raw && (raw.Buttons != PadButtons.None || _trigger.IsDown)) settings = settings.WithControls(_controls);
+        var toggle = Interlocked.Exchange(ref _toggleRequested, 0) == 1;
+        var fullscreen = settings.SilentInFullscreen > 0 && _desktop.IsFullscreenAppActive;
+        if (Interlocked.Exchange(ref _announcement, null) is { } text) Notify(text, NoticeKind.Info);
+        // The gate gets the real buttons, so no remapping can take the stop gesture away.
+        var mayRun = View.State == SessionState.Running && !_inApp;
+        var mayReplace = _input.Modifier == InputLayer.Base && !_keyboard.IsOpen;
+        var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace);
+        var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
+        if (toggled) RumbleRequested?.Invoke(1);
+        if (state != SessionState.Running)
+        {
+            if (View.State != state) Release(reading);
+            Publish(View with { State = state, Abilities = Abilities });
+            return;
+        }
+
+        var isRemapped = !_controls.Equals(settings.Controls);
+        _controls = settings.Controls;
+        if (isRemapped) Release(reading);
+        if (isRemapped || View.State != SessionState.Running)
+        {
+            // Inputs already held when PadShift wakes up or changes its controls are not new presses.
+            _input.Reset(reading);
+            _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
+        }
+
+        _pointer = _desktop.PointerPosition;
+        if (_ownWindow.Owns(_trigger.IsDown || _input.Modifier != InputLayer.Base, _pointer, _desktop) != _inApp) ChangeOwner(reading);
+        for (var i = 0; i < _remapper.Started.Count; i++) Run(_remapper.Started[i]);
+        if (_focus is not null && Vector2.Distance(_pointer, _landing) > LandingTolerance) DropFocus();
+
+        var wasDown = _trigger.IsDown;
+        _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
+        _input.Update(reading, _trigger.IsDown && !wasDown, settings.ChordStickThreshold);
+        var left = StickFilter.Apply(reading.LeftStick, settings.LeftInnerDeadzone, settings.LeftOuterDeadzone);
+        var right = StickFilter.Apply(reading.RightStick, settings.RightInnerDeadzone, settings.RightOuterDeadzone);
+
+        HandleLabLayer();
+        _windows.Update(_input, left, right, seconds, now, _desktop, settings);
+        if (_windows.Problem is { } problem) Notify(problem, NoticeKind.Warning);
+        if (_windows.IsActive)
+        {
+            // The pointer travels with the window. Its targets are wanted again as soon as it stands still.
+            _pointer = _desktop.PointerPosition;
+            if (now - _lastTargetUse < settings.DiscoveryIdleSeconds) _lastTargetUse = now;
+        }
+
+        var baseLeft = _input.OwnsLeftStick(InputLayer.Base) ? left : Vector2.Zero;
+        var baseRight = _input.OwnsRightStick(InputLayer.Base) ? right : Vector2.Zero;
+        if (_keyboard.IsOpen) UpdateKeyboard(reading, baseLeft, _trigger.IsDown && !wasDown, settings);
+        else
+        {
+            UpdatePointer(reading, baseLeft, seconds, settings);
+            UpdateDirections(settings);
+            UpdateClicks(wasDown, settings);
+            if (_inApp) AppCommands.Send(_input, _desktop, AppCommandRequested);
+            else UpdateButtons(settings);
+        }
+
+        UpdateScroll(baseRight, seconds, settings);
+
+        var wanted = settings.DiscoveryEnabled > 0 && Active != Abilities.None &&
+            now - _lastTargetUse < settings.DiscoveryIdleSeconds;
+        _discovery.SetDemand(new DiscoveryDemand(wanted, _pointer));
+        PublishView();
+    }
+
+    private void Release(PadState current)
+    {
+        _clicks.Cancel();
+        _input.Reset(current);
+        _trigger.Reset();
+        _buttons.Cancel();
+        _repeater.Reset();
+        _motion.Stop();
+        _windows.Reset();
+        _highlight.Reset();
+        _habits.Reset();
+        _keyboard.Close();
+        _waitingJump = null;
+        _lastTargetUse = double.NegativeInfinity;
+        DropFocus();
+        _nearby = null;
+        _discovery.SetDemand(default);
+        _view = _view with { Layer = InputLayer.Base, Keyboard = null, Highlight = null, WindowOutline = null, WindowEdges = WindowEdges.None, CloseProgress = 0 };
+    }
+
+    // PadShift's own window gained or lost the controller. Anything held stays with the previous owner.
+    private void ChangeOwner(in PadState reading)
+    {
+        _inApp = !_inApp;
+        _input.Reset(reading);
+        _buttons.Cancel();
+        _repeater.Reset();
+        _keyboard.Close();
+        _waitingJump = null;
+        DropFocus();
+
+        // RT keeps its click, since pulling it on a window is what brings that window to the front.
+        if (_clicks.IsWaiting || !_trigger.IsDown) _clicks.Cancel();
+    }
+
+    private void HandleLabLayer()
+    {
+        if (LabCommands.AbilityChosen(_input) is not Abilities.None and var chosen)
+        {
+            Abilities ^= chosen;
+            Notify($"{chosen} {(Abilities.HasFlag(chosen) ? "on" : "off")}", NoticeKind.Info);
+        }
+
+        LabCommands.Send(_input, CommandRequested);
+    }
+
+    private void UpdatePointer(PadState reading, Vector2 stick, double seconds, LabSettings settings)
+    {
+        var steady = _stabilizer.Update(reading.RightTrigger, _trigger.IsDown, stick, _now, settings);
+        var velocity = _motion.Update(stick, reading.LeftTrigger, seconds, settings);
+        var practice = _inApp ? _practice : null;
+        var active = practice?.Abilities ?? Active;
+        var isHelped = (active & (Abilities.Magnet | Abilities.Slowdown)) != 0;
+        if (stick != Vector2.Zero) _lastTargetUse = _now;
+
+        // Once reading has stopped, what was read is too old to say what the pointer has moved onto.
+        if (Active == Abilities.None) _nearby = null;
+        else if (_now - _lastTargetUse < settings.DiscoveryIdleSeconds) _nearby = _hover.Find(_discovery.Current, _pointer, isHelped ? settings.MagnetRadius : 0, settings.WindowHandleHeight);
+        else if (_nearby?.Visible.Contains(_pointer) != true) _nearby = null;
+        var strength = _habits.Follow(_discovery.Current, NearbyItem, _pointer, stick != Vector2.Zero && !_inApp, seconds);
+        if (isHelped) velocity = _magnet.Adjust(active, strength, velocity, stick, _pointer, practice is null ? NearbyItem : practice.Near(_pointer, settings.MagnetRadius), practice is null ? _hover.Ahead(stick) : null, _now, seconds, settings);
+
+        if (steady)
+        {
+            _motion.Stop();
+            return;
+        }
+
+        if (velocity == Vector2.Zero) return;
+        if (_focus is not null) DropFocus();
+        _waitingJump = null;
+        Move(_pointer + velocity * (float)seconds);
+    }
+
+    private void UpdateDirections(LabSettings settings)
+    {
+        var repeat = _repeater.Update(
+            _input.HeldButtons(InputLayer.Base), _now, settings.RepeatDelayMs / 1000, settings.RepeatIntervalMs / 1000,
+            settings.RepeatAcceleration, settings.RepeatFastestMs / 1000);
+        if (repeat is { } press)
+        {
+            if (_inApp) AppCommandRequested?.Invoke(AppCommands.Of(press.Direction));
+            else if (!Abilities.HasFlag(Abilities.Jumps)) _buttons.PressArrow(press.Direction);
+            else if (_waitingJump is null || press.IsFirst) TryJump(press.Direction, press.IsFirst, settings);
+        }
+        else if (_waitingJump is { } waiting)
+        {
+            if (_now < waiting.Deadline) TryJump(waiting.Direction, false, settings);
+            else
+            {
+                _waitingJump = null;
+                Notify("Could not read this app in time", NoticeKind.Warning);
+            }
+        }
+    }
+
+    private void TryJump(Direction direction, bool isFirst, LabSettings settings)
+    {
+        _lastTargetUse = _now;
+        var started = Stopwatch.GetTimestamp();
+        var scene = _discovery.Current;
+        if (settings.DiscoveryEnabled <= 0)
+        {
+            // Does nothing else, so a comparison with discovery off measures only discovery.
+            if (isFirst) Notify("Reading app targets is off", NoticeKind.Warning);
+            return;
+        }
+
+        var jump = _jumps.Press(scene, _pointer, _focus ?? NearbyItem, direction, isFirst, settings);
+        if (jump.Outcome == JumpOutcome.Waiting)
+        {
+            if (isFirst || _waitingJump is null) _waitingJump = (direction, _now + FirstReadWait);
+            return;
+        }
+
+        _waitingJump = null;
+        Timings.AddDecision(started, _now - scene.CapturedAt);
+        _view = _view with { LastSelection = jump.Selection, DecidedAt = _now };
+        switch (jump.Outcome)
+        {
+            case JumpOutcome.Moved:
+                Focus(jump.Selection.Chosen!);
+                _usage = _usage with { Jumps = _usage.Jumps + 1 };
+                break;
+            case JumpOutcome.AtEdge when isFirst:
+                RumbleRequested?.Invoke(0.5);
+                Notify(jump.Selection.Reason, NoticeKind.Info);
+                break;
+            case JumpOutcome.NoTargets:
+                _buttons.PressArrow(direction);
+                Notify($"{jump.Selection.Reason}. Sending arrow keys", NoticeKind.Warning);
+                break;
+        }
+    }
+
+    private void UpdateClicks(bool triggerWasDown, LabSettings settings)
+    {
+        // A window action owns LB, but clicking still works while it is held.
+        var pulled = _trigger.IsDown && !triggerWasDown;
+        var pressed = Pressed(PadButtons.A);
+        if (pulled || pressed)
+        {
+            _usage = pulled
+                ? _usage with { TriggerClicks = _usage.TriggerClicks + 1 }
+                : _usage with { ButtonClicks = _usage.ButtonClicks + 1 };
+            Click(PointerButton.Primary);
+        }
+        else if (Pressed(PadButtons.X)) Click(PointerButton.Secondary);
+        else if (Pressed(PadButtons.RightStick)) Click(PointerButton.Middle);
+
+        var triggerReleased = triggerWasDown && !_trigger.IsDown;
+        if ((triggerReleased || _input.Released(InputLayer.Base, PadButtons.A)) &&
+            !_trigger.IsDown && (_inApp || !_input.Held(InputLayer.Base, PadButtons.A))) _clicks.Release();
+
+        switch (_clicks.Update(_now, settings.VerifyTimeoutMs / 1000))
+        {
+            case ClickResult.Pressed:
+                RumbleRequested?.Invoke(0.6);
+                _habits.Clicked(_discovery.Current, _focus, true);
+                break;
+            case ClickResult.Refused:
+                _usage = _usage with { RefusedClicks = _usage.RefusedClicks + 1 };
+                RumbleRequested?.Invoke(1);
+                Notify("Not clicked: the target changed", NoticeKind.Warning);
+                if (_focus is { } focus) _discovery.ReportChange(focus.WindowId);
+                DropFocus();
+                break;
+        }
+    }
+
+    // In PadShift's own window the buttons are commands, so they never click.
+    private bool Pressed(PadButtons button) => !_inApp && _input.Pressed(InputLayer.Base, button);
+
+    private void Click(PointerButton button)
+    {
+        if (_clicks.Press(button, _focus, _now) != ClickResult.Pressed) return;
+        RumbleRequested?.Invoke(0.6);
+        if (NearbyItem?.Visible.Contains(_pointer) == true) _habits.Clicked(_discovery.Current, NearbyItem, false);
+    }
+
+    private void UpdateButtons(LabSettings settings)
+    {
+        _buttons.Update(_input, settings.Controls, _now, settings.EscapeHoldMs / 1000);
+        if (_input.Pressed(InputLayer.Base, PadButtons.Y))
+        {
+            _clicks.Cancel();
+            DropFocus();
+            _motion.Stop();
+            _keyboard.Open();
+        }
+
+        if (!_input.Pressed(InputLayer.Base, PadButtons.LeftStick) || _desktop.GetActiveWindow() is not { } window) return;
+        DropFocus();
+        Move(window.Bounds.Center);
+    }
+
+    private void UpdateKeyboard(in PadState reading, Vector2 stick, bool isPulled, LabSettings settings)
+    {
+        if (_keyboard.Update(_input, isPulled, stick, reading.LeftTrigger, _now, settings)) RumbleRequested?.Invoke(0.3);
+        if (_keyboard.IsOpen) return;
+
+        // What closed it belongs to the keyboard until it is let go.
+        _input.Reset(reading);
+        _repeater.Reset();
+    }
+
+    private void UpdateScroll(Vector2 stick, double seconds, LabSettings settings)
+    {
+        var (horizontal, vertical) = _scroll.Update(stick, seconds, settings);
+        if (horizontal == 0 && vertical == 0) return;
+        _desktop.Scroll(vertical, horizontal);
+        _highlight.Scrolled(_now);
+        DropFocus();
+        if (_discovery.Current.WindowAt(_pointer) is { } window) _discovery.ReportChange(window.Id);
+    }
+
+    private void Focus(Target target)
+    {
+        Move(target.Visible.Center);
+        _landing = _pointer;
+
+        // An unread window is only a place to start from. Its targets are found once it is read.
+        _focus = target.Id.StartsWith(JumpNavigator.WindowPrefix, StringComparison.Ordinal) ? null : target;
+        _motion.Stop();
+    }
+
+    private void DropFocus() => _focus = null;
+
+    private void Move(Vector2 position)
+    {
+        _desktop.MovePointer(position);
+
+        // Read back, since the desktop may limit the position to the edge of a display.
+        _pointer = _desktop.PointerPosition;
+    }
+
+    private void Run(string action)
+    {
+        RumbleRequested?.Invoke(0.6);
+        ActionRequested?.Invoke(action);
+    }
+
+    private void Notify(string text, NoticeKind kind)
+    {
+        if (kind == NoticeKind.Warning && _view.Notice?.Text == text && _now - _noticeAt < 1) return;
+        _noticeAt = _now;
+        _view = _view with { Notice = new Notice(++_noticeId, text, kind) };
+        ViewChanged?.Invoke();
+    }
+
+    private void PublishView()
+    {
+        var (highlight, suspect) = _highlight.Choose(_focus, _windows.IsActive || _keyboard.IsOpen ? null : _nearby, _discovery.Current, _now);
+        Publish(_view with
+        {
+            State = SessionState.Running,
+            Abilities = Abilities,
+            Layer = _input.Modifier,
+            Keyboard = _keyboard.View,
+            Highlight = highlight,
+            HighlightState = _clicks.IsWaiting ? HighlightState.Checking
+                : suspect ? HighlightState.Suspect : HighlightState.Current,
+            WindowOutline = _windows.Outline,
+            WindowEdges = _windows.Edges,
+            CloseProgress = _windows.CloseProgress,
+        });
+    }
+
+    private void Publish(LabView view)
+    {
+        if (view == _view && ReferenceEquals(_published, _view)) return;
+        if (view.Highlight != _view.Highlight) view = view with { DecidedAt = _now };
+        Volatile.Write(ref _view, view);
+        _published = view;
+        ViewChanged?.Invoke();
+    }
+}

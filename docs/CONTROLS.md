@@ -1,0 +1,234 @@
+# Interaction lab: controls
+
+**Status: approved by the owner and built.** This is a starting point to change by feel. How to run it: [LAB.md](LAB.md).
+
+Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Triangle, LT/RT = L2/R2, View = Create/Share, Menu = Options.
+
+## Two rules
+
+1. **One pointer.** A jump moves the real pointer to the target. A click always acts on what is highlighted. There is never a separate cursor and selection.
+2. **Same buttons with every mix of abilities.** Only movement changes, so nothing has to be learned again.
+
+## Base layout
+
+| Control | Action |
+|---|---|
+| Left stick | Move the pointer |
+| Right stick | Scroll |
+| D-pad | With D-pad jumps: go to the next item. Without: arrow keys |
+| **RT** | **Click. Hold to drag.** Both thumbs stay on the sticks |
+| A | Also click, for use with D-pad jumps |
+| B | Back. Hold for Escape |
+| X | Right-click |
+| Y | Open PadShift's on-screen keyboard |
+| LB / RB (tap) | Previous or next tab |
+| LT (hold) | Precision: slows the pointer |
+| LB (hold) | Window controls |
+| Left stick click | Bring the pointer to the center of the active window |
+| Right stick click | Middle-click, which opens a link in a new tab |
+| View (tap) | Switch windows |
+| Menu (tap) | Start menu |
+
+### RT as click
+
+- The click starts partway through the pull and ends at a lighter point, so a trigger resting near the threshold cannot double-click. Both points are adjustable.
+- Pulling a trigger can nudge the stick. The pointer holds still briefly as the click starts, unless the stick clearly moves. The hold time is adjustable, and zero turns it off completely.
+- A light rumble tick marks the click point.
+- RT held with the left stick drags. LT and RT together give a slow, precise drag.
+- If the controller disconnects or PadShift stops, a held click is released.
+
+### LB acts at once
+
+There is no hold time. The first other input after LB starts the window action immediately. LB released with nothing else used is "previous tab".
+
+- A stick or button already in use before LB keeps doing what it did until it is released. Then it can be used for windows.
+- Stick drift does not count. A stick must pass an adjustable tilt to start a window action.
+
+### Why LB for windows
+
+Window controls need both sticks and the D-pad, so the modifier must be held by an index finger. LT is precision, and RT is now click. That leaves the bumpers. The cost: "previous tab" happens when LB is released, and only if nothing else was pressed meanwhile.
+
+## Abilities
+
+The left stick always moves the pointer freely. Three abilities can be added in any mix, and each profile keeps its own.
+
+| Ability | What it does |
+|---|---|
+| Magnet | Nearby items pull the pointer in. Letting go of the stick puts it in the middle of the item. Pushing away pulls it on to the next one in that direction. Only near its middle does an item pull the pointer back |
+| Slow near items | The pointer slows down as it reaches an item. With the magnet it only slows on the item itself, so the magnet stays quick |
+| D-pad jumps | The D-pad goes from item to item. Without it, the D-pad sends arrow keys |
+
+With none of them PadShift does not read other apps at all.
+
+Until December 2026 there were four fixed models. Old profiles and share codes still open: Cursor is no ability, Magnetic is all three, Hybrid is D-pad jumps. Aim was removed, and its profiles now have D-pad jumps.
+
+## Calibration
+
+**Make it yours** in the Movement widget, or **View + D-pad left**. It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
+
+1. Sticks at rest: how much they drift sets the deadzones.
+2. Sticks around the edge: how far they reach sets full tilt.
+3. Four ordinary pulls of the trigger set where a click starts and ends.
+4. Twelve circles, six big and six small, with the abilities of the current profile. They are judged apart:
+   - **Big** ones show how well the pointer travels. Shooting past makes it slower, arriving late but clean makes it faster.
+   - **Small** ones show precision. Missing them, or fiddling on them, makes small stick movements finer and items hold more. The top speed stays. If neither the magnet nor slow near items is on, the latter is suggested.
+5. Up to two more rounds try the changes. Each part keeps a change only if its own circles did not get harder, so a fix for precision never costs speed.
+
+The advice is based on a general rule for pointing, not on data of many players. Six circles of each kind also leave some chance in it.
+
+## Learning habits
+
+On by default, and it can be turned off or forgotten in **Make it yours**. It is gradual, so nothing should feel different from one moment to the next.
+
+- **Items.** Buttons and links start slightly stronger than pictures and empty areas, since most people click them more. Then the user's own clicks take over: items they click hold the pointer more, items they only pass hold it less (0.5 to 1.6 times). Old habits fade.
+- **Order.** When one click has followed another at least twice, the second item gets stronger right after the first.
+- **Hand.** After every 15 clicks made with the stick, large items may change the speed by 4 percent, and small ones how fine and firm the pointer is. A step that made the next clicks harder is taken back. It never goes beyond 0.75 to 1.35 times the speed of the profile. The profile's own numbers stay as they are.
+
+This only changes how strongly an item holds the pointer. It never moves the pointer or clicks by itself. The item effects need the magnet or slow near items.
+
+Stored in `habits.json` on this computer only: keyed hashes of app, kind and name, with counts. No names are stored. Someone with the file could still test whether a guessed name is in it. At most 2000 entries.
+
+## While the on-screen keyboard is open
+
+PadShift draws its own keyboard. It types into the app in front, never takes the focus, and never moves the pointer. It opens at the bottom of the display, or at the top when the pointer is in the lower half. The letters come from the Windows keyboard language of that app.
+
+| Control | Action |
+|---|---|
+| Left stick, D-pad | Choose a key. Up from the top row reaches the suggested words |
+| A, RT | Type the key |
+| X | Backspace. Hold to repeat |
+| Y | Space |
+| LT (held) | Shift |
+| Left stick click | Shift for one letter, twice to lock it |
+| LB (tap) / RB | Text cursor left or right |
+| Menu | Enter |
+| Right stick click | Delete |
+| Right stick | Scroll, as always |
+| B | Close the keyboard |
+
+**Lang** switches the Windows keyboard language. Up to three words are suggested from a fixed English list. What is typed is never saved or learned: only the current word is kept in memory, and it is dropped with the word.
+
+## Custom actions
+
+Any button except the sticks can run an action of the user's own instead of its usual job. See [ACTIONS.md](ACTIONS.md).
+
+## Window controls (hold LB)
+
+No need to find a thin window border with the pointer.
+
+| Control | Action |
+|---|---|
+| Left stick, with the pointer on the title bar | Move the window. Elsewhere it does nothing and says so. Push it past the left, right, or top edge of the screen and let go to snap it. A preview shows where |
+| Right stick, first push | Choose the edge or corner in that direction. It lights up |
+| Right stick, after that | Move the chosen edge or corner, until LB is released |
+| D-pad left, right | Left or right half. Again on the same side: the next display |
+| D-pad up, down | On a half: top or bottom quarter. Otherwise up maximizes, and down restores a maximized window |
+| Y | Maximize or restore |
+| X | Minimize |
+| B (hold half a second) | Close |
+
+With any ability on, the ring shows the free part of a title bar when the pointer is on it, so it is clear where a window can be held. The magnet does not pull the pointer off it. The pointer stays on the title bar while the window moves, and the title bar cannot leave the screen. The title bar counts as the top 40 pixels, adjustable, and zero allows moving from anywhere. A maximized window is restored first and comes to the pointer.
+
+PadShift places windows itself and does not use Win + arrow. That shortcut opens the Windows snap picker, which takes the focus, so the next press no longer reached the window. The cost: Windows does not treat the result as a snap group, and the old size does not come back when the window is dragged away.
+
+## Lab controls (hold View)
+
+| Control | Action |
+|---|---|
+| View (held) | Show which abilities are on. It has the same directions as the next rows |
+| View + D-pad up / right / down | Magnet / slow near items / D-pad jumps, on or off |
+| View + D-pad left | Make it yours: calibration and habits |
+| View + LB / RB | Previous or next saved profile of this controller type. Profiles that belong to apps are skipped |
+| View + Y | Developer view on or off |
+| View + X | Show or minimize the PadShift window |
+| View + A | Mark this moment, to discuss later |
+| View + Menu, held for one second | **Stop or resume PadShift and release everything held** |
+
+Moving the real mouse always takes priority over PadShift.
+
+The keyboard stop shortcut is **Ctrl + Alt + F12**.
+
+## Navigation rules to test
+
+- Jumps stay inside the active window. At its edge the first press stops, and a second press crosses to the next window.
+- A jump prefers targets that line up with the current one over closer diagonal ones.
+- Pressing the opposite direction returns to the previous target.
+- When no targets are found, the D-pad sends arrow keys and the highlight changes to show it.
+
+## Adjustable while running
+
+| Group | Parameters |
+|---|---|
+| Pointer | Top speed, response curve, extra speed at full tilt and time to reach it, smoothing, speed with LT held |
+| Sticks | Deadzone and full-tilt point, for each stick |
+| Magnetism | Radius, speed on a target, snapping strength, tilt that breaks free, settle time |
+| Jumps | Weights for distance, alignment and same row or column, search angle, repeat delay, interval, speed-up and fastest repeat |
+| Click | RT press and release points, pointer stabilization time, stick change that overrides it |
+| Buttons | Stick tilt that starts an LB action, hold times for Escape and Close |
+| Scroll | Top speed, response curve |
+| Windows | Move speed, resize speed, title bar height, how far past an edge a window snaps |
+| Feedback | Highlight thickness, glide time, hold time before button hints show, rumble strength |
+| Discovery | On or off, slow call limit, share of one core, burst allowance, wait after a change, idle time, click check timeout |
+| Safety | Silence in full-screen apps |
+
+Pointer stabilization at zero is completely off. Configurations are saved as readable JSON files with a version number.
+
+## Developer view
+
+Shows detected targets with their boxes, visible window regions, candidates with scores, the chosen target, and why it won. Target names stay on screen and are never written to disk.
+
+## Timing shown separately
+
+Each line shows the median, the 95th percentile, and the longest.
+
+| Line in the lab tools | Meaning |
+|---|---|
+| Input to output | From receiving controller input to having sent the result |
+| Target decision | Choosing a target |
+| Click check | Asking the app whether the target is still there |
+| Highlight drawn | From the decision to the overlay drawing it |
+| Scene age | How old the targets were when used |
+| One app call | One request to the app being read |
+| Whole app read | One complete read, including deliberate pauses |
+
+Software cannot see delay in the controller's connection or the display. Measuring that needs a high-speed camera.
+
+## Open
+
+- Which controllers will be used, over USB or Bluetooth?
+- Does A earn its place as a second click button? The lab tools count RT and A clicks.
+- B as Back, with hold for Escape, is approved for now.
+
+## In PadShift's own window
+
+These replace the desktop actions while the window is in front and the pointer is on it. Move the pointer off it, and the controller works on what is there. Move it back to return. Buttons that were remapped follow their new role.
+
+| Control | Action |
+|---|---|
+| D-pad | Move the focus, or change a value you are holding |
+| A / B | Select, pick up or hold / cancel, or return to the controller |
+| X / Y | Reset a value / new profile, as a copy of the current one |
+| LB / RB | Previous / next widget, from left to right |
+| Left stick click | Undo |
+| Menu | Choose a controller type |
+
+While arranging the widgets, A picks one up or puts it down, the D-pad moves it, LB and RB resize it, X puts it back, Y hides it, and B is done.
+
+On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
+
+## Remapping
+
+- Drag an action onto another button, or pick it up with A, move to another button, and press A again.
+- A control can take the role of any control of the same kind. The two swap, so every role stays reachable.
+- Each direction of a stick or the D-pad can swap with another direction of the same one, for example to invert scrolling. The middle stands for the whole stick or D-pad.
+- Paddles and other extra buttons do nothing at first. Each can repeat the role of any button, a trigger, a stick click, or a D-pad direction, without taking it away. A paddle that repeats a trigger pulls it fully.
+- The stop gesture always uses the real View and Menu buttons. A paddle cannot trigger it.
+- Remapping belongs to a profile. Profile files now use format version 3, which adds directions and extra buttons. Older files still load. An older PadShift refuses version 3 files.
+
+## Custom controllers
+
+For a controller with paddles, or any that should have a name and profiles of its own: **Menu**, then **Set up ... as your own**. Choose a name and which drawing stands for it. It starts with a copy of the profile in use, and PadShift recognizes it when it connects again.
+
+- Paddles only appear when the controller reports them as separate buttons. Many paddles copy another button inside the controller. PadShift cannot tell those apart, so they do what that button does.
+- Two controllers of the same model without serial numbers share one setup.
+- A controller that is not recognized as a gamepad at all does not work yet. It would need a step that asks for each button.
