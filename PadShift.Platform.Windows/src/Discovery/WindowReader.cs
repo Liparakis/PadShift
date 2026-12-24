@@ -27,6 +27,9 @@ internal sealed class WindowReader
     private const int NearRadius = 350;
     private const int GridStep = 90;
     private const int GridReach = 2;
+    // Rows are lower than the grid is wide, so the ones beside the pointer are asked for by name.
+    private const int RowReach = 6;
+    private const int RowClimb = 3;
     private const int MaximumClimb = 25;
 
     private readonly IUIAutomation _automation;
@@ -68,7 +71,7 @@ internal sealed class WindowReader
         return root;
     }
 
-    /// <summary>Looks up a few points around the pointer. Never walks the app's interface.</summary>
+    /// <summary>Looks up a few points around the pointer, and the rows next to it. Reads nothing else of the app's interface.</summary>
     public UiaNode ReadPoints(nint window, PixelRect visible, int x, int y)
     {
         var root = ReadRoot(window);
@@ -83,8 +86,35 @@ internal sealed class WindowReader
             }
         }
 
+        _area = visible;
+        ReadRowsAround(x, y, found);
         root.Children = [.. found.Values];
         return root;
+    }
+
+    // Without this, the D-pad would jump from grid point to grid point and skip the rows between them.
+    private void ReadRowsAround(int x, int y, Dictionary<string, UiaNode> found)
+    {
+        try
+        {
+            var row = _pacer.Call(() => _automation.ElementFromPointBuildCache(new tagPOINT { x = x, y = y }, _request));
+            for (var step = 0; row is not null && !UiaElements.IsRow(row.CachedControlType); step++)
+            {
+                if (step == RowClimb) return;
+                var current = row;
+                row = _pacer.Call(() => _walker.GetParentElementBuildCache(current, _request));
+            }
+
+            if (row is null) return;
+            var node = UiaElements.Copy(row);
+            found.TryAdd(node.Id, node);
+            Walk(row, e => _walker.GetNextSiblingElementBuildCache(e, _request), found, RowReach);
+            Walk(row, e => _walker.GetPreviousSiblingElementBuildCache(e, _request), found, RowReach);
+        }
+        catch (COMException)
+        {
+            // The grid alone still works.
+        }
     }
 
     /// <summary>Reads one part again and leaves the rest of the window untouched.</summary>
@@ -220,10 +250,10 @@ internal sealed class WindowReader
         return nodes.Count > 0 ? [.. nodes.Values] : container.Children;
     }
 
-    private void Walk(IUIAutomationElement? from, Func<IUIAutomationElement, IUIAutomationElement?> step, Dictionary<string, UiaNode> nodes)
+    private void Walk(IUIAutomationElement? from, Func<IUIAutomationElement, IUIAutomationElement?> step, Dictionary<string, UiaNode> nodes, int most = LongestVisibleRun)
     {
         var hidden = 0;
-        for (var count = 0; from is not null && count < LongestVisibleRun && hidden < HiddenRunEnd; count++)
+        for (var count = 0; from is not null && count < most && hidden < HiddenRunEnd; count++)
         {
             var current = from;
             from = _pacer.Call(() => step(current));

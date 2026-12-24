@@ -8,10 +8,10 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Discovery;
 
 /// <summary>Ends a pass early. The window keeps its marks or level, so the caller knows what to do next.</summary>
-internal sealed class ReadStoppedException(string reason, bool lowered = false) : Exception(reason)
+internal sealed class ReadStoppedException(string reason, bool isTooSlow = false) : Exception(reason)
 {
-    /// <summary>True when the app was too slow and its discovery level went down.</summary>
-    public bool Lowered { get; } = lowered;
+    /// <summary>True when the app answered too slowly. Its discovery level may be lower now.</summary>
+    public bool IsTooSlow { get; } = isTooSlow;
 }
 
 /// <summary>
@@ -55,7 +55,7 @@ internal sealed class ReadPacer(CostLedger ledger, LabTimings timings, Func<LabS
         catch (COMException e) when (e.HResult == TimeoutError)
         {
             timedOut = true;
-            throw new ReadStoppedException("The app did not answer in time", lowered: true);
+            throw new ReadStoppedException("The app did not answer in time", isTooSlow: true);
         }
         finally
         {
@@ -73,7 +73,7 @@ internal sealed class ReadPacer(CostLedger ledger, LabTimings timings, Func<LabS
         if (_tooSlow)
         {
             _tooSlow = false;
-            throw new ReadStoppedException("Reading this app is slow", lowered: true);
+            throw new ReadStoppedException("Reading this app is slow", isTooSlow: true);
         }
 
         while (true)

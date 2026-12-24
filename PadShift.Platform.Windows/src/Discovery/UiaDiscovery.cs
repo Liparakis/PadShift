@@ -29,6 +29,7 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable
     private const double CatalogInterval = 0.05;
     private const double FloodedRefresh = 1;
     private const double FirstFailureWait = 0.25;
+    private const double BusyWait = 0.25;
     private const int FailuresBeforeGivingUp = 3;
     private const double FollowUpWait = 0.1;
     private const int MaximumFollowUps = 10;
@@ -346,9 +347,10 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable
         }
         catch (ReadStoppedException stopped)
         {
-            // A lowered level is applied by the next loop, which reads less.
+            // A lowered level is applied by the next loop, which reads less. A busy app gets a moment to finish its own work.
             note = stopped.Message;
             window.Dirty.MarkAll(MonotonicClock.Now);
+            if (stopped.IsTooSlow) window.RetryAt = MonotonicClock.Now + BusyWait;
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException or InvalidCastException or InvalidOperationException)
         {

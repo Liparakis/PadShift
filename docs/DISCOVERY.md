@@ -124,10 +124,12 @@ Steps shrink when calls run long and grow when they are quick. A call cannot be 
 |---|---|
 | Full | Everything visible in the window |
 | Near | Only the area around the pointer |
-| Points | A sparse grid of single points. Small targets are missed |
+| Points | A sparse grid of single points, and the 6 rows on each side of the one under the pointer. Other small targets are missed |
 | Off | Nothing. The D-pad sends arrow keys, and PadShift says so |
 
-The level drops by one after a call of 50 ms or more, a complete read that keeps the app busy for 1.2 s, or when at least five calls and one in ten are over the slow call limit. It drops by two after a call of 200 ms or a timeout. The first read of a window only counts at 200 ms or a timeout, because of the one-time preparation described above.
+The level drops by one after three strikes on one page within 10 seconds, or after a complete read that keeps the app busy for 1.2 s. A strike is a call of 50 ms or more, or a run in which at least five calls and one in ten are over the slow call limit. A call of 200 ms counts as two strikes and drops it by two. A timeout drops it by two at once. Every strike ends the read, and the app gets 250 ms of rest before the next.
+
+Until 24 December 2026 one call of 50 ms was enough. Opening folders in File Explorer caused calls of 58 to 84 ms, because Explorer was busy loading. After a few folders the whole app was at a lower level, and the D-pad skipped rows. The first read of a window only counts at 200 ms or a timeout, because of the one-time preparation described above.
 
 ### Remembering what apps cost
 

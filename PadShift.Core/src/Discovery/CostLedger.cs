@@ -15,11 +15,17 @@ public sealed record CostRecord(DiscoveryLevel Level, double WorstCallMs, int Fa
 /// </remarks>
 public sealed class CostLedger(TimeProvider time)
 {
-    /// <summary>One call this slow is a visible stall in the app.</summary>
+    /// <summary>One call this slow is a visible stall in the app. See <see cref="StrikesBeforeLowering"/>.</summary>
     public const double SevereCallMs = 50;
     public const double SeverePassMs = 1200;
     /// <summary>Lower limit for a call that no app can be expected to absorb, even once.</summary>
     public const double HopelessCallMs = 200;
+    /// <summary>
+    /// Severe calls, or runs of slow ones, within <see cref="StrikeTime"/> that lower a page. A hopeless one counts twice. One alone says little:
+    /// an app that is opening a folder or a page answers late because of its own work.
+    /// </summary>
+    public const int StrikesBeforeLowering = 3;
+    public static readonly TimeSpan StrikeTime = TimeSpan.FromSeconds(10);
     public const int SlowCallsBeforeDegrading = 5;
     private const int SlowCallShare = 10;
     public const int PagesBeforeAppDegrades = 3;
@@ -30,6 +36,8 @@ public sealed class CostLedger(TimeProvider time)
     private readonly Dictionary<string, CostRecord> _apps = [];
     private readonly Dictionary<string, CostRecord> _pages = [];
     private readonly Dictionary<string, HashSet<string>> _degradedPages = [];
+    // Only of the last seconds, so it stays small.
+    private readonly Dictionary<string, (int Count, DateTimeOffset Since)> _strikes = [];
     private readonly Lock _gate = new();
     private int _slowCalls;
     private int _calls;
@@ -40,8 +48,8 @@ public sealed class CostLedger(TimeProvider time)
     }
 
     /// <summary>
-    /// Records one call into the app. Returns true when the level was lowered, which means the
-    /// current pass should stop.
+    /// Records one call into the app. Returns true when the app was too slow, which means the current pass should stop.
+    /// The level is lowered only when that keeps happening.
     /// </summary>
     /// <param name="firstContact">True for the first read of a window. A browser prepares its page then,
     /// which happens once and says little about later reads, so only a hopeless call counts.</param>
@@ -57,9 +65,19 @@ public sealed class CostLedger(TimeProvider time)
             // A few slow calls among hundreds are ordinary. One in ten is a slow app.
             var mostlySlow = _slowCalls >= SlowCallsBeforeDegrading && _slowCalls * SlowCallShare >= _calls && !firstContact;
             if (!hopeless && !severe && !mostlySlow) return false;
-            Lower(app, page, milliseconds, hopeless ? 2 : 1);
+            if (timedOut || IsLastStrike(page, hopeless ? 2 : 1)) Lower(app, page, milliseconds, hopeless ? 2 : 1);
+            _slowCalls = _calls = 0;
             return true;
         }
+    }
+
+    private bool IsLastStrike(string page, int weight)
+    {
+        var now = time.GetUtcNow();
+        foreach (var old in _strikes.Where(s => now - s.Value.Since > StrikeTime).ToList()) _strikes.Remove(old.Key);
+        var (count, since) = _strikes.GetValueOrDefault(page, (0, now));
+        _strikes[page] = (count + weight, since);
+        return count + weight >= StrikesBeforeLowering && _strikes.Remove(page);
     }
 
     /// <summary>
@@ -107,6 +125,7 @@ public sealed class CostLedger(TimeProvider time)
             _apps.Clear();
             _pages.Clear();
             _degradedPages.Clear();
+            _strikes.Clear();
             _slowCalls = _calls = 0;
         }
     }

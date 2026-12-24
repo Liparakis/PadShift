@@ -75,6 +75,8 @@ internal static class UiaElements
     public const int Group = 50026;
     public const int Document = 50030;
     public const int ListItem = 50007;
+    private const int TreeItem = 50024;
+    private const int DataItem = 50029;
     private const int Bounds = 30001;
     private const int ControlType = 30003;
     private const int Name = 30005;
@@ -97,7 +99,7 @@ internal static class UiaElements
     {
         [Button] = "Button", [CheckBox] = "CheckBox", [Edit] = "Edit", [Hyperlink] = "Link", [Image] = "Image",
         [MenuItem] = "MenuItem", [RadioButton] = "RadioButton", [Slider] = "Slider", [TabItem] = "Tab", [Group] = "Group",
-        [50003] = "ComboBox", [ListItem] = "ListItem", [50024] = "TreeItem", [50029] = "DataItem", [50031] = "SplitButton",
+        [50003] = "ComboBox", [ListItem] = "ListItem", [TreeItem] = "TreeItem", [DataItem] = "DataItem", [50031] = "SplitButton",
     };
 
     public static IUIAutomationCacheRequest CreateRequest(IUIAutomation automation)
@@ -138,6 +140,9 @@ internal static class UiaElements
 
     /// <summary>True for native surfaces, which Windows reports when it knows nothing more exact at a point.</summary>
     public static bool IsPlainSurface(int type) => type is Pane or Window or TitleBar;
+
+    /// <summary>True for the rows of lists, trees and tables.</summary>
+    public static bool IsRow(int type) => type is ListItem or TreeItem or DataItem;
 
     public static bool CanHoldPage(int type) => type is Pane or Document;
 

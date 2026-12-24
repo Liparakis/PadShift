@@ -12,11 +12,51 @@ public class DiscoveryPolicyTests
 
     private readonly Clock _clock = new();
 
+    private static void Strike(CostLedger ledger, string app, string page)
+    {
+        for (var i = 0; i < CostLedger.StrikesBeforeLowering; i++) Assert.True(ledger.RecordCall(app, page, 80, 8));
+    }
+
     [Fact]
-    public void OneSevereCallLowersThePageButNotTheApp()
+    public void OpeningFolderAfterFolderNeverLowersAnything()
     {
         var ledger = new CostLedger(_clock);
-        Assert.True(ledger.RecordCall("browser", "heavy", 80, 8));
+        for (var i = 0; i < 20; i++)
+        {
+            // The app is busy with its own work, so this read stops. The next one is fine.
+            Assert.True(ledger.RecordCall("explorer", $"folder {i}", 84, 8));
+            Assert.False(ledger.RecordPass("explorer", $"folder {i}", 200));
+            Assert.Equal(DiscoveryLevel.Full, ledger.Level("explorer", $"folder {i}"));
+            _clock.Now += TimeSpan.FromSeconds(1);
+        }
+    }
+
+    [Fact]
+    public void RareSlowAnswersOnOnePageAreForgotten()
+    {
+        var ledger = new CostLedger(_clock);
+        for (var i = 0; i < 20; i++)
+        {
+            ledger.RecordCall("app", "page", 80, 8);
+            _clock.Now += TimeSpan.FromSeconds(6);
+        }
+
+        Assert.Equal(DiscoveryLevel.Full, ledger.Level("app", "page"));
+    }
+
+    [Fact]
+    public void ATimeoutLowersAtOnce()
+    {
+        var ledger = new CostLedger(_clock);
+        ledger.RecordCall("app", "page", 300, 8, timedOut: true);
+        Assert.Equal(DiscoveryLevel.Points, ledger.Level("app", "page"));
+    }
+
+    [Fact]
+    public void RepeatedSevereCallsLowerThePageButNotTheApp()
+    {
+        var ledger = new CostLedger(_clock);
+        Strike(ledger, "browser", "heavy");
         Assert.Equal(DiscoveryLevel.Near, ledger.Level("browser", "heavy"));
         Assert.Equal(DiscoveryLevel.Full, ledger.Level("browser", "light"));
     }
@@ -25,7 +65,7 @@ public class DiscoveryPolicyTests
     public void RepeatedCostStepsDownToOff()
     {
         var ledger = new CostLedger(_clock);
-        for (var i = 0; i < 3; i++) ledger.RecordCall("app", "page", 80, 8);
+        for (var i = 0; i < 3; i++) Strike(ledger, "app", "page");
         Assert.Equal(DiscoveryLevel.Off, ledger.Level("app", "page"));
     }
 
@@ -33,8 +73,14 @@ public class DiscoveryPolicyTests
     public void ManySlightlySlowCallsAlsoLowerTheLevel()
     {
         var ledger = new CostLedger(_clock);
-        for (var i = 0; i < CostLedger.SlowCallsBeforeDegrading - 1; i++) Assert.False(ledger.RecordCall("app", "page", 12, 8));
-        Assert.True(ledger.RecordCall("app", "page", 12, 8));
+        for (var run = 0; run < CostLedger.StrikesBeforeLowering; run++)
+        {
+            Assert.Equal(DiscoveryLevel.Full, ledger.Level("app", "page"));
+            for (var i = 0; i < CostLedger.SlowCallsBeforeDegrading - 1; i++) Assert.False(ledger.RecordCall("app", "page", 12, 8));
+            Assert.True(ledger.RecordCall("app", "page", 12, 8));
+        }
+
+        Assert.Equal(DiscoveryLevel.Near, ledger.Level("app", "page"));
     }
 
     [Fact]
@@ -56,10 +102,10 @@ public class DiscoveryPolicyTests
     public void RetriesLaterAndWaitsLongerAfterFailingAgain()
     {
         var ledger = new CostLedger(_clock);
-        ledger.RecordCall("app", "page", 80, 8);
+        Strike(ledger, "app", "page");
         _clock.Now += TimeSpan.FromMinutes(3);
         Assert.Equal(DiscoveryLevel.Full, ledger.Level("app", "page"));
-        ledger.RecordCall("app", "page", 80, 8);
+        Strike(ledger, "app", "page");
         _clock.Now += TimeSpan.FromMinutes(3);
         Assert.Equal(DiscoveryLevel.Near, ledger.Level("app", "page"));
         _clock.Now += TimeSpan.FromMinutes(3);
@@ -71,7 +117,7 @@ public class DiscoveryPolicyTests
     public void SeveralSlowPagesLowerTheAppAndThatSurvivesARestart()
     {
         var before = new CostLedger(_clock);
-        foreach (var page in new[] { "a", "b", "c" }) before.RecordCall("app", page, 80, 8);
+        foreach (var page in new[] { "a", "b", "c" }) Strike(before, "app", page);
         var after = new CostLedger(_clock);
         after.ImportApps(before.ExportApps());
         Assert.Equal(DiscoveryLevel.Near, after.Level("app", "new page"));
