@@ -187,11 +187,12 @@ public class GestureTests
     }
 
     [Fact]
-    public void ButtonsThatOpenALayerHaveNoneAndGesturesMoveWithASwap()
+    public void TheWindowButtonOnlyHasADoubleTapAndGesturesMoveWithASwap()
     {
-        Assert.False(ControlMap.Default.HasGestures(PadControl.LeftBumper));
-        Assert.False(ControlMap.Default.HasGestures(PadControl.View));
-        Assert.Throws<ArgumentException>(() => ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.View), Mine));
+        Assert.False(ControlMap.Default.Allows(PadControl.LeftBumper, GestureKind.Hold));
+        Assert.True(ControlMap.Default.Allows(PadControl.LeftBumper, GestureKind.DoubleTap));
+        Assert.True(ControlMap.Default.Allows(PadControl.View, GestureKind.Hold));
+        Assert.Throws<ArgumentException>(() => ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.LeftBumper), Mine));
         var hold = new PadGesture(GestureKind.Hold, PadControl.RightBumper);
         var swapped = ControlMap.Default.WithGesture(hold, Mine).WithGesture(BWithX, Other).Assign(PadControl.LeftBumper, PadControl.RightBumper).Assign(PadControl.A, PadControl.B);
         Assert.Equal(Mine, swapped.ActionOf(hold with { Control = PadControl.LeftBumper }));
@@ -207,7 +208,7 @@ public class GestureTests
         Assert.Equal(map, ShareCode.Read(ShareCode.Write(profile)).Settings.Controls);
         Assert.DoesNotContain("gestures", ConfigurationFormat.Write(profile with { Settings = LabSettings.Default }));
 
-        foreach (var bad in new[] { "hold:view", "hold:left_stick", "hold:a+b", "together:a", "together:b+a", "together:a+a", "together:a+b+x", "hold:", "triple:a", "hold:a:b", "together:a+nope" })
+        foreach (var bad in new[] { "hold:left_bumper", "hold:left_stick", "hold:a+b", "together:a", "together:b+a", "together:a+a", "together:a+b+x", "hold:", "triple:a", "hold:a:b", "together:a+nope" })
         {
             Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read("""{"version":7,"model":"hybrid","gestures":{"GESTURE":"user:action/00ff"}}""".Replace("GESTURE", bad)));
         }

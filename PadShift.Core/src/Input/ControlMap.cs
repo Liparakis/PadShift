@@ -45,7 +45,7 @@ public sealed class ControlMap : IEquatable<ControlMap>
         _roles = roles;
         Actions = [.. actions.OrderBy(a => a.Control)];
         Gestures = [.. gestures.OrderBy(g => g.Gesture.Control).ThenBy(g => g.Gesture.Kind).ThenBy(g => g.Gesture.With)];
-        GestureControls = [.. Gestures.SelectMany(g => g.Gesture.With is { } with ? new[] { g.Gesture.Control, with } : [g.Gesture.Control]).Distinct().Order()
+        GestureControls = [.. Gestures.SelectMany(g => g.Gesture.With is { } with ? new[] { g.Gesture.Control, with } : [g.Gesture.Control]).Distinct().Order().Where(c => !IsWindowButton(c))
             .Select(c => new GestureSetup(c, ActionOf(new PadGesture(GestureKind.Hold, c)), ActionOf(new PadGesture(GestureKind.DoubleTap, c)),
                 Gestures.Any(g => g.Gesture.Kind == GestureKind.Together && g.Gesture.Uses(c))))];
     }
@@ -95,13 +95,15 @@ public sealed class ControlMap : IEquatable<ControlMap>
     public string? ActionOf(PadGesture gesture) => Gestures.FirstOrDefault(g => g.Gesture == gesture).Action;
 
     /// <summary>
-    /// Whether a control can have gestures. LB and View cannot, wherever they are, since holding them opens a layer at once. An
-    /// extra button that repeats them can, since it only gets the role when it was no gesture.
+    /// Whether a control can have a kind of gesture. LB, wherever it is, only has the double tap, since holding it controls
+    /// windows at once. An extra button that repeats it can have all, since it only gets the role when it was no gesture.
     /// </summary>
-    public bool HasGestures(PadControl control) => CanRun(control) && (PadControls.IsExtra(control) || RoleOf(control) is not (PadControl.LeftBumper or PadControl.View));
+    public bool Allows(PadControl control, GestureKind kind) => CanRun(control) && (kind == GestureKind.DoubleTap || !IsWindowButton(control));
 
-    private bool CanUse(PadGesture gesture) => HasGestures(gesture.Control) && (gesture.With is not null) == (gesture.Kind == GestureKind.Together) &&
-        (gesture.With is not { } with || (with > gesture.Control && HasGestures(with)));
+    private bool IsWindowButton(PadControl control) => RoleOf(control) == PadControl.LeftBumper && !PadControls.IsExtra(control);
+
+    private bool CanUse(PadGesture gesture) => Allows(gesture.Control, gesture.Kind) && (gesture.With is not null) == (gesture.Kind == GestureKind.Together) &&
+        (gesture.With is not { } with || (with > gesture.Control && Allows(with, gesture.Kind)));
 
     /// <summary>Gives a gesture an action, or takes it away when the action is null.</summary>
     /// <returns>The same map when there are <see cref="MostGestures"/> already.</returns>

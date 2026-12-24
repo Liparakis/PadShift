@@ -1,17 +1,14 @@
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using PadShift.Core.Input;
-using PadShift.Core.Settings;
-using PadShift.Lab.Widgets;
 using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
 /// <summary>What the overlay explains right now.</summary>
-internal enum Guide { None, Welcome, Window, Abilities }
+internal enum Guide { None, Welcome, Window }
 
-/// <summary>Messages, button hints, and the menu of abilities. Drawn on the display with the pointer.</summary>
+/// <summary>Messages and button hints. Drawn on the display with the pointer.</summary>
 internal static class GuideLayer
 {
     // Controls are roles, shown as the control that plays them, except where IsFixed says otherwise.
@@ -27,24 +24,6 @@ internal static class GuideLayer
         new("Move", PadControl.LeftStick), new("Resize", PadControl.RightStick), new("Snap", PadControl.DPad),
         new("Maximize", PadControl.Y), new("Minimize", PadControl.X), new("Hold to close", PadControl.B),
     ];
-    private static readonly Hint[] AbilityHints =
-    [
-        new("On or off", PadControl.DPad), new("Profile", PadControl.LeftBumper, PadControl.RightBumper),
-        new("Developer view", PadControl.Y), new("PadShift", PadControl.X), new("Mark moment", PadControl.A),
-    ];
-
-    // The same directions as View + D-pad, so the menu teaches a shortcut that also works without looking.
-    private static readonly (Abilities Ability, Vector Side)[] Sides =
-        [(Abilities.Magnet, new Vector(0, -1)), (Abilities.Slowdown, new Vector(1, 0)), (Abilities.Jumps, new Vector(0, 1))];
-    private static readonly Vector TuneSide = new(-1, 0);
-
-    /// <summary>Darkens what is behind a menu, softly towards the edge.</summary>
-    public static readonly IBrush Dim = new ImmutableRadialGradientBrush(
-    [
-        new ImmutableGradientStop(0, Color.FromArgb(240, 0, 0, 0)),
-        new ImmutableGradientStop(0.65, Color.FromArgb(225, 0, 0, 0)),
-        new ImmutableGradientStop(1, Color.FromArgb(0, 0, 0, 0)),
-    ], radiusX: new RelativeScalar(0.5, RelativeUnit.Relative), radiusY: new RelativeScalar(0.5, RelativeUnit.Relative));
 
     public static void DrawMessage(DrawingContext context, OverlayMessage message, PixelRect display, double unit)
     {
@@ -71,7 +50,6 @@ internal static class GuideLayer
         var hints = guide switch
         {
             Guide.Window => WindowHints,
-            Guide.Abilities => AbilityHints,
             Guide.Welcome => WelcomeHints,
             _ => [],
         };
@@ -107,42 +85,6 @@ internal static class GuideLayer
         }
     }
 
-    /// <summary>Which abilities are on. Each pill lies where its D-pad direction points.</summary>
-    public static void DrawAbilities(DrawingContext context, Abilities current, PixelRect display, double unit)
-    {
-        var center = new Point(Middle(display), display.Top + display.Height * 0.44);
-        var radius = 240 * unit;
-        context.DrawEllipse(Dim, null, center, radius * 2.2, radius * 1.75);
-        foreach (var (ability, side) in Sides) DrawPill(context, center + Place(side), AbilityTexts.NameOf(ability), current.HasFlag(ability), unit);
-        DrawPill(context, center + Place(TuneSide), "Make it yours", null, unit);
-        Eyes.Draw(context, center, unit * 2.2, true);
-
-        // Wide pills need more room beside the middle than above it.
-        Vector Place(Vector side) => new(side.X * radius * 1.35, side.Y * radius * 0.72);
-    }
-
-    /// <param name="isOn">Null for something that is not turned on or off.</param>
-    private static void DrawPill(DrawingContext context, Point middle, string name, bool? isOn, double unit)
-    {
-        var pill = new Rect(middle.X - 164 * unit, middle.Y - 36 * unit, 328 * unit, 72 * unit);
-        var round = pill.Height / 2;
-        if (isOn == true) context.DrawRectangle(Brushes.White, OverlayPalette.Outline(0), pill, round, round);
-        else OverlayPalette.Pill(context, pill);
-        var text = OverlayPalette.Label(name, 27 * unit, isOn == true ? OverlayPalette.InkFill : null);
-        if (isOn is null)
-        {
-            DrawCentered(context, text, middle);
-            return;
-        }
-
-        // The knob shows the state by its place too, not only by brightness.
-        var track = new Rect(pill.Right - 66 * unit, middle.Y - 12 * unit, 42 * unit, 24 * unit);
-        var ink = isOn.Value ? OverlayPalette.Ink : OverlayPalette.Light;
-        context.DrawRectangle(null, OverlayPalette.Line(ink, 2.5 * unit), track, 12 * unit, 12 * unit);
-        context.DrawEllipse(new ImmutableSolidColorBrush(ink), null, new Point(isOn.Value ? track.Right - 12 * unit : track.Left + 12 * unit, middle.Y), 6.5 * unit, 6.5 * unit);
-        context.DrawText(text, new Point(pill.Left + 26 * unit, middle.Y - text.Height / 2));
-    }
-
     private static readonly Hint[] WelcomeHints =
     [
         new("Click", PadControl.RightTrigger),
@@ -154,7 +96,4 @@ internal static class GuideLayer
     ];
 
     private static double Middle(PixelRect display) => (display.Left + display.Right) / 2.0;
-
-    private static void DrawCentered(DrawingContext context, FormattedText text, Point center) =>
-        context.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
 }

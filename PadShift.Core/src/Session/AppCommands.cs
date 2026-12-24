@@ -15,7 +15,7 @@ public static class AppCommands
         (PadButtons.Y, AppCommand.New), (PadButtons.RightBumper, AppCommand.NextWidget), (PadButtons.LeftStick, AppCommand.Undo),
     ];
 
-    public static void Send(LayerArbiter input, IDesktop desktop, Action<AppCommand>? send)
+    public static void Send(LayerArbiter input, Action<AppCommand>? send)
     {
         foreach (var (button, command) in Buttons)
         {
@@ -24,7 +24,6 @@ public static class AppCommands
 
         if (input.LeftBumperTapped) send?.Invoke(AppCommand.PreviousWidget);
         if (input.Released(InputLayer.Base, PadButtons.Menu)) send?.Invoke(AppCommand.Controllers);
-        if (input.ViewTapped) desktop.PressKey(DesktopKey.SwitchWindows);
     }
 
     public static AppCommand Of(Direction direction) => direction switch

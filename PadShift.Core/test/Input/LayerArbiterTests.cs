@@ -1,7 +1,7 @@
 using PadShift.Core.Geometry;
 using System.Numerics;
 using PadShift.Core.Input;
-using PadShift.Core.Session;
+using PadShift.Core.Settings;
 using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Input;
@@ -14,7 +14,7 @@ public class LayerArbiterTests
     [Fact]
     public void ReleasingLbAloneSwitchesTab()
     {
-        _lab.Hold(new PadState { Buttons = LB }, 0.8);
+        _lab.Hold(new PadState { Buttons = LB }, 0.3);
         Assert.Empty(_lab.Log);
         _lab.Idle();
         Assert.Equal(["PreviousTab"], _lab.Log);
@@ -106,14 +106,33 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void ViewWithLbSelectsAConfigurationAndSwitchesNothing()
+    public void HoldingLbForLongIsNotATap()
     {
-        var commands = new List<LabCommand>();
-        _lab.Lab.CommandRequested += commands.Add;
-        _lab.Hold(new PadState { Buttons = PadButtons.View });
-        _lab.Hold(new PadState { Buttons = PadButtons.View | LB });
-        _lab.Idle(0.1);
-        Assert.Equal([LabCommand.PreviousConfiguration], commands);
+        _lab.Hold(new PadState { Buttons = LB }, 0.8);
+        _lab.Idle(0.5);
         Assert.Empty(_lab.Log);
+    }
+
+    [Fact]
+    public void LbCanHaveADoubleTapWithoutDelayingTheWindowControls()
+    {
+        var ran = new List<string>();
+        _lab.Lab.ActionRequested += ran.Add;
+        _lab.Lab.Settings = LabSettings.Default with { Controls = ControlMap.Default.WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.LeftBumper), "user:action/00ff") };
+        _lab.Idle(0.05);
+        _lab.Tap(LB);
+        _lab.Tap(LB);
+        _lab.Idle(0.5);
+        Assert.Equal(["user:action/00ff"], ran);
+        Assert.Empty(_lab.Log);
+        _lab.Tap(LB);
+        _lab.Idle(0.5);
+        Assert.Equal(["PreviousTab"], _lab.Log);
+        _lab.Hold(new PadState { Buttons = LB });
+        _lab.Hold(new PadState { Buttons = LB | PadButtons.Left });
+        Assert.Equal(new PixelRect(0, 0, 1000, 1000), _lab.Desktop.LastBounds);
+        _lab.Idle(0.5);
+        Assert.Single(ran);
+        Assert.Single(_lab.Log);
     }
 }

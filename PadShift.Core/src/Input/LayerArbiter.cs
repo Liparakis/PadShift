@@ -7,8 +7,6 @@ public enum InputLayer
     Base,
     /// <summary>LB held: window manipulation.</summary>
     Window,
-    /// <summary>View held: lab controls.</summary>
-    Lab,
 }
 
 /// <summary>
@@ -17,7 +15,8 @@ public enum InputLayer
 /// </summary>
 /// <remarks>
 /// A modifier has no hold threshold. The first other input engaged while it is held activates the
-/// layer in the same update. A modifier released with nothing else engaged reports a tap.
+/// layer in the same update. LB released soon with nothing else engaged reports a tap.
+/// Released later it does nothing, since a hold is not a tap.
 /// </remarks>
 public sealed class LayerArbiter
 {
@@ -25,13 +24,14 @@ public sealed class LayerArbiter
     // flicker between owners while held near the threshold.
     private const double ReleaseRatio = 0.6;
 
-    private readonly PadButtons[] _held = new PadButtons[3];
-    private readonly PadButtons[] _pressed = new PadButtons[3];
-    private readonly PadButtons[] _released = new PadButtons[3];
+    private readonly PadButtons[] _held = new PadButtons[2];
+    private readonly PadButtons[] _pressed = new PadButtons[2];
+    private readonly PadButtons[] _released = new PadButtons[2];
     private InputLayer? _leftOwner;
     private InputLayer? _rightOwner;
     private PadButtons _previous;
     private bool _modifierUsed;
+    private double _modifierSince;
 
     /// <summary>The layer whose modifier is held, or <see cref="InputLayer.Base"/>.</summary>
     public InputLayer Modifier { get; private set; }
@@ -40,7 +40,6 @@ public sealed class LayerArbiter
     public bool ModifierUsed => Modifier != InputLayer.Base && _modifierUsed;
 
     public bool LeftBumperTapped { get; private set; }
-    public bool ViewTapped { get; private set; }
 
     public bool Pressed(InputLayer layer, PadButtons button) => (_pressed[(int)layer] & button) != 0;
     public bool Released(InputLayer layer, PadButtons button) => (_released[(int)layer] & button) != 0;
@@ -49,49 +48,26 @@ public sealed class LayerArbiter
     public bool OwnsLeftStick(InputLayer layer) => _leftOwner == layer;
     public bool OwnsRightStick(InputLayer layer) => _rightOwner == layer;
 
+    /// <param name="tapSeconds">How long LB can be held and still be a tap.</param>
     /// <param name="hasWindowLayer">False while LB is an ordinary button, such as during typing.</param>
-    public void Update(in PadState state, bool triggerPressed, double chordThreshold, bool hasWindowLayer = true)
+    public void Update(in PadState state, bool triggerPressed, double chordThreshold, double now, double tapSeconds, bool hasWindowLayer = true)
     {
         var pressed = state.Buttons & ~_previous;
         var released = _previous & ~state.Buttons;
         _previous = state.Buttons;
-        LeftBumperTapped = ViewTapped = false;
+        LeftBumperTapped = false;
 
         // The modifier starts first so another input arriving in the same update counts as a chord.
-        if (Modifier == InputLayer.Base)
-        {
-            if (hasWindowLayer && (pressed & PadButtons.LeftBumper) != 0) Begin(InputLayer.Window, state, chordThreshold);
-            else if ((pressed & PadButtons.View) != 0) Begin(InputLayer.Lab, state, chordThreshold);
-        }
-
-        // Under one modifier, the other modifier's button is an ordinary button.
-        var ordinary = ~(Modifier switch
-        {
-            InputLayer.Window => PadButtons.LeftBumper,
-            InputLayer.Lab => PadButtons.View,
-            _ => hasWindowLayer ? PadButtons.LeftBumper | PadButtons.View : PadButtons.View,
-        });
+        if (Modifier == InputLayer.Base && hasWindowLayer && (pressed & PadButtons.LeftBumper) != 0) Begin(state, chordThreshold, now);
+        var ordinary = hasWindowLayer || Modifier == InputLayer.Window ? ~PadButtons.LeftBumper : ~PadButtons.None;
         AssignButtons(pressed & ordinary, released & ordinary);
         _leftOwner = Claim(_leftOwner, state.LeftStick.Length(), chordThreshold);
         _rightOwner = Claim(_rightOwner, state.RightStick.Length(), chordThreshold);
-        if (triggerPressed && Modifier != InputLayer.Base) _modifierUsed = true;
-
-        var modifierButton = Modifier switch
-        {
-            InputLayer.Window => PadButtons.LeftBumper,
-            InputLayer.Lab => PadButtons.View,
-            _ => PadButtons.None,
-        };
-        if (modifierButton != PadButtons.None && (state.Buttons & modifierButton) == 0)
-        {
-            if (!_modifierUsed)
-            {
-                LeftBumperTapped = Modifier == InputLayer.Window;
-                ViewTapped = Modifier == InputLayer.Lab;
-            }
-
-            Modifier = InputLayer.Base;
-        }
+        if (Modifier == InputLayer.Base) return;
+        if (triggerPressed) _modifierUsed = true;
+        if ((state.Buttons & PadButtons.LeftBumper) != 0) return;
+        LeftBumperTapped = !_modifierUsed && now - _modifierSince < tapSeconds;
+        Modifier = InputLayer.Base;
     }
 
     /// <summary>Forgets all ownership. Buttons still held are ignored until pressed again.</summary>
@@ -103,13 +79,13 @@ public sealed class LayerArbiter
         _previous = current.Buttons;
         _leftOwner = _rightOwner = null;
         Modifier = InputLayer.Base;
-        _modifierUsed = LeftBumperTapped = ViewTapped = false;
+        _modifierUsed = LeftBumperTapped = false;
     }
 
-    private void Begin(InputLayer layer, in PadState state, double threshold)
+    private void Begin(in PadState state, double threshold, double now)
     {
-        Modifier = layer;
-        _modifierUsed = false;
+        Modifier = InputLayer.Window;
+        (_modifierUsed, _modifierSince) = (false, now);
 
         // A stick below the claim threshold is at rest or drifting, so it is free for the new layer.
         // A stick beyond it is in deliberate use and stays with its current owner.

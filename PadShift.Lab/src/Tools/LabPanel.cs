@@ -34,7 +34,7 @@ internal sealed class LabPanel : Window
     private readonly TextBlock _problems = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Orange };
     private readonly TextBlock _numbers = CreateNumbers();
     private readonly TextBlock _comparisonText = CreateNumbers();
-    private readonly CheckBox _developerView = new() { Content = "Developer view (View + Y)" };
+    private readonly CheckBox _developerView = new() { Content = "Developer view (hold View)" };
     private CancellationTokenSource? _comparing;
     private TimeSpan _lastCpu;
     private long _lastCpuTime;

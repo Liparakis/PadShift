@@ -11,7 +11,7 @@ internal sealed class TogetherDialog(AppWindow app, PadControl control) : Shell.
     private const string Prefix = "with:";
 
     private ControlMap Map => App.Library.Current.Settings.Controls;
-    private IEnumerable<PadControl> Others => ControllerArt.Spots.Concat(App.Library.Shown.Extras).Where(c => c != control && Map.HasGestures(c));
+    private IEnumerable<PadControl> Others => ControllerArt.Spots.Concat(App.Library.Shown.Extras).Where(c => c != control && Map.Allows(c, GestureKind.Together) && (IsComfortable(control, c) || ActionWith(c) is not null));
 
     public override string Title => $"{ButtonNames.Of(control, App.Library.Shown)} together with";
     public override string FirstFocus => Prefix + Others.OrderBy(c => ActionWith(c) is null).First();
@@ -19,6 +19,20 @@ internal sealed class TogetherDialog(AppWindow app, PadControl control) : Shell.
     public override Control Build() => Column(16, Heading(Title, 28), new ScrollViewer { MaxHeight = 420, Content = Column(2, [.. Others.Select(BuildOther)]) });
 
     private string? ActionWith(PadControl other) => Map.ActionOf(PadGesture.Together(control, other));
+
+    // One thumb can press two buttons of the same group, but not two groups at once.
+    private static bool IsComfortable(PadControl a, PadControl b) => GroupOf(a) is not { } first || GroupOf(b) is not { } second || first.IsLeft != second.IsLeft || first == second;
+
+    private static (bool IsLeft, int Group)? GroupOf(PadControl control) => control switch
+    {
+        PadControl.A or PadControl.B or PadControl.X or PadControl.Y => (false, 0),
+        PadControl.Menu => (false, 1),
+        PadControl.RightStickClick => (false, 2),
+        >= PadControl.DPadUp and <= PadControl.DPadRight => (true, 0),
+        PadControl.View => (true, 1),
+        PadControl.LeftStickClick => (true, 2),
+        _ => null,
+    };
 
     private ActionButton BuildOther(PadControl other)
     {

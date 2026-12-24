@@ -116,7 +116,6 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
 
     private Guide CurrentGuide(double now) =>
         View.State != SessionState.Running ? Guide.None
-        : View.Layer == InputLayer.Lab ? Guide.Abilities
         : View.Layer == InputLayer.Window ? Guide.Window
         : View.Keyboard is not null || View.Menu is not null ? Guide.None
         : now < _welcomeUntil ? Guide.Welcome : Guide.None;

@@ -67,8 +67,8 @@ internal static class Icons
     public const string Hybrid = "M9 16H6.5V11.5H2V6.5H6.5V2H11.5V6.5H16V9";
     public const string HybridSolid = "M12.5 12.5L21.5 16L17.6 17.6L16 21.5Z";
     public const string Apps = ActionIcons.Apps;
-    public const string Slowdown = "M3 12H7M9.5 12H12.5M14.5 12H16M17.5 12H18.3M21 5V19";
-    public const string Tune = "M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2ZM18.5 16V21M16 18.5H21";
+    public const string Slowdown = ActionIcons.Slowdown;
+    public const string Tune = ActionIcons.Tune;
     public const string Tick = "M4 12L10 18L20 6";
     public const string Add = "M12 4V20M4 12H20";
     public const string Rename = "M4 20L5 15L16 4L20 8L9 19ZM13 7L17 11";

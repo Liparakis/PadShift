@@ -21,21 +21,36 @@ public class CustomActionTests
     }
 
     [Theory]
-    [InlineData(PadControl.A)]
-    [InlineData(PadControl.B)]
-    [InlineData(PadControl.RightBumper)]
-    [InlineData(PadControl.LeftBumper)]
-    [InlineData(PadControl.View)]
-    [InlineData(PadControl.Menu)]
-    [InlineData(PadControl.RightStickClick)]
-    [InlineData(PadControl.DPadUp)]
-    public void AButtonRunsItsActionOnceInsteadOfItsRole(PadControl control)
+    [InlineData(PadControl.A, 0.6)]
+    [InlineData(PadControl.B, 0.1)]
+    [InlineData(PadControl.RightBumper, 0.6)]
+    [InlineData(PadControl.LeftBumper, 0.1)]
+    [InlineData(PadControl.View, 0.1)]
+    [InlineData(PadControl.Menu, 0.1)]
+    [InlineData(PadControl.RightStickClick, 0.6)]
+    [InlineData(PadControl.DPadUp, 0.6)]
+    public void AButtonRunsItsActionOnceInsteadOfItsRole(PadControl control, double seconds)
     {
         var (lab, ran) = Start(ControlMap.Default.WithAction(control, Mine));
-        lab.Hold(new PadState { Buttons = PadControls.ButtonOf(control) }, 0.6);
+        lab.Hold(new PadState { Buttons = PadControls.ButtonOf(control) }, seconds);
         lab.Idle(0.1);
         Assert.Equal([Mine], ran);
         Assert.Empty(lab.Log);
+    }
+
+    [Theory]
+    [InlineData(PadControl.B)]
+    [InlineData(PadControl.LeftBumper)]
+    [InlineData(PadControl.View)]
+    [InlineData(PadControl.Menu)]
+    public void HoldingAButtonThatDoesSomethingElseThenNeverRunsTheActionOfItsTap(PadControl control)
+    {
+        var (lab, ran) = Start(ControlMap.Default.WithAction(control, Mine));
+        lab.Hold(new PadState { Buttons = PadControls.ButtonOf(control) }, 1);
+        lab.Idle(0.5);
+        Assert.Empty(ran);
+        Assert.Equal(control == PadControl.B ? ["Escape"] : [], lab.Log);
+        Assert.Equal(control is PadControl.View or PadControl.Menu, lab.Lab.View.Menu is not null);
     }
 
     [Fact]

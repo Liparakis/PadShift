@@ -133,7 +133,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         if (input.Released(layer, PadButtons.Menu)) Press(KeyKind.Enter, now);
         if (input.Pressed(layer, PadButtons.LeftStick)) Press(KeyKind.Shift, now);
         if (input.Pressed(layer, PadButtons.RightStick)) Send(DesktopKey.Delete, now);
-        if (input.ViewTapped) _options.Open();
+        if (input.Pressed(layer, PadButtons.View)) _options.Open();
         if (IsOpen) Show();
         return _hasPressed;
     }

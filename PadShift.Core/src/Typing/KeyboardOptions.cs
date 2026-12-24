@@ -29,7 +29,7 @@ internal sealed class KeyboardOptions
     public KeyboardChoice Update(LayerArbiter input, Vector2 left, Vector2 right, KeyboardChoice choice, Vector2 place, double seconds, double now, LabSettings settings)
     {
         const InputLayer layer = InputLayer.Base;
-        if (input.ViewTapped || input.Pressed(layer, PadButtons.A | PadButtons.B))
+        if (input.Pressed(layer, PadButtons.A | PadButtons.B | PadButtons.View))
         {
             Close();
             return choice;

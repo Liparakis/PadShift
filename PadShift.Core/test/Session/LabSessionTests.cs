@@ -253,11 +253,11 @@ public class LabSessionTests
         Assert.Equal(NoticeKind.Warning, lab.Lab.View.Notice?.Kind);
     }
 
-    [Theory]
-    [InlineData(PadButtons.View, InputLayer.Lab)]
-    [InlineData(PadButtons.LeftBumper, InputLayer.Window)]
-    public void HeldModifierIsShownUntilReleasedOrStopped(PadButtons modifier, InputLayer layer)
+    [Fact]
+    public void HeldModifierIsShownUntilReleasedOrStopped()
     {
+        const PadButtons modifier = PadButtons.LeftBumper;
+        const InputLayer layer = InputLayer.Window;
         var lab = Hybrid();
         lab.Hold(new PadState { Buttons = modifier }, 0.05);
         Assert.Equal(layer, lab.Lab.View.Layer);
@@ -275,21 +275,6 @@ public class LabSessionTests
         lab.Discovery.Current = SessionHarness.MakeScene(
             SessionHarness.MakeTarget("a", 700, 490), SessionHarness.MakeTarget("b", 900, 490));
         return lab;
-    }
-
-    [Fact]
-    public void AbilitiesAreTurnedOnAndOffOneByOne()
-    {
-        var lab = new SessionHarness(Abilities.Jumps);
-        foreach (var button in (PadButtons[])[PadButtons.Up, PadButtons.Right, PadButtons.Down])
-        {
-            lab.Hold(new PadState { Buttons = PadButtons.View }, 0.05);
-            lab.Hold(new PadState { Buttons = PadButtons.View | button }, 0.05);
-            lab.Idle(0.05);
-        }
-
-        Assert.Equal(Abilities.Magnet | Abilities.Slowdown, lab.Lab.Abilities);
-        Assert.Empty(lab.Log);
     }
 
     [Fact]

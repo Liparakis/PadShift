@@ -16,6 +16,16 @@ public static class BuiltInActions
     public const string QuickMenu = "padshift:quick_menu";
     public const string Keyboard = "padshift:keyboard";
     public const string MuteMicrophone = "padshift:mute_microphone";
+    public const string MovementMenu = "padshift:movement_menu";
+    public const string Magnet = "padshift:magnet";
+    public const string Slowdown = "padshift:slow_near_items";
+    public const string Jumps = "padshift:dpad_jumps";
+    public const string Calibrate = "padshift:make_it_yours";
+    public const string PreviousProfile = "padshift:previous_profile";
+    public const string NextProfile = "padshift:next_profile";
+    public const string ToggleApp = "padshift:toggle_padshift";
+    public const string DeveloperView = "padshift:developer_view";
+    public const string MarkMoment = "padshift:mark_moment";
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
@@ -49,6 +59,16 @@ public static class BuiltInActions
         new("padshift:zoom_in", "Zoom in", DesktopKey.ZoomIn, true),
         new("padshift:zoom_out", "Zoom out", DesktopKey.ZoomOut, true),
         new("padshift:full_screen", "Full screen", DesktopKey.FullScreen),
+        new(MovementMenu, "Movement menu"),
+        new(Magnet, "Magnet"),
+        new(Slowdown, "Slow near items"),
+        new(Jumps, "D-pad jumps"),
+        new(Calibrate, "Make it yours"),
+        new(PreviousProfile, "Previous profile"),
+        new(NextProfile, "Next profile"),
+        new(ToggleApp, "Show or hide PadShift"),
+        new(DeveloperView, "Developer view"),
+        new(MarkMoment, "Mark this moment"),
     ];
 
     private static readonly FrozenDictionary<string, BuiltInAction> ById = All.ToFrozenDictionary(a => a.Id);

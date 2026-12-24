@@ -19,6 +19,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
     private bool IsExtra => PadControls.IsExtra(control);
     private ControlMap Map => App.Library.Current.Settings.Controls;
 
+    private string? UsualHold => RoleTexts.Hold(control, App.Library.Current, App.Library.Shown);
     private string? Current => gesture is { } g ? Map.ActionOf(g) : Map.ActionOf(control);
 
     public override string Title => gesture is { With: not null } pair ? ButtonNames.Of(pair, App.Library.Shown) : ButtonNames.Of(control, App.Library.Shown);
@@ -35,7 +36,12 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
         var list = Column(2);
         var own = Map.RoleOf(control);
         var isFree = Current is null;
-        if (gesture is not null) list.Children.Add(Choice(RolePrefix + "none", "No action", isFree, () => Assign(App, control, m => Put(m, null)), "No action"));
+        if (gesture is not null)
+        {
+            var usual = gesture.Value.Kind == GestureKind.Hold ? UsualHold : null;
+            var content = usual is null ? Text("No action", 18) : (Control)Row(12, Text(usual, 18), Text("Usual", 15, Theme.Quiet));
+            list.Children.Add(Choice(RolePrefix + "none", content, isFree, () => Assign(App, control, m => Put(m, null)), usual ?? "No action"));
+        }
         else list.Children.Add(BuildRole(IsExtra ? control : own, isFree && (!IsExtra || own == control)));
         if (Current is { } missing && App.Actions.IsMissing(missing)) list.Children.Add(BuildAction(missing, "Missing action", "Not on this computer"));
         foreach (var action in App.Actions.All) list.Children.Add(BuildAction(action.Id, action.Name, NewActionDialog.NameOf(action.Kind)));
@@ -46,7 +52,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
         }
 
         var page = Column(16, Heading(Title, 28));
-        if (Map.HasGestures(control)) page.Children.Add(BuildTabs());
+        if (ControlMap.CanRun(control)) page.Children.Add(BuildTabs());
         if (gesture is { } chosen) page.Children.Add(Text(EffectOf(chosen), 16, Theme.Quiet));
         page.Children.AddRange([tools, new ScrollViewer { MaxHeight = gesture is null ? 340 : 300, Content = list }]);
         return page;
@@ -54,11 +60,11 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
 
     private StackPanel BuildTabs()
     {
-        return Row(6,
-            Tab("Press", "Press", gesture is null, () => App.Open(new ActionDialog(App, control))),
-            Tab(nameof(GestureKind.DoubleTap), "Double-tap", gesture?.Kind == GestureKind.DoubleTap, () => App.Open(new ActionDialog(App, control, new PadGesture(GestureKind.DoubleTap, control)))),
-            Tab(nameof(GestureKind.Hold), "Hold", gesture?.Kind == GestureKind.Hold, () => App.Open(new ActionDialog(App, control, new PadGesture(GestureKind.Hold, control)))),
-            Tab(nameof(GestureKind.Together), "With another", gesture?.Kind == GestureKind.Together, () => App.Open(new TogetherDialog(App, control))));
+        var tabs = Row(6, Tab("Press", "Press", gesture is null, () => App.Open(new ActionDialog(App, control))));
+        if (Map.Allows(control, GestureKind.DoubleTap)) tabs.Children.Add(Tab(nameof(GestureKind.DoubleTap), "Double-tap", gesture?.Kind == GestureKind.DoubleTap, () => App.Open(new ActionDialog(App, control, new PadGesture(GestureKind.DoubleTap, control)))));
+        if (Map.Allows(control, GestureKind.Hold)) tabs.Children.Add(Tab(nameof(GestureKind.Hold), "Hold", gesture?.Kind == GestureKind.Hold, () => App.Open(new ActionDialog(App, control, new PadGesture(GestureKind.Hold, control)))));
+        if (Map.Allows(control, GestureKind.Together)) tabs.Children.Add(Tab(nameof(GestureKind.Together), "With another", gesture?.Kind == GestureKind.Together, () => App.Open(new TogetherDialog(App, control))));
+        return tabs;
 
         // The dot tells which ways of pressing it already have an action.
         ActionButton Tab(string id, string name, bool isChosen, Action open)
@@ -75,10 +81,9 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
     private string EffectOf(PadGesture chosen)
     {
         var settings = App.Library.Current.Settings;
-        var usual = RoleTexts.Describe(control, App.Library.Current, App.Library.Shown, null).FirstOrDefault(d => d.When == "Hold").What;
         return chosen.Kind switch
         {
-            GestureKind.Hold => usual is null ? "A short press acts when you let go." : $"Takes the place of “{usual}”. A short press acts when you let go.",
+            GestureKind.Hold => UsualHold is null ? "A short press acts when you let go." : $"Takes the place of “{UsualHold}”. A short press acts when you let go.",
             GestureKind.DoubleTap => $"One press then waits {Seconds(settings.DoubleTapMs)} s, in case a second one follows.",
             _ => $"Press both at once. Each on its own then waits {Seconds(settings.TogetherMs)} s.",
         };

@@ -18,7 +18,7 @@ internal static class RoleTexts
         PadControl.RightBumper => "Next tab",
         PadControl.LeftTrigger => "Precise pointer",
         PadControl.RightTrigger => "Click and drag",
-        PadControl.View => "Switch windows, movement models",
+        PadControl.View => "Switch windows, movement menu",
         PadControl.Menu => "Start menu, quick menu",
         PadControl.LeftStick => "Move pointer",
         PadControl.RightStick => "Scroll",
@@ -60,7 +60,7 @@ internal static class RoleTexts
     {
         var usual = DescribeRole(control, profile, type);
         return action is null ? usual
-            : [("Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d is ("Hold", "Window controls" or "Movement"))];
+            : [(usual is [{ When: "Tap" }, ..] ? "Tap" : "Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d is ("Hold", "Window controls" or "Movement menu" or "Quick menu" or "Escape"))];
     }
 
     /// <summary>The same with the gestures of the control, which matter more than what its layers do.</summary>
@@ -80,23 +80,26 @@ internal static class RoleTexts
         return [.. usual.Take(1).Concat(gestures).Concat(usual.Skip(1).Where(d => gestures.All(g => g.When != d.When))).Take(most)];
     }
 
+    /// <summary>What holding a control does without a gesture, or null when that is the same as pressing it.</summary>
+    public static string? Hold(PadControl control, LabConfiguration profile, ControllerType type) =>
+        DescribeRole(control, profile, type).FirstOrDefault(d => d.When == "Hold").What;
+
     private static IReadOnlyList<(string When, string What)> DescribeRole(PadControl control, LabConfiguration profile, ControllerType type)
     {
         var (map, abilities) = (profile.Settings.Controls, profile.Abilities);
         var role = EffectOf(control, map);
         var window = $"With {ButtonNames.Of(map.ControlFor(PadControl.LeftBumper), type)} held";
-        var models = $"With {ButtonNames.Of(map.ControlFor(PadControl.View), type)} held";
         return role switch
         {
-            PadControl.A => [("Press", "Click"), ("Hold", "Drag"), (models, "Mark this moment for the lab")],
+            PadControl.A => [("Press", "Click"), ("Hold", "Drag")],
             PadControl.B => [("Tap", "Back"), ("Hold", "Escape"), (window, "Hold to close the window")],
-            PadControl.X => [("Press", "Right-click"), (window, "Minimize"), (models, "Show or hide PadShift")],
-            PadControl.Y => [("Press", "On-screen keyboard"), (window, "Maximize or restore"), (models, "Developer view")],
-            PadControl.LeftBumper => [("Tap", "Previous tab"), ("Hold", "Window controls"), (models, "Previous profile")],
-            PadControl.RightBumper => [("Press", "Next tab"), (models, "Next profile")],
+            PadControl.X => [("Press", "Right-click"), (window, "Minimize")],
+            PadControl.Y => [("Press", "On-screen keyboard"), (window, "Maximize or restore")],
+            PadControl.LeftBumper => [("Tap", "Previous tab"), ("Hold", "Window controls")],
+            PadControl.RightBumper => [("Press", "Next tab")],
             PadControl.LeftTrigger => [("Hold", "Slow the pointer")],
             PadControl.RightTrigger => [("Pull", "Click"), ("Hold", "Drag")],
-            PadControl.View => [("Tap", "Switch windows"), ("Hold", "Movement")],
+            PadControl.View => [("Tap", "Switch windows"), ("Hold", "Movement menu")],
             PadControl.Menu => [("Tap", "Start menu"), ("Hold", "Quick menu")],
             PadControl.LeftStick => [("Move", "Move the pointer"), ("Click", "Go to the active window"), (window, "Move it by its title bar. Push past an edge to snap.")],
             // The name already says it all.
@@ -105,7 +108,7 @@ internal static class RoleTexts
             _ =>
             [
                 ("Press", abilities.HasFlag(Abilities.Jumps) ? "Jump between items" : "Arrow keys"),
-                (window, "Snap to halves and quarters"), (models, "Turn movement help on or off"),
+                (window, "Snap to halves and quarters"),
             ],
         };
     }

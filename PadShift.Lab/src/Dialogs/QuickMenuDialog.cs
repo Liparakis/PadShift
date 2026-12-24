@@ -1,18 +1,12 @@
-using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
-using PadShift.Core.Input;
 using PadShift.Core.Settings;
-using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Shows the quick menu of the current profile as it looks while it is open. Each place can get another action.</summary>
+/// <summary>Shows the quick menu of the current profile exactly as it looks while it is open. Each place can get another action.</summary>
 internal sealed class QuickMenuDialog(AppWindow app, int focused = 0) : Shell.Screen(app)
 {
-    private const double RadiusX = 218, RadiusY = 168, PillWidth = 186, PillHeight = 44, Tall = 400;
-
     private QuickMenuLayout Menu => App.Library.Current.Settings.Menu;
 
     public override string Title => "Quick menu";
@@ -32,29 +26,11 @@ internal sealed class QuickMenuDialog(AppWindow app, int focused = 0) : Shell.Sc
 
     public override Control Build()
     {
-        const double width = 2 * RadiusX + PillWidth;
-        var wheel = new Canvas { Width = width, Height = Tall };
-        var ring = new Ellipse { Width = RadiusX * 1.1, Height = RadiusY * 1.1, Stroke = Theme.Line, StrokeThickness = 1 };
-        Canvas.SetLeft(ring, (width - ring.Width) / 2);
-        Canvas.SetTop(ring, (Tall - ring.Height) / 2);
-        wheel.Children.Add(ring);
-        for (var place = 0; place < QuickMenuLayout.Places; place++)
+        var wheel = new WheelView(Menu, App.Actions.NameOf, App.Library.Shown.Symbols, App.Library.Current.Settings.Controls, (place, outline) =>
         {
-            var (at, angle) = (place, place * 2 * Math.PI / QuickMenuLayout.Places);
             var name = Menu.Actions[place] is { } action ? App.Actions.NameOf(action) : "Empty";
-            var pill = Button(IdOf(place), ButtonLook.Action, Menu.Actions[place] is { } id ? Row(9, new IconView(ActionIcons.PathOf(id), 19), Text(name, 15.5)) : Text(name, 16, Theme.Quiet), () => App.Open(new MenuPlaceDialog(App, at)), $"{WayOf(place)}: {name}");
-            (pill.Width, pill.Height, pill.Padding) = (PillWidth, PillHeight, new Thickness(4));
-            Canvas.SetLeft(pill, width / 2 + Math.Sin(angle) * RadiusX - PillWidth / 2);
-            Canvas.SetTop(pill, Tall / 2 - Math.Cos(angle) * RadiusY - PillHeight / 2);
-            wheel.Children.Add(pill);
-        }
-
-        var how = Row(8, Text("Hold", 16, Theme.Quiet), Glyph(PadControl.Menu));
-        how.Measure(Size.Infinity);
-        Canvas.SetLeft(how, (width - how.DesiredSize.Width) / 2);
-        Canvas.SetTop(how, (Tall - how.DesiredSize.Height) / 2);
-        wheel.Children.Add(how);
-
+            return new ActionButton(IdOf(place), ButtonLook.Spot, Theme, "", () => App.Open(new MenuPlaceDialog(App, place)), $"{WayOf(place)}: {name}") { Outline = outline };
+        });
         var page = Column(16, Heading(Title, 28), wheel);
         if (!Menu.Equals(QuickMenuLayout.Default)) page.Children.Add(Row(0, Button("reset", ButtonLook.Action, "Reset", Reset, "Bring back the usual quick menu")));
         return page;

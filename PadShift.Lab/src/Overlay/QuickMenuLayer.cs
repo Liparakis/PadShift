@@ -9,18 +9,21 @@ using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>Draws the quick menu as a wheel: a slice lies exactly where the stick points, and the middle says what happens next.</summary>
+/// <summary>Draws the wheel of the quick menu and of the movement menu: a slice lies exactly where the stick points, and the middle says what happens next.</summary>
 internal static class QuickMenuLayer
 {
-    private const double Outer = 330, Inner = 142, Gap = 8, IconSize = 46, TextSize = 21, Pushed = 14;
+    private const double Outer = 330, Inner = 142, Gap = 8, IconSize = 46, TextSize = 21, Pushed = 14, SwitchHeight = 19;
+    /// <summary>From the middle to the outer edge, before scaling.</summary>
+    public const double Radius = Outer + 4;
     private static readonly IBrush Veil = new ImmutableSolidColorBrush(Color.FromArgb(150, 0, 0, 0));
     private static readonly IBrush EmptyFill = new ImmutableSolidColorBrush(Color.FromArgb(120, 16, 16, 20));
     private static readonly IPen Edge = OverlayPalette.Line(Color.FromArgb(60, 255, 255, 255), 1.2);
-    private static readonly Geometry[] Slices = [.. Enumerable.Range(0, QuickMenuLayout.Places).Select(Slice)];
+    private static readonly Geometry[] Slices = [.. Enumerable.Range(0, QuickMenuLayout.Places).Select(p => Slice(p, 1, default))];
 
     /// <param name="nameOf">The name of an action, by its ID.</param>
+    /// <param name="abilities">The abilities that are on.</param>
     public static void Draw(
-        DrawingContext context, QuickMenuView view, Func<string, string> nameOf, PixelRect display, double unit, ButtonSymbols symbols, ControlMap map)
+        DrawingContext context, QuickMenuView view, Func<string, string> nameOf, PixelRect display, double unit, ButtonSymbols symbols, ControlMap map, Abilities abilities)
     {
         context.DrawRectangle(Veil, null, new Rect(display.Left, display.Top, display.Width, display.Height));
 
@@ -28,26 +31,55 @@ internal static class QuickMenuLayer
         var scale = Math.Min(unit, display.Width * 0.94 / (2 * (Outer + Pushed)));
         var (x, y) = ((display.Left + display.Right) / 2.0, display.Top + display.Height * 0.48);
         using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(x, y));
-        for (var place = 0; place < QuickMenuLayout.Places; place++) DrawSlice(context, view, place, nameOf);
-        context.DrawEllipse(OverlayPalette.Shade, Edge, default, Inner - Gap, Inner - Gap);
-        if (view.Chosen is { } chosen && view.Layout.Actions[chosen] is { } choice) DrawChoice(context, nameOf(choice), choice, view.StaysOpen, symbols, map);
-        else DrawHint(context, -17, "Point", map.ControlFor(PadControl.LeftStick), symbols, 27, OverlayPalette.Text);
+        DrawWheel(context, view, nameOf, symbols, map, abilities, isEditing: false);
 
         // How to get out without doing anything.
         if (view.StaysOpen) DrawHint(context, Outer + 50, "Close", map.ControlFor(PadControl.B), symbols, 23, OverlayPalette.QuietText);
-        else if (view.Chosen is null) DrawLine(context, 24, "or let go to close", 19, OverlayPalette.QuietText);
-        else DrawLine(context, Outer + 50, "Back to the middle to cancel", 21, OverlayPalette.QuietText);
+        else if (view.Chosen is not null) DrawLine(context, Outer + 50, "Back to the middle to cancel", 21, OverlayPalette.QuietText);
     }
 
-    private static void DrawSlice(DrawingContext context, QuickMenuView view, int place, Func<string, string> nameOf)
+    /// <summary>Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks like what opens.</summary>
+    public static void DrawWheel(
+        DrawingContext context, QuickMenuView view, Func<string, string> nameOf, ButtonSymbols symbols, ControlMap map, Abilities abilities, bool isEditing)
+    {
+        for (var place = 0; place < QuickMenuLayout.Places; place++) DrawSlice(context, view, place, nameOf, abilities, isEditing);
+        context.DrawEllipse(OverlayPalette.Shade, Edge, default, Inner - Gap, Inner - Gap);
+        var choice = view.Chosen is { } chosen ? view.Layout.Actions[chosen] : null;
+        if (isEditing)
+        {
+            if (view.Chosen is null) DrawHint(context, 0, "Hold", map.ControlFor(PadControl.Menu), symbols, 25, OverlayPalette.Text);
+            else DrawChoice(context, choice is null ? "Empty" : nameOf(choice), "Change", null, symbols, map);
+        }
+        else if (choice is not null)
+        {
+            var ability = LabCommands.AbilityOf(choice);
+            var verb = ability == Abilities.None ? "Run" : abilities.HasFlag(ability) ? "Turn off" : "Turn on";
+            DrawChoice(context, nameOf(choice), verb, view.StaysOpen ? null : BuiltInActions.Find(choice)?.Repeats == true ? "Hold for more" : $"Let go to {verb.ToLowerInvariant()}", symbols, map);
+        }
+        else
+        {
+            // The thumb that holds View cannot reach the left stick.
+            var stick = view is { IsMovement: true, StaysOpen: false } ? PadControl.RightStick : PadControl.LeftStick;
+            DrawHint(context, view.StaysOpen ? 0 : -17, "Point", map.ControlFor(stick), symbols, 27, OverlayPalette.Text);
+            if (!view.StaysOpen) DrawLine(context, 24, view.WillClose ? "Let go to close" : "or let go, it stays", 19, OverlayPalette.QuietText);
+        }
+    }
+
+    private static void DrawSlice(DrawingContext context, QuickMenuView view, int place, Func<string, string> nameOf, Abilities abilities, bool isEditing)
     {
         var angle = place * 2 * Math.PI / QuickMenuLayout.Places;
         var way = new Vector(Math.Sin(angle), -Math.Cos(angle));
         var isChosen = view.Chosen == place;
-        using var _ = context.PushTransform(Matrix.CreateTranslation(isChosen ? way * Pushed : default));
+
+        // In the editor the focus is an outline, and that stays in place.
+        using var _ = context.PushTransform(Matrix.CreateTranslation(isChosen && !isEditing ? way * Pushed : default));
         if (view.Layout.Actions[place] is not { } action)
         {
-            context.DrawGeometry(EmptyFill, null, Slices[place]);
+            context.DrawGeometry(isChosen ? Brushes.White : EmptyFill, null, Slices[place]);
+            if (!isEditing) return;
+            var (at, pen) = ((Point)(way * (Outer + Inner) / 2), OverlayPalette.Line(isChosen ? OverlayPalette.Ink : OverlayPalette.Light, 3));
+            context.DrawLine(pen, at - new Vector(13, 0), at + new Vector(13, 0));
+            context.DrawLine(pen, at - new Vector(0, 13), at + new Vector(0, 13));
             return;
         }
 
@@ -56,7 +88,9 @@ internal static class QuickMenuLayer
         var text = OverlayPalette.Label(nameOf(action), TextSize, isChosen ? OverlayPalette.InkFill : null);
         (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (138, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
         var middle = (Point)(way * ((Outer + Inner) / 2 + 4));
-        var top = middle.Y - (IconSize + 6 + text.Height) / 2;
+        var ability = LabCommands.AbilityOf(action);
+        var hasSwitch = ability != Abilities.None && !isEditing;
+        var top = middle.Y - (IconSize + 6 + text.Height + (hasSwitch ? SwitchHeight + 8 : 0)) / 2;
         const double scale = IconSize / 24;
         using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X - IconSize / 2, top)))
         {
@@ -64,16 +98,27 @@ internal static class QuickMenuLayer
         }
 
         context.DrawText(text, new Point(middle.X - text.MaxTextWidth / 2, top + IconSize + 6));
+        if (hasSwitch) DrawSwitch(context, new Point(middle.X, top + IconSize + 14 + text.Height + SwitchHeight / 2), abilities.HasFlag(ability), ink);
     }
 
-    private static void DrawChoice(DrawingContext context, string name, string action, bool staysOpen, ButtonSymbols symbols, ControlMap map)
+    // The knob shows the state by its place too, not only by brightness.
+    private static void DrawSwitch(DrawingContext context, Point middle, bool isOn, Color ink)
+    {
+        const double width = 36, round = SwitchHeight / 2;
+        var track = new Rect(middle.X - width / 2, middle.Y - round, width, SwitchHeight);
+        context.DrawRectangle(null, OverlayPalette.Line(ink, 2.2), track, round, round);
+        var knob = new Point(isOn ? track.Right - round : track.Left + round, middle.Y);
+        context.DrawEllipse(isOn ? new ImmutableSolidColorBrush(ink) : null, OverlayPalette.Line(ink, 2.2), knob, 4.5, 4.5);
+    }
+
+    private static void DrawChoice(DrawingContext context, string name, string verb, string? held, ButtonSymbols symbols, ControlMap map)
     {
         var text = OverlayPalette.Label(name, 29);
         (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (2 * Inner - 74, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
         context.DrawText(text, new Point(-text.MaxTextWidth / 2, -14 - text.Height / 2));
         var below = text.Height / 2 + 16;
-        if (staysOpen) DrawHint(context, below, "Run", map.ControlFor(PadControl.A), symbols, 20, OverlayPalette.QuietText);
-        else DrawLine(context, below, BuiltInActions.Find(action)?.Repeats == true ? "Hold for more" : "Let go to run", 20, OverlayPalette.QuietText);
+        if (held is null) DrawHint(context, below, verb, map.ControlFor(PadControl.A), symbols, 20, OverlayPalette.QuietText);
+        else DrawLine(context, below, held, 20, OverlayPalette.QuietText);
     }
 
     private static void DrawLine(DrawingContext context, double y, string text, double size, IBrush brush)
@@ -92,23 +137,23 @@ internal static class QuickMenuLayer
     }
 
     // The gap is as wide at the inner edge as at the outer one.
-    private static Geometry Slice(int place)
+    public static Geometry Slice(int place, double scale, Point center)
     {
         var (middle, half) = (place * 2 * Math.PI / QuickMenuLayout.Places, Math.PI / QuickMenuLayout.Places);
         var slice = new StreamGeometry();
         using var path = slice.Open();
         path.BeginFigure(At(Inner, -1), true);
         path.LineTo(At(Outer, -1));
-        path.ArcTo(At(Outer, 1), new Size(Outer, Outer), 0, false, SweepDirection.Clockwise);
+        path.ArcTo(At(Outer, 1), new Size(Outer * scale, Outer * scale), 0, false, SweepDirection.Clockwise);
         path.LineTo(At(Inner, 1));
-        path.ArcTo(At(Inner, -1), new Size(Inner, Inner), 0, false, SweepDirection.CounterClockwise);
+        path.ArcTo(At(Inner, -1), new Size(Inner * scale, Inner * scale), 0, false, SweepDirection.CounterClockwise);
         path.EndFigure(true);
         return slice;
 
         Point At(double radius, int side)
         {
             var angle = middle + side * (half - Math.Asin(Gap / 2 / radius));
-            return new Point(Math.Sin(angle) * radius, -Math.Cos(angle) * radius);
+            return center + new Vector(Math.Sin(angle), -Math.Cos(angle)) * radius * scale;
         }
     }
 }

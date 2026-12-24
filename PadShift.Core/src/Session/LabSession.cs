@@ -188,11 +188,10 @@ public sealed class LabSession
 
         var wasDown = _trigger.IsDown;
         _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
-        _input.Update(reading, _trigger.IsDown && !wasDown, settings.ChordStickThreshold, !_keyboard.IsOpen);
+        _input.Update(reading, _trigger.IsDown && !wasDown, settings.ChordStickThreshold, now, settings.GestureHoldMs / 1000, !_keyboard.IsOpen);
         var left = StickFilter.Apply(reading.LeftStick, settings.LeftInnerDeadzone, settings.LeftOuterDeadzone);
         var right = StickFilter.Apply(reading.RightStick, settings.RightInnerDeadzone, settings.RightOuterDeadzone);
 
-        HandleLabLayer();
         _windows.Update(_input, left, right, seconds, now, _desktop, settings);
         if (_windows.Problem is { } problem) Notify(problem, NoticeKind.Warning);
         if (_windows.IsActive)
@@ -204,9 +203,9 @@ public sealed class LabSession
 
         var isPulled = _trigger.IsDown && !wasDown;
         var isTyping = _keyboard.IsOpen;
-        var isChoosing = !_inApp && !isTyping && UpdateMenu(reading, left, isPulled, settings);
-        var baseLeft = _input.OwnsLeftStick(InputLayer.Base) && !_menu.OwnsStick ? left : Vector2.Zero;
-        var baseRight = _input.OwnsRightStick(InputLayer.Base) ? right : Vector2.Zero;
+        var isChoosing = !isTyping && UpdateMenu(reading, left, right, isPulled, settings);
+        var baseLeft = _input.OwnsLeftStick(InputLayer.Base) && !_menu.OwnsSticks ? left : Vector2.Zero;
+        var baseRight = _input.OwnsRightStick(InputLayer.Base) && !_menu.OwnsSticks ? right : Vector2.Zero;
         if (isTyping) UpdateKeyboard(reading, baseLeft, baseRight, isPulled, settings);
         else UpdatePointer(reading, baseLeft, seconds, settings);
 
@@ -215,7 +214,7 @@ public sealed class LabSession
         {
             UpdateDirections(settings);
             UpdateClicks(wasDown, settings);
-            if (_inApp) AppCommands.Send(_input, _desktop, AppCommandRequested);
+            if (_inApp) AppCommands.Send(_input, AppCommandRequested);
             else UpdateButtons(settings);
         }
 
@@ -260,17 +259,6 @@ public sealed class LabSession
 
         // RT keeps its click, since pulling it on a window is what brings that window to the front.
         if (_clicks.IsWaiting || !_trigger.IsDown) _clicks.Cancel();
-    }
-
-    private void HandleLabLayer()
-    {
-        if (LabCommands.AbilityChosen(_input) is not Abilities.None and var chosen)
-        {
-            Abilities ^= chosen;
-            Notify($"{chosen} {(Abilities.HasFlag(chosen) ? "on" : "off")}", NoticeKind.Info);
-        }
-
-        LabCommands.Send(_input, CommandRequested);
     }
 
     private void UpdatePointer(PadState reading, Vector2 stick, double seconds, LabSettings settings)
@@ -366,7 +354,7 @@ public sealed class LabSession
 
     private void UpdateButtons(LabSettings settings)
     {
-        _buttons.Update(_input, settings.Controls, _now, settings.EscapeHoldMs / 1000);
+        _buttons.Update(_input, _now, settings);
         if (_input.Pressed(InputLayer.Base, PadButtons.Y)) OpenKeyboard();
 
         if (!_input.Pressed(InputLayer.Base, PadButtons.LeftStick) || _desktop.GetActiveWindow() is not { } window) return;
@@ -383,9 +371,9 @@ public sealed class LabSession
     }
 
     /// <summary>Returns true while the menu has the buttons, including the update in which it closes.</summary>
-    private bool UpdateMenu(in PadState reading, Vector2 stick, bool isPulled, LabSettings settings)
+    private bool UpdateMenu(in PadState reading, Vector2 left, Vector2 right, bool isPulled, LabSettings settings)
     {
-        var step = _menu.Update(_input, stick, isPulled, !_trigger.IsDown, settings.Menu, _now, settings.MenuHoldMs / 1000);
+        var step = _menu.Update(_input, left, right, isPulled, !_trigger.IsDown, _inApp ? null : settings.Menu, _now, settings.MenuHoldMs / 1000);
         if (step.HasMoved) RumbleRequested?.Invoke(0.3);
         if (step.IsOver)
         {
@@ -394,7 +382,7 @@ public sealed class LabSession
         }
 
         if (_menu.IsOpen) _buttons.Cancel();
-        if (step.IsTap) _desktop.PressKey(DesktopKey.StartMenu);
+        if (step.Tapped is { } role) _buttons.Tap(role, _inApp ? ControlMap.Default : settings.Controls);
         if (step.Run is { } action) Run(action);
         return _menu.IsOpen || step.IsOver;
     }
@@ -443,8 +431,15 @@ public sealed class LabSession
     {
         RumbleRequested?.Invoke(0.6);
         if (BuiltInActions.Find(action)?.Key is { } key) _desktop.PressKey(key);
-        else if (action == BuiltInActions.QuickMenu) _menu.Open(_now);
+        else if (action == BuiltInActions.QuickMenu) _menu.Open(_settings.Menu, _now);
+        else if (action == BuiltInActions.MovementMenu) _menu.Open(LabCommands.Movement, _now);
         else if (action == BuiltInActions.Keyboard) OpenKeyboard();
+        else if (LabCommands.Of(action) is { } command) CommandRequested?.Invoke(command);
+        else if (LabCommands.AbilityOf(action) is not Abilities.None and var ability)
+        {
+            Abilities ^= ability;
+            Notify($"{BuiltInActions.Find(action)!.Name} {(Abilities.HasFlag(ability) ? "on" : "off")}", NoticeKind.Info);
+        }
         else ActionRequested?.Invoke(action);
     }
 

@@ -1,4 +1,5 @@
 using PadShift.Core.Input;
+using PadShift.Core.Settings;
 
 namespace PadShift.Core.Session;
 
@@ -8,25 +9,66 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run)
 {
     private readonly TapHold _back = new();
 
-    public void Update(LayerArbiter input, ControlMap map, double now, double escapeHoldSeconds)
+    // When LB was tapped, while a second tap may still follow.
+    private double? _bumperTap;
+
+    public void Update(LayerArbiter input, double now, LabSettings settings)
     {
         const InputLayer layer = InputLayer.Base;
-        var back = _back.Update(input.Pressed(layer, PadButtons.B), input.Held(layer, PadButtons.B), now, escapeHoldSeconds);
+        var map = settings.Controls;
+        var back = _back.Update(input.Pressed(layer, PadButtons.B), input.Held(layer, PadButtons.B), now, settings.EscapeHoldMs / 1000);
         if (back == TapHoldResult.Hold) desktop.PressKey(DesktopKey.Escape);
-        if (back == TapHoldResult.Tap)
+        if (back == TapHoldResult.Tap) Tap(PadControl.B, map);
+        if (input.Pressed(layer, PadButtons.RightBumper)) desktop.PressKey(DesktopKey.NextTab);
+        UpdateBumper(input, map, now, settings.DoubleTapMs / 1000);
+    }
+
+    // LB acts at once when it is held, so its double tap is found here and not by GestureReader, which would delay the windows.
+    private void UpdateBumper(LayerArbiter input, ControlMap map, double now, double doubleTapSeconds)
+    {
+        if (input.ModifierUsed) _bumperTap = null;
+        if (input.LeftBumperTapped)
         {
-            desktop.SetButton(PointerButton.Back, true);
-            desktop.SetButton(PointerButton.Back, false);
+            var twice = map.ActionOf(new PadGesture(GestureKind.DoubleTap, map.ControlFor(PadControl.LeftBumper)));
+            if (twice is null) Tap(PadControl.LeftBumper, map);
+            else if (_bumperTap is null) _bumperTap = now;
+            else
+            {
+                _bumperTap = null;
+                run(twice);
+            }
+        }
+        else if (_bumperTap is { } first && input.Modifier == InputLayer.Base && now - first > doubleTapSeconds)
+        {
+            _bumperTap = null;
+            Tap(PadControl.LeftBumper, map);
+        }
+    }
+
+    /// <summary>What a tap does for a role that does something else while it is held: its custom action, or its usual job.</summary>
+    public void Tap(PadControl role, ControlMap map)
+    {
+        if (map.ActionOf(map.ControlFor(role)) is { } action)
+        {
+            run(action);
+            return;
         }
 
-        if (input.Pressed(layer, PadButtons.RightBumper)) desktop.PressKey(DesktopKey.NextTab);
-        if (input.LeftBumperTapped) Tap(PadControl.LeftBumper, DesktopKey.PreviousTab);
-        if (input.ViewTapped) Tap(PadControl.View, DesktopKey.SwitchWindows);
-
-        void Tap(PadControl role, DesktopKey key)
+        switch (role)
         {
-            if (map.ActionOf(map.ControlFor(role)) is { } action) run(action);
-            else desktop.PressKey(key);
+            case PadControl.B:
+                desktop.SetButton(PointerButton.Back, true);
+                desktop.SetButton(PointerButton.Back, false);
+                break;
+            case PadControl.LeftBumper:
+                desktop.PressKey(DesktopKey.PreviousTab);
+                break;
+            case PadControl.View:
+                desktop.PressKey(DesktopKey.SwitchWindows);
+                break;
+            case PadControl.Menu:
+                desktop.PressKey(DesktopKey.StartMenu);
+                break;
         }
     }
 
@@ -38,5 +80,9 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run)
         _ => DesktopKey.Right,
     });
 
-    public void Cancel() => _back.Cancel();
+    public void Cancel()
+    {
+        _back.Cancel();
+        _bumperTap = null;
+    }
 }

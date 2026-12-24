@@ -72,7 +72,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         var opacity = fade <= 0 ? 1 : Math.Clamp(state.MenuAge / fade, 0, 1);
         IsMoving |= opacity < 1;
         using var _ = context.PushOpacity(opacity);
-        QuickMenuLayer.Draw(context, menu, state.NameOf, display, unit, state.Symbols, state.Settings.Controls);
+        QuickMenuLayer.Draw(context, menu, state.NameOf, display, unit, state.Symbols, state.Settings.Controls, state.View.Abilities);
     }
 
     private void DrawGuide(DrawingContext context, double unit)
@@ -83,7 +83,6 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
             var opacity = fade <= 0 ? 1 : Math.Clamp(state.GuideAge / fade, 0, 1);
             IsMoving |= opacity < 1;
             using var _ = context.PushOpacity(opacity);
-            if (state.Guide == Guide.Abilities) GuideLayer.DrawAbilities(context, state.View.Abilities, display, unit);
             GuideLayer.DrawHints(context, state.Guide, display, unit, state.Symbols, state.Settings.Controls);
         }
 

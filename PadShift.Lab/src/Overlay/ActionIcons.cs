@@ -9,6 +9,8 @@ internal static class ActionIcons
     public const string Wheel = "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M14.5 9.5L18.4 5.6M9.5 9.5L5.6 5.6M14.5 14.5L18.4 18.4M9.5 14.5L5.6 18.4";
     public const string Apps = "M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z";
     public const string Undo = "M9 5L4 10L9 15M4 10H14A5 5 0 0 1 14 20H9";
+    public const string Slowdown = "M3 12H7M9.5 12H12.5M14.5 12H16M17.5 12H18.3M21 5V19";
+    public const string Tune = "M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2ZM18.5 16V21M16 18.5H21";
     private const string Speaker = "M4 9.5H7.5L12 5.5V18.5L7.5 14.5H4Z";
     private const string Tab = "M3 19V8H9L11 5H21V19Z";
     private const string Lens = "M16 10.5A5.5 5.5 0 1 1 5 10.5A5.5 5.5 0 1 1 16 10.5M14.5 14.5L20 20";
@@ -48,6 +50,16 @@ internal static class ActionIcons
         "padshift:zoom_in" => Lens + "M10.5 8V13M8 10.5H13",
         "padshift:zoom_out" => Lens + "M8 10.5H13",
         "padshift:full_screen" => "M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15",
+        "padshift:movement_menu" => "M12 3V21M3 12H21M9.5 5.5L12 3L14.5 5.5M9.5 18.5L12 21L14.5 18.5M5.5 9.5L3 12L5.5 14.5M18.5 9.5L21 12L18.5 14.5",
+        "padshift:magnet" => "M4.5 4H9.5V12.5A2.5 2.5 0 0 0 14.5 12.5V4H19.5V12.5A7.5 7.5 0 0 1 4.5 12.5ZM4.5 8H9.5M14.5 8H19.5",
+        "padshift:slow_near_items" => Slowdown,
+        "padshift:dpad_jumps" => "M9 3H15V9H21V15H15V21H9V15H3V9H9Z",
+        "padshift:make_it_yours" => Tune,
+        "padshift:previous_profile" => "M20 5V19H10V5ZM6.5 8.5L3 12L6.5 15.5",
+        "padshift:next_profile" => "M4 5V19H14V5ZM17.5 8.5L21 12L17.5 15.5",
+        "padshift:toggle_padshift" => "M4 5H20V19H4ZM9.5 10.5V13.5M14.5 10.5V13.5",
+        "padshift:developer_view" => "M8 7L3 12L8 17M16 7L21 12L16 17M13.5 5L10.5 19",
+        "padshift:mark_moment" => "M6 3H18V21L12 16.5L6 21Z",
         _ => Own,
     };
 }

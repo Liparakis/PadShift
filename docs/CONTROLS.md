@@ -4,10 +4,11 @@
 
 Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Triangle, LT/RT = L2/R2, View = Create/Share, Menu = Options.
 
-## Two rules
+## Three rules
 
 1. **One pointer.** A jump moves the real pointer to the target. A click always acts on what is highlighted. There is never a separate cursor and selection.
 2. **Same buttons with every mix of abilities.** Only movement changes, so nothing has to be learned again.
+3. **A hold is not a tap, and one thumb is enough.** A button that was held never does what its tap does. Nothing needs a button held and a stick or button moved by the same thumb.
 
 ## Base layout
 
@@ -27,6 +28,7 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 | Left stick click | Bring the pointer to the center of the active window |
 | Right stick click | Middle-click, which opens a link in a new tab |
 | View (tap) | Switch windows |
+| **View (hold)** | **Movement menu** |
 | Menu (tap) | Start menu |
 | **Menu (hold)** | **Quick menu** |
 
@@ -40,7 +42,7 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 
 ### LB acts at once
 
-There is no hold time. The first other input after LB starts the window action immediately. LB released with nothing else used is "previous tab".
+There is no hold time. The first other input after LB starts the window action immediately. LB released soon with nothing else used is "previous tab". Held for longer (0.45 s) and released, it does nothing.
 
 - A stick or button already in use before LB keeps doing what it did until it is released. Then it can be used for windows.
 - Stick drift does not count. A stick must pass an adjustable tilt to start a window action.
@@ -65,7 +67,7 @@ Until December 2026 there were four fixed models. Old profiles and share codes s
 
 ## Calibration
 
-**Make it yours** in the Movement widget, or **View + D-pad left**. It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
+**Make it yours** in the Movement widget, or left in the movement menu (hold View). It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
 
 1. Sticks at rest: how much they drift sets the deadzones.
 2. Sticks around the edge: how far they reach sets full tilt.
@@ -93,7 +95,7 @@ Stored in `habits.json` on this computer only: keyed hashes of app, kind and nam
 
 It is a wheel of eight slices. Each lies exactly where the stick points, with a drawing and a name. The middle says what to do next: point, let go to run, or hold for more.
 
-Hold Menu, point with the left stick or the D-pad, and let go. The left hand points because the right thumb holds the button.
+Hold Menu, point with a stick or the D-pad, and let go. Let go without pointing and it stays open: point, then A or RT runs the choice, and B closes it. The left hand points because the right thumb holds the button.
 
 - **A flick is enough.** Pointing counts from the first moment. The menu is only drawn after 220 ms, so someone who knows the direction never sees it.
 - **Changing one's mind:** back to the middle for a quarter of a second, or B, LB or View. Then nothing runs. A D-pad choice stays, so B cancels it.
@@ -172,18 +174,21 @@ The developer view rings the free part of a title bar when the pointer is on it.
 
 PadShift places windows itself and does not use Win + arrow. That shortcut opens the Windows snap picker, which takes the focus, so the next press no longer reached the window. The cost: Windows does not treat the result as a snap group, and the old size does not come back when the window is dragged away.
 
-## Lab controls (hold View)
+## Movement menu (hold View)
 
-| Control | Action |
+The same wheel as the quick menu, with what changes PadShift itself. It stays open after View is let go, so the thumb that held View can point. While View is still held, the right stick points.
+
+| Direction | Action |
 |---|---|
-| View (held) | Show which abilities are on. It has the same directions as the next rows |
-| View + D-pad up / right / down | Magnet / slow near items / D-pad jumps, on or off |
-| View + D-pad left | Make it yours: calibration and habits |
-| View + LB / RB | Previous or next saved profile of this controller type. Profiles that belong to apps are skipped |
-| View + Y | Developer view on or off |
-| View + X | Show or hide the PadShift window |
-| View + A | Mark this moment, to discuss later |
-| View + Menu, held for one second | **Stop or resume PadShift and release everything held** |
+| Up / right / down | Magnet / slow near items / D-pad jumps, on or off. A switch shows the state, and the wheel stays open for the next one |
+| Left | Make it yours: calibration and habits |
+| Up left / up right | Previous or next saved profile of this controller type. Profiles that belong to apps are skipped |
+| Down right | Show or hide the PadShift window |
+| Down left | Developer view on or off |
+
+All of these are also actions for any button, gesture, or place of the quick menu. So is "Mark this moment".
+
+**View + Menu, held for one second: stop or resume PadShift and release everything held.** This opens neither wheel.
 
 Moving the real mouse always takes priority over PadShift.
 
@@ -277,7 +282,9 @@ Every button can run an action on a **double-tap**, a **hold**, and **together w
 | Together (within 0.08 s, in any order) | Each of the two waits 0.08 s on its own |
 
 - The dialog says what a gesture replaces or delays before it is chosen. All three times can be adjusted.
-- LB and View have none, since holding them opens a layer at once. An extra button that repeats them can have gestures.
+- LB only has the double tap, since holding it controls windows at once. An extra button that repeats it can have all of them.
+- View, Menu, and B keep what holding them does when their tap gets another action.
+- Pairs that need one thumb in two places, such as View and the D-pad, are not offered.
 - A press that began before the buttons went to PadShift's window, the keyboard, or a layer is dropped and never runs later.
 - Gestures move with the button when it is swapped. A profile can have 64. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
 - Without gestures nothing waits.

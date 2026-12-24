@@ -1,4 +1,4 @@
-using PadShift.Core.Input;
+using PadShift.Core.Actions;
 using PadShift.Core.Settings;
 
 namespace PadShift.Core.Session;
@@ -6,27 +6,33 @@ namespace PadShift.Core.Session;
 /// <summary>Requests from the controller that the app shell carries out.</summary>
 public enum LabCommand { PreviousConfiguration, NextConfiguration, ToggleDeveloperView, ToggleApp, MarkMoment, Calibrate }
 
-/// <summary>What the buttons do while View is held.</summary>
+/// <summary>The actions that change PadShift itself, and the wheel they lie on.</summary>
 public static class LabCommands
 {
-    private static readonly (PadButtons Button, LabCommand Command)[] Buttons =
+    /// <summary>The wheel that holding View opens. The abilities lie up, right, and down.</summary>
+    public static QuickMenuLayout Movement { get; } = QuickMenuLayout.From(
     [
-        (PadButtons.RightBumper, LabCommand.NextConfiguration), (PadButtons.LeftBumper, LabCommand.PreviousConfiguration),
-        (PadButtons.Y, LabCommand.ToggleDeveloperView), (PadButtons.X, LabCommand.ToggleApp), (PadButtons.A, LabCommand.MarkMoment),
-        (PadButtons.Left, LabCommand.Calibrate),
-    ];
+        BuiltInActions.Magnet, BuiltInActions.NextProfile, BuiltInActions.Slowdown, BuiltInActions.ToggleApp,
+        BuiltInActions.Jumps, BuiltInActions.DeveloperView, BuiltInActions.Calibrate, BuiltInActions.PreviousProfile,
+    ])!;
 
-    /// <summary>The ability to turn on or off, if one was chosen.</summary>
-    public static Abilities AbilityChosen(LayerArbiter input) =>
-        input.Pressed(InputLayer.Lab, PadButtons.Up) ? Abilities.Magnet :
-        input.Pressed(InputLayer.Lab, PadButtons.Right) ? Abilities.Slowdown :
-        input.Pressed(InputLayer.Lab, PadButtons.Down) ? Abilities.Jumps : Abilities.None;
-
-    public static void Send(LayerArbiter input, Action<LabCommand>? send)
+    /// <summary>The ability an action turns on or off, or none.</summary>
+    public static Abilities AbilityOf(string action) => action switch
     {
-        foreach (var (button, command) in Buttons)
-        {
-            if (input.Pressed(InputLayer.Lab, button)) send?.Invoke(command);
-        }
-    }
+        BuiltInActions.Magnet => Abilities.Magnet,
+        BuiltInActions.Slowdown => Abilities.Slowdown,
+        BuiltInActions.Jumps => Abilities.Jumps,
+        _ => Abilities.None,
+    };
+
+    public static LabCommand? Of(string action) => action switch
+    {
+        BuiltInActions.PreviousProfile => LabCommand.PreviousConfiguration,
+        BuiltInActions.NextProfile => LabCommand.NextConfiguration,
+        BuiltInActions.DeveloperView => LabCommand.ToggleDeveloperView,
+        BuiltInActions.ToggleApp => LabCommand.ToggleApp,
+        BuiltInActions.MarkMoment => LabCommand.MarkMoment,
+        BuiltInActions.Calibrate => LabCommand.Calibrate,
+        _ => null,
+    };
 }

@@ -96,8 +96,8 @@ public sealed class ControlRemapper
         var (control, action) = binding;
         var isExtra = PadControls.IsExtra(control);
 
-        // These two also open a layer while held. Only their tap is replaced, by ButtonActions.
-        if (map.RoleOf(control) is (PadControl.LeftBumper or PadControl.View) && !isExtra) return state;
+        // These do something else while held. Only their tap is replaced, by ButtonActions.
+        if (map.RoleOf(control) is (PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu) && !isExtra) return state;
         var pull = control switch { PadControl.LeftTrigger => state.LeftTrigger, PadControl.RightTrigger => state.RightTrigger, _ => 0 };
         var isKnown = _acting.TryGetValue(control, out var runs);
         if (!state.IsDown(control) && pull < (isKnown ? PullRelease : PullPress))
