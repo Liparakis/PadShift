@@ -11,8 +11,9 @@ public class KeyboardStyleTests
     private static SessionHarness Typing(KeyboardStyle style)
     {
         var lab = new SessionHarness(Abilities.Jumps);
+        lab.Lab.KeyboardChoice = KeyboardChoice.Default with { Style = style };
         lab.Tap(PadButtons.Y);
-        while (lab.Lab.View.Keyboard!.Style != style) lab.Tap(PadButtons.View);
+        Assert.Equal(style, lab.Lab.View.Keyboard!.Style);
         lab.Log.Clear();
         return lab;
     }
@@ -31,20 +32,6 @@ public class KeyboardStyleTests
             lab.Hold(new PadState { LeftStick = Way(group), Buttons = RadialKeys.Buttons[place] }, 0.03);
             lab.Idle(0.2);
         }
-    }
-
-    [Fact]
-    public void ViewGoesThroughTheStylesAndTheChoiceStaysForTheNextTime()
-    {
-        var lab = Typing(KeyboardStyle.TwoSticks);
-        lab.Tap(PadButtons.B);
-        Assert.Null(lab.Lab.View.Keyboard);
-        lab.Tap(PadButtons.Y);
-        Assert.Equal(KeyboardStyle.TwoSticks, lab.Lab.View.Keyboard!.Style);
-        lab.Tap(PadButtons.View);
-        lab.Tap(PadButtons.View);
-        Assert.Equal(KeyboardStyle.OneByOne, lab.Lab.View.Keyboard!.Style);
-        Assert.Empty(lab.Log);
     }
 
     [Fact]
@@ -152,7 +139,7 @@ public class KeyboardStyleTests
     {
         var lab = Typing(KeyboardStyle.Radial);
         TypeRadial(lab, "tomo");
-        while (lab.Lab.View.Keyboard!.Style != style) lab.Tap(PadButtons.View);
+        lab.Lab.KeyboardChoice = lab.Lab.KeyboardChoice with { Style = style };
         lab.Tap(PadButtons.Up);
         Assert.Equal("text rrow ", lab.Log[^1]);
         lab.Tap(PadButtons.Up);
@@ -184,25 +171,5 @@ public class KeyboardStyleTests
         Assert.True(Cross().Count > 2 * normal.Count);
         lab.Lab.KeyboardChoice = lab.Lab.KeyboardChoice with { StickSpeed = KeyboardChoice.Fastest };
         Assert.True(Cross().Count < 0.7 * normal.Count);
-    }
-
-    [Fact]
-    public void ViewWithUpAndDownChangesTheSpeedAndNothingElse()
-    {
-        var lab = Typing(KeyboardStyle.TwoSticks);
-        var (start, abilities) = (lab.Lab.KeyboardChoice.StickSpeed, lab.Lab.Abilities);
-        Chord(PadButtons.Down);
-        Assert.Equal(start - 1, lab.Lab.View.Keyboard!.StickSpeed);
-        for (var i = 0; i < 20; i++) Chord(PadButtons.Up);
-        Assert.Equal(new KeyboardChoice(KeyboardStyle.TwoSticks, KeyboardChoice.Fastest), lab.Lab.KeyboardChoice);
-        Assert.Equal(abilities, lab.Lab.Abilities);
-        Assert.Empty(lab.Log);
-
-        void Chord(PadButtons way)
-        {
-            lab.Hold(new PadState { Buttons = PadButtons.View }, 0.02);
-            lab.Hold(new PadState { Buttons = PadButtons.View | way }, 0.02);
-            lab.Idle(0.05);
-        }
     }
 }

@@ -264,12 +264,6 @@ public sealed class LabSession
 
     private void HandleLabLayer()
     {
-        if (_keyboard.ChangeSpeed(_input))
-        {
-            Notify($"Stick speed {_keyboard.Choice.StickSpeed}", NoticeKind.Info);
-            return;
-        }
-
         if (LabCommands.AbilityChosen(_input) is not Abilities.None and var chosen)
         {
             Abilities ^= chosen;

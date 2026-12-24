@@ -1,3 +1,4 @@
+using System.Numerics;
 using PadShift.Core.Typing;
 using PadShift.Lab.Storage;
 
@@ -18,7 +19,7 @@ public sealed class KeyboardChoiceTests : IDisposable
         folder.SaveTheme("Light");
         foreach (var style in Enum.GetValues<KeyboardStyle>())
         {
-            var choice = new KeyboardChoice(style, 7);
+            var choice = new KeyboardChoice(style, 7, style == KeyboardStyle.Radial ? null : new Vector2(0.123f, 1));
             folder.KeepKeyboard(choice, _problems);
             var reopened = new LabFolder(_root);
             Assert.Equal(choice, reopened.LoadKeyboard(_problems));
@@ -45,9 +46,9 @@ public sealed class KeyboardChoiceTests : IDisposable
     public void ValuesThatMakeNoSenseAreReportedAndNotUsed()
     {
         var folder = new LabFolder(_root);
-        File.WriteAllText(AppFile, """{ "version": 1, "theme": "Void", "keyboard": "seven_sticks", "stickSpeed": 900 }""");
+        File.WriteAllText(AppFile, """{ "version": 1, "theme": "Void", "keyboard": "seven_sticks", "stickSpeed": 900, "keyboardX": 4, "keyboardY": 0.5 }""");
         Assert.Equal(KeyboardChoice.Default, folder.LoadKeyboard(_problems));
-        Assert.Equal(2, _problems.Count);
+        Assert.Equal(3, _problems.Count);
         Assert.Equal("Void", folder.LoadTheme(_problems));
     }
 }

@@ -26,6 +26,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private readonly DirectionRepeater _repeater = new();
     private volatile KeyboardChoice _choice = KeyboardChoice.Default;
+    private readonly KeyboardOptions _options = new();
+    private Vector2 _place;
     private double _updatedAt;
     private readonly HalfAim _left = new(isRight: false);
     private readonly HalfAim _right = new(isRight: true);
@@ -47,7 +49,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     public bool IsOpen => View is not null;
     public KeyboardView? View { get; private set; }
 
-    /// <summary>View changes the style while the keyboard is open. Safe from any thread, so the app can save it.</summary>
+    /// <summary>View opens the options that change it. Safe from any thread, so the app can save it.</summary>
     public KeyboardChoice Choice
     {
         get => _choice;
@@ -56,8 +58,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private KeyboardStyle Style => _choice.Style;
 
-    /// <summary>Whether the right stick types too, so it cannot scroll.</summary>
-    public bool NeedsRightStick => IsOpen && Style == KeyboardStyle.TwoSticks;
+    /// <summary>Whether the right stick types or moves the keyboard, so it cannot scroll.</summary>
+    public bool NeedsRightStick => IsOpen && (Style == KeyboardStyle.TwoSticks || _options.Chosen is not null);
 
     private bool IsShifted => _isShiftHeld || _shift != Shift.Off;
 
@@ -76,6 +78,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     public void Close()
     {
         View = null;
+        _options.Close();
         SetWord("");
     }
 
@@ -85,8 +88,16 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     {
         const InputLayer layer = InputLayer.Base;
         _hasPressed = false;
-        var reach = Math.Clamp(now - _updatedAt, 0, LongestStep) * _choice.KeysPerSecond;
+        var seconds = Math.Clamp(now - _updatedAt, 0, LongestStep);
+        var reach = seconds * _choice.KeysPerSecond;
         _updatedAt = now;
+        if (_options.Chosen is not null)
+        {
+            UpdateOptions(input, left, right, reading.LeftTrigger, seconds, now, settings);
+            Show();
+            return _hasPressed;
+        }
+
         _isShiftHeld = Style != KeyboardStyle.TwoSticks && reading.LeftTrigger >= ShiftDepth;
         switch (Style)
         {
@@ -122,7 +133,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         if (input.Released(layer, PadButtons.Menu)) Press(KeyKind.Enter, now);
         if (input.Pressed(layer, PadButtons.LeftStick)) Press(KeyKind.Shift, now);
         if (input.Pressed(layer, PadButtons.RightStick)) Send(DesktopKey.Delete, now);
-        if (input.ViewTapped) ChangeStyle();
+        if (input.ViewTapped) _options.Open();
         if (IsOpen) Show();
         return _hasPressed;
     }
@@ -166,27 +177,33 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         }
     }
 
-    /// <summary>View with the D-pad up or down changes the speed of the sticks while they type.</summary>
-    /// <returns>True when that was pressed, even at the end of the range.</returns>
-    public bool ChangeSpeed(LayerArbiter input)
+    private void UpdateOptions(LayerArbiter input, Vector2 left, Vector2 right, double leftDepth, double seconds, double now, LabSettings settings)
     {
-        if (!NeedsRightStick) return false;
-        var step = input.Pressed(InputLayer.Lab, PadButtons.Up) ? 1 : input.Pressed(InputLayer.Lab, PadButtons.Down) ? -1 : 0;
-        if (step == 0) return false;
-        _choice = _choice with { StickSpeed = Math.Clamp(_choice.StickSpeed + step, KeyboardChoice.Slowest, KeyboardChoice.Fastest) };
-        return true;
-    }
-
-    private void ChangeStyle()
-    {
-        _choice = _choice with { Style = Style == KeyboardStyle.Radial ? KeyboardStyle.OneByOne : Style + 1 };
+        // Followed here too, so a trigger held while the options close does not type.
+        _leftTrigger.Update(leftDepth, settings.ClickPressPoint, settings.ClickReleasePoint);
+        var before = _choice;
+        _choice = _options.Update(input, left, right, before, _place, seconds, now, settings);
+        _hasPressed = _choice.Style != before.Style || _choice.StickSpeed != before.StickSpeed;
+        if (_choice.Style == before.Style) return;
         _group = null;
         _isNumbers = false;
-        _leftTrigger.Reset();
-        _repeater.Reset();
     }
 
-    private static PadButtons DirectionOf(Vector2 stick) => stick.Length() < StickThreshold ? PadButtons.None
+    // Away from the pointer, which is usually on the text field.
+    private void FindPlace()
+    {
+        if (_choice.Place is { } chosen)
+        {
+            _place = chosen;
+            return;
+        }
+
+        var pointer = desktop.PointerPosition;
+        var area = desktop.WorkAreaAt(pointer);
+        _place = new Vector2(0.5f, pointer.Y < (area.Top + area.Bottom) / 2f ? 1 : 0);
+    }
+
+    public static PadButtons DirectionOf(Vector2 stick) => stick.Length() < StickThreshold ? PadButtons.None
         : Math.Abs(stick.X) > Math.Abs(stick.Y) ? stick.X > 0 ? PadButtons.Right : PadButtons.Left
         : stick.Y > 0 ? PadButtons.Down : PadButtons.Up;
 
@@ -291,9 +308,10 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private void Show()
     {
+        FindPlace();
         var view = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt)
         {
-            Style = Style, StickSpeed = _choice.StickSpeed, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
+            Style = Style, StickSpeed = _choice.StickSpeed, Place = _place, Option = _options.Chosen, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
         };
         if (view != View) View = view;
     }

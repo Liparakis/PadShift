@@ -50,7 +50,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         {
             if (view.Keyboard is { } keyboard && view.State == SessionState.Running)
             {
-                KeyboardLayer.Draw(context, keyboard, display, state.Pointer, state.Symbols, state.Settings.Controls, unit);
+                KeyboardLayer.Draw(context, keyboard, display, state.Symbols, state.Settings.Controls, unit);
                 IsMoving |= KeyboardLayer.IsMoving(keyboard);
             }
 

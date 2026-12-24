@@ -11,7 +11,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 1 | Actions of PadShift itself, and the quick menu | Gestures, sequences, menus and later voice all need one set of actions | Built, not tried |
 | 2 | Gestures for every button: hold, double tap, chords, action sequences, conflict warnings | Closes the largest gap in customization | Next |
 | 3 | Profiles that inherit: factory, personal, category, app | Without it, one change must be repeated in every profile. Best before Workshop | Planned |
-| 4 | Keyboard: three typing styles (built, all kept), Greek suggestions, copy and paste, text selection, password fields, size and place | None | Styles kept by the owner. The stick speed was too fast and is now adjustable, to be tried again |
+| 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Styles kept by the owner. The stick speed was too fast and is now adjustable, to be tried again |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Planned |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Planned |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Planned |

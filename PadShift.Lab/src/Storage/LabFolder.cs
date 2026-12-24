@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Numerics;
 using System.Text.Json;
 using PadShift.Core.Actions;
 using PadShift.Core.Diagnostics;
@@ -72,7 +73,7 @@ internal sealed class LabFolder
 
     /// <param name="Theme">Name of the app's theme.</param>
     /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
-    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null);
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null);
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
         [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
@@ -325,6 +326,8 @@ internal sealed class LabFolder
         else if (file.Keyboard is not null) problems.Add("app.json has an unknown keyboard style, so the first one is used.");
         if (file.StickSpeed is >= KeyboardChoice.Slowest and <= KeyboardChoice.Fastest and var speed) choice = choice with { StickSpeed = speed };
         else if (file.StickSpeed is not null) problems.Add("app.json has a stick speed out of range, so the normal one is used.");
+        if (file is { KeyboardX: >= 0 and <= 1 and var x, KeyboardY: >= 0 and <= 1 and var y }) choice = choice with { Place = new Vector2(x, y) };
+        else if (file.KeyboardX is not null || file.KeyboardY is not null) problems.Add("app.json has a place for the keyboard outside the screen, so it was not used.");
         return choice;
     }
 
@@ -333,10 +336,11 @@ internal sealed class LabFolder
     {
         var file = _appFile ?? new AppFile(AppVersion, null);
         var name = KeyboardStyles.First(s => s.Style == choice.Style).Name;
-        if (choice == KeyboardChoice.Default && file.Keyboard is null || file.Keyboard == name && file.StickSpeed == choice.StickSpeed) return;
+        var changed = file with { Keyboard = name, StickSpeed = choice.StickSpeed, KeyboardX = choice.Place?.X, KeyboardY = choice.Place?.Y };
+        if (changed == file || (choice == KeyboardChoice.Default && file.Keyboard is null)) return;
         try
         {
-            SaveApp(file with { Keyboard = name, StickSpeed = choice.StickSpeed });
+            SaveApp(changed);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
