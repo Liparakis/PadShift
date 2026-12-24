@@ -34,7 +34,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
         if (App.Actions.Find(Current) is { } current) tools.Children.Add(Button("edit", ButtonLook.Action, "Edit", () => App.Open(new EditActionDialog(App, control, current.Id, m => Put(m, null))), $"Edit {current.Name}"));
 
         var list = Column(2);
-        var own = Map.RoleOf(control);
+        var own = Map.JobOf(control);
         var isFree = Current is null;
         if (gesture is not null)
         {
@@ -115,7 +115,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture
     private void Move()
     {
         App.CloseDialog(ControllerWidget.IdOf(control));
-        App.PickUp(control);
+        App.PickUp(ControllerWidget.PlaceOf(control));
     }
 
     private ActionButton BuildRole(PadControl role, bool isChosen)

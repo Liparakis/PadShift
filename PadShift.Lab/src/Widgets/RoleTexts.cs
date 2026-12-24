@@ -1,3 +1,4 @@
+using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
 using PadShift.Lab.Overlay;
@@ -52,7 +53,7 @@ internal static class RoleTexts
 
     private static PadControl EffectOf(PadControl control, ControlMap map) => PadControls.IsDirection(control)
         ? PadControls.FirstDirectionOf(map.RoleOf(PadControls.PadOf(control))) + (int)PadControls.DirectionOf(map.RoleOf(control))
-        : map.RoleOf(control);
+        : map.JobOf(control);
 
     /// <summary>Everything a control does in a profile, as pairs of when and what.</summary>
     /// <param name="action">The name of the custom action it runs, if any. The layers keep their buttons.</param>
@@ -60,7 +61,7 @@ internal static class RoleTexts
     {
         var usual = DescribeRole(control, profile, type);
         return action is null ? usual
-            : [(usual is [{ When: "Tap" }, ..] ? "Tap" : "Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d is ("Hold", "Window controls" or "Movement menu" or "Quick menu" or "Escape"))];
+            : [(usual is [{ When: "Tap" }, ..] ? "Tap" : "Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d.When == "Hold" && d.What is not ("Drag" or "Slow the pointer"))];
     }
 
     /// <summary>The same with the gestures of the control, which matter more than what its layers do.</summary>
@@ -69,6 +70,15 @@ internal static class RoleTexts
     {
         const int most = 4;
         var usual = Describe(control, profile, type, action);
+        if (control is PadControl.LeftStick or PadControl.RightStick)
+        {
+            // Moving it and clicking it are two things, and the click can have its own actions.
+            var click = ControllerWidget.ClickOf(control);
+            var own = profile.Settings.Controls.ActionOf(click) is { } id ? nameOf(id) : null;
+            var clicks = Describe(click, profile, type, own, nameOf).Select(d => (d.When switch { "Tap" => "Click", "Hold" => "Hold click", _ => d.When }, d.What));
+            return [.. usual.Take(1).Concat(clicks).Concat(usual.Skip(1)).Take(most)];
+        }
+
         var gestures = profile.Settings.Controls.Gestures.Where(g => g.Gesture.Uses(control)).Select(g => (When: g.Gesture.Kind switch
         {
             GestureKind.Hold => "Hold",
@@ -89,22 +99,24 @@ internal static class RoleTexts
         var (map, abilities) = (profile.Settings.Controls, profile.Abilities);
         var role = EffectOf(control, map);
         var window = $"With {ButtonNames.Of(map.ControlFor(PadControl.LeftBumper), type)} held";
+        var hold = BuiltInActions.Find(map.UsualHoldOf(control))?.Name ?? "";
         return role switch
         {
             PadControl.A => [("Press", "Click"), ("Hold", "Drag")],
             PadControl.B => [("Tap", "Back"), ("Hold", "Escape"), (window, "Hold to close the window")],
-            PadControl.X => [("Press", "Right-click"), (window, "Minimize")],
-            PadControl.Y => [("Press", "On-screen keyboard"), (window, "Maximize or restore")],
+            PadControl.X => [("Tap", "Right-click"), ("Hold", hold), (window, "Minimize")],
+            PadControl.Y => [("Tap", "On-screen keyboard"), ("Hold", hold), (window, "Maximize or restore")],
             PadControl.LeftBumper => [("Tap", "Previous tab"), ("Hold", "Window controls")],
-            PadControl.RightBumper => [("Press", "Next tab")],
+            PadControl.RightBumper => [("Tap", "Next tab"), ("Hold", hold)],
             PadControl.LeftTrigger => [("Hold", "Slow the pointer")],
             PadControl.RightTrigger => [("Pull", "Click"), ("Hold", "Drag")],
             PadControl.View => [("Tap", "Switch windows"), ("Hold", "Movement menu")],
             PadControl.Menu => [("Tap", "Start menu"), ("Hold", "Quick menu")],
-            PadControl.LeftStick => [("Move", "Move the pointer"), ("Click", "Go to the active window"), (window, "Move it by its title bar. Push past an edge to snap.")],
+            PadControl.LeftStick => [("Move", "Move the pointer"), (window, "Move it by its title bar. Push past an edge to snap.")],
+            PadControl.LeftStickClick or PadControl.RightStickClick => [("Tap", Name(role)), ("Hold", hold)],
             // The name already says it all.
             >= PadControl.LeftStickUp => [],
-            PadControl.RightStick => [("Move", "Scroll"), ("Click", "Middle click"), (window, "Pick an edge or corner, then resize")],
+            PadControl.RightStick => [("Move", "Scroll"), (window, "Pick an edge or corner, then resize")],
             _ =>
             [
                 ("Press", abilities.HasFlag(Abilities.Jumps) ? "Jump between items" : "Arrow keys"),

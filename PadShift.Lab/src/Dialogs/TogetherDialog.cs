@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using PadShift.Core.Input;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Dialogs;
 
@@ -11,7 +12,7 @@ internal sealed class TogetherDialog(AppWindow app, PadControl control) : Shell.
     private const string Prefix = "with:";
 
     private ControlMap Map => App.Library.Current.Settings.Controls;
-    private IEnumerable<PadControl> Others => ControllerArt.Spots.Concat(App.Library.Shown.Extras).Where(c => c != control && Map.Allows(c, GestureKind.Together) && (IsComfortable(control, c) || ActionWith(c) is not null));
+    private IEnumerable<PadControl> Others => ControllerArt.Spots.Select(ControllerWidget.ClickOf).Concat(App.Library.Shown.Extras).Where(c => c != control && Map.Allows(c, GestureKind.Together) && (IsComfortable(control, c) || ActionWith(c) is not null));
 
     public override string Title => $"{ButtonNames.Of(control, App.Library.Shown)} together with";
     public override string FirstFocus => Prefix + Others.OrderBy(c => ActionWith(c) is null).First();

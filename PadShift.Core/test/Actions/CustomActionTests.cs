@@ -23,11 +23,11 @@ public class CustomActionTests
     [Theory]
     [InlineData(PadControl.A, 0.6)]
     [InlineData(PadControl.B, 0.1)]
-    [InlineData(PadControl.RightBumper, 0.6)]
+    [InlineData(PadControl.RightBumper, 0.1)]
     [InlineData(PadControl.LeftBumper, 0.1)]
     [InlineData(PadControl.View, 0.1)]
     [InlineData(PadControl.Menu, 0.1)]
-    [InlineData(PadControl.RightStickClick, 0.6)]
+    [InlineData(PadControl.RightStickClick, 0.1)]
     [InlineData(PadControl.DPadUp, 0.6)]
     public void AButtonRunsItsActionOnceInsteadOfItsRole(PadControl control, double seconds)
     {
@@ -39,17 +39,18 @@ public class CustomActionTests
     }
 
     [Theory]
-    [InlineData(PadControl.B)]
+    [InlineData(PadControl.B, "Escape")]
+    [InlineData(PadControl.RightBumper, "NewTab")]
     [InlineData(PadControl.LeftBumper)]
     [InlineData(PadControl.View)]
     [InlineData(PadControl.Menu)]
-    public void HoldingAButtonThatDoesSomethingElseThenNeverRunsTheActionOfItsTap(PadControl control)
+    public void HoldingAButtonThatDoesSomethingElseThenNeverRunsTheActionOfItsTap(PadControl control, string held = "")
     {
         var (lab, ran) = Start(ControlMap.Default.WithAction(control, Mine));
         lab.Hold(new PadState { Buttons = PadControls.ButtonOf(control) }, 1);
         lab.Idle(0.5);
         Assert.Empty(ran);
-        Assert.Equal(control == PadControl.B ? ["Escape"] : [], lab.Log);
+        Assert.Equal(held, string.Join(",", lab.Log));
         Assert.Equal(control is PadControl.View or PadControl.Menu, lab.Lab.View.Menu is not null);
     }
 

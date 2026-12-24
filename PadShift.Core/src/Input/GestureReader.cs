@@ -67,7 +67,7 @@ internal sealed class GestureReader
 
             var wasDown = button.IsDown;
             button.IsDown = reading.IsDown(control) || pull >= (wasDown ? PullRelease : PullPress);
-            var may = PadControls.IsExtra(control) ? mayRun : mayRun && mayReplace;
+            var may = PadControls.IsExtra(control) && setup.IsOwn ? mayRun : mayRun && mayReplace;
             Update(setup, button, button.IsDown && !wasDown, map, times, now, may, started);
             state = Give(state, control, button.Phase switch { Phase.Passing => null, Phase.Tapping => true, _ => false });
         }

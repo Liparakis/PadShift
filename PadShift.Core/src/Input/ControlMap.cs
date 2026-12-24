@@ -1,3 +1,5 @@
+using PadShift.Core.Actions;
+
 namespace PadShift.Core.Input;
 
 /// <summary>A control named by its place on an Xbox controller. Its number is never saved.</summary>
@@ -45,9 +47,10 @@ public sealed class ControlMap : IEquatable<ControlMap>
         _roles = roles;
         Actions = [.. actions.OrderBy(a => a.Control)];
         Gestures = [.. gestures.OrderBy(g => g.Gesture.Control).ThenBy(g => g.Gesture.Kind).ThenBy(g => g.Gesture.With)];
-        GestureControls = [.. Gestures.SelectMany(g => g.Gesture.With is { } with ? new[] { g.Gesture.Control, with } : [g.Gesture.Control]).Distinct().Order().Where(c => !IsWindowButton(c))
-            .Select(c => new GestureSetup(c, ActionOf(new PadGesture(GestureKind.Hold, c)), ActionOf(new PadGesture(GestureKind.DoubleTap, c)),
-                Gestures.Any(g => g.Gesture.Kind == GestureKind.Together && g.Gesture.Uses(c))))];
+        var own = Gestures.SelectMany(g => g.Gesture.With is { } with ? new[] { g.Gesture.Control, with } : [g.Gesture.Control]).ToHashSet();
+        GestureControls = [.. PadControls.All.Where(c => !IsWindowButton(c) && (own.Contains(c) || UsualHoldOf(c) is not null))
+            .Select(c => new GestureSetup(c, ActionOf(new PadGesture(GestureKind.Hold, c)) ?? UsualHoldOf(c), ActionOf(new PadGesture(GestureKind.DoubleTap, c)),
+                Gestures.Any(g => g.Gesture.Kind == GestureKind.Together && g.Gesture.Uses(c)), own.Contains(c)))];
     }
 
     public static ControlMap Default { get; } = new([.. PadControls.All], [], []);
@@ -91,6 +94,17 @@ public sealed class ControlMap : IEquatable<ControlMap>
 
         return null;
     }
+
+    /// <summary>What holding a control does when its hold has no action of the user, see <see cref="UsualHolds"/>.</summary>
+    public string? UsualHoldOf(PadControl control) => UsualHolds.Of(JobOf(control));
+
+    /// <summary>The role a control plays in the end. Differs from <see cref="RoleOf"/> only for a stick click, which goes along when the sticks are swapped.</summary>
+    public PadControl JobOf(PadControl control) => control switch
+    {
+        PadControl.LeftStickClick when RoleOf(PadControl.LeftStick) == PadControl.RightStick => PadControl.RightStickClick,
+        PadControl.RightStickClick when RoleOf(PadControl.RightStick) == PadControl.LeftStick => PadControl.LeftStickClick,
+        _ => RoleOf(control),
+    };
 
     public string? ActionOf(PadGesture gesture) => Gestures.FirstOrDefault(g => g.Gesture == gesture).Action;
 
@@ -182,4 +196,5 @@ public sealed class ControlMap : IEquatable<ControlMap>
 
 /// <summary>What a control waits for before it does its usual job.</summary>
 /// <param name="IsPaired">Whether it is part of a <see cref="GestureKind.Together"/>.</param>
-internal readonly record struct GestureSetup(PadControl Control, string? Hold, string? DoubleTap, bool IsPaired);
+/// <param name="IsOwn">Whether the user gave it a gesture. If not, it only has its usual hold.</param>
+internal readonly record struct GestureSetup(PadControl Control, string? Hold, string? DoubleTap, bool IsPaired, bool IsOwn);

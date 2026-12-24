@@ -20,13 +20,14 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 | **RT** | **Click. Hold to drag.** Both thumbs stay on the sticks |
 | A | Also click, for use with D-pad jumps |
 | B | Back. Hold for Escape |
-| X | Right-click |
-| Y | Open PadShift's on-screen keyboard |
+| X | Right-click. Hold to copy |
+| Y | Open PadShift's on-screen keyboard. Hold to paste |
 | LB / RB (tap) | Previous or next tab |
+| RB (hold) | New tab |
 | LT (hold) | Precision: slows the pointer |
 | LB (hold) | Window controls |
-| Left stick click | Bring the pointer to the center of the active window |
-| Right stick click | Middle-click, which opens a link in a new tab |
+| Left stick click | Bring the pointer to the center of the active window. Hold to show the desktop, and again to bring the windows back |
+| Right stick click | Middle-click, which opens a link in a new tab. Hold for full screen |
 | View (tap) | Switch windows |
 | **View (hold)** | **Movement menu** |
 | Menu (tap) | Start menu |
@@ -287,7 +288,9 @@ Every button can run an action on a **double-tap**, a **hold**, and **together w
 - Pairs that need one thumb in two places, such as View and the D-pad, are not offered.
 - A press that began before the buttons went to PadShift's window, the keyboard, or a layer is dropped and never runs later.
 - Gestures move with the button when it is swapped. A profile can have 64. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
-- Without gestures nothing waits.
+- X, Y, RB, and the stick clicks have a usual hold, so their tap acts on letting go. The user can give each hold another action. A, the triggers, and the D-pad act at once, since they click, drag, and repeat.
+- In PadShift's window, a stick stands for its click. Swap there swaps the whole sticks.
+- No button has a double tap by default, since every single tap would wait for it.
 
 ## Custom controllers
 

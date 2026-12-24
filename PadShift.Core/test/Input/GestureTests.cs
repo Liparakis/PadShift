@@ -26,6 +26,51 @@ public class GestureTests
     private static (SessionHarness Lab, List<string> Ran) Start(params (PadGesture Gesture, string Action)[] gestures) =>
         Start(gestures.Aggregate(ControlMap.Default, (m, g) => m.WithGesture(g.Gesture, g.Action)));
 
+    [Theory]
+    [InlineData(PadControl.X, "Copy", "Secondary down,Secondary up")]
+    [InlineData(PadControl.Y, "Paste", "")]
+    [InlineData(PadControl.RightBumper, "NewTab", "NextTab")]
+    [InlineData(PadControl.LeftStickClick, "ShowDesktop", "")]
+    [InlineData(PadControl.RightStickClick, "FullScreen", "Middle down,Middle up")]
+    public void TheUsualHoldAndTheTapNeverBothHappenAndTheUserCanReplaceTheHold(PadControl control, string held, string tapped)
+    {
+        var press = new PadState { Buttons = PadControls.ButtonOf(control) };
+        var (lab, ran) = Start(ControlMap.Default);
+        lab.Hold(press, 1);
+        lab.Idle(0.2);
+        Assert.Equal([held], lab.Log);
+        Assert.Null(lab.Lab.View.Keyboard);
+        lab.Log.Clear();
+        lab.Hold(press, 0.1);
+        lab.Idle(0.2);
+        Assert.Equal(tapped, string.Join(",", lab.Log));
+        Assert.Equal(control == PadControl.Y, lab.Lab.View.Keyboard is not null);
+        Assert.Empty(ran);
+
+        (lab, ran) = Start((new PadGesture(GestureKind.Hold, control), Mine));
+        lab.Hold(press, 1);
+        lab.Idle(0.2);
+        Assert.Equal([Mine], ran);
+        Assert.Empty(lab.Log);
+    }
+
+    [Fact]
+    public void UsualHoldsStayOutOfTypingAndTheWindowControls()
+    {
+        var (lab, _) = Start(ControlMap.Default);
+        lab.Hold(new PadState { Buttons = PadButtons.LeftBumper | PadButtons.Y }, 1);
+        lab.Idle(0.2);
+        Assert.Equal(["maximize"], lab.Log);
+        lab.Log.Clear();
+        lab.Hold(new PadState { Buttons = PadButtons.Y }, 0.1);
+        lab.Idle(0.1);
+        Assert.NotNull(lab.Lab.View.Keyboard);
+        lab.Hold(new PadState { Buttons = PadButtons.X }, 1);
+        lab.Idle(0.1);
+        Assert.DoesNotContain("Copy", lab.Log);
+        Assert.True(lab.Log.Count > 3);
+    }
+
     [Fact]
     public void AHoldRunsOnceAndAShortPressDoesTheUsualJob()
     {

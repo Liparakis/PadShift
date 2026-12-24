@@ -62,13 +62,13 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         : id.StartsWith(LabelPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[LabelPrefix.Length..]) : null;
 
     /// <summary>What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its label.</summary>
-    public static string IdOf(PadControl control) => (control == PadControl.DPad ? LabelPrefix : PartPrefix) + control;
+    public static string IdOf(PadControl control) => (control == PadControl.DPad ? LabelPrefix : PartPrefix) + PlaceOf(control);
 
     // What a button does when it is pressed on its own.
     private string Job(PadControl control, bool isShort) =>
         App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
 
-    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || Map.ActionOf(control) is not null || Map.Gestures.Any(g => g.Gesture.Uses(control));
+    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || Map.ActionOf(ClickOf(control)) is not null || Map.Gestures.Any(g => g.Gesture.Uses(ClickOf(control)));
 
     public override bool Handle(AppCommand command, string focus)
     {
@@ -116,12 +116,28 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         return had;
     }
 
-    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick can only be swapped.</summary>
+    /// <summary>The click of a stick, or the control itself.</summary>
+    public static PadControl ClickOf(PadControl control) => control switch
+    {
+        PadControl.LeftStick => PadControl.LeftStickClick,
+        PadControl.RightStick => PadControl.RightStickClick,
+        _ => control,
+    };
+
+    /// <summary>Where a control is on the drawing. A stick click is on its stick.</summary>
+    public static PadControl PlaceOf(PadControl control) => control switch
+    {
+        PadControl.LeftStickClick => PadControl.LeftStick,
+        PadControl.RightStickClick => PadControl.RightStick,
+        _ => control,
+    };
+
+    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick stands for its click.</summary>
     public void Press(PadControl control)
     {
         if (_carried is not { } carried)
         {
-            if (ControlMap.CanRun(control)) App.Open(new ActionDialog(App, control));
+            if (ClickOf(control) is var button && ControlMap.CanRun(button)) App.Open(new ActionDialog(App, button));
             else PickUp(control);
             return;
         }
