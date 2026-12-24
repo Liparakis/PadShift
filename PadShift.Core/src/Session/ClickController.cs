@@ -64,6 +64,8 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
 
     private ClickResult Send(PointerButton button)
     {
+        // A and RT can overlap. The button is already down.
+        if (button == PointerButton.Primary && IsHeld) return ClickResult.None;
         desktop.SetButton(button, true);
         if (button == PointerButton.Primary) IsHeld = true;
         else desktop.SetButton(button, false);

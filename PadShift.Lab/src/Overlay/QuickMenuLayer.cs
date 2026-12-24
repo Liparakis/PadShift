@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -8,12 +9,14 @@ using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>Draws the quick menu: one pill in each direction, and the name of the choice in the middle.</summary>
+/// <summary>Draws the quick menu as a wheel: a slice lies exactly where the stick points, and the middle says what happens next.</summary>
 internal static class QuickMenuLayer
 {
-    private const double RadiusX = 400, RadiusY = 270, PillHeight = 66, PillPadding = 28, TextSize = 25;
+    private const double Outer = 330, Inner = 142, Gap = 8, IconSize = 46, TextSize = 21, Pushed = 14;
     private static readonly IBrush Veil = new ImmutableSolidColorBrush(Color.FromArgb(150, 0, 0, 0));
-    private static readonly IPen Ring = OverlayPalette.Line(Color.FromArgb(70, 255, 255, 255), 1.5);
+    private static readonly IBrush EmptyFill = new ImmutableSolidColorBrush(Color.FromArgb(120, 16, 16, 20));
+    private static readonly IPen Edge = OverlayPalette.Line(Color.FromArgb(60, 255, 255, 255), 1.2);
+    private static readonly Geometry[] Slices = [.. Enumerable.Range(0, QuickMenuLayout.Places).Select(Slice)];
 
     /// <param name="nameOf">The name of an action, by its ID.</param>
     public static void Draw(
@@ -22,63 +25,90 @@ internal static class QuickMenuLayer
         context.DrawRectangle(Veil, null, new Rect(display.Left, display.Top, display.Width, display.Height));
 
         // A narrow display, such as one standing upright, gets a smaller menu.
-        var scale = Math.Min(unit, display.Width * 0.94 / (2 * RadiusX + 300));
-        var (x, y) = ((display.Left + display.Right) / 2.0, display.Top + display.Height * 0.47);
+        var scale = Math.Min(unit, display.Width * 0.94 / (2 * (Outer + Pushed)));
+        var (x, y) = ((display.Left + display.Right) / 2.0, display.Top + display.Height * 0.48);
         using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(x, y));
-        context.DrawEllipse(GuideLayer.Dim, null, default, RadiusX * 1.6, RadiusY * 1.7);
-        context.DrawEllipse(null, Ring, default, RadiusX * 0.62, RadiusY * 0.62);
-        for (var place = 0; place < QuickMenuLayout.Places; place++)
-        {
-            var angle = place * 2 * Math.PI / QuickMenuLayout.Places;
-            var way = new Vector(Math.Sin(angle), -Math.Cos(angle));
-            var mark = new Point(way.X * RadiusX * 0.62, way.Y * RadiusY * 0.62);
-            var isChosen = view.Chosen == place;
+        for (var place = 0; place < QuickMenuLayout.Places; place++) DrawSlice(context, view, place, nameOf);
+        context.DrawEllipse(OverlayPalette.Shade, Edge, default, Inner - Gap, Inner - Gap);
+        if (view.Chosen is { } chosen && view.Layout.Actions[chosen] is { } choice) DrawChoice(context, nameOf(choice), choice, view.StaysOpen, symbols, map);
+        else DrawHint(context, -17, "Point", map.ControlFor(PadControl.LeftStick), symbols, 27, OverlayPalette.Text);
 
-            // The mark on the ring shows the choice by its size as well, close to where the eyes rest.
-            context.DrawEllipse(isChosen ? Brushes.White : OverlayPalette.QuietText, null, mark, isChosen ? 9 : 2.5, isChosen ? 9 : 2.5);
-            if (view.Layout.Actions[place] is { } action) DrawPill(context, nameOf(action), new Point(way.X * RadiusX, way.Y * RadiusY), isChosen);
-        }
-
-        if (view.Chosen is { } chosen && view.Layout.Actions[chosen] is { } choice)
-        {
-            var name = OverlayPalette.Label(nameOf(choice), 44);
-            name.MaxTextWidth = RadiusX;
-            name.TextAlignment = TextAlignment.Center;
-            context.DrawText(name, new Point(-RadiusX / 2, -name.Height / 2));
-        }
-        else Eyes.Draw(context, default, 2.4, true);
-
-        if (view.StaysOpen) DrawKeys(context, symbols, map);
+        // How to get out without doing anything.
+        if (view.StaysOpen) DrawHint(context, Outer + 50, "Close", map.ControlFor(PadControl.B), symbols, 23, OverlayPalette.QuietText);
+        else if (view.Chosen is null) DrawLine(context, 24, "or let go to close", 19, OverlayPalette.QuietText);
+        else DrawLine(context, Outer + 50, "Back to the middle to cancel", 21, OverlayPalette.QuietText);
     }
 
-    private static void DrawPill(DrawingContext context, string name, Point middle, bool isChosen)
+    private static void DrawSlice(DrawingContext context, QuickMenuView view, int place, Func<string, string> nameOf)
     {
-        var text = OverlayPalette.Label(name, TextSize, isChosen ? OverlayPalette.InkFill : null);
-        var box = new Rect(middle.X - text.Width / 2 - PillPadding, middle.Y - PillHeight / 2, text.Width + 2 * PillPadding, PillHeight);
-        if (isChosen) context.DrawRectangle(Brushes.White, OverlayPalette.Outline(0), box.Inflate(5), PillHeight / 2 + 5, PillHeight / 2 + 5);
-        else OverlayPalette.Pill(context, box);
-        context.DrawText(text, new Point(middle.X - text.Width / 2, middle.Y - text.Height / 2));
+        var angle = place * 2 * Math.PI / QuickMenuLayout.Places;
+        var way = new Vector(Math.Sin(angle), -Math.Cos(angle));
+        var isChosen = view.Chosen == place;
+        using var _ = context.PushTransform(Matrix.CreateTranslation(isChosen ? way * Pushed : default));
+        if (view.Layout.Actions[place] is not { } action)
+        {
+            context.DrawGeometry(EmptyFill, null, Slices[place]);
+            return;
+        }
+
+        context.DrawGeometry(isChosen ? Brushes.White : OverlayPalette.Shade, isChosen ? OverlayPalette.Outline(0) : Edge, Slices[place]);
+        var ink = isChosen ? OverlayPalette.Ink : OverlayPalette.Light;
+        var text = OverlayPalette.Label(nameOf(action), TextSize, isChosen ? OverlayPalette.InkFill : null);
+        (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (138, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
+        var middle = (Point)(way * ((Outer + Inner) / 2 + 4));
+        var top = middle.Y - (IconSize + 6 + text.Height) / 2;
+        const double scale = IconSize / 24;
+        using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X - IconSize / 2, top)))
+        {
+            context.DrawGeometry(null, OverlayPalette.Line(ink, 1.5), ActionIcons.Shape(action));
+        }
+
+        context.DrawText(text, new Point(middle.X - text.MaxTextWidth / 2, top + IconSize + 6));
     }
 
-    // Only when it stays open, since letting go is not enough then.
-    private static void DrawKeys(DrawingContext context, ButtonSymbols symbols, ControlMap map)
+    private static void DrawChoice(DrawingContext context, string name, string action, bool staysOpen, ButtonSymbols symbols, ControlMap map)
     {
-        const double glyph = 28, gap = 10, between = 34;
-        var (run, close) = (OverlayPalette.Label("Run", 21, OverlayPalette.QuietText), OverlayPalette.Label("Close", 21, OverlayPalette.QuietText));
-        var (runs, closes) = (map.ControlFor(PadControl.A), map.ControlFor(PadControl.B));
-        var width = ButtonGlyphs.Width(runs, glyph) + gap + run.Width + between + ButtonGlyphs.Width(closes, glyph) + gap + close.Width;
-        var x = -width / 2;
-        Key(runs, run);
-        x += between;
-        Key(closes, close);
+        var text = OverlayPalette.Label(name, 29);
+        (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (2 * Inner - 74, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
+        context.DrawText(text, new Point(-text.MaxTextWidth / 2, -14 - text.Height / 2));
+        var below = text.Height / 2 + 16;
+        if (staysOpen) DrawHint(context, below, "Run", map.ControlFor(PadControl.A), symbols, 20, OverlayPalette.QuietText);
+        else DrawLine(context, below, BuiltInActions.Find(action)?.Repeats == true ? "Hold for more" : "Let go to run", 20, OverlayPalette.QuietText);
+    }
 
-        void Key(PadControl control, FormattedText label)
+    private static void DrawLine(DrawingContext context, double y, string text, double size, IBrush brush)
+    {
+        var label = OverlayPalette.Label(text, size, brush);
+        context.DrawText(label, new Point(-label.Width / 2, y - label.Height / 2));
+    }
+
+    private static void DrawHint(DrawingContext context, double y, string text, PadControl control, ButtonSymbols symbols, double size, IBrush brush)
+    {
+        var label = OverlayPalette.Label(text, size, brush);
+        var (glyph, gap) = (size * 1.3, size * 0.45);
+        var x = -(ButtonGlyphs.Width(control, glyph) + gap + label.Width) / 2;
+        ButtonGlyphs.Draw(context, control, new Point(x, y - glyph / 2), glyph, symbols);
+        context.DrawText(label, new Point(x + ButtonGlyphs.Width(control, glyph) + gap, y - label.Height / 2));
+    }
+
+    // The gap is as wide at the inner edge as at the outer one.
+    private static Geometry Slice(int place)
+    {
+        var (middle, half) = (place * 2 * Math.PI / QuickMenuLayout.Places, Math.PI / QuickMenuLayout.Places);
+        var slice = new StreamGeometry();
+        using var path = slice.Open();
+        path.BeginFigure(At(Inner, -1), true);
+        path.LineTo(At(Outer, -1));
+        path.ArcTo(At(Outer, 1), new Size(Outer, Outer), 0, false, SweepDirection.Clockwise);
+        path.LineTo(At(Inner, 1));
+        path.ArcTo(At(Inner, -1), new Size(Inner, Inner), 0, false, SweepDirection.CounterClockwise);
+        path.EndFigure(true);
+        return slice;
+
+        Point At(double radius, int side)
         {
-            const double top = RadiusY + 84;
-            ButtonGlyphs.Draw(context, control, new Point(x, top - glyph / 2), glyph, symbols);
-            x += ButtonGlyphs.Width(control, glyph) + gap;
-            context.DrawText(label, new Point(x, top - label.Height / 2));
-            x += label.Width;
+            var angle = middle + side * (half - Math.Asin(Gap / 2 / radius));
+            return new Point(Math.Sin(angle) * radius, -Math.Cos(angle) * radius);
         }
     }
 }

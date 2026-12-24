@@ -159,9 +159,9 @@ public sealed class LabSession
         var fullscreen = settings.SilentInFullscreen > 0 && _desktop.IsFullscreenAppActive;
         if (Interlocked.Exchange(ref _announcement, null) is { } text) Notify(text, NoticeKind.Info);
         // The gate gets the real buttons, so no remapping can take the stop gesture away.
-        var mayRun = View.State == SessionState.Running && !_inApp;
+        var mayRun = pad is not null && View.State == SessionState.Running && !_inApp;
         var mayReplace = _input.Modifier == InputLayer.Base && !_keyboard.IsOpen;
-        var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace);
+        var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace, settings.GestureTimes, now);
         var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
         if (toggled) RumbleRequested?.Invoke(1);
         if (state != SessionState.Running)

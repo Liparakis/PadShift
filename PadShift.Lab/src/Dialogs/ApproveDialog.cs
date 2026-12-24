@@ -20,6 +20,7 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
     /// <summary>Every action of a profile, and where it is.</summary>
     public static IEnumerable<(string Place, string Action)> AllOf(AppWindow app, LabConfiguration profile) =>
         profile.Settings.Controls.Actions.Select(a => (ButtonNames.Of(a.Control, app.Library.Shown), a.Action))
+            .Concat(profile.Settings.Controls.Gestures.Select(g => (ButtonNames.Of(g.Gesture, app.Library.Shown), g.Action)))
             .Concat(profile.Settings.Menu.Actions.OfType<string>().Select(a => ("Quick menu", a)));
 
     public override Control Build() => Column(16, Heading(Title, 28), new ScrollViewer
@@ -35,6 +36,7 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
     {
         var (controls, menu) = (incoming.Settings.Controls, incoming.Settings.Menu);
         foreach (var (control, action) in incoming.Settings.Controls.Actions.Where(a => IsMine(a.Action))) controls = controls.WithAction(control, null);
+        foreach (var (gesture, action) in incoming.Settings.Controls.Gestures.Where(g => IsMine(g.Action))) controls = controls.WithGesture(gesture, null);
         for (var place = 0; place < QuickMenuLayout.Places; place++)
         {
             if (IsMine(menu.Actions[place])) menu = menu.With(place, null);

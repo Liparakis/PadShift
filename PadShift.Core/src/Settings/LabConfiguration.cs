@@ -20,10 +20,12 @@ public sealed class ConfigurationFormatException(string message, Exception? inne
 /// so older builds can read it and its share code stays the same. Version 5 added "abilities", for mixes that have no
 /// "model" name. The "aim" model and its values were removed. A file with them is read as the hybrid model.
 /// Version 6 added "menu", the action IDs of the quick menu clockwise from the top, and the actions of PadShift itself.
+/// Version 7 added "gestures", the action of each <see cref="PadGesture"/> by its ID.
 /// </remarks>
 public static class ConfigurationFormat
 {
-    public const int Version = 6;
+    public const int Version = 7;
+    private const int VersionWithoutGestures = 6;
     private const int VersionWithoutMenu = 5;
     private const int VersionWithoutAbilities = 4;
     private const string RemovedValues = "aim.";
@@ -38,7 +40,7 @@ public static class ConfigurationFormat
 
     private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
 
-    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu);
+    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu, SortedDictionary<string, string>? Gestures);
 
     public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
 
@@ -56,13 +58,14 @@ public static class ConfigurationFormat
         var isNew = map.Actions.Count > 0 || PadControls.All.Any(c => c > last && map.RoleOf(c) != c);
         var model = AbilityNames.ModelOf(configuration.Abilities);
         var menu = configuration.Settings.Menu.Equals(QuickMenuLayout.Default) ? null : configuration.Settings.Menu.Actions;
-        var needsNewest = menu is not null || map.Actions.Any(a => !CustomAction.IsId(a.Action));
+        var needsMenu = menu is not null || map.Actions.Any(a => !CustomAction.IsId(a.Action));
         return JsonSerializer.Serialize(
             new Document(
-                needsNewest ? Version : model is null ? VersionWithoutMenu : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
+                map.Gestures.Count > 0 ? Version : needsMenu ? VersionWithoutGestures : model is null ? VersionWithoutMenu : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
                 Write(PadControls.All.Where(c => map.RoleOf(c) != c), c => PadControls.IdOf(map.RoleOf(c))),
                 Write(map.Actions.Select(a => a.Control), c => map.ActionOf(c)!),
-                model is null ? AbilityNames.Of(configuration.Abilities) : null, menu), options);
+                model is null ? AbilityNames.Of(configuration.Abilities) : null, menu,
+                map.Gestures.Count == 0 ? null : new SortedDictionary<string, string>(map.Gestures.ToDictionary(g => g.Gesture.Id, g => g.Action), StringComparer.Ordinal)), options);
     }
 
     private static SortedDictionary<string, string>? Write(IEnumerable<PadControl> controls, Func<PadControl, string> value)
@@ -71,7 +74,7 @@ public static class ConfigurationFormat
         return changed.Count == 0 ? null : new SortedDictionary<string, string>(changed, StringComparer.Ordinal);
     }
 
-    private static ControlMap ReadControls(SortedDictionary<string, string>? saved, SortedDictionary<string, string>? savedActions)
+    private static ControlMap ReadControls(SortedDictionary<string, string>? saved, SortedDictionary<string, string>? savedActions, SortedDictionary<string, string>? savedGestures)
     {
         var actions = new Dictionary<PadControl, string>();
         foreach (var (control, action) in savedActions ?? [])
@@ -91,7 +94,14 @@ public static class ConfigurationFormat
             changes[from] = to;
         }
 
-        return ControlMap.FromChanges(changes, actions) ?? throw new ConfigurationFormatException("The remapped controls do not fit together.");
+        var gestures = new Dictionary<PadGesture, string>();
+        foreach (var (id, action) in savedGestures ?? [])
+        {
+            if (PadGesture.Find(id) is not { } gesture || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException($"The gesture '{id}' is not valid.");
+            gestures[gesture] = action;
+        }
+
+        return ControlMap.FromChanges(changes, actions, gestures) ?? throw new ConfigurationFormatException("The remapped controls do not fit together.");
     }
 
     private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved)
@@ -123,7 +133,7 @@ public static class ConfigurationFormat
         var abilities = (document.Abilities is { } names ? AbilityNames.From(names) : AbilityNames.FromModel(document.Model))
             ?? throw new ConfigurationFormatException("The file uses a way to move that this build does not know.");
 
-        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions), Menu = ReadMenu(document.Menu) };
+        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions, document.Gestures), Menu = ReadMenu(document.Menu) };
         var unknown = new Dictionary<string, double>();
         foreach (var (id, value) in document.Parameters ?? [])
         {

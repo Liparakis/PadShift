@@ -63,6 +63,23 @@ internal static class RoleTexts
             : [("Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d is ("Hold", "Window controls" or "Movement"))];
     }
 
+    /// <summary>The same with the gestures of the control, which matter more than what its layers do.</summary>
+    /// <param name="nameOf">The name of an action, by its ID.</param>
+    public static IReadOnlyList<(string When, string What)> Describe(PadControl control, LabConfiguration profile, ControllerType type, string? action, Func<string, string> nameOf)
+    {
+        const int most = 4;
+        var usual = Describe(control, profile, type, action);
+        var gestures = profile.Settings.Controls.Gestures.Where(g => g.Gesture.Uses(control)).Select(g => (When: g.Gesture.Kind switch
+        {
+            GestureKind.Hold => "Hold",
+            GestureKind.DoubleTap => "Double-tap",
+            _ => $"With {ButtonNames.Of(g.Gesture.Control == control ? g.Gesture.With!.Value : g.Gesture.Control, type)}",
+        }, What: nameOf(g.Action))).ToList();
+        if (gestures.Count == 0) return usual;
+        if (usual.Count == 0) usual = [("Press", action ?? Of(control, profile.Settings.Controls))];
+        return [.. usual.Take(1).Concat(gestures).Concat(usual.Skip(1).Where(d => gestures.All(g => g.When != d.When))).Take(most)];
+    }
+
     private static IReadOnlyList<(string When, string What)> DescribeRole(PadControl control, LabConfiguration profile, ControllerType type)
     {
         var (map, abilities) = (profile.Settings.Controls, profile.Abilities);

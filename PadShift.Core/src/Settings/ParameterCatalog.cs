@@ -62,6 +62,9 @@ public static class ParameterCatalog
         new("button.escape_hold", "Buttons", "Hold B for Escape", "ms", 150, 1200, 10, s => s.EscapeHoldMs, (s, v) => s with { EscapeHoldMs = v }),
         new("button.close_hold", "Buttons", "Hold LB + B to close", "ms", 200, 2000, 50, s => s.CloseHoldMs, (s, v) => s with { CloseHoldMs = v }),
         new("button.menu_hold", "Buttons", "Hold Menu before the quick menu shows", "ms", 100, 1000, 10, s => s.MenuHoldMs, (s, v) => s with { MenuHoldMs = v }),
+        new("button.gesture_hold", "Buttons", "Hold a button for its hold action", "ms", 200, 1500, 10, s => s.GestureHoldMs, (s, v) => s with { GestureHoldMs = v }),
+        new("button.double_tap", "Buttons", "Longest time between two taps", "ms", 120, 800, 10, s => s.DoubleTapMs, (s, v) => s with { DoubleTapMs = v }),
+        new("button.together", "Buttons", "Longest time between two buttons pressed together", "ms", 30, 400, 5, s => s.TogetherMs, (s, v) => s with { TogetherMs = v }),
 
         new("scroll.speed", "Scroll", "Top speed", "notches/s", 1, 60, 1, s => s.ScrollSpeed, (s, v) => s with { ScrollSpeed = v }),
         new("scroll.curve", "Scroll", "Response curve", "", 1, 4, 0.1, s => s.ScrollCurve, (s, v) => s with { ScrollCurve = v }),

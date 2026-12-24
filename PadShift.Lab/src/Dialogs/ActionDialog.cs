@@ -9,38 +9,89 @@ using PadShift.Lab.Widgets;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Chooses what one button does: its usual job, another button's job for an extra button, or a custom action.</summary>
-internal sealed class ActionDialog(AppWindow app, PadControl control) : Shell.Screen(app)
+/// <param name="gesture">The way of pressing it that gets an action, or null for a plain press.</param>
+internal sealed class ActionDialog(AppWindow app, PadControl control, PadGesture? gesture = null) : Shell.Screen(app)
 {
     private const string RolePrefix = "role:";
     private const string ActionPrefix = "action:";
+    private const string TabPrefix = "tab:";
 
     private bool IsExtra => PadControls.IsExtra(control);
     private ControlMap Map => App.Library.Current.Settings.Controls;
 
-    public override string Title => ButtonNames.Of(control, App.Library.Shown);
-    public override string FirstFocus => IsExtra ? Map.ActionOf(control) is { } id ? ActionPrefix + id : RolePrefix + Map.RoleOf(control) : "move";
+    private string? Current => gesture is { } g ? Map.ActionOf(g) : Map.ActionOf(control);
+
+    public override string Title => gesture is { With: not null } pair ? ButtonNames.Of(pair, App.Library.Shown) : ButtonNames.Of(control, App.Library.Shown);
+    public override string FirstFocus => gesture is { } g ? TabPrefix + g.Kind : IsExtra ? Map.ActionOf(control) is { } id ? ActionPrefix + id : RolePrefix + Map.RoleOf(control) : "move";
 
     public override Control Build()
     {
         var tools = Row(10);
-        if (!IsExtra) tools.Children.Add(Button("move", ButtonLook.Action, "Swap", Move, "Swap with another button"));
-        tools.Children.Add(Button("new", ButtonLook.Action, "New action", () => App.Open(new NewActionDialog(App, id => Assign(App, control, m => m.WithAction(control, id))))));
-        if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Button("menu", ButtonLook.Action, "Quick menu", () => App.Open(new QuickMenuDialog(App))));
-        if (App.Actions.Find(Map.ActionOf(control)) is { } current) tools.Children.Add(Button("edit", ButtonLook.Action, "Edit", () => App.Open(new EditActionDialog(App, control, current.Id)), $"Edit {current.Name}"));
+        if (!IsExtra && gesture is null) tools.Children.Add(Button("move", ButtonLook.Action, "Swap", Move, "Swap with another button"));
+        tools.Children.Add(Button("new", ButtonLook.Action, "New action", () => App.Open(new NewActionDialog(App, id => Assign(App, control, m => Put(m, id))))));
+        if (Map.RoleOf(control) == PadControl.Menu && gesture is null) tools.Children.Add(Button("menu", ButtonLook.Action, "Quick menu", () => App.Open(new QuickMenuDialog(App))));
+        if (App.Actions.Find(Current) is { } current) tools.Children.Add(Button("edit", ButtonLook.Action, "Edit", () => App.Open(new EditActionDialog(App, control, current.Id, m => Put(m, null))), $"Edit {current.Name}"));
 
         var list = Column(2);
         var own = Map.RoleOf(control);
-        var isFree = Map.ActionOf(control) is null;
-        list.Children.Add(BuildRole(IsExtra ? control : own, isFree && (!IsExtra || own == control)));
-        if (Map.ActionOf(control) is { } missing && App.Actions.IsMissing(missing)) list.Children.Add(BuildAction(missing, "Missing action", "Not on this computer"));
+        var isFree = Current is null;
+        if (gesture is not null) list.Children.Add(Choice(RolePrefix + "none", "No action", isFree, () => Assign(App, control, m => Put(m, null)), "No action"));
+        else list.Children.Add(BuildRole(IsExtra ? control : own, isFree && (!IsExtra || own == control)));
+        if (Current is { } missing && App.Actions.IsMissing(missing)) list.Children.Add(BuildAction(missing, "Missing action", "Not on this computer"));
         foreach (var action in App.Actions.All) list.Children.Add(BuildAction(action.Id, action.Name, NewActionDialog.NameOf(action.Kind)));
         foreach (var action in BuiltInActions.All) list.Children.Add(BuildAction(action.Id, action.Name, ""));
-        if (IsExtra)
+        if (IsExtra && gesture is null)
         {
             foreach (var role in ControlMap.ExtraRoles) list.Children.Add(BuildRole(role, isFree && role == own));
         }
 
-        return Column(16, Heading(Title, 28), tools, new ScrollViewer { MaxHeight = 380, Content = list });
+        var page = Column(16, Heading(Title, 28));
+        if (Map.HasGestures(control)) page.Children.Add(BuildTabs());
+        if (gesture is { } chosen) page.Children.Add(Text(EffectOf(chosen), 16, Theme.Quiet));
+        page.Children.AddRange([tools, new ScrollViewer { MaxHeight = gesture is null ? 340 : 300, Content = list }]);
+        return page;
+    }
+
+    private StackPanel BuildTabs()
+    {
+        return Row(6,
+            Tab("Press", "Press", gesture is null, () => App.Open(new ActionDialog(App, control))),
+            Tab(nameof(GestureKind.DoubleTap), "Double-tap", gesture?.Kind == GestureKind.DoubleTap, () => App.Open(new ActionDialog(App, control, new PadGesture(GestureKind.DoubleTap, control)))),
+            Tab(nameof(GestureKind.Hold), "Hold", gesture?.Kind == GestureKind.Hold, () => App.Open(new ActionDialog(App, control, new PadGesture(GestureKind.Hold, control)))),
+            Tab(nameof(GestureKind.Together), "With another", gesture?.Kind == GestureKind.Together, () => App.Open(new TogetherDialog(App, control))));
+
+        // The dot tells which ways of pressing it already have an action.
+        ActionButton Tab(string id, string name, bool isChosen, Action open)
+        {
+            var isUsed = id == "Press" ? Map.ActionOf(control) is not null : Map.Gestures.Any(g => g.Gesture.Uses(control) && g.Gesture.Kind.ToString() == id);
+            var tab = Button(TabPrefix + id, ButtonLook.Label, isUsed ? $"{name} •" : name, open, isUsed ? $"{name}, has an action" : name);
+            tab.Padding = new Avalonia.Thickness(16, 7);
+            tab.IsLit = isChosen;
+            return tab;
+        }
+    }
+
+    /// <summary>What a gesture changes about the button, since that is easy to miss until it annoys.</summary>
+    private string EffectOf(PadGesture chosen)
+    {
+        var settings = App.Library.Current.Settings;
+        var usual = RoleTexts.Describe(control, App.Library.Current, App.Library.Shown, null).FirstOrDefault(d => d.When == "Hold").What;
+        return chosen.Kind switch
+        {
+            GestureKind.Hold => usual is null ? "A short press acts when you let go." : $"Takes the place of “{usual}”. A short press acts when you let go.",
+            GestureKind.DoubleTap => $"One press then waits {Seconds(settings.DoubleTapMs)} s, in case a second one follows.",
+            _ => $"Press both at once. Each on its own then waits {Seconds(settings.TogetherMs)} s.",
+        };
+
+        static string Seconds(double milliseconds) => (milliseconds / 1000).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private ControlMap Put(ControlMap map, string? action)
+    {
+        if (gesture is not { } g) return map.WithAction(control, action);
+        var changed = map.WithGesture(g, action);
+        if (ReferenceEquals(changed, map)) App.Toast($"There is room for {ControlMap.MostGestures} gestures");
+        return changed;
     }
 
     /// <summary>Gives a button its new job and goes back to where it was chosen.</summary>
@@ -71,5 +122,5 @@ internal sealed class ActionDialog(AppWindow app, PadControl control) : Shell.Sc
     }
 
     private ActionButton BuildAction(string id, string name, string kind) =>
-        Choice(ActionPrefix + id, Row(12, Text(name, 18), Text(kind, 15, Theme.Quiet)), Map.ActionOf(control) == id, () => Assign(App, control, m => m.WithAction(control, id)), kind.Length > 0 ? $"{name}, {kind}" : name);
+        Choice(ActionPrefix + id, Row(12, Text(name, 18), Text(kind, 15, Theme.Quiet)), Current == id, () => Assign(App, control, m => Put(m, id)), kind.Length > 0 ? $"{name}, {kind}" : name);
 }

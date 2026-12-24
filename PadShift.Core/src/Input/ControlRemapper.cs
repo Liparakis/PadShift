@@ -26,16 +26,18 @@ public sealed class ControlRemapper
     // modifier never turns a held button into another one.
     private readonly Dictionary<PadControl, bool> _acting = [];
     private readonly List<string> _started = [];
+    private readonly GestureReader _gestures = new();
 
     /// <summary>The custom actions that the last reading started.</summary>
     public IReadOnlyList<string> Started => _started;
 
+    /// <param name="now">In seconds, for gestures.</param>
     /// <param name="mayRun">Whether custom actions run at all now.</param>
     /// <param name="mayReplace">Whether they may take the place of a button's usual role now. Extra buttons have none.</param>
-    public PadState Apply(in PadState reading, ControlMap map, bool mayRun = false, bool mayReplace = false)
+    public PadState Apply(in PadState reading, ControlMap map, bool mayRun = false, bool mayReplace = false, GestureTimes times = default, double now = 0)
     {
         _started.Clear();
-        var state = reading;
+        var state = _gestures.Apply(reading, map, times, now, mayRun, mayReplace, _started);
         for (var i = 0; i < map.Actions.Count; i++) state = TakeAction(state, map, map.Actions[i], mayRun, mayRun && mayReplace);
         if (ReferenceEquals(map, ControlMap.Default)) return state with { Extras = 0 };
         var buttons = PadButtons.None;

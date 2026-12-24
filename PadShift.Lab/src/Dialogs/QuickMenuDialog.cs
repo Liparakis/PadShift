@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
+using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
@@ -10,7 +11,7 @@ namespace PadShift.Lab.Dialogs;
 /// <summary>Shows the quick menu of the current profile as it looks while it is open. Each place can get another action.</summary>
 internal sealed class QuickMenuDialog(AppWindow app, int focused = 0) : Shell.Screen(app)
 {
-    private const double RadiusX = 218, RadiusY = 168, PillWidth = 178, PillHeight = 44, Tall = 400;
+    private const double RadiusX = 218, RadiusY = 168, PillWidth = 186, PillHeight = 44, Tall = 400;
 
     private QuickMenuLayout Menu => App.Library.Current.Settings.Menu;
 
@@ -41,7 +42,7 @@ internal sealed class QuickMenuDialog(AppWindow app, int focused = 0) : Shell.Sc
         {
             var (at, angle) = (place, place * 2 * Math.PI / QuickMenuLayout.Places);
             var name = Menu.Actions[place] is { } action ? App.Actions.NameOf(action) : "Empty";
-            var pill = Button(IdOf(place), ButtonLook.Action, Text(name, 16, Menu.Actions[place] is null ? Theme.Quiet : 1), () => App.Open(new MenuPlaceDialog(App, at)), $"{WayOf(place)}: {name}");
+            var pill = Button(IdOf(place), ButtonLook.Action, Menu.Actions[place] is { } id ? Row(9, new IconView(ActionIcons.PathOf(id), 19), Text(name, 15.5)) : Text(name, 16, Theme.Quiet), () => App.Open(new MenuPlaceDialog(App, at)), $"{WayOf(place)}: {name}");
             (pill.Width, pill.Height, pill.Padding) = (PillWidth, PillHeight, new Thickness(4));
             Canvas.SetLeft(pill, width / 2 + Math.Sin(angle) * RadiusX - PillWidth / 2);
             Canvas.SetTop(pill, Tall / 2 - Math.Cos(angle) * RadiusY - PillHeight / 2);

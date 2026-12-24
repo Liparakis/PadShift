@@ -68,6 +68,8 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private string Job(PadControl control, bool isShort) =>
         App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
 
+    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || Map.ActionOf(control) is not null || Map.Gestures.Any(g => g.Gesture.Uses(control));
+
     public override bool Handle(AppCommand command, string focus)
     {
         if (command != AppCommand.Back || !IsCarrying) return false;
@@ -159,7 +161,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         _pad = new PadView(type, Theme, PadWidth)
         {
             Clear = allowed, IsAwake = isAwake, Reading = type == App.Library.Connected ? App.Monitor.Latest : default,
-            Remapped = [.. ControllerArt.Spots.Append(PadControl.DPad).Where(c => Map.RoleOf(c) != c || Map.ActionOf(c) is not null)], IsHitTestVisible = false,
+            Remapped = [.. ControllerArt.Spots.Append(PadControl.DPad).Where(IsChanged)], IsHitTestVisible = false,
         };
         Place(_pad, PadLeft, PadTop);
         _wire = new WiringView(wires) { Width = Size.Width, Height = Size.Height, IsHitTestVisible = false, Chosen = PartOf(_focused) };
@@ -245,9 +247,8 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
 
     private ActionButton BuildLabel(PadControl control, ControllerType type, bool isLeft, double height)
     {
-        var isChanged = Map.RoleOf(control) != control || Map.ActionOf(control) is not null;
         var text = Text(Job(control, isShort: true), Math.Min(16, height * 0.52));
-        text.FontWeight = isChanged ? FontWeight.Bold : FontWeight.Normal;
+        text.FontWeight = IsChanged(control) ? FontWeight.Bold : FontWeight.Normal;
         text.TextWrapping = TextWrapping.NoWrap;
         var glyph = new GlyphView(control, type.Symbols, Math.Min(22, height * 0.68));
         return new ActionButton(LabelPrefix + control, ButtonLook.Label, Theme, isLeft ? Row(9, text, glyph) : Row(9, glyph, text), () => Press(control))
@@ -333,7 +334,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
             return;
         }
 
-        var details = RoleTexts.Describe(part, App.Library.Current, type, App.Actions.NameFor(part, Map));
+        var details = RoleTexts.Describe(part, App.Library.Current, type, App.Actions.NameFor(part, Map), App.Actions.NameOf);
         if (details.Count == 0)
         {
             Say($"{ButtonNames.Of(part, type)}: {Job(part, isShort: false)}", 1);

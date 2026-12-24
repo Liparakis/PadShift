@@ -66,7 +66,7 @@ internal static class Icons
     public const string MagneticSolid = "M4.5 4H9.5V7.5H4.5ZM14.5 4H19.5V7.5H14.5Z";
     public const string Hybrid = "M9 16H6.5V11.5H2V6.5H6.5V2H11.5V6.5H16V9";
     public const string HybridSolid = "M12.5 12.5L21.5 16L17.6 17.6L16 21.5Z";
-    public const string Apps = "M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z";
+    public const string Apps = ActionIcons.Apps;
     public const string Slowdown = "M3 12H7M9.5 12H12.5M14.5 12H16M17.5 12H18.3M21 5V19";
     public const string Tune = "M12 3L13.8 9.2L20 11L13.8 12.8L12 19L10.2 12.8L4 11L10.2 9.2ZM18.5 16V21M16 18.5H21";
     public const string Tick = "M4 12L10 18L20 6";
@@ -75,8 +75,8 @@ internal static class Icons
     public const string Delete = "M4 7H20M9 7V4H15V7M6 7L7 21H17L18 7M10 11V17M14 11V17";
     public const string Share = "M12 15V3M7 8L12 3L17 8M5 13V21H19V13";
     public const string Tools = "M4 7H11M17 7H20M4 17H7M13 17H20M17 7A3 3 0 1 1 11 7A3 3 0 1 1 17 7M13 17A3 3 0 1 1 7 17A3 3 0 1 1 13 17";
-    public const string Wheel = "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M14.5 9.5L18.4 5.6M9.5 9.5L5.6 5.6M14.5 14.5L18.4 18.4M9.5 14.5L5.6 18.4";
-    public const string Undo = "M9 5L4 10L9 15M4 10H14A5 5 0 0 1 14 20H9";
+    public const string Wheel = ActionIcons.Wheel;
+    public const string Undo = ActionIcons.Undo;
     public const string Arrange = "M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15";
     public const string Close = "M5 5L19 19M19 5L5 19";
     public const string Corner = "M21 8L8 21M21 16L16 21";

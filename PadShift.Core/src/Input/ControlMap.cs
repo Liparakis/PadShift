@@ -40,13 +40,26 @@ public sealed class ControlMap : IEquatable<ControlMap>
 
     private readonly PadControl[] _roles;
 
-    private ControlMap(PadControl[] roles, IEnumerable<(PadControl Control, string Action)> actions)
+    private ControlMap(PadControl[] roles, IEnumerable<(PadControl Control, string Action)> actions, IEnumerable<(PadGesture Gesture, string Action)> gestures)
     {
         _roles = roles;
         Actions = [.. actions.OrderBy(a => a.Control)];
+        Gestures = [.. gestures.OrderBy(g => g.Gesture.Control).ThenBy(g => g.Gesture.Kind).ThenBy(g => g.Gesture.With)];
+        GestureControls = [.. Gestures.SelectMany(g => g.Gesture.With is { } with ? new[] { g.Gesture.Control, with } : [g.Gesture.Control]).Distinct().Order()
+            .Select(c => new GestureSetup(c, ActionOf(new PadGesture(GestureKind.Hold, c)), ActionOf(new PadGesture(GestureKind.DoubleTap, c)),
+                Gestures.Any(g => g.Gesture.Kind == GestureKind.Together && g.Gesture.Uses(c))))];
     }
 
-    public static ControlMap Default { get; } = new([.. PadControls.All], []);
+    public static ControlMap Default { get; } = new([.. PadControls.All], [], []);
+
+    /// <summary>More than anyone can remember. It bounds the work for a profile from outside.</summary>
+    public const int MostGestures = 64;
+
+    /// <summary>The actions of holds, double taps, and pairs of buttons.</summary>
+    public IReadOnlyList<(PadGesture Gesture, string Action)> Gestures { get; }
+
+    /// <summary>The same by control, for reading them.</summary>
+    internal IReadOnlyList<GestureSetup> GestureControls { get; }
 
     /// <summary>The controls that run a custom action, by its ID. The action may not exist on this computer.</summary>
     public IReadOnlyList<(PadControl Control, string Action)> Actions { get; }
@@ -79,19 +92,41 @@ public sealed class ControlMap : IEquatable<ControlMap>
         return null;
     }
 
+    public string? ActionOf(PadGesture gesture) => Gestures.FirstOrDefault(g => g.Gesture == gesture).Action;
+
+    /// <summary>
+    /// Whether a control can have gestures. LB and View cannot, wherever they are, since holding them opens a layer at once. An
+    /// extra button that repeats them can, since it only gets the role when it was no gesture.
+    /// </summary>
+    public bool HasGestures(PadControl control) => CanRun(control) && (PadControls.IsExtra(control) || RoleOf(control) is not (PadControl.LeftBumper or PadControl.View));
+
+    private bool CanUse(PadGesture gesture) => HasGestures(gesture.Control) && (gesture.With is not null) == (gesture.Kind == GestureKind.Together) &&
+        (gesture.With is not { } with || (with > gesture.Control && HasGestures(with)));
+
+    /// <summary>Gives a gesture an action, or takes it away when the action is null.</summary>
+    /// <returns>The same map when there are <see cref="MostGestures"/> already.</returns>
+    public ControlMap WithGesture(PadGesture gesture, string? action)
+    {
+        if (!CanUse(gesture)) throw new ArgumentException($"{gesture.Id} is not possible.", nameof(gesture));
+        var others = Gestures.Where(g => g.Gesture != gesture).ToList();
+        if (action is not null && others.Count == MostGestures) return this;
+        return new ControlMap(_roles, Actions, action is null ? others : others.Append((gesture, action)));
+    }
+
     /// <summary>Lets a control run a custom action, or gives it back its role when the action is null.</summary>
     public ControlMap WithAction(PadControl control, string? action)
     {
         if (!CanRun(control)) throw new ArgumentException($"{control} cannot run an action.", nameof(control));
         var others = Actions.Where(a => a.Control != control);
-        return new ControlMap(_roles, action is null ? others : others.Append((control, action)));
+        return new ControlMap(_roles, action is null ? others : others.Append((control, action)), Gestures);
     }
 
     public PadControl RoleOf(PadControl control) => _roles[(int)control];
     public PadControl ControlFor(PadControl role) => (PadControl)Array.IndexOf(_roles, role);
 
     /// <summary>Builds a map from changed controls only, or returns null when a role is missing, doubled, or of another kind.</summary>
-    public static ControlMap? FromChanges(IReadOnlyDictionary<PadControl, PadControl> changes, IReadOnlyDictionary<PadControl, string> actions)
+    public static ControlMap? FromChanges(
+        IReadOnlyDictionary<PadControl, PadControl> changes, IReadOnlyDictionary<PadControl, string> actions, IReadOnlyDictionary<PadGesture, string>? gestures = null)
     {
         var roles = (PadControl[])Default._roles.Clone();
         foreach (var (control, role) in changes)
@@ -102,7 +137,9 @@ public sealed class ControlMap : IEquatable<ControlMap>
 
         if (!actions.Keys.All(CanRun)) return null;
         var swapped = roles[..(int)PadControl.LeftPaddle1];
-        return swapped.Distinct().Count() == swapped.Length ? new ControlMap(roles, actions.Select(a => (a.Key, a.Value))) : null;
+        if (swapped.Distinct().Count() != swapped.Length || gestures?.Count > MostGestures) return null;
+        var map = new ControlMap(roles, actions.Select(a => (a.Key, a.Value)), gestures?.Select(g => (g.Key, g.Value)) ?? []);
+        return map.Gestures.All(g => map.CanUse(g.Gesture)) ? map : null;
     }
 
     /// <summary>
@@ -116,17 +153,19 @@ public sealed class ControlMap : IEquatable<ControlMap>
         if (PadControls.IsExtra(control))
         {
             roles[(int)control] = role;
-            return new ControlMap(roles, Actions.Where(a => a.Control != control));
+            return new ControlMap(roles, Actions.Where(a => a.Control != control), Gestures);
         }
 
         var other = ControlFor(role);
         roles[(int)other] = roles[(int)control];
         roles[(int)control] = role;
-        return new ControlMap(roles, Actions.Select(a => (a.Control == control ? other : a.Control == other ? control : a.Control, a.Action)));
+        return new ControlMap(roles, Actions.Select(a => (Moved(a.Control), a.Action)), Gestures.Select(g => (g.Gesture.Moved(Moved), g.Action)));
+
+        PadControl Moved(PadControl from) => from == control ? other : from == other ? control : from;
     }
 
     public bool Equals(ControlMap? other) => ReferenceEquals(this, other) ||
-        other is not null && _roles.AsSpan().SequenceEqual(other._roles) && Actions.SequenceEqual(other.Actions);
+        other is not null && _roles.AsSpan().SequenceEqual(other._roles) && Actions.SequenceEqual(other.Actions) && Gestures.SequenceEqual(other.Gestures);
     public override bool Equals(object? obj) => Equals(obj as ControlMap);
 
     public override int GetHashCode()
@@ -134,6 +173,11 @@ public sealed class ControlMap : IEquatable<ControlMap>
         var hash = new HashCode();
         foreach (var role in _roles) hash.Add(role);
         foreach (var action in Actions) hash.Add(action);
+        foreach (var gesture in Gestures) hash.Add(gesture);
         return hash.ToHashCode();
     }
 }
+
+/// <summary>What a control waits for before it does its usual job.</summary>
+/// <param name="IsPaired">Whether it is part of a <see cref="GestureKind.Together"/>.</param>
+internal readonly record struct GestureSetup(PadControl Control, string? Hold, string? DoubleTap, bool IsPaired);

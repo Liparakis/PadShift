@@ -91,6 +91,8 @@ Stored in `habits.json` on this computer only: keyed hashes of app, kind and nam
 
 ## Quick menu (hold Menu)
 
+It is a wheel of eight slices. Each lies exactly where the stick points, with a drawing and a name. The middle says what to do next: point, let go to run, or hold for more.
+
 Hold Menu, point with the left stick or the D-pad, and let go. The left hand points because the right thumb holds the button.
 
 - **A flick is enough.** Pointing counts from the first moment. The menu is only drawn after 220 ms, so someone who knows the direction never sees it.
@@ -203,7 +205,7 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 | Magnetism | Radius, speed on a target, snapping strength, tilt that breaks free, settle time |
 | Jumps | Weights for distance, alignment and same row or column, search angle, repeat delay, interval, speed-up and fastest repeat |
 | Click | RT press and release points, pointer stabilization time, stick change that overrides it |
-| Buttons | Stick tilt that starts an LB action, hold times for Escape, Close, and the quick menu |
+| Buttons | Stick tilt that starts an LB action, hold times for Escape, Close, and the quick menu, the three times of gestures |
 | Scroll | Top speed, response curve |
 | Windows | Move speed, resize speed, title bar height, how far past an edge a window snaps |
 | Feedback | Highlight thickness, glide time, hold time before button hints show, rumble strength |
@@ -263,6 +265,22 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 - Paddles and other extra buttons do nothing at first. Each can repeat the role of any button, a trigger, a stick click, or a D-pad direction, without taking it away. A paddle that repeats a trigger pulls it fully.
 - The stop gesture always uses the real View and Menu buttons. A paddle cannot trigger it.
 - Remapping belongs to a profile. Files are written in the oldest format that can hold the profile, and older files still load. The formats are listed in `ConfigurationFormat`.
+
+## Gestures
+
+Every button can run an action on a **double-tap**, a **hold**, and **together with another button**, besides what it does when it is pressed. They are chosen in the same dialog as its action.
+
+| Gesture | What it costs the usual press |
+|---|---|
+| Double-tap | One press waits 0.25 s, in case a second follows. Holding the button still drags |
+| Hold (0.45 s) | A short press acts on letting go. It takes the place of what holding did, such as Escape on B or the quick menu on Menu |
+| Together (within 0.08 s, in any order) | Each of the two waits 0.08 s on its own |
+
+- The dialog says what a gesture replaces or delays before it is chosen. All three times can be adjusted.
+- LB and View have none, since holding them opens a layer at once. An extra button that repeats them can have gestures.
+- A press that began before the buttons went to PadShift's window, the keyboard, or a layer is dropped and never runs later.
+- Gestures move with the button when it is swapped. A profile can have 64. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
+- Without gestures nothing waits.
 
 ## Custom controllers
 

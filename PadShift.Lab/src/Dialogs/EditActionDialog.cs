@@ -7,7 +7,8 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Changes or removes one custom action.</summary>
 /// <param name="control">The button it was opened from.</param>
-internal sealed class EditActionDialog(AppWindow app, PadControl control, string id) : Shell.Screen(app)
+/// <param name="clear">Takes the action away from where it was opened.</param>
+internal sealed class EditActionDialog(AppWindow app, PadControl control, string id, Func<ControlMap, ControlMap> clear) : Shell.Screen(app)
 {
     public override string Title => App.Actions.Find(id)?.Name ?? "";
     public override string FirstFocus => App.Actions.Find(id)?.IsScript == true ? "script" : "rename";
@@ -35,7 +36,7 @@ internal sealed class EditActionDialog(AppWindow app, PadControl control, string
     {
         var name = Title;
         App.Actions.Remove(id);
-        ActionDialog.Assign(App, control, m => m.WithAction(control, null));
+        ActionDialog.Assign(App, control, clear);
         App.Toast(isScript ? $"Removed {name}. Its script file is kept" : $"Removed {name}");
     }
 }

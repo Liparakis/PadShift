@@ -27,6 +27,13 @@ internal static class ButtonNames
         _ => ButtonGlyphs.Text(control, type.Symbols) ?? control.ToString(),
     };
 
+    public static string Of(PadGesture gesture, ControllerType type) => gesture.Kind switch
+    {
+        GestureKind.Hold => $"Hold {Of(gesture.Control, type)}",
+        GestureKind.DoubleTap => $"Double-tap {Of(gesture.Control, type)}",
+        _ => $"{Of(gesture.Control, type)} + {Of(gesture.With!.Value, type)}",
+    };
+
     private static (string View, string Menu) ViewAndMenu(ControllerType type) =>
         type.Look == ControllerType.DualShock4 ? ("Share", "Options")
         : type.Look == ControllerType.Xbox360 ? ("Back", "Start")
