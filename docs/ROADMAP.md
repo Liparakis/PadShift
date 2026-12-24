@@ -11,7 +11,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 1 | Actions of PadShift itself, and the quick menu | Gestures, sequences, menus and later voice all need one set of actions | Built, not tried |
 | 2 | Gestures for every button: hold, double tap, chords, action sequences, conflict warnings | Closes the largest gap in customization | Next |
 | 3 | Profiles that inherit: factory, personal, category, app | Without it, one change must be repeated in every profile. Best before Workshop | Planned |
-| 4 | Keyboard: chosen typing model, Greek suggestions, copy and paste, text selection, password fields, size and place | The typing model is the owner's decision | Waiting for a decision |
+| 4 | Keyboard: the typing styles the owner keeps (three are built to compare), Greek suggestions, copy and paste, text selection, password fields, size and place | The typing style is the owner's decision | Styles built, not tried |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Planned |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Planned |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Planned |
@@ -23,7 +23,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | Navigation | Free pointer, magnet, slow near items, D-pad jumps, hidden and covered items left out. Tried | Text selection. Stopping at a window in the way (open question) |
 | Customization | Swapping roles, extra buttons, own actions and scripts, curves, deadzones, trigger points | Milestone 2. Rumble per event. A reset that works when PadShift cannot be operated |
 | Profiles | Per controller and per app, codes, files, undo, versions, approval of outside actions | Milestone 3. Preview before adding |
-| Keyboard | Own keyboard, Windows languages, English suggestions. Tried | Milestone 4 |
+| Keyboard | Own keyboard, Windows languages, English suggestions. Tried. Two more typing styles, not tried | Milestone 4 |
 | Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app | Menus inside menus. Own size and place |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display | Fast app switcher. Checks with displays of different scaling |
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard | Volume of one app. Choosing the sound output |
@@ -38,6 +38,6 @@ Voice (last, with the owner's transcription project), Linux and macOS adapters, 
 
 ## Waiting for the owner
 
-- The typing model for milestone 4.
+- Which of the three typing styles to keep, after trying them.
 - Whether D-pad jumps from the desktop stop at a window in the way. Recommended: stop.
 - Whether to say so when another program blocks the pointer.

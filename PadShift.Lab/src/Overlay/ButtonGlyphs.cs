@@ -37,6 +37,7 @@ internal static class ButtonGlyphs
         else if (symbol is null) context.DrawRectangle(null, pen, new Rect(1.5, 4, DrawnWidth(control) - 3, 20), 6, 6);
 
         if (symbol is not null) context.DrawGeometry(null, pen, symbol);
+        if (ArmOf(control) is { } arm) context.DrawRectangle(new ImmutableSolidColorBrush(ink), null, arm);
         if (Text(control, symbols) is not { } text) return;
         var label = OverlayPalette.Label(text, 14, new ImmutableSolidColorBrush(ink));
         label.SetFontWeight(FontWeight.Bold);
@@ -49,14 +50,24 @@ internal static class ButtonGlyphs
 
     private static double DrawnWidth(PadControl control) => control switch
     {
-        PadControl.A or PadControl.B or PadControl.X or PadControl.Y or PadControl.DPad => 28,
+        PadControl.A or PadControl.B or PadControl.X or PadControl.Y or PadControl.DPad or (>= PadControl.DPadUp and <= PadControl.DPadRight) => 28,
         PadControl.View or PadControl.Menu => 30,
         _ => 38,
     };
 
+    // The part of the D-pad that is pressed.
+    private static Rect? ArmOf(PadControl control) => control switch
+    {
+        PadControl.DPadUp => new Rect(10, 2, 8, 8),
+        PadControl.DPadDown => new Rect(10, 18, 8, 8),
+        PadControl.DPadLeft => new Rect(2, 10, 8, 8),
+        PadControl.DPadRight => new Rect(18, 10, 8, 8),
+        _ => null,
+    };
+
     private static Geometry? Symbol(PadControl control, ButtonSymbols symbols) => (control, symbols) switch
     {
-        (PadControl.DPad, _) => DPad,
+        (PadControl.DPad or (>= PadControl.DPadUp and <= PadControl.DPadRight), _) => DPad,
         (PadControl.Menu, ButtonSymbols.Nintendo) => Plus,
         (PadControl.Menu, _) => Lines,
         (PadControl.View, ButtonSymbols.Nintendo) => Minus,
@@ -73,6 +84,8 @@ internal static class ButtonGlyphs
     {
         (PadControl.LeftStick, _) => "LS",
         (PadControl.RightStick, _) => "RS",
+        (PadControl.LeftStickClick, _) => "L3",
+        (PadControl.RightStickClick, _) => "R3",
         (PadControl.LeftPaddle1, _) => "PL1",
         (PadControl.RightPaddle1, _) => "PR1",
         (PadControl.LeftPaddle2, _) => "PL2",

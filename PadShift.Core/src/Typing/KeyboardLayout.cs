@@ -1,6 +1,6 @@
 namespace PadShift.Core.Typing;
 
-public enum KeyKind { Character, Shift, Language, Left, Space, Right, Enter, Backspace, Close }
+public enum KeyKind { Character, Shift, Language, Left, Space, Right, Enter, Backspace, Close, Numbers }
 
 /// <param name="ScanCode">Where the key is on a real keyboard. The language in use decides what it types.</param>
 /// <param name="X">Left edge, in key widths.</param>
@@ -12,6 +12,9 @@ public readonly record struct KeyboardKey(KeyKind Kind, int ScanCode, double X, 
 /// <summary>The keys of the on-screen keyboard. The places match a real keyboard, so every language Windows has works.</summary>
 public static class KeyboardLayout
 {
+    /// <summary>The rows with letters, numbers and signs. The last row has the other keys.</summary>
+    public const int CharacterRows = 4;
+
     /// <summary>In key widths. Every row is this wide.</summary>
     public const int Columns = 12;
 

@@ -1,10 +1,12 @@
+using PadShift.Core.Input;
+
 namespace PadShift.Core.Settings;
 
 /// <summary>What lies in each direction of the quick menu, by action ID, clockwise from the top. Immutable, with value equality.</summary>
 public sealed class QuickMenuLayout : IEquatable<QuickMenuLayout>
 {
     /// <summary>As many directions as a thumb can tell apart without looking.</summary>
-    public const int Places = 8;
+    public const int Places = EightWays.Count;
 
     private readonly string?[] _actions;
 

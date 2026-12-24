@@ -49,7 +49,8 @@ public sealed class LayerArbiter
     public bool OwnsLeftStick(InputLayer layer) => _leftOwner == layer;
     public bool OwnsRightStick(InputLayer layer) => _rightOwner == layer;
 
-    public void Update(in PadState state, bool triggerPressed, double chordThreshold)
+    /// <param name="hasWindowLayer">False while LB is an ordinary button, such as during typing.</param>
+    public void Update(in PadState state, bool triggerPressed, double chordThreshold, bool hasWindowLayer = true)
     {
         var pressed = state.Buttons & ~_previous;
         var released = _previous & ~state.Buttons;
@@ -59,7 +60,7 @@ public sealed class LayerArbiter
         // The modifier starts first so another input arriving in the same update counts as a chord.
         if (Modifier == InputLayer.Base)
         {
-            if ((pressed & PadButtons.LeftBumper) != 0) Begin(InputLayer.Window, state, chordThreshold);
+            if (hasWindowLayer && (pressed & PadButtons.LeftBumper) != 0) Begin(InputLayer.Window, state, chordThreshold);
             else if ((pressed & PadButtons.View) != 0) Begin(InputLayer.Lab, state, chordThreshold);
         }
 
@@ -68,7 +69,7 @@ public sealed class LayerArbiter
         {
             InputLayer.Window => PadButtons.LeftBumper,
             InputLayer.Lab => PadButtons.View,
-            _ => PadButtons.LeftBumper | PadButtons.View,
+            _ => hasWindowLayer ? PadButtons.LeftBumper | PadButtons.View : PadButtons.View,
         });
         AssignButtons(pressed & ordinary, released & ordinary);
         _leftOwner = Claim(_leftOwner, state.LeftStick.Length(), chordThreshold);

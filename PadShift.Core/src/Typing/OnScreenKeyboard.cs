@@ -6,7 +6,7 @@ using PadShift.Core.Settings;
 
 namespace PadShift.Core.Typing;
 
-/// <summary>PadShift's own keyboard. While it is open, the left stick and D-pad choose keys and the pointer stays where it is.</summary>
+/// <summary>PadShift's own keyboard. While it is open the pointer stays where it is. See <see cref="KeyboardStyle"/> for how keys are chosen.</summary>
 /// <remarks>
 /// It types into the app in front, which never loses the focus. The word being typed is kept only in memory, only to
 /// suggest its ending, and is dropped with the word. Input thread only, except <see cref="View"/>, which is immutable.
@@ -18,9 +18,17 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     private const double StickThreshold = 0.5;
     private const double ShiftDepth = 0.5;
     private const int LongestWord = 32;
+    // A group stays chosen this long after the stick springs back, so a letter pressed a moment late still counts.
+    private const double GroupSeconds = 0.12;
     private static readonly (int Row, int Index) FirstKey = (2, 4);
 
     private readonly DirectionRepeater _repeater = new();
+    private readonly HalfAim _left = new(isRight: false);
+    private readonly HalfAim _right = new(isRight: true);
+    private readonly TriggerSwitch _leftTrigger = new();
+    private int? _group;
+    private double _groupUntil;
+    private bool _isNumbers;
     private (int Row, int Index) _at = FirstKey;
     // Kept while moving up and down, so passing a wide key does not lose the column.
     private double _column;
@@ -35,6 +43,12 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     public bool IsOpen => View is not null;
     public KeyboardView? View { get; private set; }
 
+    /// <summary>Kept while PadShift runs. View changes it while the keyboard is open.</summary>
+    public KeyboardStyle Style { get; private set; }
+
+    /// <summary>Whether the right stick types too, so it cannot scroll.</summary>
+    public bool NeedsRightStick => IsOpen && Style == KeyboardStyle.TwoSticks;
+
     private bool IsShifted => _isShiftHeld || _shift != Shift.Off;
 
     public void Open()
@@ -42,6 +56,9 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         (_at, _shift, _isShiftHeld, _pressedAt) = (FirstKey, Shift.Off, false, double.NegativeInfinity);
         _column = KeyboardLayout.Rows[_at.Row][_at.Index].Center;
         _repeater.Reset();
+        _leftTrigger.Reset();
+        _group = null;
+        _isNumbers = false;
         SetWord("");
         Show();
     }
@@ -53,36 +70,97 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     }
 
     /// <param name="isPulled">True when the trigger that clicks was just pulled. It types too.</param>
-    /// <param name="shiftDepth">How far the other trigger is pulled. Deep enough means Shift.</param>
     /// <returns>True when a key was pressed.</returns>
-    public bool Update(LayerArbiter input, bool isPulled, Vector2 stick, double shiftDepth, double now, LabSettings settings)
+    public bool Update(LayerArbiter input, bool isPulled, Vector2 left, Vector2 right, in PadState reading, double now, LabSettings settings)
     {
         const InputLayer layer = InputLayer.Base;
         _hasPressed = false;
-        _isShiftHeld = shiftDepth >= ShiftDepth;
-        var held = input.HeldButtons(layer) & PadButtons.DPad;
-        if (held == 0) held = DirectionOf(stick);
-        if (_repeater.Update(held, now, settings.RepeatDelayMs / 1000, settings.RepeatIntervalMs / 1000, settings.RepeatAcceleration, settings.RepeatFastestMs / 1000) is { } step) Step(step.Direction);
+        _isShiftHeld = Style != KeyboardStyle.TwoSticks && reading.LeftTrigger >= ShiftDepth;
+        switch (Style)
+        {
+            case KeyboardStyle.OneByOne:
+                var held = input.HeldButtons(layer) & PadButtons.DPad;
+                if (held == 0) held = DirectionOf(left);
+                if (_repeater.Update(held, now, settings.RepeatDelayMs / 1000, settings.RepeatIntervalMs / 1000, settings.RepeatAcceleration, settings.RepeatFastestMs / 1000) is { } step) Step(step.Direction);
+                if (isPulled || input.Pressed(layer, PadButtons.A)) PressSelected(now);
+                break;
+            case KeyboardStyle.TwoSticks:
+                var wasDown = _leftTrigger.IsDown;
+                _leftTrigger.Update(reading.LeftTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
+                var isLeftPulled = _leftTrigger.IsDown && !wasDown;
+                _left.Update(left, reading.LeftTrigger, isLeftPulled);
+                _right.Update(right, reading.RightTrigger, isPulled);
+                if (isLeftPulled) PressKey(_left.At, now);
+                if (isPulled) PressKey(_right.At, now);
+                break;
+            default:
+                TypeRadial(input, left, reading.RightTrigger, now);
+                break;
+        }
 
-        if (isPulled || input.Pressed(layer, PadButtons.A)) PressSelected(now);
-        if (input.Pressed(layer, PadButtons.X)) Erase(settings.RepeatDelayMs);
-        else if (input.Held(layer, PadButtons.X) && now >= _nextErase) Erase(settings.RepeatFastestMs);
-        if (input.Pressed(layer, PadButtons.Y)) Press(KeyKind.Space, now);
-        if (input.LeftBumperTapped) Press(KeyKind.Left, now);
-        if (input.Pressed(layer, PadButtons.RightBumper)) Press(KeyKind.Right, now);
+        // While a group is chosen, the four main buttons are its letters.
+        if (_group is null) UpdateMainButtons(input, now, settings);
+        if (Style == KeyboardStyle.OneByOne)
+        {
+            if (input.Pressed(layer, PadButtons.LeftBumper)) Press(KeyKind.Left, now);
+            if (input.Pressed(layer, PadButtons.RightBumper)) Press(KeyKind.Right, now);
+        }
+        else UpdateFreeHands(input, now, settings);
+
         if (input.Released(layer, PadButtons.Menu)) Press(KeyKind.Enter, now);
         if (input.Pressed(layer, PadButtons.LeftStick)) Press(KeyKind.Shift, now);
         if (input.Pressed(layer, PadButtons.RightStick)) Send(DesktopKey.Delete, now);
-        if (input.ViewTapped) desktop.PressKey(DesktopKey.SwitchWindows);
-        if (input.Pressed(layer, PadButtons.B)) Press(KeyKind.Close, now);
+        if (input.ViewTapped) ChangeStyle();
         if (IsOpen) Show();
         return _hasPressed;
+    }
 
-        void Erase(double waitMs)
+    private void UpdateMainButtons(LayerArbiter input, double now, LabSettings settings)
+    {
+        EraseWith(input, PadButtons.X, now, settings);
+        if (input.Pressed(InputLayer.Base, PadButtons.Y)) Press(KeyKind.Space, now);
+        if (input.Pressed(InputLayer.Base, PadButtons.B)) Press(KeyKind.Close, now);
+    }
+
+    // The thumbs are busy, so the fingers get the most frequent keys. The D-pad has what is needed less.
+    private void UpdateFreeHands(LayerArbiter input, double now, LabSettings settings)
+    {
+        const InputLayer layer = InputLayer.Base;
+        EraseWith(input, PadButtons.LeftBumper, now, settings);
+        if (input.Pressed(layer, PadButtons.RightBumper)) Press(KeyKind.Space, now);
+        if (input.Pressed(layer, PadButtons.Left)) Press(KeyKind.Left, now);
+        if (input.Pressed(layer, PadButtons.Right)) Press(KeyKind.Right, now);
+        if (input.Pressed(layer, PadButtons.Down)) Press(KeyKind.Language, now);
+        if (input.Pressed(layer, PadButtons.Up) && _words.Length > 0) TypeWord(0, now);
+    }
+
+    private void EraseWith(LayerArbiter input, PadButtons button, double now, LabSettings settings)
+    {
+        var isPressed = input.Pressed(InputLayer.Base, button);
+        if (!isPressed && (!input.Held(InputLayer.Base, button) || now < _nextErase)) return;
+        Press(KeyKind.Backspace, now);
+        _nextErase = now + (isPressed ? settings.RepeatDelayMs : settings.RepeatFastestMs) / 1000;
+    }
+
+    private void TypeRadial(LayerArbiter input, Vector2 stick, double depth, double now)
+    {
+        _isNumbers = depth >= ShiftDepth;
+        if (stick.Length() >= StickThreshold) (_group, _groupUntil) = (EightWays.Of(stick, _group), now + GroupSeconds);
+        else if (now > _groupUntil) _group = null;
+        if (_group is not { } group) return;
+        for (var place = 0; place < RadialKeys.Buttons.Count; place++)
         {
-            Press(KeyKind.Backspace, now);
-            _nextErase = now + waitMs / 1000;
+            if (input.Pressed(InputLayer.Base, RadialKeys.Buttons[place]) && RadialKeys.At(group, place, _isNumbers) is { } code) TypeCharacter(code, now);
         }
+    }
+
+    private void ChangeStyle()
+    {
+        Style = Style == KeyboardStyle.Radial ? KeyboardStyle.OneByOne : Style + 1;
+        _group = null;
+        _isNumbers = false;
+        _leftTrigger.Reset();
+        _repeater.Reset();
     }
 
     private static PadButtons DirectionOf(Vector2 stick) => stick.Length() < StickThreshold ? PadButtons.None
@@ -112,23 +190,28 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private void PressSelected(double now)
     {
-        if (_at.Row < 0)
-        {
-            desktop.TypeText(_words[_at.Index][_word.Length..] + " ");
-            SetWord("");
-            Pressed(now);
-            return;
-        }
+        if (_at.Row < 0) TypeWord(_at.Index, now);
+        else PressKey(_at, now);
+    }
 
-        var key = KeyboardLayout.Rows[_at.Row][_at.Index];
-        if (key.Kind != KeyKind.Character)
-        {
-            Press(key.Kind, now);
-            return;
-        }
+    private void TypeWord(int index, double now)
+    {
+        desktop.TypeText(_words[index][_word.Length..] + " ");
+        SetWord("");
+        Pressed(now);
+    }
 
-        var typed = desktop.CharacterOf(key.ScanCode, IsShifted);
-        desktop.TypeKey(key.ScanCode, IsShifted);
+    private void PressKey((int Row, int Index) at, double now)
+    {
+        var key = KeyboardLayout.Rows[at.Row][at.Index];
+        if (key.Kind == KeyKind.Character) TypeCharacter(key.ScanCode, now);
+        else Press(key.Kind, now);
+    }
+
+    private void TypeCharacter(int scanCode, double now)
+    {
+        var typed = desktop.CharacterOf(scanCode, IsShifted);
+        desktop.TypeKey(scanCode, IsShifted);
         SetWord(typed is [var letter] && (char.IsLetter(letter) || (letter == '\'' && _word.Length > 0)) && _word.Length < LongestWord ? _word + typed : "");
         if (_shift == Shift.Once) _shift = Shift.Off;
         Pressed(now);
@@ -185,7 +268,10 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private void Show()
     {
-        var view = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt);
+        var view = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt)
+        {
+            Style = Style, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
+        };
         if (view != View) View = view;
     }
 }

@@ -181,7 +181,7 @@ public sealed class LabSession
 
         var wasDown = _trigger.IsDown;
         _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
-        _input.Update(reading, _trigger.IsDown && !wasDown, settings.ChordStickThreshold);
+        _input.Update(reading, _trigger.IsDown && !wasDown, settings.ChordStickThreshold, !_keyboard.IsOpen);
         var left = StickFilter.Apply(reading.LeftStick, settings.LeftInnerDeadzone, settings.LeftOuterDeadzone);
         var right = StickFilter.Apply(reading.RightStick, settings.RightInnerDeadzone, settings.RightOuterDeadzone);
 
@@ -200,7 +200,7 @@ public sealed class LabSession
         var isChoosing = !_inApp && !isTyping && UpdateMenu(reading, left, isPulled, settings);
         var baseLeft = _input.OwnsLeftStick(InputLayer.Base) && !_menu.OwnsStick ? left : Vector2.Zero;
         var baseRight = _input.OwnsRightStick(InputLayer.Base) ? right : Vector2.Zero;
-        if (isTyping) UpdateKeyboard(reading, baseLeft, isPulled, settings);
+        if (isTyping) UpdateKeyboard(reading, baseLeft, baseRight, isPulled, settings);
         else UpdatePointer(reading, baseLeft, seconds, settings);
 
         // The press that closed the keyboard or the menu must not click as well.
@@ -212,7 +212,7 @@ public sealed class LabSession
             else UpdateButtons(settings);
         }
 
-        UpdateScroll(baseRight, seconds, settings);
+        UpdateScroll(_keyboard.NeedsRightStick ? Vector2.Zero : baseRight, seconds, settings);
 
         var wanted = settings.DiscoveryEnabled > 0 && Active != Abilities.None &&
             now - _lastTargetUse < settings.DiscoveryIdleSeconds;
@@ -392,9 +392,9 @@ public sealed class LabSession
         return _menu.IsOpen || step.IsOver;
     }
 
-    private void UpdateKeyboard(in PadState reading, Vector2 stick, bool isPulled, LabSettings settings)
+    private void UpdateKeyboard(in PadState reading, Vector2 left, Vector2 right, bool isPulled, LabSettings settings)
     {
-        if (_keyboard.Update(_input, isPulled, stick, reading.LeftTrigger, _now, settings)) RumbleRequested?.Invoke(0.3);
+        if (_keyboard.Update(_input, isPulled, left, right, reading, _now, settings)) RumbleRequested?.Invoke(0.3);
         if (_keyboard.IsOpen) return;
 
         // What closed it belongs to the keyboard until it is let go.

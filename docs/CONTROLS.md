@@ -116,19 +116,25 @@ Before 24 December 2026, Menu opened Start however long it was held. Now only a 
 
 PadShift draws its own keyboard. It types into the app in front, never takes the focus, and never moves the pointer. It opens at the bottom of the display, or at the top when the pointer is in the lower half. The letters come from the Windows keyboard language of that app.
 
-| Control | Action |
-|---|---|
-| Left stick, D-pad | Choose a key. Up from the top row reaches the suggested words |
-| A, RT | Type the key |
-| X | Backspace. Hold to repeat |
-| Y | Space |
-| LT (held) | Shift |
-| Left stick click | Shift for one letter, twice to lock it |
-| LB (tap) / RB | Text cursor left or right |
-| Menu | Enter |
-| Right stick click | Delete |
-| Right stick | Scroll, as always |
-| B | Close the keyboard |
+There are three styles to compare. **View** goes to the next one while the keyboard is open. The choice lasts until PadShift is closed. It is not saved in profiles until the owner has picked, so nothing has to be undone later.
+
+| Control | Key by key | Two sticks | Radial |
+|---|---|---|---|
+| Choose | Left stick or D-pad | Each stick points at a key of its own half | Left stick picks one of eight groups of four |
+| Type | A or RT | LT types the left key, RT the right one | X, Y, B, A: the letter that lies where the button does |
+| Space | Y | RB, or Y | RB, or Y with the stick at rest |
+| Backspace, hold to repeat | X | LB, or X | LB, or X with the stick at rest |
+| Shift | LT held, or left stick click | Left stick click | LT held, or left stick click |
+| Numbers and signs | On the keyboard | On the keyboard | RT held |
+| Text cursor | LB, RB | D-pad left, right | D-pad left, right |
+| Suggested word | Up from the top row | D-pad up takes the first | D-pad up takes the first |
+| Language | The Lang key | D-pad down | D-pad down |
+| Close | B | B | B with the stick at rest |
+
+In every style: Menu is Enter, right stick click is Delete, and left stick click twice locks Shift. The right stick scrolls, except in Two sticks. LB is not the window button while typing, so a quick press can never move a window.
+
+- **Two sticks:** a stick at rest is on D or K, like a finger. The keyboard splits between T and Y. The key is held while a trigger is pulled, since pulling shakes the stick.
+- **Radial:** letters are in the order of the alphabet. A letter pressed within 0.12 s after the stick springs back still counts, and does not close the keyboard. In languages with other letters the groups follow the Latin key each letter shares, so the order is not that of their alphabet yet.
 
 **Lang** switches the Windows keyboard language. Up to three words are suggested from a fixed English list. What is typed is never saved or learned: only the current word is kept in memory, and it is dropped with the word.
 

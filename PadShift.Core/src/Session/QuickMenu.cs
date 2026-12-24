@@ -27,9 +27,6 @@ public sealed class QuickMenu
 {
     private const float ChooseTilt = 0.6f;
     private const float RestTilt = 0.35f;
-    private const double PlaceDegrees = 360.0 / QuickMenuLayout.Places;
-    // Past the border between two places by this much before the choice changes, so it cannot flicker there.
-    private const double BorderDegrees = 6;
     // After a flick the stick is often back in the middle a moment before the button is let go.
     private const double FlickSeconds = 0.25;
     private const double RepeatDelay = 0.4;
@@ -121,7 +118,7 @@ public sealed class QuickMenu
             var way = new Vector2(
                 (directions.HasFlag(PadButtons.Right) ? 1 : 0) - (directions.HasFlag(PadButtons.Left) ? 1 : 0),
                 (directions.HasFlag(PadButtons.Down) ? 1 : 0) - (directions.HasFlag(PadButtons.Up) ? 1 : 0));
-            if (way != Vector2.Zero) Choose(PlaceOf(way, null), false, layout);
+            if (way != Vector2.Zero) Choose(EightWays.Of(way, null), false, layout);
             return;
         }
 
@@ -132,19 +129,12 @@ public sealed class QuickMenu
         }
 
         if (tilt >= RestTilt) _centeredAt = now;
-        if (tilt >= ChooseTilt) Choose(PlaceOf(stick, _isByStick ? _chosen : null), true, layout);
+        if (tilt >= ChooseTilt) Choose(EightWays.Of(stick, _isByStick ? _chosen : null), true, layout);
         else if (_mode == Mode.Held && _isByStick && now - _centeredAt > FlickSeconds) _chosen = null;
     }
 
     private void Choose(int place, bool isByStick, QuickMenuLayout layout) =>
         (_chosen, _isByStick, _wasUsed) = (layout.Actions[place] is null ? null : place, isByStick, true);
-
-    private static int PlaceOf(Vector2 way, int? current)
-    {
-        var degrees = Math.Atan2(way.X, -way.Y) * 180 / Math.PI;
-        if (current is { } place && Math.Abs(Math.IEEERemainder(degrees - place * PlaceDegrees, 360)) < PlaceDegrees / 2 + BorderDegrees) return place;
-        return ((int)Math.Round(degrees / PlaceDegrees) + QuickMenuLayout.Places) % QuickMenuLayout.Places;
-    }
 
     private QuickMenuStep Hold(LayerArbiter input, QuickMenuLayout layout, double now, double holdSeconds)
     {
