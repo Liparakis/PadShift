@@ -9,6 +9,8 @@ namespace PadShift.Core.Typing;
 public sealed record KeyboardView(int Row, int Index, bool IsShifted, bool IsLocked, IReadOnlyList<string> Words, double PressedAt)
 {
     public KeyboardStyle Style { get; init; }
+    /// <summary>See <see cref="KeyboardChoice.StickSpeed"/>.</summary>
+    public int StickSpeed { get; init; }
     /// <summary>The keys the two sticks point at, in <see cref="KeyboardLayout.Rows"/>.</summary>
     public (int Row, int Index) Left { get; init; }
     public (int Row, int Index) Right { get; init; }

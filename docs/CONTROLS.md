@@ -116,7 +116,7 @@ Before 24 December 2026, Menu opened Start however long it was held. Now only a 
 
 PadShift draws its own keyboard. It types into the app in front, never takes the focus, and never moves the pointer. It opens at the bottom of the display, or at the top when the pointer is in the lower half. The letters come from the Windows keyboard language of that app.
 
-There are three styles to compare. **View** goes to the next one while the keyboard is open. The choice lasts until PadShift is closed. It is not saved in profiles until the owner has picked, so nothing has to be undone later.
+There are three styles. **View** goes to the next one while the keyboard is open. The choice is remembered. It belongs to the person and not to a profile, so it is the same in every app and is not part of share codes.
 
 | Control | Key by key | Two sticks | Radial |
 |---|---|---|---|
@@ -133,7 +133,7 @@ There are three styles to compare. **View** goes to the next one while the keybo
 
 In every style: Menu is Enter, right stick click is Delete, and left stick click twice locks Shift. The right stick scrolls, except in Two sticks. LB is not the window button while typing, so a quick press can never move a window.
 
-- **Two sticks:** a stick at rest is on D or K, like a finger. The keyboard splits between T and Y. The key is held while a trigger is pulled, since pulling shakes the stick.
+- **Two sticks:** a stick at rest is on D or K, like a finger. The keyboard splits between T and Y. The key is held while a trigger is pulled, since pulling shakes the stick. The selection goes over the keys one by one at a limited speed. **View + D-pad up or down** changes that speed while typing, from 1 (5 keys a second) to 9 (29). It starts at 4 (14). In this style those two do not turn abilities on or off.
 - **Radial:** letters are in the order of the alphabet. A letter pressed within 0.12 s after the stick springs back still counts, and does not close the keyboard. In languages with other letters the groups follow the Latin key each letter shares, so the order is not that of their alphabet yet.
 
 **Lang** switches the Windows keyboard language. Up to three words are suggested from a fixed English list. What is typed is never saved or learned: only the current word is kept in memory, and it is dropped with the word.

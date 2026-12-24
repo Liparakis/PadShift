@@ -7,6 +7,7 @@ using PadShift.Core.Habits;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
+using PadShift.Core.Typing;
 using PadShift.Lab.Arrangement;
 
 namespace PadShift.Lab.Storage;
@@ -70,7 +71,14 @@ internal sealed class LabFolder
     private sealed record LastUsedFile(int Version, Dictionary<string, string> Profiles);
 
     /// <param name="Theme">Name of the app's theme.</param>
-    private sealed record AppFile(int Version, string? Theme);
+    /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null);
+
+    private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
+        [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
+
+    // Read once, since the theme and the keyboard share the file. UI thread only.
+    private AppFile? _appFile;
 
     /// <param name="Device">See <see cref="ControllerDevice.Key"/>.</param>
     /// <param name="Look">ID of the built-in type it looks like.</param>
@@ -305,23 +313,57 @@ internal sealed class LabFolder
         WriteSafely(_apps, JsonSerializer.Serialize(new AppsFile(AppsVersion, apps.Where(a => a.Value.Count > 0).ToDictionary(a => a.Key, a => a.Value.ToDictionary())), Readable));
 
     /// <summary>The app's theme, or null when none was saved.</summary>
-    public string? LoadTheme(List<string> problems)
+    public string? LoadTheme(List<string> problems) => ReadApp(problems).Theme;
+
+    public void SaveTheme(string theme) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme });
+
+    public KeyboardChoice LoadKeyboard(List<string> problems)
     {
-        if (!File.Exists(_app)) return null;
+        var file = ReadApp(problems);
+        var choice = KeyboardChoice.Default;
+        if (KeyboardStyles.Any(s => s.Name == file.Keyboard)) choice = choice with { Style = KeyboardStyles.First(s => s.Name == file.Keyboard).Style };
+        else if (file.Keyboard is not null) problems.Add("app.json has an unknown keyboard style, so the first one is used.");
+        if (file.StickSpeed is >= KeyboardChoice.Slowest and <= KeyboardChoice.Fastest and var speed) choice = choice with { StickSpeed = speed };
+        else if (file.StickSpeed is not null) problems.Add("app.json has a stick speed out of range, so the normal one is used.");
+        return choice;
+    }
+
+    /// <summary>Saves how the user types if it changed since it was read or saved.</summary>
+    public void KeepKeyboard(KeyboardChoice choice, List<string> problems)
+    {
+        var file = _appFile ?? new AppFile(AppVersion, null);
+        var name = KeyboardStyles.First(s => s.Style == choice.Style).Name;
+        if (choice == KeyboardChoice.Default && file.Keyboard is null || file.Keyboard == name && file.StickSpeed == choice.StickSpeed) return;
         try
         {
-            if (JsonSerializer.Deserialize<AppFile>(File.ReadAllText(_app), Readable) is { Version: AppVersion } file) return file.Theme;
-            problems.Add("app.json has an unknown version and was not used.");
+            SaveApp(file with { Keyboard = name, StickSpeed = choice.StickSpeed });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            problems.Add($"The keyboard style was not saved: {e.Message}");
+        }
+    }
+
+    // Remembered even when writing fails, so a full disk is not tried again every few seconds.
+    private void SaveApp(AppFile file) => WriteSafely(_app, JsonSerializer.Serialize(_appFile = file, Readable));
+
+    private AppFile ReadApp(List<string> problems)
+    {
+        if (_appFile is not null) return _appFile;
+        _appFile = new AppFile(AppVersion, null);
+        if (!File.Exists(_app)) return _appFile;
+        try
+        {
+            if (JsonSerializer.Deserialize<AppFile>(File.ReadAllText(_app), Readable) is { Version: AppVersion } file) _appFile = file;
+            else problems.Add("app.json has an unknown version and was not used.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
             problems.Add($"app.json: {e.Message}");
         }
 
-        return null;
+        return _appFile;
     }
-
-    public void SaveTheme(string theme) => WriteSafely(_app, JsonSerializer.Serialize(new AppFile(AppVersion, theme), Readable));
 
     /// <summary>Saves the settings and timings of a moment worth discussing.</summary>
     public void Mark(ControllerType controller, string configuration, LabSession session, DateTimeOffset time)

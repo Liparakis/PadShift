@@ -20,9 +20,13 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     private const int LongestWord = 32;
     // A group stays chosen this long after the stick springs back, so a letter pressed a moment late still counts.
     private const double GroupSeconds = 0.12;
+    // After a pause the sticks go on from where they were instead of leaping.
+    private const double LongestStep = 0.05;
     private static readonly (int Row, int Index) FirstKey = (2, 4);
 
     private readonly DirectionRepeater _repeater = new();
+    private volatile KeyboardChoice _choice = KeyboardChoice.Default;
+    private double _updatedAt;
     private readonly HalfAim _left = new(isRight: false);
     private readonly HalfAim _right = new(isRight: true);
     private readonly TriggerSwitch _leftTrigger = new();
@@ -43,8 +47,14 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     public bool IsOpen => View is not null;
     public KeyboardView? View { get; private set; }
 
-    /// <summary>Kept while PadShift runs. View changes it while the keyboard is open.</summary>
-    public KeyboardStyle Style { get; private set; }
+    /// <summary>View changes the style while the keyboard is open. Safe from any thread, so the app can save it.</summary>
+    public KeyboardChoice Choice
+    {
+        get => _choice;
+        set => _choice = value;
+    }
+
+    private KeyboardStyle Style => _choice.Style;
 
     /// <summary>Whether the right stick types too, so it cannot scroll.</summary>
     public bool NeedsRightStick => IsOpen && Style == KeyboardStyle.TwoSticks;
@@ -75,6 +85,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     {
         const InputLayer layer = InputLayer.Base;
         _hasPressed = false;
+        var reach = Math.Clamp(now - _updatedAt, 0, LongestStep) * _choice.KeysPerSecond;
+        _updatedAt = now;
         _isShiftHeld = Style != KeyboardStyle.TwoSticks && reading.LeftTrigger >= ShiftDepth;
         switch (Style)
         {
@@ -88,8 +100,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
                 var wasDown = _leftTrigger.IsDown;
                 _leftTrigger.Update(reading.LeftTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
                 var isLeftPulled = _leftTrigger.IsDown && !wasDown;
-                _left.Update(left, reading.LeftTrigger, isLeftPulled);
-                _right.Update(right, reading.RightTrigger, isPulled);
+                _left.Update(left, reading.LeftTrigger, isLeftPulled, reach);
+                _right.Update(right, reading.RightTrigger, isPulled, reach);
                 if (isLeftPulled) PressKey(_left.At, now);
                 if (isPulled) PressKey(_right.At, now);
                 break;
@@ -154,9 +166,20 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         }
     }
 
+    /// <summary>View with the D-pad up or down changes the speed of the sticks while they type.</summary>
+    /// <returns>True when that was pressed, even at the end of the range.</returns>
+    public bool ChangeSpeed(LayerArbiter input)
+    {
+        if (!NeedsRightStick) return false;
+        var step = input.Pressed(InputLayer.Lab, PadButtons.Up) ? 1 : input.Pressed(InputLayer.Lab, PadButtons.Down) ? -1 : 0;
+        if (step == 0) return false;
+        _choice = _choice with { StickSpeed = Math.Clamp(_choice.StickSpeed + step, KeyboardChoice.Slowest, KeyboardChoice.Fastest) };
+        return true;
+    }
+
     private void ChangeStyle()
     {
-        Style = Style == KeyboardStyle.Radial ? KeyboardStyle.OneByOne : Style + 1;
+        _choice = _choice with { Style = Style == KeyboardStyle.Radial ? KeyboardStyle.OneByOne : Style + 1 };
         _group = null;
         _isNumbers = false;
         _leftTrigger.Reset();
@@ -270,7 +293,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     {
         var view = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt)
         {
-            Style = Style, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
+            Style = Style, StickSpeed = _choice.StickSpeed, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
         };
         if (view != View) View = view;
     }

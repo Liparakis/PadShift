@@ -40,7 +40,7 @@ internal static class KeyboardLayer
         using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(left, top));
         context.DrawRectangle(OverlayPalette.Shade, OverlayPalette.Outline(0), new Rect(0, 0, width, height), 26, 26);
         if (view.Words.Count > 0) DrawWords(context, view, symbols, map);
-        else DrawStyle(context, view.Style, width, symbols, map);
+        else DrawStyle(context, view, width, symbols, map);
         if (isRadial)
         {
             RadialKeyboardLayer.Draw(context, view, new Point(width / 2, Padding + WordHeight + Padding / 2 + RadialKeyboardLayer.Radius), symbols, map);
@@ -61,16 +61,27 @@ internal static class KeyboardLayer
         }
     }
 
-    // Tells which style is in use and how to change it. Gone as soon as there are words to suggest.
-    private static void DrawStyle(DrawingContext context, KeyboardStyle style, double width, ButtonSymbols symbols, ControlMap map)
+    // Tells which style is in use, and how to change it and the speed of its sticks. Gone as soon as there are words to suggest.
+    private static void DrawStyle(DrawingContext context, KeyboardView view, double width, ButtonSymbols symbols, ControlMap map)
     {
-        const double glyph = 24;
-        var label = OverlayPalette.Label(style switch { KeyboardStyle.OneByOne => "Key by key", KeyboardStyle.TwoSticks => "Two sticks", _ => "Radial" }, 21, OverlayPalette.QuietText);
-        var control = map.ControlFor(PadControl.View);
-        var x = (width - ButtonGlyphs.Width(control, glyph) - 10 - label.Width) / 2;
+        const double glyph = 24, Space = 44;
+        var hasSpeed = view.Style == KeyboardStyle.TwoSticks;
+        var label = OverlayPalette.Label(view.Style switch { KeyboardStyle.OneByOne => "Key by key", KeyboardStyle.TwoSticks => "Two sticks", _ => "Radial" }, 21, OverlayPalette.QuietText);
+        var speed = OverlayPalette.Label($"Speed {view.StickSpeed}", 21, OverlayPalette.QuietText);
+        PadControl[] controls = [PadControl.View, .. hasSpeed ? [PadControl.View, PadControl.DPad] : (PadControl[])[]];
+        var x = (width - controls.Sum(c => ButtonGlyphs.Width(map.ControlFor(c), glyph) + 10) - label.Width - (hasSpeed ? speed.Width + Space : 0)) / 2;
         const double y = Padding + WordHeight / 2;
-        ButtonGlyphs.Draw(context, control, new Point(x, y - glyph / 2), glyph, symbols);
-        context.DrawText(label, new Point(x + ButtonGlyphs.Width(control, glyph) + 10, y - label.Height / 2));
+        for (var i = 0; i < controls.Length; i++)
+        {
+            var control = map.ControlFor(controls[i]);
+            ButtonGlyphs.Draw(context, control, new Point(x, y - glyph / 2), glyph, symbols);
+            x += ButtonGlyphs.Width(control, glyph) + 10;
+            if (i > 0) continue;
+            context.DrawText(label, new Point(x, y - label.Height / 2));
+            x += label.Width + Space;
+        }
+
+        if (hasSpeed) context.DrawText(speed, new Point(x, y - speed.Height / 2));
     }
 
     private static void DrawSide(DrawingContext context, KeyboardView view, double left, KeyKind[] keys, ButtonSymbols symbols, ControlMap map)

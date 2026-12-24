@@ -57,7 +57,7 @@ public class KeyboardStyleTests
 
         // Both hands at once, in the far corners.
         var corners = new PadState { LeftStick = new Vector2(-0.71f, 0.71f), RightStick = new Vector2(0.71f, -0.71f) };
-        lab.Hold(corners, 0.05);
+        lab.Hold(corners, 0.5);
         lab.Hold(corners with { LeftTrigger = 1, RightTrigger = 1 }, 0.1);
         Assert.Equal(["type d", "type k", "type |", "type ="], lab.Log);
     }
@@ -67,12 +67,12 @@ public class KeyboardStyleTests
     {
         var lab = Typing(KeyboardStyle.TwoSticks);
         var seen = new HashSet<(int, int)>();
-        for (var length = 0f; length <= 1; length += 0.05f)
+        for (var length = 0f; length <= 1; length += 0.1f)
         {
-            for (var turn = 0.0; turn < 2 * Math.PI; turn += 0.05)
+            for (var turn = 0.0; turn < 2 * Math.PI; turn += 0.1)
             {
                 var stick = new Vector2((float)Math.Cos(turn), (float)Math.Sin(turn)) * length;
-                lab.Hold(new PadState { LeftStick = stick, RightStick = stick });
+                lab.Hold(new PadState { LeftStick = stick, RightStick = stick }, 0.1);
                 seen.Add(lab.Lab.View.Keyboard!.Left);
                 seen.Add(lab.Lab.View.Keyboard!.Right);
             }
@@ -158,5 +158,51 @@ public class KeyboardStyleTests
         lab.Tap(PadButtons.Up);
         Assert.Equal("text rrow ", lab.Log[^1]);
         Assert.Equal(5, lab.Log.Count);
+    }
+
+    [Fact]
+    public void AFullPushGoesOverTheKeysOneByOneAndFasterAtAHigherSpeed()
+    {
+        var lab = Typing(KeyboardStyle.TwoSticks);
+        var push = new PadState { RightStick = new Vector2(1, 0) };
+        List<int> Cross()
+        {
+            var passed = new List<int>();
+            for (var i = 0; i < 2000 && lab.Lab.View.Keyboard!.Right.Index < KeyboardLayout.Columns - 1; i++)
+            {
+                lab.Hold(push);
+                passed.Add(lab.Lab.View.Keyboard!.Right.Index);
+            }
+
+            lab.Idle(2);
+            return passed;
+        }
+
+        var normal = Cross();
+        Assert.Equal([7, 8, 9, 10, 11], normal.Distinct());
+        lab.Lab.KeyboardChoice = lab.Lab.KeyboardChoice with { StickSpeed = KeyboardChoice.Slowest };
+        Assert.True(Cross().Count > 2 * normal.Count);
+        lab.Lab.KeyboardChoice = lab.Lab.KeyboardChoice with { StickSpeed = KeyboardChoice.Fastest };
+        Assert.True(Cross().Count < 0.7 * normal.Count);
+    }
+
+    [Fact]
+    public void ViewWithUpAndDownChangesTheSpeedAndNothingElse()
+    {
+        var lab = Typing(KeyboardStyle.TwoSticks);
+        var (start, abilities) = (lab.Lab.KeyboardChoice.StickSpeed, lab.Lab.Abilities);
+        Chord(PadButtons.Down);
+        Assert.Equal(start - 1, lab.Lab.View.Keyboard!.StickSpeed);
+        for (var i = 0; i < 20; i++) Chord(PadButtons.Up);
+        Assert.Equal(new KeyboardChoice(KeyboardStyle.TwoSticks, KeyboardChoice.Fastest), lab.Lab.KeyboardChoice);
+        Assert.Equal(abilities, lab.Lab.Abilities);
+        Assert.Empty(lab.Log);
+
+        void Chord(PadButtons way)
+        {
+            lab.Hold(new PadState { Buttons = PadButtons.View }, 0.02);
+            lab.Hold(new PadState { Buttons = PadButtons.View | way }, 0.02);
+            lab.Idle(0.05);
+        }
     }
 }

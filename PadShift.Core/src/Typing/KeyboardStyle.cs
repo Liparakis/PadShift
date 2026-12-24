@@ -1,6 +1,6 @@
 namespace PadShift.Core.Typing;
 
-/// <summary>How keys are chosen. The owner compares these, so the style is not saved yet.</summary>
+/// <summary>How keys are chosen.</summary>
 public enum KeyboardStyle
 {
     /// <summary>One selection moves from key to key.</summary>

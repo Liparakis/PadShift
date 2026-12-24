@@ -27,6 +27,7 @@ internal sealed class LabHost : IDisposable
         LabSession? session = null;
         Discovery = new UiaDiscovery(Ledger, timings, () => session?.Settings ?? LabSettings.Default);
         Session = session = new LabSession(_desktop, Discovery, timings) { Abilities = Abilities.Jumps };
+        session.KeyboardChoice = folder.LoadKeyboard(Problems);
         folder.LoadHabits(Session.Habits, Problems);
         Actions = new UserActions(folder, Problems);
         Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);

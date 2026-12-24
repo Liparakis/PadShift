@@ -104,6 +104,13 @@ public sealed class LabSession
         set => _practice = value;
     }
 
+    /// <summary>How the user likes to type. The controller changes it, and the app saves it.</summary>
+    public KeyboardChoice KeyboardChoice
+    {
+        get => _keyboard.Choice;
+        set => _keyboard.Choice = value;
+    }
+
     /// <summary>What was learned about the user. Shared with the app, which saves it.</summary>
     public HabitMemory Habits { get; } = new();
 
@@ -257,6 +264,12 @@ public sealed class LabSession
 
     private void HandleLabLayer()
     {
+        if (_keyboard.ChangeSpeed(_input))
+        {
+            Notify($"Stick speed {_keyboard.Choice.StickSpeed}", NoticeKind.Info);
+            return;
+        }
+
         if (LabCommands.AbilityChosen(_input) is not Abilities.None and var chosen)
         {
             Abilities ^= chosen;

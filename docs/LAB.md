@@ -118,7 +118,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `configurations\<controller type>\*.json` | Saved profiles of that controller type |
 | `last-used.json` | The general profile of each controller type |
 | `apps.json` | Which app uses which profile |
-| `app.json` | The theme |
+| `app.json` | The theme, the typing style, and the speed of its sticks |
 | `layout.json` | Where you put the widgets, their size, and which are hidden |
 | `actions.json`, `scripts` | Your own actions and their scripts |
 | `controllers.json` | Controllers you set up: name, drawing, extra buttons, and a hash that recognizes the device. The serial number itself is not saved |

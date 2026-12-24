@@ -477,6 +477,7 @@ internal sealed class AppWindow : Window
         Library.Sync();
         Library.Flush();
         _habits.SaveIfDue();
+        _folder.KeepKeyboard(Session.KeyboardChoice, Problems);
         ShowNewProblems();
     }
 
