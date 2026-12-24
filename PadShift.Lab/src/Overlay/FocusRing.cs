@@ -9,8 +9,8 @@ using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>The highlight: a ring of light that glides between targets and carries the eyes.</summary>
-/// <remarks>Solid: ready. Dotted with closed eyes: the app changed and the target is being checked.</remarks>
+/// <summary>The highlight: a ring of light that glides between targets.</summary>
+/// <remarks>Solid: ready. Dotted: the app changed and the target is being checked.</remarks>
 internal sealed class FocusRing
 {
     private const double Gap = 5;
@@ -32,7 +32,8 @@ internal sealed class FocusRing
 
     public void Forget() => _target = "";
 
-    public void Draw(DrawingContext context, LabView view, LabSettings settings, PixelRect display, double unit)
+    /// <param name="hasEyes">Adds the eyes on its edge, which are open while the target is certain.</param>
+    public void Draw(DrawingContext context, LabView view, LabSettings settings, PixelRect display, double unit, bool hasEyes)
     {
         IsMoving = false;
         if (view.Highlight is not { } target)
@@ -52,7 +53,7 @@ internal sealed class FocusRing
         DrawGlow(context, thickness, radius, unit);
         context.DrawRectangle(null, OverlayPalette.Outline(thickness), _shown, radius, radius);
         context.DrawRectangle(null, new ImmutablePen(Brushes.White, thickness, style), _shown, radius, radius);
-        DrawBadge(context, display, unit, !uncertain);
+        if (hasEyes) DrawBadge(context, display, unit, !uncertain);
     }
 
     private void Glide(string id, Rect goal, double duration)
