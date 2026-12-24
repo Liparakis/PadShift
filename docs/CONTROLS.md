@@ -127,7 +127,7 @@ No need to find a thin window border with the pointer.
 | X | Minimize |
 | B (hold half a second) | Close |
 
-With any ability on, the ring shows the free part of a title bar when the pointer is on it, so it is clear where a window can be held. The magnet does not pull the pointer off it. The pointer stays on the title bar while the window moves, and the title bar cannot leave the screen. The title bar counts as the top 40 pixels, adjustable, and zero allows moving from anywhere. A maximized window is restored first and comes to the pointer.
+The developer view rings the free part of a title bar when the pointer is on it. The magnet does not pull the pointer off it. The pointer stays on the title bar while the window moves, and the title bar cannot leave the screen. The title bar counts as the top 40 pixels, adjustable, and zero allows moving from anywhere. A maximized window is restored first and comes to the pointer.
 
 PadShift places windows itself and does not use Win + arrow. That shortcut opens the Windows snap picker, which takes the focus, so the next press no longer reached the window. The cost: Windows does not treat the result as a snap group, and the old size does not come back when the window is dragged away.
 

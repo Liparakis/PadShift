@@ -36,10 +36,14 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         var unit = OverlayPalette.Unit(display);
         if (view.State == SessionState.Running)
         {
-            if (state.IsDeveloperViewOn) DeveloperLayer.Draw(context, state, display);
             ActionLayer.DrawWindow(context, view, unit, state.Symbols, state.Settings.Controls.ControlFor(PadControl.B));
-            _ring.Draw(context, view, state.Settings, display, unit, state.IsDeveloperViewOn);
-            IsMoving = _ring.IsMoving;
+            if (state.IsDeveloperViewOn)
+            {
+                DeveloperLayer.Draw(context, state, display);
+                _ring.Draw(context, view, state.Settings, display, unit);
+                IsMoving = _ring.IsMoving;
+            }
+            else _ring.Forget();
         }
 
         if (display.Contains(state.Pointer))

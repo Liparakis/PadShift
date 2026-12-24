@@ -83,7 +83,7 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
         (Message is not null || (View.State == SessionState.Running && HasInteraction));
 
     private bool HasInteraction => Guide != Guide.None ||
-        View.Highlight is not null || View.WindowOutline is not null || View.Keyboard is not null || IsDeveloperViewOn;
+        View.WindowOutline is not null || View.Keyboard is not null || IsDeveloperViewOn;
 
     public void Refresh()
     {

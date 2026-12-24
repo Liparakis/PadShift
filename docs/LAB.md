@@ -92,9 +92,8 @@ The arrow in the **Profiles** widget shares the current profile, or adds one, as
 
 | Look | Meaning |
 |---|---|
-| Solid white ring | What the pointer is on, whether the D-pad, the stick or your mouse put it there. Not shown with no ability on, or for your mouse once the controller was unused for a few seconds |
-| Dotted ring | The app changed since it was read, or the target is being checked |
-| Eyes on the ring | Only in the developer view. Closed while the ring is dotted |
+| Solid white ring (developer view only) | What the pointer is on, whether the D-pad, the stick or your mouse put it there. Not shown with no ability on, or for your mouse once the controller was unused for a few seconds |
+| Dotted ring (developer view only) | The app changed since it was read, or the target is being checked |
 | Message starting with **!** | Something was refused or is limited, with the reason |
 | Message with closed eyes | PadShift is stopped, or no controller is connected |
 
