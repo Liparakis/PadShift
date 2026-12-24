@@ -17,7 +17,9 @@ internal sealed class TogetherDialog(AppWindow app, PadControl control) : Shell.
     public override string Title => $"{ButtonNames.Of(control, App.Library.Shown)} together with";
     public override string FirstFocus => Prefix + Others.OrderBy(c => ActionWith(c) is null).First();
 
-    public override Control Build() => Column(16, Heading(Title, 28), new ScrollViewer { MaxHeight = 420, Content = Column(2, [.. Others.Select(BuildOther)]) });
+    public override void Back() => App.Open(new ActionDialog(App, control));
+
+    public override Control Build() => Column(16, Column(3, Heading(Title, 26), Text("Choose the second button, then what the two do", 16, Theme.Quiet)), new ScrollViewer { MaxHeight = 420, Content = Column(2, [.. Others.Select(BuildOther)]) });
 
     private string? ActionWith(PadControl other) => Map.ActionOf(PadGesture.Together(control, other));
 
@@ -39,7 +41,7 @@ internal sealed class TogetherDialog(AppWindow app, PadControl control) : Shell.
     {
         var (name, action) = (ButtonNames.Of(other, App.Library.Shown), ActionWith(other));
         var does = action is null ? "" : App.Actions.NameOf(action);
-        return Choice(Prefix + other, Row(12, Text(name, 18), Text(does, 15, Theme.Quiet)), action is not null,
-            () => App.Open(new ActionDialog(App, control, PadGesture.Together(control, other))), does.Length > 0 ? $"{name}: {does}" : name);
+        return Choice(Prefix + other, Row(14, new Border { Width = 34, Child = new GlyphView(other, App.Library.Shown.Symbols, 24) }, Text(name, 18), Text(does, 15, Theme.Quiet)), action is not null,
+            () => ActionDialog.Pick(App, control, PadGesture.Together(control, other)), does.Length > 0 ? $"{name}: {does}" : name);
     }
 }

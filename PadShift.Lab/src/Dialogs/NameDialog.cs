@@ -12,8 +12,10 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Types a name with the controller, or with a keyboard.</summary>
 /// <param name="problem">Explains why a name cannot be used, or returns null.</param>
+/// <param name="back">Goes back to the step before, if there is one.</param>
+/// <param name="detail">What the name is for.</param>
 /// <param name="save">Uses the name and returns the ID of the control to focus next, or null when it opened another dialog itself.</param>
-internal sealed class NameDialog(AppWindow app, string title, string start, Func<string, string?> problem, Func<string, string?> save) : Shell.Screen(app)
+internal sealed class NameDialog(AppWindow app, string title, string start, Func<string, string?> problem, Func<string, string?> save, Action? back = null, string? detail = null) : Shell.Screen(app)
 {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890-_. ";
     private const int Columns = 10;
@@ -26,6 +28,12 @@ internal sealed class NameDialog(AppWindow app, string title, string start, Func
 
     // The suggested name is usable, so saving comes first.
     public override string FirstFocus => "save";
+
+    public override void Back()
+    {
+        if (back is null) base.Back();
+        else back();
+    }
 
     private string? Problem => problem(_name.Trim());
 
@@ -45,7 +53,7 @@ internal sealed class NameDialog(AppWindow app, string title, string start, Func
         AutomationProperties.SetLiveSetting(_note, AutomationLiveSetting.Polite);
         ShowName();
         return Column(16,
-            Heading(Title, 28),
+            detail is null ? Heading(Title, 28) : Column(3, Heading(Title, 26), Text(detail, 16, Theme.Quiet)),
             new Border { BorderBrush = Theme.Edge, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 0, 0, 6), Child = _shown },
             keys,
             Row(12,

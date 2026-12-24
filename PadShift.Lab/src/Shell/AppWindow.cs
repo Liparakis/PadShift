@@ -345,7 +345,7 @@ internal sealed class AppWindow : Window
                 break;
             case AppCommand.Back when _dialog is not null:
             case AppCommand.Controllers when _dialog is ControllersDialog:
-                CloseDialog();
+                _dialog.Back();
                 break;
             case AppCommand.Back:
                 Focus(_controller.FirstFocus);

@@ -274,7 +274,7 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 
 ## Gestures
 
-Every button can run an action on a **double-tap**, a **hold**, and **together with another button**, besides what it does when it is pressed. They are chosen in the same dialog as its action.
+Every button can run an action on a **double-tap**, a **hold**, and **together with another button**, besides what it does when it is pressed. Pressing a button in PadShift's window lists each way of pressing it with what it does now. Choosing a line changes it. The list of actions names what is being set, such as "Hold Circle" or "Quick menu, down right", and so does every step of making an own action.
 
 | Gesture | What it costs the usual press |
 |---|---|

@@ -90,6 +90,10 @@ internal static class RoleTexts
         return [.. usual.Take(1).Concat(gestures).Concat(usual.Skip(1).Where(d => gestures.All(g => g.When != d.When))).Take(most)];
     }
 
+    /// <summary>What a plain press does without an action of the user, and what that press is called.</summary>
+    public static (string When, string What) Press(PadControl control, LabConfiguration profile, ControllerType type) =>
+        DescribeRole(control, profile, type) is [var first, ..] && first.When != "Hold" ? first : ("Press", Of(control, profile.Settings.Controls));
+
     /// <summary>What holding a control does without a gesture, or null when that is the same as pressing it.</summary>
     public static string? Hold(PadControl control, LabConfiguration profile, ControllerType type) =>
         DescribeRole(control, profile, type).FirstOrDefault(d => d.When == "Hold").What;

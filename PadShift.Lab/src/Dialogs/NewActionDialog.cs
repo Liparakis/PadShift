@@ -3,22 +3,25 @@ using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using PadShift.Core.Actions;
 using PadShift.Lab.Actions;
+using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Makes a custom action: first its kind, then what it does, then its name.</summary>
-/// <param name="use">Gets the ID of the new action, puts it where it was wanted, and goes back there.</param>
-internal sealed class NewActionDialog(AppWindow app, Action<string> use) : Shell.Screen(app)
+/// <param name="slot">Where the new action is wanted.</param>
+internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Screen(app)
 {
     private readonly TextBlock _note = Text("", 16);
 
-    public override string Title => "New action";
+    public override string Title => "Make your own action";
     public override string FirstFocus => "kind:" + ActionKind.Keys;
+
+    public override void Back() => App.Open(new ActionPickerDialog(App, slot));
 
     public static string NameOf(ActionKind kind) => kind switch
     {
-        ActionKind.Keys => "Keys",
+        ActionKind.Keys => "Shortcut",
         ActionKind.Open => "Opens something",
         ActionKind.Cmd => "Cmd script",
         ActionKind.Bash => "Bash script",
@@ -28,30 +31,32 @@ internal sealed class NewActionDialog(AppWindow app, Action<string> use) : Shell
     public override Control Build()
     {
         (_note.Parent as Panel)?.Children.Remove(_note);
-        return Column(14, Heading(Title, 28), Column(2,
-            Kind(ActionKind.Keys, "Press keys", "A shortcut, or a media key", () => App.Open(new KeysDialog(App, Finish))),
-            Kind(ActionKind.Open, "Open an app or file", "", () => Try(PickFile)),
-            Row(ActionKind.Open + "link", "Open a copied link or path", "", () => Try(PasteLink)),
-            Kind(ActionKind.Cmd, "Cmd script", "", () => AskName(ActionKind.Cmd, "", "My script")),
-            Kind(ActionKind.Bash, "Bash script", "Needs Git for Windows", () => AskName(ActionKind.Bash, "", "My script")),
-            Kind(ActionKind.CSharp, "C# script", "Needs the .NET 10 SDK", () => AskName(ActionKind.CSharp, "", "My script"))), _note);
+        return Column(14, ActionPickerDialog.Header(slot, Title), Column(2,
+            Kind(ActionKind.Keys, ActionIcons.PathOf(BuiltInActions.Keyboard), "Press a shortcut", "Such as Ctrl + S", () => App.Open(new KeysDialog(App, slot, Finish))),
+            Kind(ActionKind.Open, Icons.Window, "Open an app or file", "You choose it next", () => Try(PickFile)),
+            Row(ActionKind.Open + "link", Icons.Share, "Open a website or folder", "Copy its address first", () => Try(PasteLink)),
+            Kind(ActionKind.Cmd, Script, "Run a Cmd script", "You write it in Notepad", () => AskName(ActionKind.Cmd, "", "My script")),
+            Kind(ActionKind.Bash, Script, "Run a Bash script", "Needs Git for Windows", () => AskName(ActionKind.Bash, "", "My script")),
+            Kind(ActionKind.CSharp, Script, "Run a C# script", "Needs the .NET 10 SDK", () => AskName(ActionKind.CSharp, "", "My script"))), _note);
     }
 
-    private ActionButton Kind(ActionKind kind, string name, string detail, Action press) => Row(kind.ToString(), name, detail, press);
+    private static string Script => ActionIcons.PathOf(BuiltInActions.DeveloperView);
 
-    private ActionButton Row(string id, string name, string detail, Action press) =>
-        Choice("kind:" + id, Row(12, Text(name, 18), Text(detail, 15, Theme.Quiet)), false, press, detail.Length > 0 ? $"{name}. {detail}" : name);
+    private ActionButton Kind(ActionKind kind, string icon, string name, string detail, Action press) => Row(kind.ToString(), icon, name, detail, press);
+
+    private ActionButton Row(string id, string icon, string name, string detail, Action press) =>
+        Choice("kind:" + id, Row(12, new IconView(icon, 22), Text(name, 18), Text(detail, 15, Theme.Quiet)), false, press, $"{name}. {detail}");
 
     private void Finish(string keys) => AskName(ActionKind.Keys, keys, KeyText.Show(keys));
 
     private void AskName(ActionKind kind, string target, string suggestion) =>
-        App.Open(new NameDialog(App, "Name this action", UserActions.Shorten(suggestion), UserActions.NameProblem, name =>
+        App.Open(new NameDialog(App, "Name your action", UserActions.Shorten(suggestion), UserActions.NameProblem, name =>
         {
             if (App.Actions.Add(name, kind, target) is not { } action) return "";
             if (action.IsScript) App.Actions.Edit(action);
-            use(action.Id);
+            slot.Put(action.Id);
             return null;
-        }));
+        }, () => App.Open(new NewActionDialog(App, slot)), $"For: {slot.Title}"));
 
     private async Task PickFile()
     {

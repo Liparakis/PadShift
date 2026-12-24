@@ -5,9 +5,10 @@ namespace PadShift.Core.Actions;
 
 /// <summary>Something PadShift can do itself, for a button or the quick menu.</summary>
 /// <param name="Id">Saved in profiles, so it must never change.</param>
+/// <param name="Group">Where it is in lists.</param>
 /// <param name="Key">The key it presses, or null when the session or the app carries it out.</param>
 /// <param name="Repeats">Whether it goes on while it stays chosen, such as the volume.</param>
-public sealed record BuiltInAction(string Id, string Name, DesktopKey? Key = null, bool Repeats = false);
+public sealed record BuiltInAction(string Id, string Name, ActionGroup Group, DesktopKey? Key = null, bool Repeats = false);
 
 /// <summary>Every action PadShift comes with. A shared profile can use all of them, so none may harm or start anything.</summary>
 /// <remarks>An unknown ID is kept, since it may come from a newer version. Pressing it only shows a message.</remarks>
@@ -31,44 +32,44 @@ public static class BuiltInActions
 
     public static IReadOnlyList<BuiltInAction> All { get; } =
     [
-        new("padshift:volume_up", "Volume up", DesktopKey.VolumeUp, true),
-        new("padshift:volume_down", "Volume down", DesktopKey.VolumeDown, true),
-        new("padshift:mute", "Mute sound", DesktopKey.Mute),
-        new(MuteMicrophone, "Mute microphone"),
-        new("padshift:play_pause", "Play or pause", DesktopKey.PlayPause),
-        new("padshift:next_track", "Next track", DesktopKey.NextTrack),
-        new("padshift:previous_track", "Previous track", DesktopKey.PreviousTrack),
-        new(QuickMenu, "Quick menu"),
-        new(Keyboard, "On-screen keyboard"),
-        new("padshift:start_menu", "Start menu", DesktopKey.StartMenu),
-        new("padshift:switch_windows", "Switch windows", DesktopKey.SwitchWindows),
-        new("padshift:show_desktop", "Show desktop", DesktopKey.ShowDesktop),
-        new("padshift:screenshot", "Screenshot", DesktopKey.Screenshot),
-        new("padshift:copy", "Copy", DesktopKey.Copy),
-        new("padshift:cut", "Cut", DesktopKey.Cut),
-        new("padshift:paste", "Paste", DesktopKey.Paste),
-        new("padshift:undo", "Undo", DesktopKey.Undo),
-        new("padshift:redo", "Redo", DesktopKey.Redo),
-        new("padshift:select_all", "Select all", DesktopKey.SelectAll),
-        new("padshift:find", "Find", DesktopKey.Find),
-        new("padshift:enter", "Enter", DesktopKey.Enter),
-        new("padshift:new_tab", "New tab", DesktopKey.NewTab),
-        new("padshift:close_tab", "Close tab", DesktopKey.CloseTab),
-        new("padshift:reopen_tab", "Reopen tab", DesktopKey.ReopenTab),
-        new("padshift:refresh", "Refresh", DesktopKey.Refresh),
-        new("padshift:zoom_in", "Zoom in", DesktopKey.ZoomIn, true),
-        new("padshift:zoom_out", "Zoom out", DesktopKey.ZoomOut, true),
-        new("padshift:full_screen", "Full screen", DesktopKey.FullScreen),
-        new(MovementMenu, "Movement menu"),
-        new(Magnet, "Magnet"),
-        new(Slowdown, "Slow near items"),
-        new(Jumps, "D-pad jumps"),
-        new(Calibrate, "Make it yours"),
-        new(PreviousProfile, "Previous profile"),
-        new(NextProfile, "Next profile"),
-        new(ToggleApp, "Show or hide PadShift"),
-        new(DeveloperView, "Developer view"),
-        new(MarkMoment, "Mark this moment"),
+        new("padshift:volume_up", "Volume up", ActionGroup.Sound, DesktopKey.VolumeUp, true),
+        new("padshift:volume_down", "Volume down", ActionGroup.Sound, DesktopKey.VolumeDown, true),
+        new("padshift:mute", "Mute sound", ActionGroup.Sound, DesktopKey.Mute),
+        new(MuteMicrophone, "Mute microphone", ActionGroup.Sound),
+        new("padshift:play_pause", "Play or pause", ActionGroup.Sound, DesktopKey.PlayPause),
+        new("padshift:next_track", "Next track", ActionGroup.Sound, DesktopKey.NextTrack),
+        new("padshift:previous_track", "Previous track", ActionGroup.Sound, DesktopKey.PreviousTrack),
+        new(QuickMenu, "Quick menu", ActionGroup.PadShift),
+        new(Keyboard, "On-screen keyboard", ActionGroup.Editing),
+        new("padshift:start_menu", "Start menu", ActionGroup.Windows, DesktopKey.StartMenu),
+        new("padshift:switch_windows", "Switch windows", ActionGroup.Windows, DesktopKey.SwitchWindows),
+        new("padshift:show_desktop", "Show desktop", ActionGroup.Windows, DesktopKey.ShowDesktop),
+        new("padshift:screenshot", "Screenshot", ActionGroup.Windows, DesktopKey.Screenshot),
+        new("padshift:copy", "Copy", ActionGroup.Editing, DesktopKey.Copy),
+        new("padshift:cut", "Cut", ActionGroup.Editing, DesktopKey.Cut),
+        new("padshift:paste", "Paste", ActionGroup.Editing, DesktopKey.Paste),
+        new("padshift:undo", "Undo", ActionGroup.Editing, DesktopKey.Undo),
+        new("padshift:redo", "Redo", ActionGroup.Editing, DesktopKey.Redo),
+        new("padshift:select_all", "Select all", ActionGroup.Editing, DesktopKey.SelectAll),
+        new("padshift:find", "Find", ActionGroup.Editing, DesktopKey.Find),
+        new("padshift:enter", "Enter", ActionGroup.Editing, DesktopKey.Enter),
+        new("padshift:new_tab", "New tab", ActionGroup.Browser, DesktopKey.NewTab),
+        new("padshift:close_tab", "Close tab", ActionGroup.Browser, DesktopKey.CloseTab),
+        new("padshift:reopen_tab", "Reopen tab", ActionGroup.Browser, DesktopKey.ReopenTab),
+        new("padshift:refresh", "Refresh", ActionGroup.Browser, DesktopKey.Refresh),
+        new("padshift:zoom_in", "Zoom in", ActionGroup.Browser, DesktopKey.ZoomIn, true),
+        new("padshift:zoom_out", "Zoom out", ActionGroup.Browser, DesktopKey.ZoomOut, true),
+        new("padshift:full_screen", "Full screen", ActionGroup.Windows, DesktopKey.FullScreen),
+        new(MovementMenu, "Movement menu", ActionGroup.PadShift),
+        new(Magnet, "Magnet", ActionGroup.PadShift),
+        new(Slowdown, "Slow near items", ActionGroup.PadShift),
+        new(Jumps, "D-pad jumps", ActionGroup.PadShift),
+        new(Calibrate, "Make it yours", ActionGroup.PadShift),
+        new(PreviousProfile, "Previous profile", ActionGroup.PadShift),
+        new(NextProfile, "Next profile", ActionGroup.PadShift),
+        new(ToggleApp, "Show or hide PadShift", ActionGroup.PadShift),
+        new(DeveloperView, "Developer view", ActionGroup.PadShift),
+        new(MarkMoment, "Mark this moment", ActionGroup.PadShift),
     ];
 
     private static readonly FrozenDictionary<string, BuiltInAction> ById = All.ToFrozenDictionary(a => a.Id);

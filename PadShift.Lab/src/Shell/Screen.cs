@@ -36,6 +36,9 @@ internal abstract class Screen(AppWindow app)
         return name;
     }
 
+    /// <summary>Leaves the dialog. One step of several goes to the step before it.</summary>
+    public virtual void Back() => App.CloseDialog();
+
     /// <summary>Returns true when the screen used the command itself.</summary>
     public virtual bool Handle(AppCommand command, string focus) => false;
 

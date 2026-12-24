@@ -50,7 +50,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Profiles | All profiles of the shown controller type |
 | Top right | Void or Light theme, undo, arrange, lab tools |
 
-Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Choose a button and then **Swap**, or drag its label. The same dialog gives it an action of your own: keys, an app, a link, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, up to 128, are in one list under the drawing. They repeat a job instead of taking it away.
+Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Choose a button and then **Swap with another**, or drag its label. The same dialog lists what each way of pressing the button does. **Make your own**, in the list of actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, up to 128, are in one list under the drawing. They repeat a job instead of taking it away.
 
 ### Arrange the desk
 
