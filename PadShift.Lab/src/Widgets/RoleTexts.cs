@@ -19,7 +19,7 @@ internal static class RoleTexts
         PadControl.LeftTrigger => "Precise pointer",
         PadControl.RightTrigger => "Click and drag",
         PadControl.View => "Switch windows, movement models",
-        PadControl.Menu => "Start menu",
+        PadControl.Menu => "Start menu, quick menu",
         PadControl.LeftStick => "Move pointer",
         PadControl.RightStick => "Scroll",
         PadControl.LeftStickClick => "Go to the active window",
@@ -43,6 +43,7 @@ internal static class RoleTexts
         PadControl.RightTrigger => "Click, drag",
         PadControl.View => "Switch windows",
         PadControl.DPad => "Jump",
+        PadControl.Menu => "Start menu",
         var role => Name(role),
     };
 
@@ -79,7 +80,7 @@ internal static class RoleTexts
             PadControl.LeftTrigger => [("Hold", "Slow the pointer")],
             PadControl.RightTrigger => [("Pull", "Click"), ("Hold", "Drag")],
             PadControl.View => [("Tap", "Switch windows"), ("Hold", "Movement")],
-            PadControl.Menu => [("Tap", "Start menu")],
+            PadControl.Menu => [("Tap", "Start menu"), ("Hold", "Quick menu")],
             PadControl.LeftStick => [("Move", "Move the pointer"), ("Click", "Go to the active window"), (window, "Move it by its title bar. Push past an edge to snap.")],
             // The name already says it all.
             >= PadControl.LeftStickUp => [],

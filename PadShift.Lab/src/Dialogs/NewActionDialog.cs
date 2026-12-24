@@ -2,14 +2,14 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using PadShift.Core.Actions;
-using PadShift.Core.Input;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Makes a custom action for a button: first its kind, then what it does, then its name.</summary>
-internal sealed class NewActionDialog(AppWindow app, PadControl control) : Shell.Screen(app)
+/// <summary>Makes a custom action: first its kind, then what it does, then its name.</summary>
+/// <param name="use">Gets the ID of the new action, puts it where it was wanted, and goes back there.</param>
+internal sealed class NewActionDialog(AppWindow app, Action<string> use) : Shell.Screen(app)
 {
     private readonly TextBlock _note = Text("", 16);
 
@@ -48,9 +48,9 @@ internal sealed class NewActionDialog(AppWindow app, PadControl control) : Shell
         App.Open(new NameDialog(App, "Name this action", UserActions.Shorten(suggestion), UserActions.NameProblem, name =>
         {
             if (App.Actions.Add(name, kind, target) is not { } action) return "";
-            App.Library.Change("Button", p => p with { Settings = p.Settings with { Controls = p.Settings.Controls.WithAction(control, action.Id) } });
             if (action.IsScript) App.Actions.Edit(action);
-            return PadControls.IsExtra(control) ? "extras" : Widgets.ControllerWidget.IdOf(control);
+            use(action.Id);
+            return null;
         }));
 
     private async Task PickFile()

@@ -14,7 +14,7 @@ public class OverlayCanvasTests
     public void AskedToRedrawItCountsAsMovingUntilItHasDrawn()
     {
         // The window asks before the first frame of a glide is drawn. A "no" here would leave the ring on the old target.
-        var state = new OverlayState(new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero, () => ControllerType.DualSense);
+        var state = new OverlayState(new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero, () => ControllerType.DualSense, id => id);
         var canvas = new OverlayCanvas(state, new PixelRect(0, 0, 100, 100));
         Assert.False(canvas.IsMoving);
         canvas.Redraw();

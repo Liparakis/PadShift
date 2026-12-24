@@ -12,8 +12,8 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Types a name with the controller, or with a keyboard.</summary>
 /// <param name="problem">Explains why a name cannot be used, or returns null.</param>
-/// <param name="save">Uses the name and returns the ID of the control to focus next.</param>
-internal sealed class NameDialog(AppWindow app, string title, string start, Func<string, string?> problem, Func<string, string> save) : Shell.Screen(app)
+/// <param name="save">Uses the name and returns the ID of the control to focus next, or null when it opened another dialog itself.</param>
+internal sealed class NameDialog(AppWindow app, string title, string start, Func<string, string?> problem, Func<string, string?> save) : Shell.Screen(app)
 {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890-_. ";
     private const int Columns = 10;
@@ -113,7 +113,6 @@ internal sealed class NameDialog(AppWindow app, string title, string start, Func
 
     private void Save()
     {
-        if (Problem is not null) return;
-        App.CloseDialog(save(_name.Trim()));
+        if (Problem is null && save(_name.Trim()) is { } next) App.CloseDialog(next);
     }
 }

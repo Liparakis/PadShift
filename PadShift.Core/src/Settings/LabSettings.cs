@@ -14,6 +14,9 @@ public sealed record LabSettings
     /// <summary>Which control plays which role. Not a tunable number, so it is not in the catalog.</summary>
     public ControlMap Controls { get; init; } = ControlMap.Default;
 
+    /// <summary>What the quick menu holds.</summary>
+    public QuickMenuLayout Menu { get; init; } = QuickMenuLayout.Default;
+
     // Pointer
     public double PointerSpeed { get; init; } = 1500;
     public double PointerCurve { get; init; } = 1.8;
@@ -55,6 +58,7 @@ public sealed record LabSettings
     public double ChordStickThreshold { get; init; } = 0.35;
     public double EscapeHoldMs { get; init; } = 400;
     public double CloseHoldMs { get; init; } = 500;
+    public double MenuHoldMs { get; init; } = 220;
 
     // Scroll
     public double ScrollSpeed { get; init; } = 14;

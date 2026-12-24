@@ -1,10 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using PadShift.Lab.Dialogs;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Widgets;
 
-/// <summary>Theme, undo, arranging, and lab tools.</summary>
+/// <summary>Theme, undo, the quick menu, arranging, and lab tools.</summary>
 internal sealed class ToolsWidget(AppWindow app) : Shell.Screen(app)
 {
     public override string Title => "Tools";
@@ -28,6 +29,7 @@ internal sealed class ToolsWidget(AppWindow app) : Shell.Screen(app)
 
         row.Children.Add(new Border { Width = 14 });
         if (App.Library.CanUndo) row.Children.Add(Tool("undo", Icons.Undo, App.Undo, "Undo"));
+        row.Children.Add(Tool("menu", Icons.Wheel, () => App.Open(new QuickMenuDialog(App)), "Quick menu"));
         row.Children.Add(Tool("arrange", Icons.Arrange, App.Arrange, "Move, resize, and hide widgets"));
         row.Children.Add(Tool("tools", Icons.Tools, App.OpenTools, "Lab tools: every value, timings, developer view"));
         // Leaves the corner free for resizing.

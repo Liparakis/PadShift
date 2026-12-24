@@ -28,6 +28,7 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 | Right stick click | Middle-click, which opens a link in a new tab |
 | View (tap) | Switch windows |
 | Menu (tap) | Start menu |
+| **Menu (hold)** | **Quick menu** |
 
 ### RT as click
 
@@ -87,6 +88,29 @@ On by default, and it can be turned off or forgotten in **Make it yours**. It is
 This only changes how strongly an item holds the pointer. It never moves the pointer or clicks by itself. The item effects need the magnet or slow near items.
 
 Stored in `habits.json` on this computer only: keyed hashes of app, kind and name, with counts. No names are stored. Someone with the file could still test whether a guessed name is in it. At most 2000 entries.
+
+## Quick menu (hold Menu)
+
+Hold Menu, point with the left stick or the D-pad, and let go. The left hand points because the right thumb holds the button.
+
+- **A flick is enough.** Pointing counts from the first moment. The menu is only drawn after 220 ms, so someone who knows the direction never sees it.
+- **Changing one's mind:** back to the middle for a quarter of a second, or B, LB or View. Then nothing runs. A D-pad choice stays, so B cancels it.
+- **Volume and zoom go on** while they stay chosen.
+- **Without holding:** the action "Quick menu" on any button opens it to stay. A or RT runs the choice, B or Menu closes it.
+- A stick already in use keeps moving the pointer. After the menu closes, the stick does nothing until it is let go.
+
+| Direction | Action |
+|---|---|
+| Up, down | Volume up, volume down |
+| Left, right | Previous track, next track |
+| Up right | Play or pause |
+| Down right | Screenshot |
+| Down left | Show desktop |
+| Up left | Mute the microphone, for every app |
+
+Each profile has its own menu, so an app with a profile can have one too. Share codes leave out an unchanged menu, so this default must never change without a new kind of code.
+
+Before 24 December 2026, Menu opened Start however long it was held. Now only a tap does.
 
 ## While the on-screen keyboard is open
 
@@ -164,7 +188,7 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 | Magnetism | Radius, speed on a target, snapping strength, tilt that breaks free, settle time |
 | Jumps | Weights for distance, alignment and same row or column, search angle, repeat delay, interval, speed-up and fastest repeat |
 | Click | RT press and release points, pointer stabilization time, stick change that overrides it |
-| Buttons | Stick tilt that starts an LB action, hold times for Escape and Close |
+| Buttons | Stick tilt that starts an LB action, hold times for Escape, Close, and the quick menu |
 | Scroll | Top speed, response curve |
 | Windows | Move speed, resize speed, title bar height, how far past an edge a window snaps |
 | Feedback | Highlight thickness, glide time, hold time before button hints show, rumble strength |
@@ -223,7 +247,7 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 - Each direction of a stick or the D-pad can swap with another direction of the same one, for example to invert scrolling. The middle stands for the whole stick or D-pad.
 - Paddles and other extra buttons do nothing at first. Each can repeat the role of any button, a trigger, a stick click, or a D-pad direction, without taking it away. A paddle that repeats a trigger pulls it fully.
 - The stop gesture always uses the real View and Menu buttons. A paddle cannot trigger it.
-- Remapping belongs to a profile. Profile files now use format version 3, which adds directions and extra buttons. Older files still load. An older PadShift refuses version 3 files.
+- Remapping belongs to a profile. Files are written in the oldest format that can hold the profile, and older files still load. The formats are listed in `ConfigurationFormat`.
 
 ## Custom controllers
 

@@ -38,7 +38,8 @@ internal static class GuideLayer
         [(Abilities.Magnet, new Vector(0, -1)), (Abilities.Slowdown, new Vector(1, 0)), (Abilities.Jumps, new Vector(0, 1))];
     private static readonly Vector TuneSide = new(-1, 0);
 
-    private static readonly IBrush Dim = new ImmutableRadialGradientBrush(
+    /// <summary>Darkens what is behind a menu, softly towards the edge.</summary>
+    public static readonly IBrush Dim = new ImmutableRadialGradientBrush(
     [
         new ImmutableGradientStop(0, Color.FromArgb(240, 0, 0, 0)),
         new ImmutableGradientStop(0.65, Color.FromArgb(225, 0, 0, 0)),
@@ -148,6 +149,7 @@ internal static class GuideLayer
         new("Slow", PadControl.LeftTrigger),
         new("Window", PadControl.LeftBumper),
         new("Movement", PadControl.View),
+        new("Quick menu", PadControl.Menu),
         new("Hold to stop", PadControl.View, PadControl.Menu) { IsFixed = true },
     ];
 

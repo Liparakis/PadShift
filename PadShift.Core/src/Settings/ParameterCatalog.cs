@@ -61,6 +61,7 @@ public static class ParameterCatalog
         new("button.chord_stick", "Buttons", "Stick tilt that starts an LB action", "", 0.15, 0.8, 0.01, s => s.ChordStickThreshold, (s, v) => s with { ChordStickThreshold = v }),
         new("button.escape_hold", "Buttons", "Hold B for Escape", "ms", 150, 1200, 10, s => s.EscapeHoldMs, (s, v) => s with { EscapeHoldMs = v }),
         new("button.close_hold", "Buttons", "Hold LB + B to close", "ms", 200, 2000, 50, s => s.CloseHoldMs, (s, v) => s with { CloseHoldMs = v }),
+        new("button.menu_hold", "Buttons", "Hold Menu before the quick menu shows", "ms", 100, 1000, 10, s => s.MenuHoldMs, (s, v) => s with { MenuHoldMs = v }),
 
         new("scroll.speed", "Scroll", "Top speed", "notches/s", 1, 60, 1, s => s.ScrollSpeed, (s, v) => s with { ScrollSpeed = v }),
         new("scroll.curve", "Scroll", "Response curve", "", 1, 4, 0.1, s => s.ScrollCurve, (s, v) => s with { ScrollCurve = v }),

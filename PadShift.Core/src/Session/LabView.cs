@@ -36,6 +36,8 @@ public sealed record LabView
     public InputLayer Layer { get; init; }
     /// <summary>The on-screen keyboard, while it is open.</summary>
     public KeyboardView? Keyboard { get; init; }
+    /// <summary>The quick menu, while it shows.</summary>
+    public QuickMenuView? Menu { get; init; }
     public Target? Highlight { get; init; }
     public HighlightState HighlightState { get; init; }
     public Selection? LastSelection { get; init; }

@@ -98,7 +98,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
 
     private void Add(LabConfiguration incoming)
     {
-        if (ApproveDialog.Known(App, incoming).Any() && !App.Library.Profiles.Any(p => p.Settings.Controls.Equals(incoming.Settings.Controls))) App.Open(new ApproveDialog(App, incoming, Import));
+        if (ApproveDialog.Known(App, incoming).Any() && !App.Library.Profiles.Any(p => p.Settings.Controls.Equals(incoming.Settings.Controls) && p.Settings.Menu.Equals(incoming.Settings.Menu))) App.Open(new ApproveDialog(App, incoming, Import));
         else Import(incoming);
     }
 
@@ -109,7 +109,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
 
         // The one setting that decides whether PadShift acts inside a game, so it is never taken over unseen.
         var warning = App.Library.Current.Settings.SilentInFullscreen == 0 ? ". It stays on in full-screen apps" : "";
-        var missing = App.Library.Current.Settings.Controls.Actions.Count(a => App.Actions.Find(a.Action) is null);
+        var missing = ApproveDialog.AllOf(App, App.Library.Current).Count(a => App.Actions.IsMissing(a.Action));
         if (missing > 0) warning += $". {missing} of its actions {(missing == 1 ? "is" : "are")} not on this computer";
         App.Toast((isNew ? $"Added {name}" : $"You already have this as {name}") + warning);
     }

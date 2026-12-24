@@ -29,7 +29,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance)
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         var host = new LabHost(new LabFolder(dataFolder));
         var library = new ProfileLibrary(host.Folder, host.Session, ControllerType.DualSense, host.Problems);
-        var state = new OverlayState(host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected);
+        var state = new OverlayState(host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected, host.Actions.NameOf);
         var overlay = new OverlayController(state);
         var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
         var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show);

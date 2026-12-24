@@ -19,10 +19,12 @@ public sealed class ConfigurationFormatException(string message, Exception? inne
 /// above the sixth. Older files stay valid as they are, and a profile that needs neither is still written as version 3,
 /// so older builds can read it and its share code stays the same. Version 5 added "abilities", for mixes that have no
 /// "model" name. The "aim" model and its values were removed. A file with them is read as the hybrid model.
+/// Version 6 added "menu", the action IDs of the quick menu clockwise from the top, and the actions of PadShift itself.
 /// </remarks>
 public static class ConfigurationFormat
 {
-    public const int Version = 5;
+    public const int Version = 6;
+    private const int VersionWithoutMenu = 5;
     private const int VersionWithoutAbilities = 4;
     private const string RemovedValues = "aim.";
     private const int VersionWithoutActions = 3;
@@ -36,7 +38,7 @@ public static class ConfigurationFormat
 
     private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
 
-    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities);
+    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu);
 
     public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
 
@@ -53,12 +55,14 @@ public static class ConfigurationFormat
         var last = PadControls.Extra(ExtrasBeforeVersion4);
         var isNew = map.Actions.Count > 0 || PadControls.All.Any(c => c > last && map.RoleOf(c) != c);
         var model = AbilityNames.ModelOf(configuration.Abilities);
+        var menu = configuration.Settings.Menu.Equals(QuickMenuLayout.Default) ? null : configuration.Settings.Menu.Actions;
+        var needsNewest = menu is not null || map.Actions.Any(a => !CustomAction.IsId(a.Action));
         return JsonSerializer.Serialize(
             new Document(
-                model is null ? Version : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
+                needsNewest ? Version : model is null ? VersionWithoutMenu : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
                 Write(PadControls.All.Where(c => map.RoleOf(c) != c), c => PadControls.IdOf(map.RoleOf(c))),
                 Write(map.Actions.Select(a => a.Control), c => map.ActionOf(c)!),
-                model is null ? AbilityNames.Of(configuration.Abilities) : null), options);
+                model is null ? AbilityNames.Of(configuration.Abilities) : null, menu), options);
     }
 
     private static SortedDictionary<string, string>? Write(IEnumerable<PadControl> controls, Func<PadControl, string> value)
@@ -72,7 +76,7 @@ public static class ConfigurationFormat
         var actions = new Dictionary<PadControl, string>();
         foreach (var (control, action) in savedActions ?? [])
         {
-            if (PadControls.Find(control) is not { } from || !CustomAction.IsId(action)) throw new ConfigurationFormatException($"The action of '{control}' is not valid.");
+            if (PadControls.Find(control) is not { } from || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException($"The action of '{control}' is not valid.");
             actions[from] = action;
         }
 
@@ -88,6 +92,13 @@ public static class ConfigurationFormat
         }
 
         return ControlMap.FromChanges(changes, actions) ?? throw new ConfigurationFormatException("The remapped controls do not fit together.");
+    }
+
+    private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved)
+    {
+        if (saved is null) return QuickMenuLayout.Default;
+        if (!saved.All(a => a is null || BuiltInActions.IsActionId(a))) throw new ConfigurationFormatException("The quick menu has an action that is not valid.");
+        return QuickMenuLayout.From(saved) ?? throw new ConfigurationFormatException($"The quick menu needs {QuickMenuLayout.Places} places.");
     }
 
     public static LabConfiguration Read(string json)
@@ -112,7 +123,7 @@ public static class ConfigurationFormat
         var abilities = (document.Abilities is { } names ? AbilityNames.From(names) : AbilityNames.FromModel(document.Model))
             ?? throw new ConfigurationFormatException("The file uses a way to move that this build does not know.");
 
-        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions) };
+        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions), Menu = ReadMenu(document.Menu) };
         var unknown = new Dictionary<string, double>();
         foreach (var (id, value) in document.Parameters ?? [])
         {

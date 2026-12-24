@@ -31,6 +31,13 @@ internal sealed class InputSender : IDisposable
         [DesktopKey.SwitchWindows] = [Windows, Tab],
         [DesktopKey.Backspace] = [0x08], [DesktopKey.Delete] = [0x2E], [DesktopKey.Enter] = [0x0D], [DesktopKey.Space] = [0x20],
         [DesktopKey.NextLanguage] = [Windows, 0x20],
+        [DesktopKey.VolumeUp] = [0xAF], [DesktopKey.VolumeDown] = [0xAE], [DesktopKey.Mute] = [0xAD],
+        [DesktopKey.PlayPause] = [0xB3], [DesktopKey.NextTrack] = [0xB0], [DesktopKey.PreviousTrack] = [0xB1],
+        [DesktopKey.ShowDesktop] = [Windows, 'D'], [DesktopKey.Screenshot] = [Windows, Shift, 'S'],
+        [DesktopKey.Copy] = [Control, 'C'], [DesktopKey.Cut] = [Control, 'X'], [DesktopKey.Paste] = [Control, 'V'],
+        [DesktopKey.Undo] = [Control, 'Z'], [DesktopKey.Redo] = [Control, 'Y'], [DesktopKey.SelectAll] = [Control, 'A'], [DesktopKey.Find] = [Control, 'F'],
+        [DesktopKey.NewTab] = [Control, 'T'], [DesktopKey.CloseTab] = [Control, 'W'], [DesktopKey.ReopenTab] = [Control, Shift, 'T'],
+        [DesktopKey.Refresh] = [0x74], [DesktopKey.FullScreen] = [0x7A], [DesktopKey.ZoomIn] = [Control, 0xBB], [DesktopKey.ZoomOut] = [Control, 0xBD],
     };
 
     private readonly EventWaitHandle _heldFlag = HeldButtonGuard.CreateFlag();

@@ -2,7 +2,7 @@
 
 Living record of direction, decisions, and evidence. Engineering rules live in [CLAUDE.md](../CLAUDE.md).
 
-Last updated: 2026-12-22. **Phase: the interaction lab is built and waiting for hands-on testing.**
+Last updated: 2026-12-24. **Phase: from interaction lab to product. What is done and what is next: [ROADMAP.md](ROADMAP.md).**
 
 Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery design and measurements: [DISCOVERY.md](DISCOVERY.md)
 

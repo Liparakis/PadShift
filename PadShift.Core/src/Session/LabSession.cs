@@ -1,5 +1,5 @@
-using System.Diagnostics;
 using System.Numerics;
+using PadShift.Core.Actions;
 using PadShift.Core.Diagnostics;
 using PadShift.Core.Discovery;
 using PadShift.Core.Geometry;
@@ -26,8 +26,6 @@ namespace PadShift.Core.Session;
 /// </remarks>
 public sealed class LabSession
 {
-    // How long a jump waits for a window that is being read for the first time.
-    private const double FirstReadWait = 0.6;
     private const double MaximumStep = 0.05;
     private const float LandingTolerance = 2.5f;
 
@@ -37,15 +35,15 @@ public sealed class LabSession
     private readonly TriggerSwitch _trigger = new();
     private readonly ButtonActions _buttons;
     private readonly ControlRemapper _remapper = new();
-    private readonly DirectionRepeater _repeater = new();
+    private readonly DirectionControls _directions;
     private readonly PointerMotion _motion = new();
     private readonly ClickStabilizer _stabilizer = new();
     private readonly Magnet _magnet = new();
-    private readonly JumpNavigator _jumps = new();
     private readonly HoverFinder _hover = new();
     private readonly HabitTracker _habits;
     private readonly HighlightChooser _highlight = new();
     private readonly OnScreenKeyboard _keyboard;
+    private readonly QuickMenu _menu = new();
     private readonly WindowManipulation _windows = new();
     private readonly ScrollMotion _scroll = new();
     private readonly SessionGate _gate = new();
@@ -64,7 +62,6 @@ public sealed class LabSession
     private Vector2 _landing;
     private Target? _focus;
     private Target? _nearby;
-    private (Direction Direction, double Deadline)? _waitingJump;
     private double _lastTargetUse = double.NegativeInfinity;
     private long _noticeId;
     private double _noticeAt;
@@ -77,6 +74,7 @@ public sealed class LabSession
         _desktop = desktop;
         _discovery = discovery;
         Timings = timings;
+        _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
         _buttons = new ButtonActions(desktop, Run);
         _keyboard = new OnScreenKeyboard(desktop);
@@ -126,7 +124,7 @@ public sealed class LabSession
     public event Action? ViewChanged;
     public event Action<AppCommand>? AppCommandRequested;
     public event Action<LabCommand>? CommandRequested;
-    /// <summary>Asks to run a custom action, by its ID. The handler must return at once and says itself what went wrong.</summary>
+    /// <summary>Asks to run an action that the session cannot carry out itself, by its ID. The handler must return at once and says itself what went wrong.</summary>
     public event Action<string>? ActionRequested;
     /// <summary>Asks for a short rumble. The value is a relative strength from 0 to 1.</summary>
     public event Action<double>? RumbleRequested;
@@ -197,12 +195,17 @@ public sealed class LabSession
             if (now - _lastTargetUse < settings.DiscoveryIdleSeconds) _lastTargetUse = now;
         }
 
-        var baseLeft = _input.OwnsLeftStick(InputLayer.Base) ? left : Vector2.Zero;
+        var isPulled = _trigger.IsDown && !wasDown;
+        var isTyping = _keyboard.IsOpen;
+        var isChoosing = !_inApp && !isTyping && UpdateMenu(reading, left, isPulled, settings);
+        var baseLeft = _input.OwnsLeftStick(InputLayer.Base) && !_menu.OwnsStick ? left : Vector2.Zero;
         var baseRight = _input.OwnsRightStick(InputLayer.Base) ? right : Vector2.Zero;
-        if (_keyboard.IsOpen) UpdateKeyboard(reading, baseLeft, _trigger.IsDown && !wasDown, settings);
-        else
+        if (isTyping) UpdateKeyboard(reading, baseLeft, isPulled, settings);
+        else UpdatePointer(reading, baseLeft, seconds, settings);
+
+        // The press that closed the keyboard or the menu must not click as well.
+        if (!isTyping && !isChoosing)
         {
-            UpdatePointer(reading, baseLeft, seconds, settings);
             UpdateDirections(settings);
             UpdateClicks(wasDown, settings);
             if (_inApp) AppCommands.Send(_input, _desktop, AppCommandRequested);
@@ -223,18 +226,18 @@ public sealed class LabSession
         _input.Reset(current);
         _trigger.Reset();
         _buttons.Cancel();
-        _repeater.Reset();
+        _directions.Reset();
         _motion.Stop();
         _windows.Reset();
         _highlight.Reset();
         _habits.Reset();
         _keyboard.Close();
-        _waitingJump = null;
+        _menu.Reset();
         _lastTargetUse = double.NegativeInfinity;
         DropFocus();
         _nearby = null;
         _discovery.SetDemand(default);
-        _view = _view with { Layer = InputLayer.Base, Keyboard = null, Highlight = null, WindowOutline = null, WindowEdges = WindowEdges.None, CloseProgress = 0 };
+        _view = _view with { Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null, WindowEdges = WindowEdges.None, CloseProgress = 0 };
     }
 
     // PadShift's own window gained or lost the controller. Anything held stays with the previous owner.
@@ -243,9 +246,9 @@ public sealed class LabSession
         _inApp = !_inApp;
         _input.Reset(reading);
         _buttons.Cancel();
-        _repeater.Reset();
+        _directions.Reset();
         _keyboard.Close();
-        _waitingJump = null;
+        _menu.Reset();
         DropFocus();
 
         // RT keeps its click, since pulling it on a window is what brings that window to the front.
@@ -287,69 +290,26 @@ public sealed class LabSession
 
         if (velocity == Vector2.Zero) return;
         if (_focus is not null) DropFocus();
-        _waitingJump = null;
+        _directions.StopWaiting();
         Move(_pointer + velocity * (float)seconds);
     }
 
     private void UpdateDirections(LabSettings settings)
     {
-        var repeat = _repeater.Update(
-            _input.HeldButtons(InputLayer.Base), _now, settings.RepeatDelayMs / 1000, settings.RepeatIntervalMs / 1000,
-            settings.RepeatAcceleration, settings.RepeatFastestMs / 1000);
-        if (repeat is { } press)
+        var mayJump = !_inApp && Abilities.HasFlag(Abilities.Jumps);
+        var step = _directions.Update(_input.HeldButtons(InputLayer.Base), mayJump, _pointer, _focus ?? NearbyItem, _now, settings);
+        if (step.HasLooked) _lastTargetUse = _now;
+        if (step.Selection is { } selection) _view = _view with { LastSelection = selection, DecidedAt = _now };
+        if (step.Target is { } target)
         {
-            if (_inApp) AppCommandRequested?.Invoke(AppCommands.Of(press.Direction));
-            else if (!Abilities.HasFlag(Abilities.Jumps)) _buttons.PressArrow(press.Direction);
-            else if (_waitingJump is null || press.IsFirst) TryJump(press.Direction, press.IsFirst, settings);
-        }
-        else if (_waitingJump is { } waiting)
-        {
-            if (_now < waiting.Deadline) TryJump(waiting.Direction, false, settings);
-            else
-            {
-                _waitingJump = null;
-                Notify("Could not read this app in time", NoticeKind.Warning);
-            }
-        }
-    }
-
-    private void TryJump(Direction direction, bool isFirst, LabSettings settings)
-    {
-        _lastTargetUse = _now;
-        var started = Stopwatch.GetTimestamp();
-        var scene = _discovery.Current;
-        if (settings.DiscoveryEnabled <= 0)
-        {
-            // Does nothing else, so a comparison with discovery off measures only discovery.
-            if (isFirst) Notify("Reading app targets is off", NoticeKind.Warning);
-            return;
+            Focus(target);
+            _usage = _usage with { Jumps = _usage.Jumps + 1 };
         }
 
-        var jump = _jumps.Press(scene, _pointer, _focus ?? NearbyItem, direction, isFirst, settings);
-        if (jump.Outcome == JumpOutcome.Waiting)
-        {
-            if (isFirst || _waitingJump is null) _waitingJump = (direction, _now + FirstReadWait);
-            return;
-        }
-
-        _waitingJump = null;
-        Timings.AddDecision(started, _now - scene.CapturedAt);
-        _view = _view with { LastSelection = jump.Selection, DecidedAt = _now };
-        switch (jump.Outcome)
-        {
-            case JumpOutcome.Moved:
-                Focus(jump.Selection.Chosen!);
-                _usage = _usage with { Jumps = _usage.Jumps + 1 };
-                break;
-            case JumpOutcome.AtEdge when isFirst:
-                RumbleRequested?.Invoke(0.5);
-                Notify(jump.Selection.Reason, NoticeKind.Info);
-                break;
-            case JumpOutcome.NoTargets:
-                _buttons.PressArrow(direction);
-                Notify($"{jump.Selection.Reason}. Sending arrow keys", NoticeKind.Warning);
-                break;
-        }
+        if (step.IsAtEdge) RumbleRequested?.Invoke(0.5);
+        if (step.Press is { } press && _inApp) AppCommandRequested?.Invoke(AppCommands.Of(press));
+        else if (step.Press is { } arrow) _buttons.PressArrow(arrow);
+        if (step.Message is { } message) Notify(message, step.IsAtEdge ? NoticeKind.Info : NoticeKind.Warning);
     }
 
     private void UpdateClicks(bool triggerWasDown, LabSettings settings)
@@ -400,17 +360,36 @@ public sealed class LabSession
     private void UpdateButtons(LabSettings settings)
     {
         _buttons.Update(_input, settings.Controls, _now, settings.EscapeHoldMs / 1000);
-        if (_input.Pressed(InputLayer.Base, PadButtons.Y))
-        {
-            _clicks.Cancel();
-            DropFocus();
-            _motion.Stop();
-            _keyboard.Open();
-        }
+        if (_input.Pressed(InputLayer.Base, PadButtons.Y)) OpenKeyboard();
 
         if (!_input.Pressed(InputLayer.Base, PadButtons.LeftStick) || _desktop.GetActiveWindow() is not { } window) return;
         DropFocus();
         Move(window.Bounds.Center);
+    }
+
+    private void OpenKeyboard()
+    {
+        _clicks.Cancel();
+        DropFocus();
+        _motion.Stop();
+        _keyboard.Open();
+    }
+
+    /// <summary>Returns true while the menu has the buttons, including the update in which it closes.</summary>
+    private bool UpdateMenu(in PadState reading, Vector2 stick, bool isPulled, LabSettings settings)
+    {
+        var step = _menu.Update(_input, stick, isPulled, !_trigger.IsDown, settings.Menu, _now, settings.MenuHoldMs / 1000);
+        if (step.HasMoved) RumbleRequested?.Invoke(0.3);
+        if (step.IsOver)
+        {
+            _input.Reset(reading);
+            _directions.Reset();
+        }
+
+        if (_menu.IsOpen) _buttons.Cancel();
+        if (step.IsTap) _desktop.PressKey(DesktopKey.StartMenu);
+        if (step.Run is { } action) Run(action);
+        return _menu.IsOpen || step.IsOver;
     }
 
     private void UpdateKeyboard(in PadState reading, Vector2 stick, bool isPulled, LabSettings settings)
@@ -420,7 +399,7 @@ public sealed class LabSession
 
         // What closed it belongs to the keyboard until it is let go.
         _input.Reset(reading);
-        _repeater.Reset();
+        _directions.Reset();
     }
 
     private void UpdateScroll(Vector2 stick, double seconds, LabSettings settings)
@@ -456,7 +435,10 @@ public sealed class LabSession
     private void Run(string action)
     {
         RumbleRequested?.Invoke(0.6);
-        ActionRequested?.Invoke(action);
+        if (BuiltInActions.Find(action)?.Key is { } key) _desktop.PressKey(key);
+        else if (action == BuiltInActions.QuickMenu) _menu.Open(_now);
+        else if (action == BuiltInActions.Keyboard) OpenKeyboard();
+        else ActionRequested?.Invoke(action);
     }
 
     private void Notify(string text, NoticeKind kind)
@@ -476,6 +458,7 @@ public sealed class LabSession
             Abilities = Abilities,
             Layer = _input.Modifier,
             Keyboard = _keyboard.View,
+            Menu = _menu.View,
             Highlight = highlight,
             HighlightState = _clicks.IsWaiting ? HighlightState.Checking
                 : suspect ? HighlightState.Suspect : HighlightState.Current,

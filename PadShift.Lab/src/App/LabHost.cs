@@ -1,4 +1,5 @@
 using System.Numerics;
+using PadShift.Core.Actions;
 using PadShift.Core.Diagnostics;
 using PadShift.Core.Discovery;
 using PadShift.Core.Session;
@@ -59,8 +60,9 @@ internal sealed class LabHost : IDisposable
     // On the input thread.
     private void Run(string id)
     {
-        if (Actions.Find(id) is { } action) Runner.Run(action);
-        else Session.Announce("This button's action is not on this computer");
+        if (id == BuiltInActions.MuteMicrophone) Runner.ToggleMicrophone();
+        else if (Actions.Find(id) is { } action) Runner.Run(action);
+        else Session.Announce("This action is not on this computer");
     }
 
     public void Dispose()

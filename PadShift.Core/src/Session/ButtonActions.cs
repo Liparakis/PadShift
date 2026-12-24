@@ -22,7 +22,6 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run)
         if (input.Pressed(layer, PadButtons.RightBumper)) desktop.PressKey(DesktopKey.NextTab);
         if (input.LeftBumperTapped) Tap(PadControl.LeftBumper, DesktopKey.PreviousTab);
         if (input.ViewTapped) Tap(PadControl.View, DesktopKey.SwitchWindows);
-        if (input.Released(layer, PadButtons.Menu)) desktop.PressKey(DesktopKey.StartMenu);
 
         void Tap(PadControl role, DesktopKey key)
         {

@@ -6,28 +6,42 @@ using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Asks before a profile from outside puts the user's own actions on buttons, since those can run programs.</summary>
+/// <summary>Asks before a profile from outside puts the user's own actions on buttons or in the quick menu, since those can run programs.</summary>
 /// <param name="add">Adds the profile that was agreed to.</param>
 internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Action<LabConfiguration> add) : Shell.Screen(app)
 {
     public override string Title => "This profile runs your actions";
     public override string FirstFocus => "without";
 
-    /// <summary>The buttons that would run something that exists here. An action that does not exist cannot run.</summary>
-    public static IEnumerable<(PadControl Control, string Action)> Known(AppWindow app, LabConfiguration profile) =>
-        profile.Settings.Controls.Actions.Where(a => app.Actions.Find(a.Action) is not null);
+    /// <summary>Where it would run something that exists here. An action that does not exist cannot run.</summary>
+    public static IEnumerable<(string Place, string Action)> Known(AppWindow app, LabConfiguration profile) =>
+        AllOf(app, profile).Where(a => app.Actions.Find(a.Action) is not null);
+
+    /// <summary>Every action of a profile, and where it is.</summary>
+    public static IEnumerable<(string Place, string Action)> AllOf(AppWindow app, LabConfiguration profile) =>
+        profile.Settings.Controls.Actions.Select(a => (ButtonNames.Of(a.Control, app.Library.Shown), a.Action))
+            .Concat(profile.Settings.Menu.Actions.OfType<string>().Select(a => ("Quick menu", a)));
 
     public override Control Build() => Column(16, Heading(Title, 28), new ScrollViewer
     {
         MaxHeight = 260,
-        Content = Column(4, [.. Known(App, incoming).Select(a => Text($"{ButtonNames.Of(a.Control, App.Library.Shown)}: {App.Actions.Find(a.Action)!.Name}", 18))]),
+        Content = Column(4, [.. Known(App, incoming).Select(a => Text($"{a.Place}: {App.Actions.NameOf(a.Action)}", 18))]),
     }, Row(10,
         Button("without", ButtonLook.Action, "Add without them", () => add(Without())),
         Button("with", ButtonLook.Action, "Add with them", () => add(incoming)),
         Button("cancel", ButtonLook.Action, "Cancel", () => App.CloseDialog())));
 
-    private LabConfiguration Without() => incoming with
+    private LabConfiguration Without()
     {
-        Settings = incoming.Settings with { Controls = Known(App, incoming).Aggregate(incoming.Settings.Controls, (map, a) => map.WithAction(a.Control, null)) },
-    };
+        var (controls, menu) = (incoming.Settings.Controls, incoming.Settings.Menu);
+        foreach (var (control, action) in incoming.Settings.Controls.Actions.Where(a => IsMine(a.Action))) controls = controls.WithAction(control, null);
+        for (var place = 0; place < QuickMenuLayout.Places; place++)
+        {
+            if (IsMine(menu.Actions[place])) menu = menu.With(place, null);
+        }
+
+        return incoming with { Settings = incoming.Settings with { Controls = controls, Menu = menu } };
+
+        bool IsMine(string? action) => App.Actions.Find(action) is not null;
+    }
 }

@@ -75,6 +75,7 @@ internal static class Icons
     public const string Delete = "M4 7H20M9 7V4H15V7M6 7L7 21H17L18 7M10 11V17M14 11V17";
     public const string Share = "M12 15V3M7 8L12 3L17 8M5 13V21H19V13";
     public const string Tools = "M4 7H11M17 7H20M4 17H7M13 17H20M17 7A3 3 0 1 1 11 7A3 3 0 1 1 17 7M13 17A3 3 0 1 1 7 17A3 3 0 1 1 13 17";
+    public const string Wheel = "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M14.5 9.5L18.4 5.6M9.5 9.5L5.6 5.6M14.5 14.5L18.4 18.4M9.5 14.5L5.6 18.4";
     public const string Undo = "M9 5L4 10L9 15M4 10H14A5 5 0 0 1 14 20H9";
     public const string Arrange = "M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15";
     public const string Close = "M5 5L19 19M19 5L5 19";

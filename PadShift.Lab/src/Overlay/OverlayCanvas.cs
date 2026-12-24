@@ -54,6 +54,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
                 IsMoving |= KeyboardLayer.IsMoving(keyboard);
             }
 
+            if (view.Menu is { } menu && view.State == SessionState.Running) DrawMenu(context, menu, unit);
             DrawGuide(context, unit);
         }
 
@@ -63,6 +64,15 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         {
             state.Timings.Highlight.Add((MonotonicClock.Now - view.DecidedAt) * 1000);
         }
+    }
+
+    private void DrawMenu(DrawingContext context, QuickMenuView menu, double unit)
+    {
+        var fade = state.Settings.HighlightAnimationMs / 1000;
+        var opacity = fade <= 0 ? 1 : Math.Clamp(state.MenuAge / fade, 0, 1);
+        IsMoving |= opacity < 1;
+        using var _ = context.PushOpacity(opacity);
+        QuickMenuLayer.Draw(context, menu, state.NameOf, display, unit, state.Symbols, state.Settings.Controls);
     }
 
     private void DrawGuide(DrawingContext context, double unit)

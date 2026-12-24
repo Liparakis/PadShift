@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using PadShift.Core.Actions;
 using PadShift.Platform.Windows.Desktop;
 
@@ -23,6 +24,19 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
 
     /// <summary>Runs a script in a window that stays open, so its output and errors can be read.</summary>
     public void Try(CustomAction action) => ThreadPool.QueueUserWorkItem(_ => Start(action, isTrial: true));
+
+    /// <summary>Mutes the microphone, or turns it on again, and says which. Returns at once.</summary>
+    public void ToggleMicrophone() => ThreadPool.QueueUserWorkItem(_ =>
+    {
+        try
+        {
+            report(Microphone.Toggle() ? "Microphone muted" : "Microphone on");
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException)
+        {
+            report("No microphone found");
+        }
+    });
 
     private void Start(CustomAction action, bool isTrial)
     {

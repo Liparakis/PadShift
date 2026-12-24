@@ -30,7 +30,13 @@ internal sealed class UserActions
 
     /// <summary>The name of the action that a control runs, or null when it plays its role.</summary>
     public string? NameFor(PadControl control, ControlMap map) =>
-        map.ActionOf(control) is not { } id ? null : Find(id)?.Name ?? "Missing action";
+        map.ActionOf(control) is { } id ? NameOf(id) : null;
+
+    /// <summary>The name of any action, made by the user or part of PadShift.</summary>
+    public string NameOf(string id) => BuiltInActions.Find(id)?.Name ?? Find(id)?.Name ?? "Missing action";
+
+    /// <summary>True for an action that does not exist here, such as one from someone else's profile.</summary>
+    public bool IsMissing(string id) => BuiltInActions.Find(id) is null && Find(id) is null;
 
     public static string? NameProblem(string name) =>
         name.Length == 0 ? "Enter a name." : name.Length > LongestName ? $"Use up to {LongestName} characters." : null;

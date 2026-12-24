@@ -24,15 +24,17 @@ internal sealed class ActionDialog(AppWindow app, PadControl control) : Shell.Sc
     {
         var tools = Row(10);
         if (!IsExtra) tools.Children.Add(Button("move", ButtonLook.Action, "Swap", Move, "Swap with another button"));
-        tools.Children.Add(Button("new", ButtonLook.Action, "New action", () => App.Open(new NewActionDialog(App, control))));
+        tools.Children.Add(Button("new", ButtonLook.Action, "New action", () => App.Open(new NewActionDialog(App, id => Assign(App, control, m => m.WithAction(control, id))))));
+        if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Button("menu", ButtonLook.Action, "Quick menu", () => App.Open(new QuickMenuDialog(App))));
         if (App.Actions.Find(Map.ActionOf(control)) is { } current) tools.Children.Add(Button("edit", ButtonLook.Action, "Edit", () => App.Open(new EditActionDialog(App, control, current.Id)), $"Edit {current.Name}"));
 
         var list = Column(2);
         var own = Map.RoleOf(control);
         var isFree = Map.ActionOf(control) is null;
         list.Children.Add(BuildRole(IsExtra ? control : own, isFree && (!IsExtra || own == control)));
-        if (Map.ActionOf(control) is { } missing && App.Actions.Find(missing) is null) list.Children.Add(BuildAction(missing, "Missing action", "Not on this computer"));
+        if (Map.ActionOf(control) is { } missing && App.Actions.IsMissing(missing)) list.Children.Add(BuildAction(missing, "Missing action", "Not on this computer"));
         foreach (var action in App.Actions.All) list.Children.Add(BuildAction(action.Id, action.Name, NewActionDialog.NameOf(action.Kind)));
+        foreach (var action in BuiltInActions.All) list.Children.Add(BuildAction(action.Id, action.Name, ""));
         if (IsExtra)
         {
             foreach (var role in ControlMap.ExtraRoles) list.Children.Add(BuildRole(role, isFree && role == own));
@@ -69,5 +71,5 @@ internal sealed class ActionDialog(AppWindow app, PadControl control) : Shell.Sc
     }
 
     private ActionButton BuildAction(string id, string name, string kind) =>
-        Choice(ActionPrefix + id, Row(12, Text(name, 18), Text(kind, 15, Theme.Quiet)), Map.ActionOf(control) == id, () => Assign(App, control, m => m.WithAction(control, id)), $"{name}, {kind}");
+        Choice(ActionPrefix + id, Row(12, Text(name, 18), Text(kind, 15, Theme.Quiet)), Map.ActionOf(control) == id, () => Assign(App, control, m => m.WithAction(control, id)), kind.Length > 0 ? $"{name}, {kind}" : name);
 }
