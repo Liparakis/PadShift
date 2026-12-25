@@ -157,10 +157,10 @@ internal sealed class ProfileLibrary
     public void Tune(Func<LabSettings, LabSettings> change)
     {
         var contents = ShelfOf(Connected).Contents;
-        Put(Connected, contents with
+        Put(Connected, WithFollowers(contents, contents with
         {
             Profiles = contents.Profiles.Replace(Active, Active with { Settings = change(Active.Settings) }),
-        });
+        }));
         _history.Clear();
         Changed?.Invoke();
     }
@@ -188,6 +188,7 @@ internal sealed class ProfileLibrary
     /// <summary>Adds a profile from outside to the shown controller and selects it. One with the same content is not added twice.</summary>
     public (string Name, bool IsNew) Import(LabConfiguration incoming)
     {
+        incoming = incoming with { Follows = false };
         if (Shown == Connected) Sync();
         if (Profiles.FirstOrDefault(p => Content(p) == Content(incoming)) is { } known)
         {
@@ -199,7 +200,7 @@ internal sealed class ProfileLibrary
         Create(name, incoming);
         return (name, true);
 
-        static string Content(LabConfiguration profile) => ConfigurationFormat.Write(profile with { Name = "" });
+        static string Content(LabConfiguration profile) => ConfigurationFormat.Write(profile with { Name = "", Follows = false });
     }
 
     // The name becomes a file name, so one from outside is cleaned first.
@@ -270,7 +271,7 @@ internal sealed class ProfileLibrary
         var active = InUse(contents);
         if (active.Abilities == abilities) return;
         if (Shown == Connected) Remember(contents, "Movement");
-        Put(Connected, contents with { Profiles = contents.Profiles.Replace(active, active with { Abilities = abilities }) });
+        Put(Connected, WithFollowers(contents, contents with { Profiles = contents.Profiles.Replace(active, active with { Abilities = abilities }) }));
         Changed?.Invoke();
     }
 
@@ -327,11 +328,18 @@ internal sealed class ProfileLibrary
     {
         if (Shown == Connected) Sync();
         var before = ShelfOf(Shown).Contents;
-        var after = change(before);
+        var after = WithFollowers(before, change(before));
         if (after.CurrentName == before.CurrentName && after.BaseName == before.BaseName && after.Apps == before.Apps && after.Profiles.SequenceEqual(before.Profiles)) return;
         Remember(before, what);
         Put(Shown, after);
         Changed?.Invoke();
+    }
+
+    // Default is what the others follow, so a change to it reaches them at once and they stay complete by themselves.
+    private static Contents WithFollowers(Contents before, Contents after)
+    {
+        var (old, now) = (before.Named(DefaultName), after.Named(DefaultName));
+        return old == now ? after : after with { Profiles = after.Profiles.ConvertAll(p => p.Follows && p.Name != DefaultName ? ProfileParts.Follow(p, old, now) : p) };
     }
 
     private void Remember(Contents before, string what)

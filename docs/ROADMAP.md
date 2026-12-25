@@ -10,7 +10,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 |---|---|---|---|
 | 1 | Actions of PadShift itself, and the quick menu | Gestures, sequences, menus and later voice all need one set of actions | Built, not tried |
 | 2 | Gestures for every button: hold, double tap, recorded combos (built). Action sequences | Closes the largest gap in customization | Gestures built, not tried. Sequences next |
-| 3 | Profiles that inherit: factory, personal, category, app | Without it, one change must be repeated in every profile. Best before Workshop | Planned |
+| 3 | Profiles that inherit: factory, personal, category, app | Without it, one change must be repeated in every profile. Best before Workshop | Built, except categories. One profile can already belong to many apps |
 | 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Styles kept by the owner. The stick speed was too fast and is now adjustable, to be tried again |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Planned |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Planned |
@@ -22,7 +22,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 |---|---|---|
 | Navigation | Free pointer, magnet, slow near items, D-pad jumps, hidden and covered items left out. Tried | Text selection. Stopping at a window in the way (open question) |
 | Customization | Swapping roles, extra buttons, own actions and scripts, gestures, curves, deadzones, trigger points | Action sequences. Rumble per event. A reset that works when PadShift cannot be operated |
-| Profiles | Per controller and per app, codes, files, undo, versions, approval of outside actions | Milestone 3. Preview before adding |
+| Profiles | Per controller and per app, codes, files, undo, versions, approval of outside actions | Categories of apps |
 | Keyboard | Own keyboard, Windows languages, English suggestions. Tried. Three typing styles, tried. Two sticks was slowed down after that, not tried again | Milestone 4 |
 | Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app | Menus inside menus. Own size and place |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display | Fast app switcher. Checks with displays of different scaling |

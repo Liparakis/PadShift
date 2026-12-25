@@ -7,6 +7,9 @@ namespace PadShift.Core.Settings;
 /// <summary>A saved experiment. Unknown parameters are kept so an older build cannot erase them.</summary>
 public sealed record LabConfiguration(string Name, Abilities Abilities, LabSettings Settings)
 {
+    /// <summary>Whether it takes over changes to the Default profile, except where it has its own. Never shared.</summary>
+    public bool Follows { get; init; }
+
     public IReadOnlyDictionary<string, double> Unknown { get; init; } = new Dictionary<string, double>();
 }
 
@@ -23,6 +26,7 @@ public sealed class ConfigurationFormatException(string message, Exception? inne
 /// Version 7 added "gestures", the action of each <see cref="PadGesture"/> by its ID.
 /// Version 8 added "combos", the action of each <see cref="PadCombo"/> by its ID. A "together" gesture, two buttons in any
 /// order, was removed. It is read as two combos, one for each order.
+/// "follows" needs no version of its own. An older build leaves it out and keeps the values.
 /// </remarks>
 public static class ConfigurationFormat
 {
@@ -44,13 +48,13 @@ public static class ConfigurationFormat
 
     private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
 
-    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu, SortedDictionary<string, string>? Gestures, SortedDictionary<string, string>? Combos);
+    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu, SortedDictionary<string, string>? Gestures, SortedDictionary<string, string>? Combos, bool? Follows);
 
     public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
 
     /// <summary>The shortest file that reads back as the same profile while the defaults stay the same.</summary>
     internal static string WriteChanges(LabConfiguration configuration) =>
-        Write(configuration, ParameterCatalog.All.Where(p => p.Get(configuration.Settings) != p.Default), Compact);
+        Write(configuration with { Follows = false }, ParameterCatalog.All.Where(p => p.Get(configuration.Settings) != p.Default), Compact);
 
     private static string Write(LabConfiguration configuration, IEnumerable<Parameter> parameters, JsonSerializerOptions options)
     {
@@ -70,7 +74,8 @@ public static class ConfigurationFormat
                 Write(map.Actions.Select(a => a.Control), c => map.ActionOf(c)!),
                 model is null ? AbilityNames.Of(configuration.Abilities) : null, menu,
                 map.Gestures.Count == 0 ? null : new SortedDictionary<string, string>(map.Gestures.ToDictionary(g => g.Gesture.Id, g => g.Action), StringComparer.Ordinal),
-                map.Combos.Count == 0 ? null : new SortedDictionary<string, string>(map.Combos.ToDictionary(c => c.Combo.Id, c => c.Action), StringComparer.Ordinal)), options);
+                map.Combos.Count == 0 ? null : new SortedDictionary<string, string>(map.Combos.ToDictionary(c => c.Combo.Id, c => c.Action), StringComparer.Ordinal),
+                configuration.Follows ? true : null), options);
     }
 
     private static SortedDictionary<string, string>? Write(IEnumerable<PadControl> controls, Func<PadControl, string> value)
@@ -160,6 +165,6 @@ public static class ConfigurationFormat
             else if (!RemovedValues.Any(r => id.StartsWith(r, StringComparison.Ordinal))) unknown[id] = value;
         }
 
-        return new LabConfiguration(document.Name ?? "Unnamed", abilities, settings) { Unknown = unknown };
+        return new LabConfiguration(document.Name ?? "Unnamed", abilities, settings) { Unknown = unknown, Follows = document.Follows == true };
     }
 }

@@ -33,7 +33,7 @@ internal sealed class ProfilesWidget(AppWindow app) : Shell.Screen(app)
         var tools = Row(0);
         if (library.Current.Name != ProfileLibrary.DefaultName)
         {
-            tools.Children.Add(Tool("apps", Icons.Apps, () => App.Open(new AppsDialog(App)), "Apps for this profile"));
+            tools.Children.Add(Tool("apps", Icons.Apps, () => App.Open(new AppsDialog(App)), "Apps for this profile, and what it changes"));
             tools.Children.Add(Tool("rename", Icons.Rename, Rename, "Rename profile"));
             tools.Children.Add(Tool("delete", Icons.Delete, Delete, "Delete profile"));
         }
@@ -59,11 +59,11 @@ internal sealed class ProfilesWidget(AppWindow app) : Shell.Screen(app)
         return row;
     }
 
-    // A new profile is a copy, ready to use. Naming it can wait.
+    // A new profile is a copy, ready to use. Naming it can wait. It follows Default until the user says otherwise.
     private void Create()
     {
         var name = App.Library.SuggestName();
-        App.Library.Create(name, App.Library.Current);
+        App.Library.Create(name, App.Library.Current with { Follows = true });
         App.Draw(Prefix + name);
     }
 

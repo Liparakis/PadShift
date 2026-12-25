@@ -77,12 +77,21 @@ The four squares in the **Profiles** widget choose apps for the current profile.
 - Buttons that are held during a switch keep their meaning until all are let go.
 - Shared profiles do not say which apps you use.
 
+### Following Default
+
+A new profile follows **Default**: a change to Default reaches it at once, except where it already has a value of its own. The four squares turn this off, and **See what it changes** lists every difference. Pressing one takes it from Default again.
+
+- Profiles from before this, and profiles from other people, do not follow Default until you turn it on.
+- Every profile is still saved complete, so an older build can use it. If an older build saves it, it stops following.
+- Swapped buttons count as one thing. If a change does not fit together with the profile's own buttons, its buttons stay as they are.
+
 ### Sharing profiles
 
 The arrow in the **Profiles** widget shares the current profile, or adds one, as a code or a file.
 
 - The code is the whole profile. The same profile always gives the same code, and a code always gives that exact profile. Nothing is uploaded, and codes never expire.
 - The name is part of the profile, so another name gives another code. The controller type is not: a profile is added to the controller you are looking at.
+- Before a profile is added, PadShift lists what it does differently from a new PadShift.
 - A profile you already have is not added twice. If only its name is taken, it gets a number.
 - A wrong or cut-off code is refused. Values outside the allowed range are limited.
 - PadShift tells you when an added profile stays on in full-screen apps.

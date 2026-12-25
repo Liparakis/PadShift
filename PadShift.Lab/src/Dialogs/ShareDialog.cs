@@ -75,7 +75,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
         await using (var stream = await file.OpenWriteAsync())
         await using (var writer = new StreamWriter(stream))
         {
-            await writer.WriteAsync(ConfigurationFormat.Write(profile));
+            await writer.WriteAsync(ConfigurationFormat.Write(profile with { Follows = false }));
         }
 
         _note.Text = $"Saved {file.Name}";
@@ -96,7 +96,9 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
         }
     }
 
-    private void Add(LabConfiguration incoming)
+    private void Add(LabConfiguration incoming) => App.Open(new PreviewDialog(App, incoming, () => Approve(incoming)));
+
+    private void Approve(LabConfiguration incoming)
     {
         if (ApproveDialog.Known(App, incoming).Any() && !App.Library.Profiles.Any(p => p.Settings.Controls.Equals(incoming.Settings.Controls) && p.Settings.Menu.Equals(incoming.Settings.Menu))) App.Open(new ApproveDialog(App, incoming, Import));
         else Import(incoming);

@@ -5,7 +5,7 @@ using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Chooses the apps that switch to the current profile by themselves.</summary>
+/// <summary>Chooses the apps that switch to the current profile by themselves, and whether it follows Default.</summary>
 internal sealed class AppsDialog : Shell.Screen
 {
     private const string Prefix = "app:";
@@ -28,8 +28,15 @@ internal sealed class AppsDialog : Shell.Screen
         return Column(16,
             Heading(Title, 28),
             Text(App.Library.AppsOf(name).Any() ? "PadShift uses this profile in these apps only." : "Choose apps, and PadShift switches to this profile in them.", 16, Theme.Quiet),
-            new ScrollViewer { MaxHeight = 340, Content = _apps.Count > 0 ? list : Text("Open an app first, then come back.", 18) },
-            Row(12, Button("done", ButtonLook.Action, "Done", () => App.CloseDialog())));
+            new ScrollViewer { MaxHeight = 280, Content = _apps.Count > 0 ? list : Text("Open an app first, then come back.", 18) },
+            Choice("follow", Column(1, Text("Follow Default", 18), Text("Changes to Default come here too, except where this profile has its own", 15, Theme.Quiet)), App.Library.Current.Follows, Follow, "Follow Default"),
+            Row(12, Button("changes", ButtonLook.Action, "See what it changes", () => App.Open(new ChangesDialog(App))), Button("done", ButtonLook.Action, "Done", () => App.CloseDialog())));
+    }
+
+    private void Follow()
+    {
+        App.Library.Change("Following Default", p => p with { Follows = !p.Follows });
+        App.Draw("follow");
     }
 
     private ActionButton BuildApp(string app)

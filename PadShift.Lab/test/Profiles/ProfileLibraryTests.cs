@@ -50,6 +50,29 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
+    public void AFollowerTakesChangesToDefaultExceptWhereItHasItsOwn()
+    {
+        var library = Open();
+        library.Create("Browsing", library.Current with { Follows = true });
+        library.Create("Alone", library.Current with { Follows = false });
+        library.Select("Browsing");
+        library.Change("Speed", p => Speed(p, 2000));
+        library.Select("Default");
+        library.Change("Two", p => Speed(p, 1000) with { Abilities = Abilities.Magnet, Settings = Speed(p, 1000).Settings with { MagnetRadius = 90, Controls = p.Settings.Controls.WithAction(PadControl.Y, "padshift:copy") } });
+        LabConfiguration Named(ProfileLibrary from, string name) => from.Profiles.Single(p => p.Name == name);
+        var browsing = Named(library, "Browsing");
+        Assert.Equal((2000, 90, Abilities.Magnet), (browsing.Settings.PointerSpeed, browsing.Settings.MagnetRadius, browsing.Abilities));
+        Assert.Equal("padshift:copy", browsing.Settings.Controls.ActionOf(PadControl.Y));
+        Assert.Equal(LabSettings.Default, Named(library, "Alone").Settings);
+
+        library.Flush();
+        Assert.True(Named(Open(), "Browsing").Follows);
+        library.Undo();
+        Assert.Equal((2000, LabSettings.Default.MagnetRadius), (Named(library, "Browsing").Settings.PointerSpeed, Named(library, "Browsing").Settings.MagnetRadius));
+        Assert.False(ConfigurationFormat.Read(ShareCode.Read(ShareCode.Write(browsing)) is var shared ? ConfigurationFormat.Write(shared) : "").Follows);
+    }
+
+    [Fact]
     public void AnAbilityChangedInAnAppBelongsToThatAppsProfile()
     {
         var library = Open();
