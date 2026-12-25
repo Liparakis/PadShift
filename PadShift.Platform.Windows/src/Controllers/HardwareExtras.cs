@@ -25,7 +25,7 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
     private bool _isGyroOn;
     private double _batteryAt;
     private bool _hasWarned;
-    private (bool IsLeft, byte Start, byte Strength) _resistance;
+    private Resistance _resistance = Resistance.None;
 
     public static ControllerFeatures FeaturesOf(SDL_Gamepad* pad)
     {
@@ -41,14 +41,14 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
     {
         _pad = pad;
         _features = pad == null ? ControllerFeatures.None : FeaturesOf(pad);
-        (_finger, _isGyroOn, _batteryAt, _hasWarned, _resistance) = (null, false, 0, false, default);
+        (_finger, _isGyroOn, _batteryAt, _hasWarned, _resistance) = (null, false, 0, false, Resistance.None);
         monitor.Battery = null;
     }
 
     /// <summary>Lets go of the triggers while the controller is still open.</summary>
     public void Release()
     {
-        if (_pad != null) Resist(default);
+        if (_pad != null) Resist(Resistance.None);
     }
 
     /// <summary>Adds what the hands do to a reading.</summary>
@@ -77,7 +77,7 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         }
 
         // Off whenever PadShift rests, so a game never gets a stiff trigger.
-        if (_features.HasFlag(ControllerFeatures.TriggerResistance)) Resist(isRunning ? Wanted(settings) : default);
+        if (_features.HasFlag(ControllerFeatures.TriggerResistance)) Resist(isRunning ? Wanted(settings) : Resistance.None);
         if (now < _batteryAt) return;
         _batteryAt = now + BatteryInterval;
         ReadBattery();
@@ -111,26 +111,48 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         _hasWarned = isLow;
     }
 
-    // The trigger that clicks gets stiff just before the point where it clicks, and gives way after it.
-    private static (bool, byte, byte) Wanted(LabSettings settings) => settings.TriggerResistance <= 0 ? default
-        : (settings.Controls.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger, (byte)Math.Clamp(settings.ClickPressPoint * 255 - 45, 16, 180), (byte)(settings.TriggerResistance * 255));
+    // The trigger that clicks gets stiff just before the point where it clicks, and gives way after it. The one that slows
+    // the pointer works along its whole way, so it is evenly stiff.
+    private static Resistance Wanted(LabSettings settings)
+    {
+        const int before = 45, width = 45;
+        var start = (byte)Math.Clamp(settings.ClickPressPoint * 255 - before, 16, 180);
+        var click = settings.TriggerResistance <= 0 ? Effect.Off : new Effect(Effect.Section, start, (byte)(start + width), Strength(settings.TriggerResistance));
+        var slow = settings.LeftTriggerResistance <= 0 ? Effect.Off : new Effect(Effect.Even, 0, Strength(settings.LeftTriggerResistance), 0);
+        return settings.Controls.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger ? new Resistance(click, slow) : new Resistance(slow, click);
 
-    private void Resist((bool IsLeft, byte Start, byte Strength) wanted)
+        static byte Strength(double share) => (byte)(Math.Clamp(share, 0, 1) * 255);
+    }
+
+    private void Resist(Resistance wanted)
     {
         if (wanted == _resistance) return;
         _resistance = wanted;
         const int length = 47, right = 10, left = 21;
-        const byte both = 0x04 | 0x08, off = 0x05, section = 0x02;
-        const byte width = 45;
+        const byte both = 0x04 | 0x08;
         var report = stackalloc byte[length];
-        new Span<byte>(report, length).Clear();
-        (report[0], report[right], report[left]) = (both, off, off);
-        if (wanted.Strength > 0)
-        {
-            var at = wanted.IsLeft ? left : right;
-            (report[at], report[at + 1], report[at + 2], report[at + 3]) = (section, wanted.Start, (byte)(wanted.Start + width), wanted.Strength);
-        }
-
+        var bytes = new Span<byte>(report, length);
+        bytes.Clear();
+        bytes[0] = both;
+        Put(bytes[right..], wanted.Right);
+        Put(bytes[left..], wanted.Left);
         SDL_SendGamepadEffect(_pad, (nint)report, length);
+
+        static void Put(Span<byte> place, Effect effect) => (place[0], place[1], place[2], place[3]) = (effect.Mode, effect.First, effect.Second, effect.Third);
+    }
+
+    /// <summary>What one trigger does. The meaning of the other values depends on the mode.</summary>
+    private readonly record struct Effect(byte Mode, byte First, byte Second, byte Third)
+    {
+        /// <summary>Stiff from a place on, with a strength.</summary>
+        public const byte Even = 0x01;
+        /// <summary>Stiff between two places, with a strength.</summary>
+        public const byte Section = 0x02;
+        public static Effect Off => new(0x05, 0, 0, 0);
+    }
+
+    private readonly record struct Resistance(Effect Left, Effect Right)
+    {
+        public static Resistance None => new(Effect.Off, Effect.Off);
     }
 }

@@ -16,7 +16,7 @@ internal sealed class ChangesDialog(AppWindow app) : Shell.Screen(app)
     private LabConfiguration General => App.Library.Profiles.First(p => p.Name == ProfileLibrary.DefaultName);
     private IReadOnlyList<ProfilePart> Parts => ProfileParts.Differences(App.Library.Current, General);
 
-    public override void Back() => App.Open(new AppsDialog(App));
+    public override void Back() => App.Open(new ProfileDialog(App));
 
     public override Control Build() => Column(16,
         Column(3, Heading(Title, 28), Text(Parts.Count > 0 ? "Press one to take it from Default again" : "Nothing. It is the same as Default", 16, Theme.Quiet)),

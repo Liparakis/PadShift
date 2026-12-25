@@ -21,7 +21,35 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
     private ControllerType Type => App.Library.Shown;
     private ControlMap Map => App.Library.Current.Settings.Controls;
+    private bool _wantsAll = target == Prefix + "DoubleTap" || ComboOf(target) is not null;
+
+    // Double-taps and combos stay out of the way until they are used or asked for.
+    private bool ShowsAll => _wantsAll || Map.Gestures.Any(g => g.Gesture.Uses(control) && g.Gesture.Kind == GestureKind.DoubleTap) || Map.Combos.Any(c => c.Combo.Starter == control);
+
     private bool IsExtra => PadControls.IsExtra(control);
+
+    // Built once, so the knob slides. Null for everything that cannot get stiff.
+    private readonly StepSlider? _stiffness = ControllerWidget.FeaturesOf(app).HasFlag(ControllerFeatures.TriggerResistance) && ParameterOf(app.Library.Current.Settings.Controls.RoleOf(control)) is { } parameter
+        ? new StepSlider(app, parameter, "Stiffness", 0.2, Side, v => v switch { <= 0 => "Off", < 0.4 => "Light", < 0.75 => "Medium", _ => "Strong" })
+        : null;
+
+    private static string? ParameterOf(PadControl role) => role switch
+    {
+        PadControl.RightTrigger => "trigger.resistance",
+        PadControl.LeftTrigger => "trigger.resistance_left",
+        _ => null,
+    };
+
+    // The trigger that clicks also clicks while its stiffness is tried out. That must not press the button below the pointer.
+    private bool IsTryingOut => Map.RoleOf(control) == PadControl.RightTrigger && Environment.TickCount64 - _lastPull < 250;
+    private long _lastPull = long.MinValue / 2;
+
+    public override void Live(in PadState reading)
+    {
+        if ((control == PadControl.LeftTrigger ? reading.LeftTrigger : reading.RightTrigger) > 0.1) _lastPull = Environment.TickCount64;
+    }
+
+    private bool CanTilt => Map.RoleOf(control) == PadControl.LeftTrigger && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Gyro);
 
     public override string Title => ButtonNames.Of(control, Type);
 
@@ -33,7 +61,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     protected override Control BuildTargets()
     {
         var cards = Column(4, Card(Prefix + "Press"));
-        if (Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
+        if (ShowsAll && Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
         else cards.Children.Add(new Border { Padding = new Thickness(14, 9), Child = Column(1, Text("Hold", 14, Theme.Quiet), Text($"{UsualHold}, always", 17)) });
 
@@ -43,13 +71,25 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if (combos.Count > 0) cards.Children.Add(new Border { Padding = new Thickness(14, 12, 0, 2), Child = Text(combos.Count == 1 ? "1 combo" : $"{combos.Count} combos", 14, Theme.Quiet) });
         foreach (var combo in combos) cards.Children.Add(Card(ComboPrefix + combo.Id));
 
-        var tools = Column(8, Tool("record", "Record a combo", () => App.Open(new ComboDialog(App, control))));
-        if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", "Clear its combos", () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
+        var tools = Column(8, ShowsAll ? Tool("record", "Add a combo", () => App.Open(new ComboDialog(App, control))) : Tool("ways", "More ways to press", () =>
+        {
+            _wantsAll = true;
+            App.Draw(Prefix + "DoubleTap");
+        }));
+        if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", "Remove its combos", () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
         if (IsChanged) tools.Children.Add(Tool("clear", $"Reset {Title}", () => Change(Cleared, Prefix + "Press")));
         if (IsExtra) tools.Children.Add(Tool("remove", "Remove this button", Remove));
+        tools.Children.Add(Tool("done", "Done", Leave));
         if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", "Change the quick menu", () => App.Open(new QuickMenuDialog(App))));
 
-        var side = Column(14, Row(16, MarkOf(control), Heading(Title, 28)), new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools);
+        var side = Column(14, Row(16, MarkOf(control), Heading(Title, 28)));
+        if (_stiffness is { } stiffness)
+        {
+            stiffness.IsLocked = () => IsTryingOut;
+            side.Children.Add(Column(6, Text("How hard to pull", 16, Theme.Quiet), stiffness.Line(), Row(8, stiffness.Less("Softer"), stiffness.More("Stiffer"))));
+        }
+        if (CanTilt) side.Children.Add(Switch("tilt", "Tilt to aim while held", App.Library.Current.Settings.GyroSpeed > 0, () => App.Library.Change("Tilt to aim", p => p with { Settings = p.Settings with { GyroSpeed = p.Settings.GyroSpeed > 0 ? 0 : 1 } })));
+        side.Children.AddRange([new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools]);
         if (IsExtra) side.Children.Add(BuildRoles());
         side.Width = Side;
         return side;

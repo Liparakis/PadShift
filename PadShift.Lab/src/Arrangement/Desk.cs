@@ -292,6 +292,6 @@ internal sealed class Desk
         if (_held is not null) Save();
         _held = null;
         IsArranging = false;
-        _app.Draw("arrange");
+        _app.Draw("settings");
     }
 }

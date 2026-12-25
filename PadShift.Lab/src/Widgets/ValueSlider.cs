@@ -15,7 +15,7 @@ internal sealed class ValueSlider : Control
 {
     // Room for the knob at both ends of the line, and for the number after it.
     private const double Inset = 9;
-    private const double NumberWidth = 72;
+    private const double RoomForNumber = 72;
     private const double Thickness = 4;
     // Taking hold this close to the knob does not move it.
     private const double Reach = 10;
@@ -38,12 +38,8 @@ internal sealed class ValueSlider : Control
         _slide = new Glide(this, PartOf(value), () =>
         {
             InvalidateVisual();
-            Slid?.Invoke();
         });
     }
-
-    /// <summary>Raised for every step while the knob slides, before anything is changed.</summary>
-    public event Action? Slid;
 
     /// <summary>Raised once, when the pointer lets go.</summary>
     public event Action<double>? Moved;
@@ -51,7 +47,13 @@ internal sealed class ValueSlider : Control
     /// <summary>The value the knob is at right now, which may still be on its way.</summary>
     public double Shown => _parameter.Minimum + _slide.Value * (_parameter.Maximum - _parameter.Minimum);
 
-    public string Reading => string.Create(CultureInfo.InvariantCulture, $"{(_isPercent ? _value * 100 : _value):0.##} {(_isPercent ? "%" : _parameter.Unit)}").TrimEnd();
+    /// <summary>Says a value in words instead of its number.</summary>
+    public Func<double, string>? Words { get; init; }
+
+    // Without words there is nothing to leave room for.
+    private double NumberWidth => Words?.Invoke(_parameter.Maximum) == "" ? 0 : RoomForNumber;
+
+    public string Reading => Words is not null ? Words(_value) : string.Create(CultureInfo.InvariantCulture, $"{(_isPercent ? _value * 100 : _value):0.##} {(_isPercent ? "%" : _parameter.Unit)}").TrimEnd();
 
     /// <param name="isHeld">True while the controller has hold of it.</param>
     public void Set(double value, bool isHeld, bool atOnce)

@@ -84,6 +84,7 @@ public sealed record LabSettings
     public double TouchpadSpeed { get; init; }
     public double GyroSpeed { get; init; }
     public double TriggerResistance { get; init; }
+    public double LeftTriggerResistance { get; init; }
 
     // Discovery
     public double DiscoveryEnabled { get; init; } = 1;

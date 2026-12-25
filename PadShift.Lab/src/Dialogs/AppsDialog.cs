@@ -21,6 +21,8 @@ internal sealed class AppsDialog : Shell.Screen
     public override string Title => $"Apps for {App.Library.Current.Name}";
     public override string FirstFocus => _apps.Count > 0 ? Prefix + _apps[0] : "done";
 
+    public override void Back() => App.Open(new ProfileDialog(App));
+
     public override Control Build()
     {
         var name = App.Library.Current.Name;
@@ -29,8 +31,8 @@ internal sealed class AppsDialog : Shell.Screen
             Heading(Title, 28),
             Text(App.Library.AppsOf(name).Any() ? "PadShift uses this profile in these apps only." : "Choose apps, and PadShift switches to this profile in them.", 16, Theme.Quiet),
             new ScrollViewer { MaxHeight = 280, Content = _apps.Count > 0 ? list : Text("Open an app first, then come back.", 18) },
-            Choice("follow", Column(1, Text("Follow Default", 18), Text("Changes to Default come here too, except where this profile has its own", 15, Theme.Quiet)), App.Library.Current.Follows, Follow, "Follow Default"),
-            Row(12, Button("changes", ButtonLook.Action, "See what it changes", () => App.Open(new ChangesDialog(App))), Button("done", ButtonLook.Action, "Done", () => App.CloseDialog())));
+            Switch("follow", "Change along with Default", App.Library.Current.Follows, Follow),
+            Row(12, Button("done", ButtonLook.Action, "Done", () => App.CloseDialog())));
     }
 
     private void Follow()

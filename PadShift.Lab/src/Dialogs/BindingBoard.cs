@@ -20,19 +20,42 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     public const string Nothing = "Nothing";
     private const string ActionPrefix = "action:";
 
-    // Where each group is, so all of them fit without scrolling. The user's own actions follow the texts.
-    private static readonly ActionGroup[][] Columns =
-        [[ActionGroup.Basics, ActionGroup.Browser], [ActionGroup.Windows, ActionGroup.Sound], [ActionGroup.Editing], [ActionGroup.PadShift]];
+    private const string GroupPrefix = "group:";
+    private const string Popular = "Popular";
+    private const string Own = "Your own";
+    private const int TilesPerRow = 3;
 
+    // What most people want on a button. It is shown first, so most never need another group.
+    private static readonly string[] PopularIds =
+    [
+        BuiltInActions.Click, BuiltInActions.RightClick, BuiltInActions.Back, "padshift:copy", "padshift:paste", "padshift:undo", BuiltInActions.Keyboard,
+        BuiltInActions.StartMenu, BuiltInActions.SwitchWindows, "padshift:play_pause", "padshift:volume_up", "padshift:volume_down",
+    ];
+
+    // Only for finding faults, so nobody has to wonder about them. They can still be used where they already are.
+    private static readonly string[] Uncommon = [BuiltInActions.DeveloperView, BuiltInActions.MarkMoment];
+    private static readonly string[] Groups = [Popular, .. Enum.GetValues<ActionGroup>().Select(NameOf), Own];
+
+    // The group the user went to, or null for the one with the current action.
+    private string? _group;
     private string _focused = target;
-    private bool _isMoving;
+    // The direction that is moving the focus right now, or null.
+    private AppCommand? _way;
 
-    protected string Target { get; set; } = target;
+    protected string Target
+    {
+        get;
+        set
+        {
+            field = value;
+            _group = null;
+        }
+    } = target;
 
     public override double Width => 1240;
     public override string FirstFocus => isChoosing ? FirstAction : Target;
 
-    private string FirstAction => ActionPrefix + (Shown(SlotOf(Target)) ?? BuiltInActions.All[0].Id);
+    private string FirstAction => ActionPrefix + (Shown(SlotOf(Target)) ?? PopularIds[0]);
 
     protected abstract bool IsTarget(string id);
     protected abstract ActionSlot SlotOf(string target);
@@ -53,23 +76,27 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     public override bool Handle(AppCommand command, string focus)
     {
-        _isMoving = command <= AppCommand.Right;
-        return false;
+        _way = command <= AppCommand.Right ? command : null;
+        if (command is not (AppCommand.PreviousWidget or AppCommand.NextWidget)) return false;
+        var at = Array.IndexOf(Groups, _group ?? GroupOf(SlotOf(Target)));
+        Go(Groups[(at + (command == AppCommand.NextWidget ? 1 : Groups.Length - 1)) % Groups.Length]);
+        return true;
     }
 
     public override void Focused(string id)
     {
-        var (from, isMoving) = (_focused, _isMoving);
-        (_focused, _isMoving) = (id, false);
-        if (!isMoving) return;
+        var (from, way) = (_focused, _way);
+        (_focused, _way) = (id, null);
+        if (way is null) return;
 
-        // Coming back from the actions must not change what they are for.
-        if (IsAction(from) && !IsAction(id)) App.Focus(Target);
+        // Only left leaves the actions, and that must not change what they are for.
+        if (IsAction(from) && !IsAction(id)) App.Focus(way == AppCommand.Left ? Target : from);
         else if (IsTarget(id) && id != Target)
         {
             Target = id;
             App.Draw(id);
         }
+        else if (id.StartsWith(GroupPrefix, StringComparison.Ordinal) && id != GroupPrefix + _group) Go(id[GroupPrefix.Length..]);
     }
 
     public override void Back()
@@ -93,7 +120,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     }
 
     // Everything on the right.
-    private static bool IsAction(string id) => id.StartsWith(ActionPrefix, StringComparison.Ordinal) || id is "new" or "usual" or "edit";
+    private static bool IsAction(string id) => id.StartsWith(ActionPrefix, StringComparison.Ordinal) || id.StartsWith(GroupPrefix, StringComparison.Ordinal) || id is "new" or "usual" or "edit";
 
     private static string? Shown(ActionSlot slot) => slot.Current ?? slot.UsualAction;
 
@@ -108,75 +135,71 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         Grid.SetColumn(tools, 1);
         head.Children.Add(tools);
 
-        var places = ActionPlaces.Find(App.Library.Current.Settings.Controls, ControllerArt.Spots.Select(ControllerWidget.ClickOf).Concat(App.Library.Shown.Extras));
-        var board = new Grid { ColumnDefinitions = new ColumnDefinitions("0.95*,1.02*,1.2*,1.15*"), ColumnSpacing = 6 };
-        for (var i = 0; i < Columns.Length; i++)
+        var group = _group ?? GroupOf(slot);
+        var tabs = Row(2, [.. Groups.Select(g => BuildTab(g, g == group))]);
+        var board = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 10, RowSpacing = 10 };
+        var tiles = IdsIn(group, slot).Select(id => BuildTile(slot, id)).ToList();
+        if (group == Own) tiles.Add(Tile("new", Icons.Add, "Make your own", false, () => App.Open(new NewActionDialog(App, slot))));
+        for (var i = 0; i < tiles.Count; i++)
         {
-            var column = Column(0);
-            foreach (var group in Columns[i])
-            {
-                column.Children.Add(Section(NameOf(group), column.Children.Count == 0));
-                foreach (var action in BuiltInActions.All.Where(a => a.Group == group && a.Id != slot.Hidden)) column.Children.Add(Tile(slot, action.Id, places));
-            }
-
-            if (Columns[i].Contains(ActionGroup.Editing)) AddOwn(column, slot, places);
-            Grid.SetColumn(column, i);
-            board.Children.Add(column);
+            if (i % TilesPerRow == 0) board.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+            Grid.SetRow(tiles[i], i / TilesPerRow);
+            Grid.SetColumn(tiles[i], i % TilesPerRow);
+            board.Children.Add(tiles[i]);
         }
 
-        return Column(6, head, new ScrollViewer { MaxHeight = 556, Content = board });
+        // As high as the largest group, so nothing jumps when the group changes.
+        return Column(18, head, tabs, new ScrollViewer { Height = 322, Content = board });
     }
 
-    private void AddOwn(StackPanel column, ActionSlot slot, ILookup<string, PadControl> places)
+    private void Go(string group)
     {
-        column.Children.Add(Section("Your own", false));
-        if (slot.Current is { } id && App.Actions.IsMissing(id)) column.Children.Add(Tile(slot, id, places));
-        foreach (var action in App.Actions.All.Where(a => !slot.IsStep || a.Kind != ActionKind.Sequence)) column.Children.Add(Tile(slot, action.Id, places));
-        column.Children.Add(Compact(Button("new", ButtonLook.Item, Face(Icons.Add, "Make your own"), () => App.Open(new NewActionDialog(App, slot)), "Make your own action: a shortcut, an app, a website, a script, or several in a row")));
+        _group = group;
+        App.Draw(GroupPrefix + group);
     }
+
+    private ActionButton BuildTab(string group, bool isShown) => new(GroupPrefix + group, ButtonLook.Label, Theme, Text(group, 16, isShown ? 1 : Theme.Quiet), () => Go(group), group)
+    {
+        Padding = new Thickness(14, 8), IsOpen = isShown, IsChosen = isShown, IsBare = !isShown,
+    };
+
+    private IEnumerable<string> IdsIn(string group, ActionSlot slot)
+    {
+        if (group == Popular) return PopularIds;
+        if (group == Own) return (slot.Current is { } id && App.Actions.IsMissing(id) ? [id] : Array.Empty<string>()).Concat(App.Actions.All.Where(a => !slot.IsStep || a.Kind != ActionKind.Sequence).Select(a => a.Id));
+        return BuiltInActions.All.Where(a => NameOf(a.Group) == group && a.Id != slot.Hidden && (a.Id == slot.Current || !Uncommon.Contains(a.Id))).Select(a => a.Id);
+    }
+
+    private static string GroupOf(ActionSlot slot) => Shown(slot) is not { } id || PopularIds.Contains(id) ? Popular : BuiltInActions.Find(id) is { } action ? NameOf(action.Group) : Own;
 
     private static string NameOf(ActionGroup group) => group switch
     {
         ActionGroup.Basics => "Basics",
-        ActionGroup.Sound => "Sound and media",
+        ActionGroup.Sound => "Sound",
         ActionGroup.Windows => "Windows",
         ActionGroup.Editing => "Text",
         ActionGroup.Browser => "Browser",
         _ => "PadShift",
     };
 
-    private static TextBlock Section(string name, bool isFirst)
-    {
-        var text = Text(name, 14, Theme.Quiet);
-        text.Margin = new Thickness(10, isFirst ? 4 : 14, 0, 4);
-        return text;
-    }
+    private ActionButton BuildTile(ActionSlot slot, string id) =>
+        Tile(ActionPrefix + id, ActionIcons.PathOf(id), App.Actions.NameOf(id), id == Shown(slot), () => slot.Put(id == slot.UsualAction ? null : id));
 
-    // Shows the buttons that do it already, so the list is also an overview.
-    private ActionButton Tile(ActionSlot slot, string id, ILookup<string, PadControl> places)
+    private ActionButton Tile(string id, string icon, string name, bool isChosen, Action press)
     {
-        const int most = 2;
-        var (name, isChosen, buttons) = (App.Actions.NameOf(id), id == Shown(slot), places[id].ToList());
-        var face = Face(ActionIcons.PathOf(id), name);
-        Control end = isChosen ? new IconView(Icons.Tick, 18, weight: 2.4) : Row(3, [.. buttons.Take(most).Select(b => new GlyphView(b, App.Library.Shown.Symbols, 16) { Opacity = Theme.Quiet })]);
-        Grid.SetColumn(end, 2);
-        face.Children.Add(end);
-        var label = buttons.Count == 0 ? name : $"{name}, on {string.Join(" and ", buttons.Select(b => ButtonNames.Of(b, App.Library.Shown)))}";
-        return Compact(new ActionButton(ActionPrefix + id, ButtonLook.Item, Theme, face, () => slot.Put(id == slot.UsualAction ? null : id), label) { IsChosen = isChosen });
-    }
-
-    private static Grid Face(string icon, string name)
-    {
-        var text = Text(name, 15);
-        text.TextWrapping = Avalonia.Media.TextWrapping.NoWrap;
-        text.TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis;
+        var text = Text(name, 18);
         Grid.SetColumn(text, 1);
-        return new Grid { ColumnDefinitions = new ColumnDefinitions("29,*,Auto"), Children = { new IconView(icon, 19) { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left }, text } };
-    }
+        var face = new Grid { ColumnDefinitions = new ColumnDefinitions("40,*,Auto"), Children = { new IconView(icon, 26) { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left }, text } };
+        if (isChosen)
+        {
+            var tick = new IconView(Icons.Tick, 20, weight: 2.4);
+            Grid.SetColumn(tick, 2);
+            face.Children.Add(tick);
+        }
 
-    private static ActionButton Compact(ActionButton button)
-    {
-        (button.Padding, button.CornerRadius, button.HorizontalAlignment) = (new Thickness(10, 6), new CornerRadius(10), Avalonia.Layout.HorizontalAlignment.Stretch);
-        return button;
+        return new ActionButton(id, ButtonLook.Item, Theme, face, press, name)
+        {
+            IsChosen = isChosen, IsOpen = true, MinHeight = 72, Padding = new Thickness(18, 10), CornerRadius = new CornerRadius(16), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+        };
     }
 }

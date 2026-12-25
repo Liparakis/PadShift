@@ -22,6 +22,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     public static readonly Thickness Surroundings = new(200, 68, 200, 40);
     private const string LabelPrefix = "label:";
     private const string ExtrasId = "extras";
+    private const string TouchpadId = "touchpad";
     private const double PadWidth = 620;
     private const double PadTop = 40;
     // Labels lie in a column on each side of the controller.
@@ -36,6 +37,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private readonly Panel _caption = new() { Width = Size.Width, Height = 62 };
     private readonly Dictionary<PadControl, ActionButton> _labels = [];
     private ActionButton? _extras;
+    private ActionButton? _touchpad;
     private PadView? _pad;
     private EyesView? _eyes;
     private WiringView? _wire;
@@ -46,6 +48,9 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
 
     public override string Title => "Controller";
     public override string FirstFocus => _focused;
+
+    /// <summary>What the shown controller can do, while it is connected.</summary>
+    public static ControllerFeatures FeaturesOf(AppWindow app) => app.Library.Shown == app.Library.Connected ? app.Monitor.Device?.Features ?? ControllerFeatures.None : ControllerFeatures.None;
 
     /// <summary>Whether an action was picked up and not put down yet.</summary>
     public bool IsCarrying => _carried is not null;
@@ -200,20 +205,39 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         Place(_wholeDPad, dPad.Box.X + PadLeft, dPad.Box.Y + PadTop + PadView.Headroom);
 
         AddHead(sheet, type);
-        _extras = null;
-        if (!IsCarrying && (type.Extras.Count > 0 || type == App.Library.Connected && App.Monitor.Device is not null))
-        {
-            // One small button however many there are, since nobody can know where they are on the controller.
-            var count = type.Extras.Count == 0 ? "Add extra buttons" : type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons";
-            _extras = new ActionButton(ExtrasId, ButtonLook.Label, Theme, Text(count, 14.5), () => App.Open(type.Extras.Count == 0 ? new AddExtraDialog(App) : new ExtrasDialog(App)), count) { Padding = new Thickness(14, 5), HorizontalAlignment = HorizontalAlignment.Center };
-            Place(new Panel { Width = PadWidth, Children = { _extras } }, PadLeft, ExtrasTop);
-        }
-
+        BuildBelow();
         (_caption.Parent as Panel)?.Children.Remove(_caption);
         Place(_caption, 0, Size.Height - _caption.Height);
         ShowCaption();
         ShowLabels();
         return sheet;
+
+        // What has no button of its own to press on the drawing. The touchpad itself can be clicked too.
+        void BuildBelow()
+        {
+            (_extras, _touchpad) = (null, null);
+            if (IsCarrying) return;
+            var below = Row(8);
+            if (FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad))
+            {
+                PlaceSpot(new ActionButton(TouchpadId + ":spot", ButtonLook.Spot, Theme, new Panel(), OpenTouchpad) { Outline = ButtonOutline.OfFace(type), StandsFor = TouchpadId, Focusable = false });
+                _touchpad = Pill(TouchpadId, App.Library.Current.Settings.TouchpadSpeed > 0 ? "Touchpad moves pointer" : "Touchpad", OpenTouchpad);
+            }
+
+            // One however many there are, since nobody can know where they are on the controller.
+            if (type.Extras.Count > 0) _extras = Pill(ExtrasId, type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons", () => App.Open(new ExtrasDialog(App)));
+            below.HorizontalAlignment = HorizontalAlignment.Center;
+            Place(new Panel { Width = PadWidth, Children = { below } }, PadLeft, ExtrasTop);
+
+            ActionButton Pill(string id, string text, Action press)
+            {
+                var pill = new ActionButton(id, ButtonLook.Label, Theme, Text(text, 14.5), press, text) { Padding = new Thickness(14, 5) };
+                below.Children.Add(pill);
+                return pill;
+            }
+        }
+
+        void OpenTouchpad() => App.Open(new TouchpadDialog(App));
 
         void PlaceSpot(ActionButton spot)
         {
@@ -318,6 +342,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     {
         var focused = PartOf(_focused);
         if (_wholeDPad is not null) _wholeDPad.IsVisible = focused == PadControl.DPad;
+        if (_touchpad is not null) _touchpad.IsLit = _focused == TouchpadId;
         if (_extras is not null) _extras.IsLit = _reading.Extras != 0 || _focused == ExtrasId;
         foreach (var (control, label) in _labels)
         {
@@ -345,7 +370,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
 
         if (PartOf(_focused) is not { } part)
         {
-            Say($"Hold {ButtonNames.Of(PadControl.View, type)} + {ButtonNames.Of(PadControl.Menu, type)} for one second to {(State == SessionState.Stopped ? "resume" : "pause")} from anywhere", Theme.Quiet);
+            if (State == SessionState.Stopped) Say($"Hold {ButtonNames.Of(PadControl.View, type)} + {ButtonNames.Of(PadControl.Menu, type)} for a second to go on", 1);
             return;
         }
 

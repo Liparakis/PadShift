@@ -48,7 +48,9 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0) : BindingBoa
             return new ActionButton(Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}") { Outline = outline };
         });
         var side = Column(16, Column(4, Heading(Title, 28), Row(8, Text("Hold", 16, Theme.Quiet), Glyph(PadControl.Menu), Text("to open it", 16, Theme.Quiet))), wheel);
-        if (!Menu.Equals(QuickMenuLayout.Default)) side.Children.Add(Row(0, Button("reset", ButtonLook.Action, "Reset the wheel", Reset, "Bring back the usual quick menu")));
+        var tools = Row(8, Button("done", ButtonLook.Action, "Done", Leave));
+        if (!Menu.Equals(QuickMenuLayout.Default)) tools.Children.Add(Button("reset", ButtonLook.Action, "Reset the wheel", Reset, "Bring back the usual quick menu"));
+        side.Children.Add(tools);
         return side;
     }
 

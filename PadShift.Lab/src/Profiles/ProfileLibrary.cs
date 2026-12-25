@@ -185,6 +185,20 @@ internal sealed class ProfileLibrary
 
     public void Create(string name, LabConfiguration source) => Edit("Profile created", c => (c with { Profiles = Sort(c.Profiles.Add(source with { Name = name })) }).WithChosen(name));
 
+    /// <summary>Adds a profile that one app uses, ready to be changed, and returns its name. An app that has one already keeps it.</summary>
+    public string CreateFor(string app, string wanted)
+    {
+        if (ProfileOf(app) is { } existing)
+        {
+            Select(existing);
+            return existing;
+        }
+
+        var name = FreeName(wanted);
+        Edit("Profile created", c => (c with { Profiles = Sort(c.Profiles.Add(Profiles[0] with { Name = name, Follows = true })), Apps = c.Apps.SetItem(app, name) }).WithChosen(name));
+        return name;
+    }
+
     /// <summary>Adds a profile from outside to the shown controller and selects it. One with the same content is not added twice.</summary>
     public (string Name, bool IsNew) Import(LabConfiguration incoming)
     {

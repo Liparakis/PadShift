@@ -1,8 +1,9 @@
-using System.Globalization;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Widgets;
+using System.Globalization;
 
 namespace PadShift.Lab.Dialogs;
 
@@ -11,7 +12,7 @@ internal static class PartTexts
 {
     public static string Name(AppWindow app, ProfilePart part) => part.Kind switch
     {
-        PartKind.Ability => Enum.Parse<Abilities>(part.Id) switch { Abilities.Magnet => "Magnet", Abilities.Slowdown => "Slow near items", _ => "D-pad jumps" },
+        PartKind.Ability => AbilityTexts.NameOf(Enum.Parse<Abilities>(part.Id)),
         PartKind.Parameter => ParameterCatalog.Find(part.Id) is { } p ? $"{p.Group}: {p.Label}" : part.Id,
         PartKind.MenuPlace => $"Quick menu, {QuickMenuDialog.WayOf(PlaceOf(part)).ToLowerInvariant()}",
         PartKind.Layout => "Swapped buttons",

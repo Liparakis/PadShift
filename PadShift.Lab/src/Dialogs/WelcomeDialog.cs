@@ -148,7 +148,7 @@ internal sealed class WelcomeDialog(AppWindow app, Action? seen = null) : Shell.
         var buttons = Row(12);
         if (CanCalibrate) buttons.Children.Add(Button("calibrate", ButtonLook.Action, "Fit it to my hands", () => App.Open(new CalibrationDialog(App))));
         buttons.Children.Add(Button("done", ButtonLook.Action, "Done", () => App.CloseDialog()));
-        return Centered(Column(18, Heading("One more thing", 32), stop, Text("Hold both for a second to stop PadShift, and again to go on", 19), Text("You find this again under Make it yours", 16, Theme.Quiet), buttons));
+        return Centered(Column(18, Heading("One more thing", 32), stop, Text("Hold both for a second to stop PadShift, and again to go on", 19), Text("You find this again in Settings", 16, Theme.Quiet), buttons));
     }
 
     private StackPanel Dots() => Row(8, [.. Lessons.Select((_, i) => new Border { Width = 9, Height = 9, CornerRadius = new Avalonia.CornerRadius(5), Background = Theme.Ink, Opacity = i <= _at ? 1 : 0.22 })]);

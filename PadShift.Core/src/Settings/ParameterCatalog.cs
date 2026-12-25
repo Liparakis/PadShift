@@ -81,7 +81,8 @@ public static class ParameterCatalog
 
         new("touchpad.speed", "Hardware", "Touchpad moves the pointer (0 = off)", "x", 0, 3, 0.1, s => s.TouchpadSpeed, (s, v) => s with { TouchpadSpeed = v }),
         new("gyro.speed", "Hardware", "Turning aims while LT is held (0 = off)", "x", 0, 4, 0.1, s => s.GyroSpeed, (s, v) => s with { GyroSpeed = v }),
-        new("trigger.resistance", "Hardware", "Resistance at the click (0 = off)", "", 0, 1, 0.05, s => s.TriggerResistance, (s, v) => s with { TriggerResistance = v }),
+        new("trigger.resistance", "Hardware", "RT resistance at the click (0 = off)", "", 0, 1, 0.05, s => s.TriggerResistance, (s, v) => s with { TriggerResistance = v }),
+        new("trigger.resistance_left", "Hardware", "LT resistance (0 = off)", "", 0, 1, 0.05, s => s.LeftTriggerResistance, (s, v) => s with { LeftTriggerResistance = v }),
 
         new("discovery.enabled", "Discovery", "Read app targets", "", 0, 1, 1, s => s.DiscoveryEnabled, (s, v) => s with { DiscoveryEnabled = v }),
         new("discovery.call_budget", "Discovery", "Slow call limit", "ms", 1, 50, 1, s => s.DiscoveryCallBudgetMs, (s, v) => s with { DiscoveryCallBudgetMs = v }),

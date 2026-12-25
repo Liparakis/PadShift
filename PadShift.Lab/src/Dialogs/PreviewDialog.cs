@@ -14,7 +14,7 @@ internal sealed class PreviewDialog(AppWindow app, LabConfiguration incoming, Ac
     public override string Title => $"Add {(incoming.Name.Length > LongestTitle ? incoming.Name[..LongestTitle] : incoming.Name)}?";
     public override string FirstFocus => "add";
 
-    public override void Back() => App.Open(new ShareDialog(App));
+    public override void Back() => App.Open(new ShareDialog(App, isGetting: true));
 
     public override Control Build()
     {

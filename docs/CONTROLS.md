@@ -58,7 +58,7 @@ The left stick always moves the pointer freely. Three abilities can be added in 
 
 | Ability | What it does |
 |---|---|
-| Magnet | Nearby items pull the pointer in. Letting go of the stick puts it in the middle of the item. Pushing away pulls it on to the next one in that direction. Only near its middle does an item pull the pointer back |
+| Snap to items | Nearby items pull the pointer in. Letting go of the stick puts it in the middle of the item. Pushing away pulls it on to the next one in that direction. Only near its middle does an item pull the pointer back |
 | Slow near items | The pointer slows down as it reaches an item. With the magnet it only slows on the item itself, so the magnet stays quick |
 | D-pad jumps | The D-pad goes from item to item. Without it, the D-pad sends arrow keys |
 
@@ -68,7 +68,7 @@ Until December 2026 there were four fixed models. Old profiles and share codes s
 
 ## Calibration
 
-**Make it yours** in the Movement widget, or left in the movement menu (hold View). It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
+**Fit to my hands** below the pointer speed, or left in the movement menu (hold View). It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
 
 1. Sticks at rest: how much they drift sets the deadzones.
 2. Sticks around the edge: how far they reach sets full tilt.
@@ -82,7 +82,7 @@ The advice is based on a general rule for pointing, not on data of many players.
 
 ## Learning habits
 
-On by default, and it can be turned off or forgotten in **Make it yours**. It is gradual, so nothing should feel different from one moment to the next.
+On by default, and it can be turned off or forgotten in **Fit to my hands**. It is gradual, so nothing should feel different from one moment to the next.
 
 - **Items.** Buttons and links start slightly stronger than pictures and empty areas, since most people click them more. Then the user's own clicks take over: items they click hold the pointer more, items they only pass hold it less (0.5 to 1.6 times). Old habits fade.
 - **Order.** When one click has followed another at least twice, the second item gets stronger right after the first.
@@ -185,8 +185,8 @@ The same wheel as the quick menu, with what changes PadShift itself. It stays op
 
 | Direction | Action |
 |---|---|
-| Up / right / down | Magnet / slow near items / D-pad jumps, on or off. A switch shows the state, and the wheel stays open for the next one |
-| Left | Make it yours: calibration and habits |
+| Up / right / down | Snap to items / slow near items / D-pad jumps, on or off. A switch shows the state, and the wheel stays open for the next one |
+| Left | Fit to my hands: calibration and habits |
 | Up left / up right | Previous or next saved profile of this controller type. Profiles that belong to apps are skipped |
 | Down right | Show or hide the PadShift window |
 | Down left | Developer view on or off |
@@ -307,17 +307,17 @@ The basics are actions too: click, right-click, middle-click, back, Escape, prev
 
 ## Touchpad, motion and triggers
 
-What only some controllers have is under the controller's name, in **Touchpad, motion and triggers**. It belongs to the profile, and all of it is off until chosen. Only what the connected controller has is shown.
+What only some controllers have is set on the part it belongs to: press the trigger or the touchpad in the picture. It belongs to the profile, and all of it is off until chosen. Only what the connected controller has is shown.
 
 | Extra | What it does |
 |---|---|
 | Touchpad | A finger moves the pointer. Pressing the touchpad is a button of its own, see extra buttons |
 | Motion | Turning the controller moves the pointer, only while LT is held. The gyro is off otherwise, since it costs battery |
-| Trigger resistance | RT gets stiff just before the point where it clicks. DualSense only. It goes away while PadShift is paused, rests for a game, or ends |
+| How hard to pull | Each trigger has its own. RT gets stiff just before the point where it clicks, LT along its whole way. DualSense only. While its screen is open, pulling RT to feel it presses nothing there. It goes away while PadShift is paused, rests for a game, or ends |
 
 The battery level is shown under the controller's name. At 15 percent a message says so once.
 
-None of this has been tried on a real controller yet. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
+The resistance of RT was tried on a real DualSense, before LT had its own. The rest was not. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
 
 ## Custom controllers
 
