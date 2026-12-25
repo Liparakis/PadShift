@@ -27,17 +27,24 @@ public sealed class ControlRemapper
     private readonly Dictionary<PadControl, bool> _acting = [];
     private readonly List<string> _started = [];
     private readonly GestureReader _gestures = new();
+    private readonly ComboReader _combos;
+
+    public ControlRemapper() => _combos = new ComboReader(_gestures);
+
+    /// <summary>Whether a combo took a button that is already in use. What uses it must let go of it.</summary>
+    public bool TookOver => _combos.TookOver;
 
     /// <summary>The custom actions that the last reading started.</summary>
     public IReadOnlyList<string> Started => _started;
 
     /// <param name="now">In seconds, for gestures.</param>
     /// <param name="mayRun">Whether custom actions run at all now.</param>
+    /// <param name="mayCombine">Whether combos count now.</param>
     /// <param name="mayReplace">Whether they may take the place of a button's usual role now. Extra buttons have none.</param>
-    public PadState Apply(in PadState reading, ControlMap map, bool mayRun = false, bool mayReplace = false, GestureTimes times = default, double now = 0)
+    public PadState Apply(in PadState reading, ControlMap map, bool mayRun = false, bool mayReplace = false, GestureTimes times = default, double now = 0, bool mayCombine = false)
     {
         _started.Clear();
-        var state = _gestures.Apply(reading, map, times, now, mayRun, mayReplace, _started);
+        var state = _gestures.Apply(_combos.Apply(reading, map, times.ComboPause, now, mayCombine, _started), map, times, now, mayRun, mayReplace, _started);
         for (var i = 0; i < map.Actions.Count; i++) state = TakeAction(state, map, map.Actions[i], mayRun, mayRun && mayReplace);
         if (ReferenceEquals(map, ControlMap.Default)) return state with { Extras = 0 };
         var buttons = PadButtons.None;

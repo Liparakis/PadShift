@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -44,6 +44,9 @@ internal abstract class Screen(AppWindow app)
 
     /// <summary>Called when one of this screen's controls is focused, to show its details.</summary>
     public virtual void Focused(string id) { }
+
+    /// <summary>Whether it only listens to the controller, so that the buttons do nothing else.</summary>
+    public virtual bool IsRecording => false;
 
     /// <summary>Called with the controller's state while the window is visible.</summary>
     public virtual void Live(in PadState reading) { }

@@ -33,6 +33,9 @@ public static class PadControls
     public static PadControl Extra(int number) =>
         PadControl.Extra1 + number - 1 is var extra && number > 0 && (int)extra < All.Count ? extra : throw new ArgumentOutOfRangeException(nameof(number));
 
+    /// <summary>The click of a touchpad. The last extra button, since the numbers before it belong to the buttons of the device.</summary>
+    public static PadControl Touchpad => All[^1];
+
     /// <summary>The place of an extra button in <see cref="PadState.Extras"/>.</summary>
     public static UInt128 BitOf(PadControl extra) => UInt128.One << (extra - PadControl.LeftPaddle1);
 

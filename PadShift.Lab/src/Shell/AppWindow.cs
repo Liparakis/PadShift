@@ -317,7 +317,9 @@ internal sealed class AppWindow : Window
     {
         var reading = Library.Shown == Library.Connected ? Monitor.Latest : default;
         foreach (var piece in _desk.Shown) piece.Screen.Live(reading);
-        _dialog?.Live(reading);
+        // Behind another window the buttons belong to that one.
+        if (_dialog?.IsRecording != true || IsActive) _dialog?.Live(reading);
+        Session.IsRecording = _dialog?.IsRecording == true;
     }
 
     private void Execute(AppCommand command)

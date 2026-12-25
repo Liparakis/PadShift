@@ -59,6 +59,7 @@ public sealed unsafe class ControllerInput : IDisposable
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC4, PadControls.Extra(4)),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC5, PadControls.Extra(5)),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC6, PadControls.Extra(6)),
+        (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_TOUCHPAD, PadControls.Touchpad),
     ];
 
     // Buttons that SDL has no name for follow after the named ones, by their number on the device. That number is
@@ -228,7 +229,7 @@ public sealed unsafe class ControllerInput : IDisposable
         }
 
         SDL_free(bindings);
-        var most = PadControls.MostExtras - (PadControls.Extra(NamedExtras + 1) - PadControl.LeftPaddle1);
+        var most = PadControls.Touchpad - PadControls.Extra(NamedExtras + 1);
         return [.. Enumerable.Range(0, Math.Clamp(SDL_GetNumJoystickButtons(SDL_GetGamepadJoystick(pad)), 0, most)).Where(i => !known.Contains(i))];
     }
 

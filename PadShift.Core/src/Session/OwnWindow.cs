@@ -13,6 +13,7 @@ internal sealed class OwnWindow
     private const float Bump = 8;
 
     private volatile bool _isInFront;
+    private volatile bool _isRecording;
     private bool _wasInFront;
     private bool _owns;
     private Vector2? _start;
@@ -23,6 +24,13 @@ internal sealed class OwnWindow
     {
         get => _isInFront;
         set => _isInFront = value;
+    }
+
+    /// <summary>Whether that window only records the buttons now, so they do nothing else. Safe from any thread.</summary>
+    public bool IsRecording
+    {
+        get => _isRecording && _isInFront;
+        set => _isRecording = value;
     }
 
     /// <param name="isHolding">True during a drag or while a modifier is held. The owner never changes in the middle of one.</param>

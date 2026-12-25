@@ -82,9 +82,9 @@ internal static class RoleTexts
         var gestures = profile.Settings.Controls.Gestures.Where(g => g.Gesture.Uses(control)).Select(g => (When: g.Gesture.Kind switch
         {
             GestureKind.Hold => "Hold",
-            GestureKind.DoubleTap => "Double-tap",
-            _ => $"With {ButtonNames.Of(g.Gesture.Control == control ? g.Gesture.With!.Value : g.Gesture.Control, type)}",
-        }, What: nameOf(g.Action))).ToList();
+            _ => "Double-tap",
+        }, What: nameOf(g.Action)))
+            .Concat(profile.Settings.Controls.Combos.Where(c => c.Combo.Starter == control).Select(c => (When: $"Then {string.Join(", ", c.Combo.Buttons.Skip(1).Select(b => ButtonNames.Of(b, type)))}", What: nameOf(c.Action)))).ToList();
         if (gestures.Count == 0) return usual;
         if (usual.Count == 0) usual = [("Press", action ?? Of(control, profile.Settings.Controls))];
         return [.. usual.Take(1).Concat(gestures).Concat(usual.Skip(1).Where(d => gestures.All(g => g.When != d.When))).Take(most)];

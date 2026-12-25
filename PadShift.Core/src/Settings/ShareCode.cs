@@ -26,6 +26,7 @@ public static class ShareCode
     public static string Write(LabConfiguration configuration)
     {
         var content = Encoding.UTF8.GetBytes(ConfigurationFormat.WriteChanges(configuration));
+        if (content.Length > LongestCode) throw TooLarge();
         var number = new BigInteger([.. content, .. Checksum(content)], isUnsigned: true, isBigEndian: true);
         var digits = new StringBuilder();
         while (!number.IsZero && digits.Length <= LongestCode)
@@ -34,7 +35,7 @@ public static class ShareCode
             digits.Insert(0, Digits[(int)digit]);
         }
 
-        if (Prefix.Length + digits.Length > LongestCode) throw new ConfigurationFormatException("This profile is too large for a code. Save it as a file.");
+        if (Prefix.Length + digits.Length > LongestCode) throw TooLarge();
         return Prefix + digits;
     }
 
@@ -67,5 +68,6 @@ public static class ShareCode
 
     private static byte[] Checksum(ReadOnlySpan<byte> content) => SHA256.HashData(content)[..ChecksumLength];
 
+    private static ConfigurationFormatException TooLarge() => new("This profile is too large for a code. Save it as a file.");
     private static ConfigurationFormatException Damaged() => new("Part of this code is missing or wrong. Copy it again.");
 }

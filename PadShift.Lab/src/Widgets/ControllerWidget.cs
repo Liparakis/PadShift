@@ -68,7 +68,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private string Job(PadControl control, bool isShort) =>
         App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
 
-    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || Map.ActionOf(ClickOf(control)) is not null || Map.Gestures.Any(g => g.Gesture.Uses(ClickOf(control)));
+    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || Map.ActionOf(ClickOf(control)) is not null || Map.Gestures.Any(g => g.Gesture.Uses(ClickOf(control))) || Map.Combos.Any(c => c.Combo.Starter == ClickOf(control));
 
     public override bool Handle(AppCommand command, string focus)
     {
@@ -197,11 +197,11 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
 
         AddHead(sheet, type);
         _extras = null;
-        if (type.Extras.Count > 0 && !IsCarrying)
+        if (!IsCarrying && (type.Extras.Count > 0 || type == App.Library.Connected && App.Monitor.Device is not null))
         {
             // One small button however many there are, since nobody can know where they are on the controller.
-            var count = type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons";
-            _extras = new ActionButton(ExtrasId, ButtonLook.Label, Theme, Text(count, 14.5), () => App.Open(new ExtrasDialog(App)), count) { Padding = new Thickness(14, 5), HorizontalAlignment = HorizontalAlignment.Center };
+            var count = type.Extras.Count == 0 ? "Add extra buttons" : type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons";
+            _extras = new ActionButton(ExtrasId, ButtonLook.Label, Theme, Text(count, 14.5), () => App.Open(type.Extras.Count == 0 ? new AddExtraDialog(App) : new ExtrasDialog(App)), count) { Padding = new Thickness(14, 5), HorizontalAlignment = HorizontalAlignment.Center };
             Place(new Panel { Width = PadWidth, Children = { _extras } }, PadLeft, ExtrasTop);
         }
 

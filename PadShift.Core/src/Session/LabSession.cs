@@ -53,7 +53,7 @@ public sealed class LabSession
     private volatile LabSettings _settings = LabSettings.Default;
     private volatile int _abilities;
     private ControlMap _controls = ControlMap.Default;
-    private bool _inApp;
+    private bool _inApp, _wasRecording;
     private volatile PracticeTarget? _practice;
     private int _toggleRequested;
     private string? _announcement;
@@ -124,6 +124,9 @@ public sealed class LabSession
         set => _ownWindow.IsInFront = value;
     }
 
+    /// <summary>See <see cref="OwnWindow.IsRecording"/>. The stop gesture keeps working.</summary>
+    public bool IsRecording { set => _ownWindow.IsRecording = value; }
+
     // They need items read from other apps, so PadShift's own window has a plain pointer.
     private Abilities Active => _inApp ? Abilities.None : Abilities;
     private Target? NearbyItem => TitleBar.Is(_nearby) ? null : _nearby;
@@ -159,10 +162,12 @@ public sealed class LabSession
         var fullscreen = settings.SilentInFullscreen > 0 && _desktop.IsFullscreenAppActive;
         if (Interlocked.Exchange(ref _announcement, null) is { } text) Notify(text, NoticeKind.Info);
         // The gate gets the real buttons, so no remapping can take the stop gesture away.
-        var mayRun = pad is not null && View.State == SessionState.Running && !_inApp;
+        var isRecording = _ownWindow.IsRecording;
+        var mayRun = !isRecording && pad is not null && View.State == SessionState.Running && !_inApp;
         // LB counts from the same reading on, so a button pressed together with it still reaches the window controls.
         var mayReplace = _input.Modifier == InputLayer.Base && !_keyboard.IsOpen && !_menu.IsOpen && pad?.IsDown(settings.Controls.ControlFor(PadControl.LeftBumper)) != true;
-        var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace, settings.GestureTimes, now);
+        var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace, settings.GestureTimes, now, mayRun && !_keyboard.IsOpen && !_menu.IsOpen);
+        if (isRecording) reading = default;
         var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
         if (toggled) RumbleRequested?.Invoke(1);
         if (state != SessionState.Running)
@@ -172,7 +177,8 @@ public sealed class LabSession
             return;
         }
 
-        var isRemapped = !_controls.Equals(settings.Controls);
+        var isRemapped = !_controls.Equals(settings.Controls) || _remapper.TookOver || isRecording != _wasRecording;
+        _wasRecording = isRecording;
         _controls = settings.Controls;
         if (isRemapped) Release(reading);
         if (isRemapped || View.State != SessionState.Running)

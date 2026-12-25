@@ -16,15 +16,15 @@ internal sealed class CustomControllerDialog(AppWindow app) : Shell.Screen(app)
     public override string Title => Controller.Name;
     public override string FirstFocus => "name";
 
-    /// <summary>Sets up the connected controller, or finds its extra buttons again.</summary>
+    /// <summary>Sets up the connected controller, or changes one that is set up.</summary>
     public static void Open(AppWindow app)
     {
         if (app.Monitor.Device is { } device && (!app.Library.Shown.IsCustom || app.Library.Shown.Device == device.Key))
         {
             var known = app.Library.Controllers.Of(device);
             var controller = known.IsCustom
-                ? ControllerType.Custom(device.Key, known.Name, known.Look, known.Extras.Concat(device.Extras))
-                : ControllerType.Custom(device.Key, app.Library.Controllers.SuggestName(device.Name), device.Kind, device.Extras);
+                ? ControllerType.Custom(device.Key, known.Name, known.Look, known.Extras)
+                : ControllerType.Custom(device.Key, app.Library.Controllers.SuggestName(device.Name), device.Kind, []);
             app.Library.SetUp(controller);
             app.Library.Connect(controller);
         }
@@ -45,8 +45,8 @@ internal sealed class CustomControllerDialog(AppWindow app) : Shell.Screen(app)
         }
 
         var extras = Controller.Extras.Count == 0
-            ? "No extra buttons found. Paddles that copy another button do whatever that button does."
-            : $"{Controller.Extras.Count} found. Choose what they do under the controller drawing.";
+            ? "None yet. Add them under the controller drawing, by pressing them."
+            : $"{Controller.Extras.Count} added. Change them under the controller drawing.";
         return Column(16,
             Heading(Title, 28),
             Row(12, Button("name", ButtonLook.Action, "Rename", Rename), Button("done", ButtonLook.Action, "Done", () => App.CloseDialog("type")), Button("forget", ButtonLook.Action, "Remove", Forget, "Remove this controller")),

@@ -42,7 +42,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 
 | Part | What it does |
 |---|---|
-| Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. The D-pad as a whole is its label, **Jump**; its four arrows are buttons of their own. With the controller, press **A** on a button and choose another under **Switch places with**. The D-pad as a whole and stick directions are picked up with **A** and put down with **A** |
+| Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. The D-pad as a whole is its label, **Jump**; its four arrows are buttons of their own. With the controller, drag with RT. The D-pad as a whole and stick directions are picked up with **A** and put down with **A** |
 | The eyes | Closed while PadShift is paused. Clicking them does nothing: hold View + Menu for one second, or press Ctrl+Alt+F12 |
 | Controller name | Shows another controller type, connected or not |
 | Movement | Three abilities to turn on or off, and **Make it yours** for calibration and habits |
@@ -50,7 +50,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Profiles | All profiles of the shown controller type |
 | Top right | Void or Light theme, undo, arrange, lab tools |
 
-Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Choose a button and then another one under **Switch places with**, or drag its label. The same screen shows what each way of pressing the button does, next to every action. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, up to 128, are in one list under the drawing. They repeat a job instead of taking it away.
+Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to every action. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
 
 ### Arrange the desk
 

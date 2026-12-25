@@ -90,6 +90,7 @@ internal static class ButtonGlyphs
         (PadControl.RightPaddle1, _) => "PR1",
         (PadControl.LeftPaddle2, _) => "PL2",
         (PadControl.RightPaddle2, _) => "PR2",
+        _ when control == PadControls.Touchpad => "TP",
         ( >= PadControl.Extra1, _) => $"E{control - PadControl.Extra1 + 1}",
         (PadControl.LeftBumper, ButtonSymbols.PlayStation) => "L1",
         (PadControl.RightBumper, ButtonSymbols.PlayStation) => "R1",

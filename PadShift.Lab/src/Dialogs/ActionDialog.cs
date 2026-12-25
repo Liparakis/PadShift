@@ -11,11 +11,12 @@ using PadShift.Lab.Widgets;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Everything one button does: a card for each way of pressing it, and the actions to choose from.</summary>
-/// <param name="target">The card to start with: <c>when:</c> and the way of pressing, or the ID of a pair of buttons.</param>
+/// <param name="target">The card to start with: <c>when:</c> and the way of pressing, or <c>combo:</c> and the ID of a combo.</param>
 internal sealed class ActionDialog(AppWindow app, PadControl control, string target = ActionDialog.Prefix + "Press", bool isChoosing = false) : BindingBoard(app, target, isChoosing)
 {
     private const string Prefix = "when:";
-    private const string Pair = Prefix + "Together";
+    /// <summary>Starts the ID of a combo's card.</summary>
+    public const string ComboPrefix = "combo:";
     private const double Side = 296;
 
     private ControllerType Type => App.Library.Shown;
@@ -24,7 +25,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
     public override string Title => ButtonNames.Of(control, Type);
 
-    protected override bool IsTarget(string id) => id != Pair && (id.StartsWith(Prefix, StringComparison.Ordinal) || PadGesture.Find(id) is not null);
+    protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) || id.StartsWith(ComboPrefix, StringComparison.Ordinal);
 
     // Nothing is left of the cards. Without this, the focus would slip to a narrower button below them.
     public override bool Handle(AppCommand command, string focus) => command == AppCommand.Left && IsTarget(focus) || base.Handle(command, focus);
@@ -36,17 +37,20 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
         else cards.Children.Add(new Border { Padding = new Thickness(14, 9), Child = Column(1, Text("Hold", 14, Theme.Quiet), Text($"{UsualHold}, always", 17)) });
 
-        // A pair that was just chosen has no action yet.
-        var pairs = Map.Gestures.Select(g => g.Gesture).Where(g => g.Kind == GestureKind.Together && g.Uses(control)).ToList();
-        if (PadGesture.Find(Target) is { Kind: GestureKind.Together } chosen && !pairs.Contains(chosen)) pairs.Add(chosen);
-        foreach (var pair in pairs) cards.Children.Add(Card(pair.Id));
+        // One that was just recorded has no action yet.
+        var combos = Map.Combos.Select(c => c.Combo).Where(c => c.Starter == control).ToList();
+        if (ComboOf(Target) is { } recorded && !combos.Contains(recorded)) combos.Add(recorded);
+        if (combos.Count > 0) cards.Children.Add(new Border { Padding = new Thickness(14, 12, 0, 2), Child = Text(combos.Count == 1 ? "1 combo" : $"{combos.Count} combos", 14, Theme.Quiet) });
+        foreach (var combo in combos) cards.Children.Add(Card(ComboPrefix + combo.Id));
 
-        var side = Column(16, Row(16, MarkOf(control), Heading(Title, 28)), new ScrollViewer { MaxHeight = 340, Content = cards });
-        if (Map.Allows(control, GestureKind.Together)) side.Children.Add(Row(0, Button(Pair, ButtonLook.Action, "Add a second button", () => App.Open(new TogetherDialog(App, control)))));
-        if (Map.RoleOf(control) == PadControl.Menu) side.Children.Add(Row(0, Button("menu", ButtonLook.Action, "Change the quick menu", () => App.Open(new QuickMenuDialog(App)))));
-        side.Children.Add(IsExtra
-            ? Buttons("Or do the same as", ControlMap.ExtraRoles.Select(r => ("role:" + r, Map.ControlFor(r), Map.ActionOf(control) is null && Map.RoleOf(control) == r, (Action)(() => Change(m => m.Assign(control, r), Prefix + "Press")))))
-            : Buttons("Switch places with", ControlMap.SameKind(Place).Where(o => o != Place).Select(o => ("trade:" + o, o, false, (Action)(() => Trade(o))))));
+        var tools = Column(8, Tool("record", "Record a combo", () => App.Open(new ComboDialog(App, control))));
+        if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", "Clear its combos", () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
+        if (IsChanged) tools.Children.Add(Tool("clear", $"Reset {Title}", () => Change(Cleared, Prefix + "Press")));
+        if (IsExtra) tools.Children.Add(Tool("remove", "Remove this button", Remove));
+        if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", "Change the quick menu", () => App.Open(new QuickMenuDialog(App))));
+
+        var side = Column(14, Row(16, MarkOf(control), Heading(Title, 28)), new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools);
+        if (IsExtra) side.Children.Add(BuildRoles());
         side.Width = Side;
         return side;
     }
@@ -59,12 +63,13 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
     protected override ActionSlot SlotOf(string target)
     {
+        if (ComboOf(target) is { } combo) return SlotOf(combo);
         var gesture = GestureOf(target);
         var press = RoleTexts.Press(control, App.Library.Current, Type);
         var usual = gesture?.Kind == GestureKind.Hold ? UsualHold : gesture is not null ? Nothing : IsExtra ? Map.RoleOf(control) == control ? Nothing : RoleTexts.Name(Map.RoleOf(control)) : press.What;
         var current = gesture is { } g ? Map.ActionOf(g) : Map.ActionOf(control);
         var isChanged = current is not null || gesture is null && IsExtra && usual != Nothing;
-        return new ActionSlot(gesture is { } named ? ButtonNames.Of(named, Type) : $"{press.When} {Title}", () => MarkOf(gesture), current, Put, () => App.Open(new ActionDialog(App, control, target)))
+        return new ActionSlot(gesture is { } named ? ButtonNames.Of(named, Type) : $"{press.When} {Title}", () => MarkOf(control), current, Put, () => App.Open(new ActionDialog(App, control, target)))
         {
             Now = current is null ? usual : App.Actions.NameOf(current),
             UsualAction = gesture?.Kind == GestureKind.Hold ? ActionPlaces.UsualHold(control, Map) : gesture is null && !IsExtra ? ActionPlaces.UsualPress(Map.JobOf(control)) : null,
@@ -74,20 +79,52 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
         void Put(string? action)
         {
-            var isFull = false;
             Change(m =>
             {
                 if (gesture is not { } to) return action is null && IsExtra ? m.Assign(control, control) : m.WithAction(control, action);
-                var changed = m.WithGesture(to, action);
-                isFull = action is not null && ReferenceEquals(changed, m);
-                return changed;
+                return m.WithGesture(to, action);
             }, target);
-            if (isFull) App.Toast($"There is room for {ControlMap.MostGestures} gestures");
         }
     }
 
-    // A stick is swapped as a whole, and its click goes along.
-    private PadControl Place => ControllerWidget.PlaceOf(control);
+    private ActionSlot SlotOf(PadCombo combo)
+    {
+        var (target, current) = (ComboPrefix + combo.Id, Map.ActionOf(combo));
+        return new ActionSlot(ButtonNames.Of(combo, Type), () => ComboView.Of(combo.Buttons, Type, 34), current, Put, () => App.Open(new ActionDialog(App, control, target)))
+        {
+            Now = current is null ? Nothing : App.Actions.NameOf(current),
+            Reset = "Remove this combo",
+            Note = NoteOf(combo),
+        };
+
+        void Put(string? action)
+        {
+            var isFull = action is not null && Map.Combos.Count == ControlMap.MostCombos && current is null;
+            Change(m => m.WithCombo(combo, action), action is null ? Prefix + "Press" : target);
+            if (isFull) App.Toast($"A profile can have {ControlMap.MostCombos} combos");
+        }
+    }
+
+    private bool IsChanged => Map.ActionOf(control) is not null || Map.Gestures.Any(g => g.Gesture.Uses(control)) || Map.Combos.Any(c => c.Combo.Starter == control) || IsExtra && Map.RoleOf(control) != control;
+
+    // Everything the user gave this button. What it does by itself comes back.
+    private ControlMap Cleared(ControlMap map)
+    {
+        var cleared = map.WithoutCombos(control);
+        foreach (var (gesture, _) in map.Gestures.Where(g => g.Gesture.Uses(control))) cleared = cleared.WithGesture(gesture, null);
+        return IsExtra ? cleared.Assign(control, control) : cleared.WithAction(control, null);
+    }
+
+    private void Remove()
+    {
+        Change(Cleared, Prefix + "Press");
+        var type = App.Library.Shown;
+        App.Library.SetUp(ControllerType.Custom(type.Device, type.Name, type.Look, type.Extras.Where(e => e != control)));
+        App.Open(new ExtrasDialog(App));
+    }
+
+    private static PadCombo? ComboOf(string target) => target.StartsWith(ComboPrefix, StringComparison.Ordinal) ? PadCombo.Find(target[ComboPrefix.Length..]) : null;
+
     private string UsualHold => RoleTexts.Hold(control, App.Library.Current, Type) ?? Nothing;
 
     private PadGesture? GestureOf(string target) => target switch
@@ -104,13 +141,6 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         App.Open(new ActionDialog(App, control, line));
     }
 
-    private void Trade(PadControl other)
-    {
-        Change(m => m.Assign(Place, m.RoleOf(other)), Prefix + "Press");
-        App.Focus("trade:" + other);
-        App.Toast($"{ButtonNames.Of(Place, Type)} and {ButtonNames.Of(other, Type)} switched everything they do");
-    }
-
     /// <summary>What a gesture changes about the button, since that is easy to miss until it annoys.</summary>
     private string? NoteOf(PadGesture? gesture)
     {
@@ -119,32 +149,37 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         {
             GestureKind.Hold when UsualHold == Nothing => "With an action here, a press acts when you let go",
             GestureKind.DoubleTap => $"With an action here, a press waits {Seconds(settings.DoubleTapMs)} s for a second tap",
-            GestureKind.Together => $"With an action here, each button alone waits {Seconds(settings.TogetherMs)} s",
             _ => null,
         };
 
         static string Seconds(double milliseconds) => (milliseconds / 1000).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    private Control MarkOf(PadGesture? gesture) => gesture?.With is null ? MarkOf(control) : Row(6, MarkOf(gesture.Value.Control), Text("+", 20), MarkOf(gesture.Value.With.Value));
+    /// <summary>What is easy to miss about a combo.</summary>
+    private string? NoteOf(PadCombo combo)
+    {
+        if (Map.Combos.Any(c => c.Combo.Buttons.Count > combo.Buttons.Count && c.Combo.Buttons.Take(combo.Buttons.Count).SequenceEqual(combo.Buttons))) return $"It waits {App.Library.Current.Settings.ComboPauseMs / 1000:0.##} s, since a longer combo starts the same way";
+        if (Map.RoleOf(combo.Starter) is PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu) return null;
+        return $"{ButtonNames.Of(combo.Starter, Type)} alone then acts when you let go";
+    }
 
     private GlyphView MarkOf(PadControl shown) => new(shown, Type.Symbols, 44) { VerticalAlignment = VerticalAlignment.Center };
 
     private ActionButton Card(string id)
     {
         var slot = SlotOf(id);
-        var gesture = GestureOf(id);
-        var when = gesture switch
+        var combo = ComboOf(id);
+        var gesture = combo is null ? GestureOf(id) : null;
+        var when = combo is not null ? slot.Title : gesture switch
         {
             null => RoleTexts.Press(control, App.Library.Current, Type).When,
             { Kind: GestureKind.DoubleTap } => "Double-tap",
-            { Kind: GestureKind.Hold } => "Hold",
-            { } pair => $"With {ButtonNames.Of(pair.Control == control ? pair.With!.Value : pair.Control, Type)}",
+            _ => "Hold",
         };
         var does = Row(9);
         if ((slot.Current ?? slot.UsualAction) is { } action) does.Children.Add(new IconView(ActionIcons.PathOf(action), 20));
         does.Children.Add(Text(slot.Now, 17, slot.Now == Nothing ? Theme.Quiet : 1));
-        var face = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Column(2, Text(when, 14, Theme.Quiet), does) } };
+        var face = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Column(combo is null ? 2 : 5, combo is null ? Text(when, 14, Theme.Quiet) : ComboView.Of(combo.Buttons, Type, 20), does) } };
         if (id == Target)
         {
             var arrow = new IconView("M9 5L16 12L9 19", 18);
@@ -155,17 +190,26 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"{when}: {slot.Now}") { IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
     }
 
-    private StackPanel Buttons(string title, IEnumerable<(string Id, PadControl Shown, bool IsUsed, Action Press)> buttons)
+    private ActionButton Tool(string id, string name, Action press)
+    {
+        var button = Button(id, ButtonLook.Action, name, press);
+        button.HorizontalAlignment = HorizontalAlignment.Left;
+        return button;
+    }
+
+    // An extra button can also be a copy of another one, which even drags and holds like it.
+    private StackPanel BuildRoles()
     {
         var row = new WrapPanel();
-        foreach (var (id, shown, isUsed, press) in buttons)
+        foreach (var role in ControlMap.ExtraRoles)
         {
-            var name = ButtonNames.Of(shown, Type);
-            var button = new ActionButton(id, ButtonLook.Part, Theme, new GlyphView(shown, Type.Symbols, 24), press, $"{title} {name}: {RoleTexts.Of(shown, Map)}") { Width = 46, Height = 42, CornerRadius = new CornerRadius(12), IsOpen = isUsed, IsChosen = isUsed };
-            ToolTip.SetTip(button, $"{name}: {RoleTexts.Of(shown, Map)}");
+            var shown = Map.ControlFor(role);
+            var (name, isUsed) = ($"{ButtonNames.Of(shown, Type)}: {RoleTexts.Of(shown, Map)}", Map.ActionOf(control) is null && Map.RoleOf(control) == role);
+            var button = new ActionButton("role:" + role, ButtonLook.Part, Theme, new GlyphView(shown, Type.Symbols, 24), () => Change(m => m.Assign(control, role), Prefix + "Press"), $"Copy {name}") { Width = 46, Height = 40, CornerRadius = new CornerRadius(12), IsOpen = isUsed, IsChosen = isUsed };
+            ToolTip.SetTip(button, name);
             row.Children.Add(button);
         }
 
-        return Column(4, Text(title, 14, Theme.Quiet), row);
+        return Column(4, Text("Or copy another button", 14, Theme.Quiet), row);
     }
 }

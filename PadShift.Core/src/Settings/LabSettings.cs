@@ -61,8 +61,8 @@ public sealed record LabSettings
     public double MenuHoldMs { get; init; } = 220;
     public double GestureHoldMs { get; init; } = 450;
     public double DoubleTapMs { get; init; } = 250;
-    public double TogetherMs { get; init; } = 80;
-    public GestureTimes GestureTimes => new(GestureHoldMs / 1000, DoubleTapMs / 1000, TogetherMs / 1000);
+    public double ComboPauseMs { get; init; } = 400;
+    public GestureTimes GestureTimes => new(GestureHoldMs / 1000, DoubleTapMs / 1000, ComboPauseMs / 1000);
 
     // Scroll
     public double ScrollSpeed { get; init; } = 14;

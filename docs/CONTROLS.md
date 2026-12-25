@@ -274,7 +274,7 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 
 ## Gestures
 
-Every button can run an action on a **double-tap**, a **hold**, and **together with another button**, besides what it does when it is pressed. Pressing a button in PadShift's window opens one screen. On the left is each way of pressing it, with what it does now. On the right is every action, with the buttons that do it already. The quick menu has the same screen, with the wheel on the left. The top names what is being set, such as "Hold Circle" or "Quick menu, down right".
+Every button can run an action on a **double-tap**, a **hold**, and in a **combo**, besides what it does when it is pressed. Pressing a button in PadShift's window opens one screen. On the left is each way of pressing it, with what it does now. On the right is every action, with the buttons that do it already. The quick menu has the same screen, with the wheel on the left. The top names what is being set, such as "Hold Circle" or "Quick menu, down right".
 
 The basics are actions too: click, right-click, middle-click, back, Escape, previous and next tab, and minimizing, maximizing, or closing the window. The click action cannot drag. For that, A or RT switches places with the button. Choosing what a button does anyway takes its own action away.
 
@@ -282,22 +282,27 @@ The basics are actions too: click, right-click, middle-click, back, Escape, prev
 |---|---|
 | Double-tap | One press waits 0.25 s, in case a second follows. Holding the button still drags |
 | Hold (0.45 s) | A short press acts on letting go. It takes the place of what holding did, such as Escape on B or the quick menu on Menu |
-| Together (within 0.08 s, in any order) | Each of the two waits 0.08 s on its own |
+| Combo | The first button acts when it is let go or held for half a second. View, Menu, B, and LB already do |
 
 - The dialog says what a gesture replaces or delays before it is chosen. All three times can be adjusted.
 - LB only has the double tap, since holding it controls windows at once. An extra button that repeats it can have all of them.
 - View, Menu, and B keep what holding them does when their tap gets another action.
-- Pairs that need one thumb in two places, such as View and the D-pad, are not offered.
+- A combo is held and pressed in order: hold the first button, then press the others one after the other, such as LB, LT, left stick click, X. The order always matters, a button after the first can come more than once, and those between can be let go. It runs on its last button, and the first one stays ready for the next combo while it is held.
+- A combo that a longer one starts with waits 0.4 s, or until the first button is let go. The pause is adjustable.
+- A combo wins over what its buttons usually do together, such as LB + X. Any other button keeps working with the first one.
+- A combo has up to 16 buttons and a profile up to 500 combos, since profiles can come from other people. **Clear its combos** removes all that start with a button.
+- Combos do not run while the on-screen keyboard or a menu is open.
 - A press that began before the buttons went to PadShift's window, the keyboard, or a layer is dropped and never runs later.
 - Gestures move with the button when it is swapped. A profile can have 64. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
 - X, Y, RB, and the stick clicks have a usual hold, so their tap acts on letting go. The user can give each hold another action. A, the triggers, and the D-pad act at once, since they click, drag, and repeat.
-- In PadShift's window, a stick stands for its click. **Switch places with** there swaps the whole sticks.
+- In PadShift's window, a stick stands for its click.
 - No button has a double tap by default, since every single tap would wait for it.
 
 ## Custom controllers
 
 For a controller with paddles, or any that should have a name and profiles of its own: **Menu**, then **Set up ... as your own**. Choose a name and which drawing stands for it. It starts with a copy of the profile in use, and PadShift recognizes it when it connects again.
 
-- Paddles only appear when the controller reports them as separate buttons. Many paddles copy another button inside the controller. PadShift cannot tell those apart, so they do what that button does.
+- Extra buttons are added by pressing the real one: **Add extra buttons** under the drawing, then the paddle, the touchpad, or any other button. The controller becomes one of your own with that. **Remove this button** takes it away again.
+- Many paddles copy another button inside the controller. PadShift cannot tell those apart, so they do what that button does and cannot be added. One controller can have up to 128 extra buttons, as many as Windows reports.
 - Two controllers of the same model without serial numbers share one setup.
 - A controller that is not recognized as a gamepad at all does not work yet. It would need a step that asks for each button.

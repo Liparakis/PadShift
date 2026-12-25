@@ -39,4 +39,4 @@ A button can run something the user made: press a key combination, open an app, 
 |---|---|
 | `actions.json` | Version 1. ID, name, kind and target of each action. An unreadable file is reported and never replaced |
 | `scripts/<id>.cmd`, `.sh`, `.cs` | The scripts. Removing an action keeps its script |
-| Profiles | Format 7 adds `gestures`: the action ID of each hold, double tap, and pair, such as `hold:x` or `together:a+b`. Format 6 adds `menu` and PadShift's own actions. Format 4 adds `actions`: the action ID of each button. A profile that has none is still written as format 3, so older builds can read it and share codes stay the same |
+| Profiles | Format 8 adds `combos`: the action ID of each combo by its buttons in order, such as `left_bumper+left_trigger+x`. It replaces `together:a+b`, which is read as both `a+b` and `b+a`. Format 7 adds `gestures`: the action ID of each hold and double tap, such as `hold:x`. Format 6 adds `menu` and PadShift's own actions. Format 4 adds `actions`: the action ID of each button. A profile that has none is still written as format 3, so older builds can read it and share codes stay the same |

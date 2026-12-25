@@ -16,7 +16,9 @@ internal static class ButtonNames
         (PadControl.RightPaddle1, _) => "Right paddle 1",
         (PadControl.LeftPaddle2, _) => "Left paddle 2",
         (PadControl.RightPaddle2, _) => "Right paddle 2",
-        ( >= PadControl.Extra1, _) => $"Extra button {control - PadControl.Extra1 + 1}",
+        (PadControl.Extra1, _) => NameOfFirstExtra(type),
+        _ when control == PadControls.Touchpad => "Touchpad",
+        ( > PadControl.Extra1, _) => $"Extra button {control - PadControl.Extra1 + 1}",
         _ when PadControls.IsDirection(control) => $"{Of(PadControls.PadOf(control), type)} {PadControls.DirectionOf(control).ToString().ToLowerInvariant()}",
         (PadControl.A, ButtonSymbols.PlayStation) => "Cross",
         (PadControl.B, ButtonSymbols.PlayStation) => "Circle",
@@ -30,9 +32,14 @@ internal static class ButtonNames
     public static string Of(PadGesture gesture, ControllerType type) => gesture.Kind switch
     {
         GestureKind.Hold => $"Hold {Of(gesture.Control, type)}",
-        GestureKind.DoubleTap => $"Double-tap {Of(gesture.Control, type)}",
-        _ => $"{Of(gesture.Control, type)} + {Of(gesture.With!.Value, type)}",
+        _ => $"Double-tap {Of(gesture.Control, type)}",
     };
+
+    public static string Of(PadCombo combo, ControllerType type) => string.Join(" + ", combo.Buttons.Select(b => Of(b, type)));
+
+    // The one button that most controllers have besides the usual ones.
+    private static string NameOfFirstExtra(ControllerType type) =>
+        type.Look == ControllerType.DualSense ? "Mute button" : type.Symbols switch { ButtonSymbols.Nintendo => "Capture button", ButtonSymbols.Xbox => "Share button", _ => "Extra button 1" };
 
     private static (string View, string Menu) ViewAndMenu(ControllerType type) =>
         type.Look == ControllerType.DualShock4 ? ("Share", "Options")

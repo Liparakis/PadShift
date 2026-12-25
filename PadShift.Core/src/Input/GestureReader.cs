@@ -1,8 +1,8 @@
 namespace PadShift.Core.Input;
 
 /// <summary>
-/// Finds holds, double taps, and pairs of buttons. A button with a gesture is kept back until it is clear what was
-/// meant. If it was no gesture, the press goes on as if it had just happened, so it does its usual job.
+/// Finds holds and double taps. A button with one of them, or the first button of a combo, is kept back until it is clear what was
+/// meant. If it was neither, the press goes on as if it had just happened, so it does its usual job.
 /// </summary>
 /// <remarks>
 /// Every press ends in exactly one of three ways: it runs a gesture, it goes on, or it is dropped because the button
@@ -56,26 +56,44 @@ internal sealed class GestureReader
         {
             var setup = map.GestureControls[i];
             var control = setup.Control;
-            var pull = control switch { PadControl.LeftTrigger => reading.LeftTrigger, PadControl.RightTrigger => reading.RightTrigger, _ => 0 };
             if (!_buttons.TryGetValue(control, out var button))
             {
                 // Down since before it had a gesture, so this press is not one.
-                button = new Button { IsDown = reading.IsDown(control) || pull >= PullPress };
+                button = new Button { IsDown = IsDown(reading, control, false) };
                 button.Phase = button.IsDown ? Phase.Passing : Phase.Up;
                 _buttons.Add(control, button);
             }
 
             var wasDown = button.IsDown;
-            button.IsDown = reading.IsDown(control) || pull >= (wasDown ? PullRelease : PullPress);
+            button.IsDown = IsDown(reading, control, wasDown);
             var may = PadControls.IsExtra(control) && setup.IsOwn ? mayRun : mayRun && mayReplace;
-            Update(setup, button, button.IsDown && !wasDown, map, times, now, may, started);
+            Update(setup, button, button.IsDown && !wasDown, times, now, may, started);
             state = Give(state, control, button.Phase switch { Phase.Passing => null, Phase.Tapping => true, _ => false });
         }
 
         return state;
     }
 
-    private void Update(in GestureSetup setup, Button button, bool isPressed, ControlMap map, GestureTimes times, double now, bool may, List<string> started)
+    /// <summary>Whether a control is down. A trigger counts from a half pull until it is almost let go.</summary>
+    internal static bool IsDown(in PadState reading, PadControl control, bool wasDown) => control switch
+    {
+        PadControl.LeftTrigger => reading.LeftTrigger >= (wasDown ? PullRelease : PullPress),
+        PadControl.RightTrigger => reading.RightTrigger >= (wasDown ? PullRelease : PullPress),
+        _ => reading.IsDown(control),
+    };
+
+    /// <summary>Whether the press of a control has done nothing so far, so it can still begin a combo.</summary>
+    /// <param name="isLate">Whether it does nothing until it is let go or held.</param>
+    internal bool CanStartCombo(PadControl control, bool isLate) =>
+        !_buttons.TryGetValue(control, out var button) || button.Phase is Phase.Up or Phase.Waiting or Phase.Between || isLate && button.Phase == Phase.Passing;
+
+    /// <summary>The press of a control belongs to a combo now.</summary>
+    internal void Spend(PadControl control, double now)
+    {
+        if (_buttons.TryGetValue(control, out var button)) (button.Phase, button.Since) = (Phase.Spent, now);
+    }
+
+    private void Update(in GestureSetup setup, Button button, bool isPressed, GestureTimes times, double now, bool may, List<string> started)
     {
         if (isPressed)
         {
@@ -83,7 +101,6 @@ internal sealed class GestureReader
             Enter(may ? Phase.Waiting : Phase.Passing);
             if (!may) return;
             if (isSecond && setup.DoubleTap is { } twice) Run(twice);
-            else if (setup.IsPaired) FindPair(setup.Control);
         }
         else if (!button.IsDown && button.Phase is Phase.Passing or Phase.Spent) Enter(Phase.Up);
         else if (!may)
@@ -102,7 +119,7 @@ internal sealed class GestureReader
             case Phase.Waiting when setup.Hold is { } hold:
                 if (passed >= times.Hold) Run(hold);
                 break;
-            case Phase.Waiting when passed >= Math.Max(setup.IsPaired ? times.Together : 0, setup.DoubleTap is null ? 0 : times.DoubleTap):
+            case Phase.Waiting when passed >= Math.Max(setup.IsStarter ? times.Hold : 0, setup.DoubleTap is null ? 0 : times.DoubleTap):
                 Enter(Phase.Passing);
                 break;
             case Phase.Between when passed > times.DoubleTap:
@@ -120,24 +137,10 @@ internal sealed class GestureReader
             started.Add(action);
             Enter(Phase.Spent);
         }
-
-        void FindPair(PadControl control)
-        {
-            for (var i = 0; i < map.Gestures.Count; i++)
-            {
-                var (gesture, action) = map.Gestures[i];
-                if (gesture.Kind != GestureKind.Together || !gesture.Uses(control)) continue;
-                var other = gesture.Control == control ? gesture.With!.Value : gesture.Control;
-                if (!_buttons.TryGetValue(other, out var partner) || partner.Phase != Phase.Waiting || now - partner.Since > times.Together) continue;
-                Run(action);
-                (partner.Phase, partner.Since) = (Phase.Spent, now);
-                return;
-            }
-        }
     }
 
     /// <param name="isDown">Null leaves it as it is.</param>
-    private static PadState Give(in PadState state, PadControl control, bool? isDown)
+    internal static PadState Give(in PadState state, PadControl control, bool? isDown)
     {
         if (isDown is not { } down) return state;
         switch (control)

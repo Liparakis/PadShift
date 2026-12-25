@@ -36,6 +36,6 @@ internal static class ActionPlaces
     {
         var own = map.Gestures.Where(g => g.Gesture.Uses(button)).ToList();
         var hold = own.Any(g => g.Gesture.Kind == GestureKind.Hold) ? null : UsualHold(button, map);
-        return own.Select(g => g.Action).Append(map.ActionOf(button) ?? UsualPress(map.JobOf(button))).Append(hold).OfType<string>();
+        return own.Select(g => g.Action).Concat(map.Combos.Where(c => c.Combo.Starter == button).Select(c => c.Action)).Append(map.ActionOf(button) ?? UsualPress(map.JobOf(button))).Append(hold).OfType<string>();
     }
 }

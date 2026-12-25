@@ -111,14 +111,14 @@ internal sealed class ProfileLibrary
         _session.Announce($"{type.Name}: {Active.Name}");
     }
 
-    /// <summary>Saves a controller that the user set up. A new one starts with a copy of the profile in use.</summary>
+    /// <summary>Saves a controller that the user set up. A new one starts with a copy of the profiles in use.</summary>
     public void SetUp(ControllerType controller)
     {
         Sync();
-        var start = Active;
+        var start = ShelfOf(Connected).Contents;
         Controllers.Put(controller);
         var contents = ShelfOf(controller).Contents;
-        if (contents.Profiles is [var only] && only == BuiltIn) Put(controller, contents with { Profiles = [start with { Name = DefaultName }] });
+        if (contents.Profiles is [var only] && only == BuiltIn) Put(controller, start);
         if (Connected == controller) Connected = controller;
         if (Shown == controller) Shown = controller;
         Changed?.Invoke();
