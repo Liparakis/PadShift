@@ -20,7 +20,7 @@ internal sealed class ChangesDialog(AppWindow app) : Shell.Screen(app)
 
     public override Control Build() => Column(16,
         Column(3, Heading(Title, 28), Text(Parts.Count > 0 ? "Press one to take it from Default again" : "Nothing. It is the same as Default", 16, Theme.Quiet)),
-        new ScrollViewer { MaxHeight = 380, Content = Column(2, [.. Parts.Select(BuildPart)]) },
+        new ScrollViewer { MaxHeight = 380, Content = Column(6, [.. Parts.Select(BuildPart)]) },
         Row(0, Button("done", ButtonLook.Action, "Done", Back)));
 
     private static string IdOf(ProfilePart part) => $"{Prefix}{part.Kind}:{part.Id}";

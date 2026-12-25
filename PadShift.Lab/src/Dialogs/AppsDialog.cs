@@ -24,7 +24,7 @@ internal sealed class AppsDialog : Shell.Screen
     public override Control Build()
     {
         var name = App.Library.Current.Name;
-        var list = Column(2, [.. _apps.Select(BuildApp)]);
+        var list = Column(6, [.. _apps.Select(BuildApp)]);
         return Column(16,
             Heading(Title, 28),
             Text(App.Library.AppsOf(name).Any() ? "PadShift uses this profile in these apps only." : "Choose apps, and PadShift switches to this profile in them.", 16, Theme.Quiet),

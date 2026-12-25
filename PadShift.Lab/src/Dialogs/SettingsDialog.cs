@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -20,7 +19,7 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string PauseId = "pause";
-    private const double RowHeight = 48;
+    private const double RowHeight = 44;
     private const double NameWidth = 208;
 
     /// <param name="Use">Puts the choice with this index in use.</param>
@@ -30,7 +29,6 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     private readonly TextBlock _about = new() { FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MinHeight = 50 };
     private string _focused = "look";
 
-    private ImmutableSolidColorBrush Soft => new(Theme.Mix(0.1));
     private LabSettings Settings => App.Library.Current.Settings;
     private bool IsConnected => App.Monitor.Device is not null && App.Library.Shown == App.Library.Connected;
     private bool IsPaused => App.Session.View.State == SessionState.Stopped;
@@ -88,7 +86,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         return Column(18, new Border { Padding = new Thickness(16, 0), Child = Heading(Title, 30) }, new Grid { ColumnDefinitions = new ColumnDefinitions("560,*"), ColumnSpacing = 44, Children = { list, side } });
     }
 
-    private ActionButton BuildSetting(Setting setting)
+    private Border BuildSetting(Setting setting)
     {
         var choices = Row(6, [.. setting.Choices.Select((name, i) => BuildChoice(name, i == setting.Used, () => setting.Use(i)))]);
         return BuildRow(setting.Id, setting.Name, choices, () => setting.Use((setting.Used + 1) % setting.Choices.Length), $"{setting.Name}: {setting.Choices[setting.Used]}");
@@ -107,11 +105,11 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 
     private Border BuildPill(string name, bool isUsed) => new()
     {
-        Background = isUsed ? Theme.Ink : Soft, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0),
+        Background = isUsed ? Theme.Ink : Theme.Raised, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0),
         Child = new TextBlock { Text = name, FontSize = 17, Foreground = isUsed ? Theme.Paper : Theme.Ink, VerticalAlignment = VerticalAlignment.Center },
     };
 
-    private ActionButton BuildPause()
+    private Border BuildPause()
     {
         var name = IsPaused ? "Go on" : "Pause now";
         var ways = Row(8, BuildPill(name, false), Text("or hold", 17, Theme.Quiet), Glyph(PadControl.View, 24), Text("+", 17, Theme.Quiet), Glyph(PadControl.Menu, 24));
@@ -122,21 +120,21 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     private Border BuildLink(string id, string name, Action open)
     {
         var arrow = new IconView("M9 5L16 12L9 19", 18) { HorizontalAlignment = HorizontalAlignment.Right };
-        var row = BuildRow(id, name, arrow, open, name, isFilled: true);
-        ((Grid)row.Content!).ColumnDefinitions = new ColumnDefinitions("*,Auto");
-        return new Border { Padding = new Thickness(0, 4), Child = row };
+        return BuildRow(id, name, arrow, open, name, isFilled: true);
     }
 
-    private ActionButton BuildRow(string id, string name, Control value, Action press, string label, bool isFilled = false)
+    // The space around a row keeps its ring off the buttons of the next one.
+    private Border BuildRow(string id, string name, Control value, Action press, string label, bool isFilled = false)
     {
         value.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(value, 1);
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions($"{NameWidth},*"), Children = { Text(name, 18), value } };
-        return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label)
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions(isFilled ? "*,Auto" : $"{NameWidth},*"), Children = { Text(name, 18), value } };
+        var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label)
         {
-            IsOpen = isFilled, Height = RowHeight, Padding = new Thickness(16, 0), CornerRadius = new CornerRadius(14),
+            IsFilled = isFilled, Height = RowHeight, Padding = new Thickness(16, 0), CornerRadius = new CornerRadius(14),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
+        return new Border { Padding = new Thickness(0, 4), Child = button };
     }
 
     private void Vibrate(int level)

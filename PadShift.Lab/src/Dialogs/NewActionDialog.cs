@@ -32,7 +32,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
     public override Control Build()
     {
         (_note.Parent as Panel)?.Children.Remove(_note);
-        var kinds = Column(2,
+        var kinds = Column(6,
             Kind(ActionKind.Keys, ActionIcons.PathOf(BuiltInActions.Keyboard), "Press a shortcut", "Such as Ctrl + S", () => App.Open(new KeysDialog(App, slot, Finish))),
             Kind(ActionKind.Open, Icons.Window, "Open an app or file", "You choose it next", () => Try(PickFile)),
             Row(ActionKind.Open + "link", Icons.Share, "Open a website or folder", "Copy its address first", () => Try(PasteLink)),

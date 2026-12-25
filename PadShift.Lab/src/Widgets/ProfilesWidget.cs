@@ -54,7 +54,7 @@ internal sealed class ProfilesWidget(AppWindow app) : Shell.Screen(app)
         var apps = string.Join(", ", App.Library.AppsOf(profile.Name).Select(AppNames.Of));
         var note = Text(apps, 14, Theme.Quiet);
         (note.TextWrapping, note.TextTrimming, note.MaxWidth) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, 120);
-        var row = Choice(Prefix + profile.Name, Row(10, Text(profile.Name, 18), note), profile == App.Library.Current, () => App.Library.Select(profile.Name), apps.Length > 0 ? $"{profile.Name}, for {apps}" : profile.Name);
+        var row = Choice(Prefix + profile.Name, Row(10, Text(profile.Name, 18), note), profile == App.Library.Current, () => App.Library.Select(profile.Name), apps.Length > 0 ? $"{profile.Name}, for {apps}" : profile.Name, isFilled: false);
         row.Padding = new Thickness(12, 5);
         return row;
     }

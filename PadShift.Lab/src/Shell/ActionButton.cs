@@ -7,7 +7,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace PadShift.Lab.Shell;
@@ -85,7 +84,7 @@ internal sealed class ActionButton : Button
         }
     }
 
-    /// <summary>What the rest of the screen is about, while something else is focused. Softly filled.</summary>
+    /// <summary>What the rest of the screen is about, while something else is focused. Stands out from the filled ones.</summary>
     public bool IsOpen
     {
         get;
@@ -96,8 +95,8 @@ internal sealed class ActionButton : Button
         }
     }
 
-    /// <summary>Without the soft fill that a label has.</summary>
-    public bool IsBare
+    /// <summary>Gives a row or a tile the background that pills always have.</summary>
+    public bool IsFilled
     {
         get;
         init
@@ -163,7 +162,10 @@ internal sealed class ActionButton : Button
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
         var isInverted = IsLit || IsFocused && _look is not (ButtonLook.Quiet or ButtonLook.Spot);
-        _face.Background = isInverted ? _theme.Ink : _look == ButtonLook.Action || _look == ButtonLook.Label && !IsBare || IsOpen ? new ImmutableSolidColorBrush(_theme.Mix(0.1)) : Brushes.Transparent;
+        _face.Background = isInverted ? _theme.Ink
+            : IsOpen ? _theme.Open
+            : IsFilled || _look is ButtonLook.Action or ButtonLook.Label ? _theme.Raised
+            : Brushes.Transparent;
         if (_outline is not null) _outline.IsVisible = IsFocused;
         _ring.BorderBrush = IsFocused && _look is (ButtonLook.Quiet or ButtonLook.Spot) ? _theme.Ink : Brushes.Transparent;
         // Dark parts stay dark in the light theme, so the ring needs an edge of its own. Half of it is under the ring.

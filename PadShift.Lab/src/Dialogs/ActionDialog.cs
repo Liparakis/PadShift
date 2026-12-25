@@ -60,7 +60,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
     protected override Control BuildTargets()
     {
-        var cards = Column(4, Card(Prefix + "Press"));
+        var cards = Column(6, Card(Prefix + "Press"));
         if (ShowsAll && Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
         else cards.Children.Add(new Border { Padding = new Thickness(14, 9), Child = Column(1, Text("Hold", 14, Theme.Quiet), Text($"{UsualHold}, always", 17)) });
@@ -227,7 +227,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
             face.Children.Add(arrow);
         }
 
-        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"{when}: {slot.Now}") { IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
+        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"{when}: {slot.Now}") { IsFilled = true, IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
     }
 
     private ActionButton Tool(string id, string name, Action press)

@@ -69,7 +69,7 @@ internal abstract class Screen(AppWindow app)
     }
 
     /// <summary>A list row with a check mark when it is the choice in use.</summary>
-    protected ActionButton Choice(string id, object content, bool isChosen, Action press, string label)
+    protected ActionButton Choice(string id, object content, bool isChosen, Action press, string label, bool isFilled = true)
     {
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 24 };
         row.Children.Add(content as Control ?? Text((string)content, 18));
@@ -80,7 +80,7 @@ internal abstract class Screen(AppWindow app)
             row.Children.Add(tick);
         }
 
-        return new ActionButton(id, ButtonLook.Item, Theme, row, press, label) { IsChosen = isChosen };
+        return new ActionButton(id, ButtonLook.Item, Theme, row, press, label) { IsChosen = isChosen, IsFilled = isFilled };
     }
 
     /// <summary>A list row that turns something on or off.</summary>

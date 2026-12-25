@@ -17,7 +17,7 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
     public override Control Build() => Column(14, [Heading(Title, 28), Column(8, [.. SetUp()]), new ScrollViewer
     {
         MaxHeight = 360,
-        Content = Column(4, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)]),
+        Content = Column(6, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)]),
     }]);
 
     // For a controller with paddles, or any that should have a name and profiles of its own.

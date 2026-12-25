@@ -22,6 +22,13 @@ internal sealed record Theme(string Name, Color Background, Color Foreground, Th
 
     public IBrush Paper { get; } = new ImmutableSolidColorBrush(Background);
     public IBrush Ink { get; } = new ImmutableSolidColorBrush(Foreground);
+    // Three layers, so nothing that can be pressed is as black as the window: screens, buttons, and the button that is open.
+    /// <summary>Behind a screen that opens over the window.</summary>
+    public IBrush Panel => Variant == ThemeVariant.Dark ? new ImmutableSolidColorBrush(Mix(0.08)) : Paper;
+    /// <summary>Behind everything that can be pressed.</summary>
+    public IBrush Raised => new ImmutableSolidColorBrush(Mix(Variant == ThemeVariant.Dark ? 0.17 : 0.09));
+    /// <summary>Behind the tab or row that the rest of the screen is about.</summary>
+    public IBrush Open => new ImmutableSolidColorBrush(Mix(Variant == ThemeVariant.Dark ? 0.32 : 0.22));
     public IBrush Line { get; } = new ImmutableSolidColorBrush(Foreground, 0.2);
     public IBrush Edge { get; } = new ImmutableSolidColorBrush(Foreground, 0.6);
 

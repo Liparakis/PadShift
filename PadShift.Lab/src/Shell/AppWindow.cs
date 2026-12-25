@@ -285,8 +285,7 @@ internal sealed class AppWindow : Window
     {
         var card = new Border
         {
-            Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(20), Background = Skin.Paper,
-            BorderBrush = Skin.Line, BorderThickness = new Thickness(1), Child = dialog.Build(),
+            Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(20), Background = Skin.Panel, Child = dialog.Build(),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         AutomationProperties.SetName(card, dialog.Title);

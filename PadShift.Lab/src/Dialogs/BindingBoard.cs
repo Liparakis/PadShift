@@ -136,7 +136,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         head.Children.Add(tools);
 
         var group = _group ?? GroupOf(slot);
-        var tabs = Row(2, [.. Groups.Select(g => BuildTab(g, g == group))]);
+        var tabs = Row(6, [.. Groups.Select(g => BuildTab(g, g == group))]);
         var board = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 10, RowSpacing = 10 };
         var tiles = IdsIn(group, slot).Select(id => BuildTile(slot, id)).ToList();
         if (group == Own) tiles.Add(Tile("new", Icons.Add, "Make your own", false, () => App.Open(new NewActionDialog(App, slot))));
@@ -160,7 +160,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     private ActionButton BuildTab(string group, bool isShown) => new(GroupPrefix + group, ButtonLook.Label, Theme, Text(group, 16, isShown ? 1 : Theme.Quiet), () => Go(group), group)
     {
-        Padding = new Thickness(14, 8), IsOpen = isShown, IsChosen = isShown, IsBare = !isShown,
+        Padding = new Thickness(14, 8), IsOpen = isShown, IsChosen = isShown,
     };
 
     private IEnumerable<string> IdsIn(string group, ActionSlot slot)
@@ -199,7 +199,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
         return new ActionButton(id, ButtonLook.Item, Theme, face, press, name)
         {
-            IsChosen = isChosen, IsOpen = true, MinHeight = 72, Padding = new Thickness(18, 10), CornerRadius = new CornerRadius(16), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            IsChosen = isChosen, IsFilled = true, MinHeight = 72, Padding = new Thickness(18, 10), CornerRadius = new CornerRadius(16), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
         };
     }
 }

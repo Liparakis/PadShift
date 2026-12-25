@@ -45,7 +45,7 @@ internal sealed class NameDialog(AppWindow app, string title, string start, Func
             var key = Button("key:" + letter, ButtonLook.Part, letter == ' ' ? "␣" : letter.ToString(), () => Add(letter), letter == ' ' ? "Space" : letter.ToString());
             key.Height = 40;
             key.CornerRadius = new CornerRadius(6);
-            keys.Children.Add(new Border { Background = Theme.Line, CornerRadius = new CornerRadius(6), Child = key });
+            keys.Children.Add(new Border { Background = Theme.Raised, CornerRadius = new CornerRadius(6), Child = key });
         }
 
         (_shown.Parent as Border)?.Child = null;

@@ -75,7 +75,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
 
     protected override Control BuildTargets()
     {
-        var cards = Column(4);
+        var cards = Column(6);
         for (var i = 0; i < Math.Min(_steps.Count + 1, ActionSequence.MostSteps); i++) cards.Children.Add(Card(i));
 
         var side = Column(14, Column(3, Heading(Title, 28), Text($"For: {slot.Title}", 16, Theme.Quiet)), new ScrollViewer { MaxHeight = 330, Content = cards });
@@ -102,7 +102,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         var wait = isNew || _steps[at].WaitMs == 0 ? "" : $"after {_steps[at].WaitMs / 1000.0:0.#} s";
         var face = Row(12, Text($"{at + 1}", 15, Theme.Quiet), new IconView(isNew ? Icons.Add : ActionIcons.PathOf(_steps[at].Action), 20), Text(name, 17, isNew ? Theme.Quiet : 1));
         if (wait.Length > 0) face.Children.Add(Text(wait, 14, Theme.Quiet));
-        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"Step {at + 1}: {name} {wait}") { IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
+        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"Step {at + 1}: {name} {wait}") { IsFilled = true, IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
     }
 
     // Stays where it is when there is nothing to do, so the focus never jumps away.

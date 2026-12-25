@@ -20,7 +20,7 @@ internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Sh
     public override Control Build() => Column(14, Heading(Title, 28), Text(App.Library.Shown.Extras.Count == 0 ? "None yet" : "Press one on your controller to find it", 16, Theme.Quiet), new ScrollViewer
     {
         MaxHeight = 400,
-        Content = Column(2, [.. App.Library.Shown.Extras.Select(BuildExtra)]),
+        Content = Column(6, [.. App.Library.Shown.Extras.Select(BuildExtra)]),
     }, Row(0, Button("add", ButtonLook.Action, "Add a button", () => App.Open(new AddExtraDialog(App)))));
 
     public override void Live(in PadState reading)
