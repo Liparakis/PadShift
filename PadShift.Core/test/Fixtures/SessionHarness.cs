@@ -17,7 +17,10 @@ internal sealed class FakeDesktop : IDesktop
     public ActiveWindow? Window { get; set; } = new ActiveWindow(1, new PixelRect(100, 100, 900, 700), false);
     public PixelRect? LastBounds { get; private set; }
 
-    public void MovePointer(Vector2 position) => PointerPosition = position;
+    /// <summary>Where the pointer really ends up.</summary>
+    public Func<Vector2, Vector2> Limit { get; set; } = p => p;
+
+    public void MovePointer(Vector2 position) => PointerPosition = Limit(position);
     public void SetButton(PointerButton button, bool down) => Log.Add($"{button} {(down ? "down" : "up")}");
     public void Scroll(int vertical, int horizontal) => Log.Add("scroll");
     public void PressKey(DesktopKey key) => Log.Add(key.ToString());

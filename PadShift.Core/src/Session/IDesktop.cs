@@ -8,7 +8,7 @@ public enum PointerButton { Primary, Secondary, Middle, Back }
 /// <summary>Keyboard actions the session can ask for. The platform decides the actual keys.</summary>
 public enum DesktopKey
 {
-    Escape, Up, Down, Left, Right, PreviousTab, NextTab, StartMenu, SwitchWindows, Backspace, Delete, Enter, Space, NextLanguage,
+    Escape, Up, Down, Left, Right, PreviousTab, NextTab, StartMenu, SwitchWindows, LastWindow, Backspace, Delete, Enter, Space, NextLanguage,
     VolumeUp, VolumeDown, Mute, PlayPause, NextTrack, PreviousTrack, ShowDesktop, Screenshot,
     Copy, Cut, Paste, Undo, Redo, SelectAll, Find, NewTab, CloseTab, ReopenTab, Refresh, ZoomIn, ZoomOut, FullScreen,
 }

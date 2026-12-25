@@ -198,6 +198,7 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 ## Navigation rules to test
 
 - Going up or down a list stops at its end. A second press leaves it for what lies beside it.
+- A window that lies in the way is entered instead of jumped over, such as between icons on two sides of the desktop.
 - Jumps stay inside the active window. At its edge the first press stops, and a second press crosses to the next window.
 - A jump prefers targets that line up with the current one over closer diagonal ones.
 - Pressing the opposite direction returns to the previous target.

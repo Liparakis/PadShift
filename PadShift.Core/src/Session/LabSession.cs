@@ -38,8 +38,7 @@ public sealed class LabSession
     private readonly DirectionControls _directions;
     private readonly PointerMotion _motion = new();
     private readonly ClickStabilizer _stabilizer = new();
-    private readonly Magnet _magnet = new();
-    private readonly HoverFinder _hover = new();
+    private readonly PointerAssist _assist;
     private readonly HabitTracker _habits;
     private readonly HighlightChooser _highlight = new();
     private readonly OnScreenKeyboard _keyboard;
@@ -49,6 +48,9 @@ public sealed class LabSession
     private readonly SessionGate _gate = new();
     private readonly ClickController _clicks;
     private readonly OwnWindow _ownWindow = new();
+    private readonly SequencePlayer _sequence;
+    private readonly PointerWatch _watch;
+    private readonly ViewBoard _board;
 
     private volatile LabSettings _settings = LabSettings.Default;
     private volatile int _abilities;
@@ -61,28 +63,27 @@ public sealed class LabSession
     private Vector2 _pointer;
     private Vector2 _landing;
     private Target? _focus;
-    private Target? _nearby;
     private double _lastTargetUse = double.NegativeInfinity;
-    private long _noticeId;
-    private double _noticeAt;
     private UsageCounts _usage = new(0, 0, 0, 0);
-    private LabView _view = LabView.Initial;
-    private LabView? _published;
 
     public LabSession(IDesktop desktop, IDiscovery discovery, LabTimings timings)
     {
         _desktop = desktop;
         _discovery = discovery;
         Timings = timings;
+        _board = new ViewBoard(() => ViewChanged?.Invoke());
+        _sequence = new SequencePlayer(Carry);
+        _watch = new PointerWatch(desktop);
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
         _buttons = new ButtonActions(desktop, Run, problem => Notify(problem, NoticeKind.Warning));
         _keyboard = new OnScreenKeyboard(desktop);
         _habits = new HabitTracker(Habits);
+        _assist = new PointerAssist(discovery, _habits);
     }
 
     public LabTimings Timings { get; }
-    public LabView View => Volatile.Read(ref _view);
+    public LabView View => _board.View;
     public UsageCounts Usage => Volatile.Read(ref _usage);
 
     public LabSettings Settings
@@ -129,7 +130,6 @@ public sealed class LabSession
 
     // They need items read from other apps, so PadShift's own window has a plain pointer.
     private Abilities Active => _inApp ? Abilities.None : Abilities;
-    private Target? NearbyItem => TitleBar.Is(_nearby) ? null : _nearby;
 
     public event Action? ViewChanged;
     public event Action<AppCommand>? AppCommandRequested;
@@ -144,6 +144,13 @@ public sealed class LabSession
 
     /// <summary>Shows a short message on the next update, for example after a configuration changed.</summary>
     public void Announce(string text) => Interlocked.Exchange(ref _announcement, text);
+
+    /// <summary>Plays a sequence, or stops it when it is playing. Input thread only.</summary>
+    /// <returns>False when a step of a sequence asked for it.</returns>
+    public bool Play(string id, ActionSequence sequence) => _sequence.Start(id, sequence, _now);
+
+    /// <summary>Leaves out the steps that are left. Input thread only.</summary>
+    public void StopSequence() => _sequence.Cancel();
 
     /// <summary>Releases everything held. Call from the input thread before it ends.</summary>
     public void Shutdown() => Release(default);
@@ -172,6 +179,7 @@ public sealed class LabSession
         if (toggled) RumbleRequested?.Invoke(1);
         if (state != SessionState.Running)
         {
+            _sequence.Cancel();
             if (View.State != state) Release(reading);
             Publish(View with { State = state, Abilities = Abilities });
             return;
@@ -192,6 +200,7 @@ public sealed class LabSession
         if (_ownWindow.Owns(_trigger.IsDown || _input.Modifier != InputLayer.Base, _pointer, _desktop) != _inApp) ChangeOwner(reading);
         if (_focus is not null && Vector2.Distance(_pointer, _landing) > LandingTolerance) DropFocus();
         for (var i = 0; i < _remapper.Started.Count; i++) Run(_remapper.Started[i]);
+        _sequence.Update(now);
 
         var wasDown = _trigger.IsDown;
         _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
@@ -248,15 +257,16 @@ public sealed class LabSession
         _menu.Reset();
         _lastTargetUse = double.NegativeInfinity;
         DropFocus();
-        _nearby = null;
+        _assist.Forget();
         _discovery.SetDemand(default);
-        _view = _view with { Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null, WindowEdges = WindowEdges.None, CloseProgress = 0 };
+        _board.View = _board.View with { Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null, WindowEdges = WindowEdges.None, CloseProgress = 0 };
     }
 
     // PadShift's own window gained or lost the controller. Anything held stays with the previous owner.
     private void ChangeOwner(in PadState reading)
     {
         _inApp = !_inApp;
+        _sequence.Cancel();
         _input.Reset(reading);
         _buttons.Cancel();
         _directions.Reset();
@@ -272,17 +282,8 @@ public sealed class LabSession
     {
         var steady = _stabilizer.Update(reading.RightTrigger, _trigger.IsDown, stick, _now, settings);
         var velocity = _motion.Update(stick, reading.LeftTrigger, seconds, settings);
-        var practice = _inApp ? _practice : null;
-        var active = practice?.Abilities ?? Active;
-        var isHelped = (active & (Abilities.Magnet | Abilities.Slowdown)) != 0;
         if (stick != Vector2.Zero) _lastTargetUse = _now;
-
-        // Once reading has stopped, what was read is too old to say what the pointer has moved onto.
-        if (Active == Abilities.None) _nearby = null;
-        else if (_now - _lastTargetUse < settings.DiscoveryIdleSeconds) _nearby = _hover.Find(_discovery.Current, _pointer, isHelped ? settings.MagnetRadius : 0, settings.WindowHandleHeight);
-        else if (_nearby?.Visible.Contains(_pointer) != true) _nearby = null;
-        var strength = _habits.Follow(_discovery.Current, NearbyItem, _pointer, stick != Vector2.Zero && !_inApp, seconds);
-        if (isHelped) velocity = _magnet.Adjust(active, strength, velocity, stick, _pointer, practice is null ? NearbyItem : practice.Near(_pointer, settings.MagnetRadius), practice is null ? _hover.Ahead(stick) : null, _now, seconds, settings);
+        velocity = _assist.Adjust(velocity, stick, _pointer, Active, _inApp ? _practice : null, _now - _lastTargetUse, !_inApp, _now, seconds, settings);
 
         if (steady)
         {
@@ -299,9 +300,9 @@ public sealed class LabSession
     private void UpdateDirections(LabSettings settings)
     {
         var mayJump = !_inApp && Abilities.HasFlag(Abilities.Jumps);
-        var step = _directions.Update(_input.HeldButtons(InputLayer.Base), mayJump, _pointer, _focus ?? NearbyItem, _now, settings);
+        var step = _directions.Update(_input.HeldButtons(InputLayer.Base), mayJump, _pointer, _focus ?? _assist.Item, _now, settings);
         if (step.HasLooked) _lastTargetUse = _now;
-        if (step.Selection is { } selection) _view = _view with { LastSelection = selection, DecidedAt = _now };
+        if (step.Selection is { } selection) _board.View = _board.View with { LastSelection = selection, DecidedAt = _now };
         if (step.Target is { } target)
         {
             Focus(target);
@@ -356,7 +357,7 @@ public sealed class LabSession
     {
         if (_clicks.Press(button, _focus, _now) != ClickResult.Pressed) return;
         RumbleRequested?.Invoke(0.6);
-        if (NearbyItem?.Visible.Contains(_pointer) == true) _habits.Clicked(_discovery.Current, NearbyItem, false);
+        if (_assist.Item?.Visible.Contains(_pointer) == true) _habits.Clicked(_discovery.Current, _assist.Item, false);
     }
 
     private void UpdateButtons(LabSettings settings)
@@ -428,10 +429,12 @@ public sealed class LabSession
 
     private void Move(Vector2 position)
     {
+        var before = _pointer;
         _desktop.MovePointer(position);
 
         // Read back, since the desktop may limit the position to the edge of a display.
         _pointer = _desktop.PointerPosition;
+        if (_watch.Check(before, position, _pointer, _now)) Notify("Another program is blocking the pointer", NoticeKind.Warning);
     }
 
     // A drag that is going on keeps the button.
@@ -445,6 +448,11 @@ public sealed class LabSession
     private void Run(string action)
     {
         RumbleRequested?.Invoke(0.6);
+        Carry(action);
+    }
+
+    private void Carry(string action)
+    {
         if (_buttons.Do(action)) return;
         if (action == BuiltInActions.Click) ClickOnce();
         else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);
@@ -461,18 +469,12 @@ public sealed class LabSession
         else ActionRequested?.Invoke(action);
     }
 
-    private void Notify(string text, NoticeKind kind)
-    {
-        if (kind == NoticeKind.Warning && _view.Notice?.Text == text && _now - _noticeAt < 1) return;
-        _noticeAt = _now;
-        _view = _view with { Notice = new Notice(++_noticeId, text, kind) };
-        ViewChanged?.Invoke();
-    }
+    private void Notify(string text, NoticeKind kind) => _board.Notify(text, kind, _now);
 
     private void PublishView()
     {
-        var (highlight, suspect) = _highlight.Choose(_focus, _windows.IsActive || _keyboard.IsOpen ? null : _nearby, _discovery.Current, _now);
-        Publish(_view with
+        var (highlight, suspect) = _highlight.Choose(_focus, _windows.IsActive || _keyboard.IsOpen ? null : _assist.Nearby, _discovery.Current, _now);
+        Publish(_board.View with
         {
             State = SessionState.Running,
             Abilities = Abilities,
@@ -488,12 +490,5 @@ public sealed class LabSession
         });
     }
 
-    private void Publish(LabView view)
-    {
-        if (view == _view && ReferenceEquals(_published, _view)) return;
-        if (view.Highlight != _view.Highlight) view = view with { DecidedAt = _now };
-        Volatile.Write(ref _view, view);
-        _published = view;
-        ViewChanged?.Invoke();
-    }
+    private void Publish(LabView view) => _board.Publish(view, _now);
 }

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using PadShift.Core.Actions;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Shell;
 
@@ -9,7 +10,7 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id) : Shell.Screen(app)
 {
     public override string Title => App.Actions.Find(id)?.Name ?? "";
-    public override string FirstFocus => App.Actions.Find(id)?.IsScript == true ? "script" : "rename";
+    public override string FirstFocus => App.Actions.Find(id)switch { { IsScript: true } => "script", { Kind: ActionKind.Sequence } => "steps", _ => "rename" };
 
     public override void Back() => slot.Back();
 
@@ -23,6 +24,7 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
             tools.Children.Add(Button("try", ButtonLook.Action, "Try it", () => App.TryAction(action), "Try it in a window that shows its output"));
         }
 
+        if (action.Kind == ActionKind.Sequence) tools.Children.Add(Button("steps", ButtonLook.Action, "Change the steps", () => App.Open(new SequenceDialog(App, slot, action))));
         tools.Children.Add(Button("rename", ButtonLook.Action, "Rename", () => App.Open(new NameDialog(App, "Name this action", action.Name, UserActions.NameProblem, name =>
         {
             App.Actions.Rename(id, name);
@@ -30,8 +32,16 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
             return null;
         }, () => App.Open(this)))));
         tools.Children.Add(Button("remove", ButtonLook.Action, "Delete", () => Remove(action.IsScript)));
-        return Column(16, Heading(Title, 28), Text(action.IsScript ? NewActionDialog.NameOf(action.Kind) : action.Kind == Core.Actions.ActionKind.Keys ? KeyText.Show(action.Target) : action.Target, 16, Theme.Quiet), tools);
+        return Column(16, Heading(Title, 28), Text(Describe(action), 16, Theme.Quiet), tools);
     }
+
+    private string Describe(CustomAction action) => action.Kind switch
+    {
+        ActionKind.Keys => KeyText.Show(action.Target),
+        ActionKind.Open => action.Target,
+        ActionKind.Sequence => string.Join(", ", ActionSequence.Parse(action.Target)?.Steps.Select(s => App.Actions.NameOf(s.Action)) ?? []),
+        _ => NewActionDialog.NameOf(action.Kind),
+    };
 
     private void Remove(bool isScript)
     {

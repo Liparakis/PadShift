@@ -62,6 +62,11 @@ public sealed class JumpNavigator
         var selection = TargetSelector.Jump(group, origin, current?.Id, direction, settings);
         if (selection.Chosen is { } chosen)
         {
+            if (Between(scene, window.GroupId, origin, chosen.Visible, direction) is { } inTheWay && Enter([inTheWay], origin, direction, settings) is { Chosen: not null } entered)
+            {
+                return Accept(entered with { Reason = "Stopped at the window in the way" }, null, direction);
+            }
+
             if (current is null || (isFirst && _edge == direction) || !LeavesList(group, origin, chosen.Visible, direction)) return Accept(selection, current, direction);
             if (isFirst) _edge = direction;
             return new Jump(JumpOutcome.AtEdge, selection with { Chosen = null, Reason = "End of the list. Press again to leave it" });
@@ -113,14 +118,21 @@ public sealed class JumpNavigator
         return new Jump(JumpOutcome.Moved, selection);
     }
 
-    // The next window may not have been read yet. Landing on the window itself moves the pointer
-    // there, which makes discovery read it and lets the next press find its targets.
     private Jump Cross(SceneSnapshot scene, long groupId, PixelRect origin, Direction direction, LabSettings settings)
     {
+        var selection = Enter(scene.Windows.Where(w => w.GroupId != groupId), origin, direction, settings);
+        return selection.Chosen is null
+            ? new Jump(JumpOutcome.AtEdge, selection with { Reason = "No window in that direction" })
+            : Accept(selection with { Reason = "Crossed to the next window" }, null, direction);
+    }
+
+    // The next window may not have been read yet. Landing on the window itself moves the pointer
+    // there, which makes discovery read it and lets the next press find its targets.
+    private static Selection Enter(IEnumerable<SceneWindow> windows, PixelRect origin, Direction direction, LabSettings settings)
+    {
         var neighbors = new List<Target>();
-        foreach (var window in scene.Windows)
+        foreach (var window in windows)
         {
-            if (window.GroupId == groupId) continue;
             if (window.Targets.Length > 0) neighbors.AddRange(window.Targets.Where(t => t.HoverRow is null));
             else if (Largest(window.VisibleRegions) is { } region)
             {
@@ -128,10 +140,31 @@ public sealed class JumpNavigator
             }
         }
 
-        var selection = TargetSelector.Jump(neighbors, origin, null, direction, settings);
-        return selection.Chosen is null
-            ? new Jump(JumpOutcome.AtEdge, selection with { Reason = "No window in that direction" })
-            : Accept(selection with { Reason = "Crossed to the next window" }, null, direction);
+        return TargetSelector.Jump(neighbors, origin, null, direction, settings);
+    }
+
+    // A window that lies over the way from one item to the next, such as from one side of the desktop to the other.
+    private static SceneWindow? Between(SceneSnapshot scene, long groupId, PixelRect from, PixelRect to, Direction direction)
+    {
+        var way = direction switch
+        {
+            Direction.Up => new PixelRect(from.Left, to.Bottom, from.Right, from.Top),
+            Direction.Down => new PixelRect(from.Left, from.Bottom, from.Right, to.Top),
+            Direction.Left => new PixelRect(to.Right, from.Top, from.Left, from.Bottom),
+            _ => new PixelRect(from.Right, from.Top, to.Left, from.Bottom),
+        };
+        if (way.IsEmpty) return null;
+        return scene.Windows.Where(w => w.GroupId != groupId && w.VisibleRegions.Any(r => IsAcross(r.Intersect(way))))
+            .MinBy(w => w.VisibleRegions.Select(r => r.Intersect(way)).Where(IsAcross).Min(r => direction switch
+            {
+                Direction.Up => way.Bottom - r.Bottom,
+                Direction.Down => r.Top - way.Top,
+                Direction.Left => way.Right - r.Right,
+                _ => r.Left - way.Left,
+            }));
+
+        // Less than half of the item's own size is only a corner that sticks in.
+        bool IsAcross(PixelRect part) => !part.IsEmpty && (direction is Direction.Up or Direction.Down ? part.Width * 2 >= way.Width : part.Height * 2 >= way.Height);
     }
 
     private static PixelRect? Largest(ImmutableArray<PixelRect> regions)

@@ -23,6 +23,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
     {
         ActionKind.Keys => "Shortcut",
         ActionKind.Open => "Opens something",
+        ActionKind.Sequence => "Several in a row",
         ActionKind.Cmd => "Cmd script",
         ActionKind.Bash => "Bash script",
         _ => "C# script",
@@ -31,13 +32,15 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
     public override Control Build()
     {
         (_note.Parent as Panel)?.Children.Remove(_note);
-        return Column(14, BindingBoard.Header(slot, Title), Column(2,
+        var kinds = Column(2,
             Kind(ActionKind.Keys, ActionIcons.PathOf(BuiltInActions.Keyboard), "Press a shortcut", "Such as Ctrl + S", () => App.Open(new KeysDialog(App, slot, Finish))),
             Kind(ActionKind.Open, Icons.Window, "Open an app or file", "You choose it next", () => Try(PickFile)),
             Row(ActionKind.Open + "link", Icons.Share, "Open a website or folder", "Copy its address first", () => Try(PasteLink)),
             Kind(ActionKind.Cmd, Script, "Run a Cmd script", "You write it in Notepad", () => AskName(ActionKind.Cmd, "", "My script")),
             Kind(ActionKind.Bash, Script, "Run a Bash script", "Needs Git for Windows", () => AskName(ActionKind.Bash, "", "My script")),
-            Kind(ActionKind.CSharp, Script, "Run a C# script", "Needs the .NET 10 SDK", () => AskName(ActionKind.CSharp, "", "My script"))), _note);
+            Kind(ActionKind.CSharp, Script, "Run a C# script", "Needs the .NET 10 SDK", () => AskName(ActionKind.CSharp, "", "My script")));
+        if (!slot.IsStep) kinds.Children.Insert(1, Kind(ActionKind.Sequence, "M5 6H19M5 12H19M5 18H13", "Do several things in a row", "Such as copy, last window, paste", () => App.Open(new SequenceDialog(App, slot))));
+        return Column(14, BindingBoard.Header(slot, Title), kinds, _note);
     }
 
     private static string Script => ActionIcons.PathOf(BuiltInActions.DeveloperView);

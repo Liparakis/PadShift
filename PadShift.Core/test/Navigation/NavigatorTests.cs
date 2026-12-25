@@ -79,6 +79,25 @@ public class NavigatorTests
         Assert.Equal("channel", Press(true, server, channel).Selection.Chosen?.Id);
     }
 
+    [Fact]
+    public void AWindowInTheWayIsEnteredInsteadOfJumpedOver()
+    {
+        // Icons on both sides of the desktop, and a window over the middle.
+        var left = MakeTarget("left", 20, 500);
+        var right = MakeTarget("right", 1800, 500);
+        var top = MakeTarget("top", 1800, 20);
+        var button = MakeTarget("button", 900, 300, window: 2);
+        SceneSnapshot Scene(params Target[] inside) => new(1, 0,
+        [
+            new SceneWindow(2, 2, "app", new PixelRect(500, 200, 1400, 800), [new PixelRect(500, 200, 1400, 800)], true) { Targets = [.. inside], IsRead = inside.Length > 0 },
+            new SceneWindow(1, 1, "explorer", new PixelRect(0, 0, 2000, 1000), [new PixelRect(0, 0, 500, 1000), new PixelRect(1400, 0, 2000, 1000)], false) { Targets = [left, right, top], IsRead = true },
+        ]);
+        string? Right(SceneSnapshot scene) => new JumpNavigator().Press(scene, left.Visible.Center, left, Direction.Right, true, Defaults).Selection.Chosen?.Id;
+        Assert.Equal("button", Right(Scene(button)));
+        Assert.Equal("window:2", Right(Scene()));
+        Assert.Equal("top", new JumpNavigator().Press(Scene(button), right.Visible.Center, right, Direction.Up, true, Defaults).Selection.Chosen?.Id);
+    }
+
     private static SceneWindow MakeWindow(long id, PixelRect bounds, params Target[] targets) =>
         new(id, id, "app", bounds, [bounds], id == 1) { Targets = [.. targets], IsRead = true };
 }

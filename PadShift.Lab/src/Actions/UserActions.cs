@@ -71,6 +71,9 @@ internal sealed class UserActions
         }
     }
 
+    /// <summary>Gives an action that is no script something else to do.</summary>
+    public void Change(string id, string target) => Save([.. _all.Select(a => a.Id == id ? a with { Target = target } : a)]);
+
     public void Rename(string id, string name) => Save([.. _all.Select(a => a.Id == id ? a with { Name = name } : a)]);
 
     /// <summary>Forgets an action. Its script file stays, since it may be the only copy.</summary>

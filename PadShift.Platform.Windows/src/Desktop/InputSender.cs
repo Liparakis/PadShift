@@ -19,7 +19,7 @@ internal sealed class InputSender : IDisposable
     private const uint ScanCodeKey = 8;
     private const ushort ShiftScanCode = 0x2A;
     private const int SwappedButtonsMetric = 23;
-    private const ushort Control = 0x11, Shift = 0x10, Tab = 0x09, Windows = 0x5B, Escape = 0x1B, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28;
+    private const ushort Control = 0x11, Shift = 0x10, Alt = 0x12, Tab = 0x09, Windows = 0x5B, Escape = 0x1B, Left = 0x25, Up = 0x26, Right = 0x27, Down = 0x28;
 
     private static readonly Dictionary<DesktopKey, ushort[]> Keys = new()
     {
@@ -29,6 +29,7 @@ internal sealed class InputSender : IDisposable
         [DesktopKey.NextTab] = [Control, Tab],
         [DesktopKey.StartMenu] = [Windows],
         [DesktopKey.SwitchWindows] = [Windows, Tab],
+        [DesktopKey.LastWindow] = [Alt, Tab],
         [DesktopKey.Backspace] = [0x08], [DesktopKey.Delete] = [0x2E], [DesktopKey.Enter] = [0x0D], [DesktopKey.Space] = [0x20],
         [DesktopKey.NextLanguage] = [Windows, 0x20],
         [DesktopKey.VolumeUp] = [0xAF], [DesktopKey.VolumeDown] = [0xAE], [DesktopKey.Mute] = [0xAD],

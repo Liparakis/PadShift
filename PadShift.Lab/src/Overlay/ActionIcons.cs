@@ -27,6 +27,7 @@ internal static class ActionIcons
         "padshift:click" => Pointer,
         "padshift:right_click" => Mouse + "M12 3V10H18.5V9.5A6.5 6.5 0 0 0 12 3",
         "padshift:middle_click" => Mouse + "M12 6.5V10.5",
+        "padshift:last_window" => "M8 4H20V14M4 9H16V20H4ZM7 14.5H12M9.5 12L7 14.5L9.5 17",
         "padshift:back" => "M20 12H5M11 5.5L4.5 12L11 18.5",
         "padshift:escape" => "M5 5H19V19H5ZM9 9L15 15M15 9L9 15",
         "padshift:previous_tab" => Tab + "M14 10.5L10.5 13.5L14 16.5",

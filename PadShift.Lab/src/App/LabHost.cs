@@ -62,8 +62,13 @@ internal sealed class LabHost : IDisposable
     private void Run(string id)
     {
         if (id == BuiltInActions.MuteMicrophone) Runner.ToggleMicrophone();
-        else if (Actions.Find(id) is { } action) Runner.Run(action);
-        else Session.Announce("This action is not on this computer");
+        else if (Actions.Find(id) is not { } action)
+        {
+            Session.StopSequence();
+            Session.Announce("This action is not on this computer");
+        }
+        else if (action.Kind != ActionKind.Sequence) Runner.Run(action);
+        else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence)) Session.Announce("A sequence cannot run another one");
     }
 
     public void Dispose()

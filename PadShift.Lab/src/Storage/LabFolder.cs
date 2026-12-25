@@ -171,6 +171,8 @@ internal sealed class LabFolder
             var kind = Enum.GetValues<ActionKind>().Where(k => k.ToString().ToLowerInvariant() == entry.Kind).Cast<ActionKind?>().FirstOrDefault() ?? throw new JsonException($"{name} is of an unknown kind.");
             var action = new CustomAction(id, name, kind, target);
 
+            if (kind == ActionKind.Sequence && ActionSequence.Parse(target) is null) throw new JsonException($"{name} has unusual steps.");
+
             // The file name becomes part of a command, so it is never anything but what PadShift makes itself.
             if (action.IsScript && !(target.EndsWith(ExtensionOf(kind), StringComparison.Ordinal) && target[..^ExtensionOf(kind).Length].All(char.IsAsciiLetterOrDigit)))
             {

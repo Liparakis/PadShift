@@ -60,6 +60,7 @@ public static class BuiltInActions
         new(Keyboard, "On-screen keyboard", ActionGroup.Editing),
         new(StartMenu, "Start menu", ActionGroup.Windows, DesktopKey.StartMenu),
         new(SwitchWindows, "Switch windows", ActionGroup.Windows, DesktopKey.SwitchWindows),
+        new("padshift:last_window", "Last window", ActionGroup.Windows, DesktopKey.LastWindow),
         new("padshift:show_desktop", "Show desktop", ActionGroup.Windows, DesktopKey.ShowDesktop),
         new("padshift:screenshot", "Screenshot", ActionGroup.Windows, DesktopKey.Screenshot),
         new("padshift:copy", "Copy", ActionGroup.Editing, DesktopKey.Copy),

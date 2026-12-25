@@ -27,7 +27,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     private string _focused = target;
     private bool _isMoving;
 
-    protected string Target { get; private set; } = target;
+    protected string Target { get; set; } = target;
 
     public override double Width => 1240;
     public override string FirstFocus => isChoosing ? FirstAction : Target;
@@ -131,8 +131,8 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     {
         column.Children.Add(Section("Your own", false));
         if (slot.Current is { } id && App.Actions.IsMissing(id)) column.Children.Add(Tile(slot, id, places));
-        foreach (var action in App.Actions.All) column.Children.Add(Tile(slot, action.Id, places));
-        column.Children.Add(Compact(Button("new", ButtonLook.Item, Face(Icons.Add, "Make your own"), () => App.Open(new NewActionDialog(App, slot)), "Make your own action: a shortcut, an app, a website, or a script")));
+        foreach (var action in App.Actions.All.Where(a => !slot.IsStep || a.Kind != ActionKind.Sequence)) column.Children.Add(Tile(slot, action.Id, places));
+        column.Children.Add(Compact(Button("new", ButtonLook.Item, Face(Icons.Add, "Make your own"), () => App.Open(new NewActionDialog(App, slot)), "Make your own action: a shortcut, an app, a website, a script, or several in a row")));
     }
 
     private static string NameOf(ActionGroup group) => group switch

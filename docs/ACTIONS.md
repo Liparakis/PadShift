@@ -6,7 +6,7 @@ PadShift has actions of its own, such as volume, tabs and copy, with fixed IDs l
 
 **Status: decided and built in the lab on 2026-12-24, at the owner's request.**
 
-A button can run something the user made: press a key combination, open an app, file or link, or run a Cmd, Bash or C# script.
+A button can run something the user made: press a key combination, open an app, file or link, run a Cmd, Bash or C# script, or do several of these in a row.
 
 ## Decision
 
@@ -14,6 +14,15 @@ A button can run something the user made: press a key combination, open an app, 
 2. **A profile stores only an action's ID,** such as `user:action/4f1c...`. Names, paths, links and scripts stay in `actions.json` and `scripts` on this computer. A shared file or code can therefore never carry or start anything new.
 3. **IDs are random.** Someone else's profile cannot name your action by guessing. If a profile from outside does contain an ID you have, PadShift lists where they are, on buttons or in the quick menu, and asks before adding it.
 4. **An action that is missing here is kept and named "Missing action".** Pressing it only shows a message.
+
+## Sequences
+
+**Do several things in a row** runs up to 32 actions one after the other, with 0.12 s between them and up to 10 s more before any step.
+
+- A step can be any action except the quick menu and another sequence, so none can start itself.
+- It goes on when the profile changes, since a step can switch to another app. It stops when PadShift pauses, the controller goes, PadShift's own window takes over, a step is missing on this computer, or its button is pressed again.
+- A step that starts a program or a script does not wait until that has finished. Give the next step a wait.
+- `actions.json` keeps the steps as IDs, such as `padshift:copy padshift:paste@500`. An older build does not know this kind, so it reports the file and leaves it alone.
 
 ## How a press becomes an action
 

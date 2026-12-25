@@ -7,6 +7,8 @@ public enum ActionKind
     Keys,
     /// <summary>Opens a program, file, folder or link.</summary>
     Open,
+    /// <summary>Runs other actions one after the other. See <see cref="ActionSequence"/>.</summary>
+    Sequence,
     Cmd,
     Bash,
     CSharp,
@@ -14,7 +16,7 @@ public enum ActionKind
 
 /// <summary>Something the user made for a button to do.</summary>
 /// <param name="Id">All that a profile stores, so a shared profile can never carry a program or a script.</param>
-/// <param name="Target">The keys, such as <c>ctrl+shift+s</c>, what to open, or the name of the script file.</param>
+/// <param name="Target">The keys, such as <c>ctrl+shift+s</c>, what to open, the steps, or the name of the script file.</param>
 /// <remarks>See <c>docs/ACTIONS.md</c>.</remarks>
 public sealed record CustomAction(string Id, string Name, ActionKind Kind, string Target)
 {

@@ -24,4 +24,7 @@ internal sealed record ActionSlot(string Title, Func<Control> Mark, string? Curr
 
     /// <summary>An action that makes no sense there.</summary>
     public string? Hidden { get; init; }
+
+    /// <summary>Whether it is a step of a sequence, which cannot hold another sequence.</summary>
+    public bool IsStep { get; init; }
 }
