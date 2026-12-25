@@ -18,7 +18,7 @@ internal enum ButtonLook
     Quiet,
     /// <summary>A row in a list. Inverted while focused.</summary>
     Item,
-    /// <summary>A bordered pill. Inverted while focused.</summary>
+    /// <summary>A softly filled pill. Inverted while focused.</summary>
     Action,
     /// <summary>A place that draws itself, such as a button on the controller drawing. A strong ring while focused.</summary>
     Spot,
@@ -32,6 +32,9 @@ internal enum ButtonLook
 /// <remarks>Named by <see cref="Id"/>, so focus can return to it after a page was built again.</remarks>
 internal sealed class ActionButton : Button
 {
+    // Capitals of this font sit above the middle of their line.
+    private const double FontRise = 1.5;
+
     private readonly ButtonLook _look;
     private readonly Theme _theme;
     private readonly Border _ring = new() { Margin = new Thickness(-5), BorderThickness = new Thickness(2), IsHitTestVisible = false };
@@ -137,7 +140,9 @@ internal sealed class ActionButton : Button
             [!ContentPresenter.ContentProperty] = this[!ContentProperty],
             [!ContentPresenter.HorizontalContentAlignmentProperty] = this[!HorizontalContentAlignmentProperty],
             [!ContentPresenter.VerticalContentAlignmentProperty] = this[!VerticalContentAlignmentProperty],
-            Margin = Padding,
+            Margin = _look == ButtonLook.Action ? new Thickness(Padding.Left, Padding.Top + FontRise, Padding.Right, Padding.Bottom - FontRise) : Padding,
+            // A pill can be taller than its text, and the text belongs in the middle then.
+            VerticalAlignment = _look == ButtonLook.Action ? VerticalAlignment.Center : VerticalAlignment.Stretch,
         };
         if (Outline is { } outline)
         {
@@ -158,17 +163,7 @@ internal sealed class ActionButton : Button
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
         var isInverted = IsLit || IsFocused && _look is not (ButtonLook.Quiet or ButtonLook.Spot);
-        _face.Background = isInverted ? _theme.Ink : _look == ButtonLook.Label && !IsBare || IsOpen ? new ImmutableSolidColorBrush(_theme.Mix(0.1)) : Brushes.Transparent;
-        _face.BorderBrush = _look switch
-        {
-            ButtonLook.Action => _theme.Line,
-            _ => Brushes.Transparent,
-        };
-        _face.BorderThickness = _look switch
-        {
-            ButtonLook.Action => new Thickness(1),
-            _ => default,
-        };
+        _face.Background = isInverted ? _theme.Ink : _look == ButtonLook.Action || _look == ButtonLook.Label && !IsBare || IsOpen ? new ImmutableSolidColorBrush(_theme.Mix(0.1)) : Brushes.Transparent;
         if (_outline is not null) _outline.IsVisible = IsFocused;
         _ring.BorderBrush = IsFocused && _look is (ButtonLook.Quiet or ButtonLook.Spot) ? _theme.Ink : Brushes.Transparent;
         // Dark parts stay dark in the light theme, so the ring needs an edge of its own. Half of it is under the ring.
