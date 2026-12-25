@@ -9,9 +9,9 @@ internal static class AbilityTexts
 
     public static string NameOf(Abilities ability) => ability switch
     {
-        Abilities.Magnet => "Snap to items",
+        Abilities.Magnet => "Magnet",
         Abilities.Slowdown => "Slow near items",
-        Abilities.Jumps => "Jump with the D-pad",
+        Abilities.Jumps => "D-pad jumps",
         _ => "Free pointer",
     };
 

@@ -1,7 +1,10 @@
 using System.Runtime.InteropServices;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using PadShift.Core.Settings;
 using PadShift.Lab.Shell;
@@ -10,33 +13,50 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Gives the current profile to someone else, or takes one in, as a code or a file.</summary>
-/// <param name="isGetting">Whether to take one in.</param>
 /// <remarks>What comes in is hostile until <see cref="ShareCode"/> or <see cref="ConfigurationFormat"/> has read it.</remarks>
-internal sealed class ShareDialog(AppWindow app, bool isGetting) : Shell.Screen(app)
+internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
 {
     private static readonly FilePickerFileType FileType = new("PadShift profile") { Patterns = ["*.json"] };
-    private readonly TextBlock _note = Text("", 18);
+    private readonly TextBlock _note = Text("", 16);
 
-    public override string Title => isGetting ? "Get buttons from a friend" : $"Send {App.Library.Current.Name} to a friend";
-    public override string FirstFocus => isGetting ? "paste" : "copy";
-
-    public override void Back() => App.CloseDialog();
+    public override string Title => $"Share {App.Library.Current.Name}";
+    public override string FirstFocus => "copy";
 
     public override Control Build()
     {
         (_note.Parent as Panel)?.Children.Remove(_note);
         AutomationProperties.SetLiveSetting(_note, AutomationLiveSetting.Polite);
-        if (_note.Text is null or "") _note.Text = isGetting ? "Copy the code your friend sent, then press Paste code" : "Copy the code, then paste it in a chat";
-        return Column(20, Heading(Title, 28), _note, isGetting
-            ? Row(12, Button("paste", ButtonLook.Action, "Paste code", () => Try(Paste)), Button("open", ButtonLook.Action, "Open a file", () => Try(Open)))
-            : Row(12, Button("copy", ButtonLook.Action, "Copy code", () => Try(Copy)), Button("save", ButtonLook.Action, "Save a file", () => Try(Save))));
+        return Column(16,
+            Heading(Title, 28),
+            BuildCode(),
+            Row(12, Button("copy", ButtonLook.Action, "Copy code", () => Try(Copy)), Button("save", ButtonLook.Action, "Save file", () => Try(Save))),
+            Text("Add a profile", 20),
+            Row(12, Button("paste", ButtonLook.Action, "Paste code", () => Try(Paste)), Button("open", ButtonLook.Action, "Open file", () => Try(Open))),
+            _note);
+    }
+
+    private Border BuildCode()
+    {
+        string code;
+        try
+        {
+            code = ShareCode.Write(App.Library.Current);
+        }
+        catch (ConfigurationFormatException e)
+        {
+            code = e.Message;
+        }
+
+        var text = Text(code, 15);
+        (text.MaxLines, text.TextTrimming) = (3, TextTrimming.CharacterEllipsis);
+        return new Border { Background = Theme.Line, CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10), Child = text };
     }
 
     private async Task Copy()
     {
         if (App.Clipboard is not { } clipboard) return;
         await clipboard.SetTextAsync(ShareCode.Write(App.Library.Current));
-        _note.Text = "Copied. Now paste it in a chat";
+        _note.Text = "Copied";
     }
 
     private async Task Paste()

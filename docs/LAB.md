@@ -28,11 +28,11 @@ The mouse and keyboard always keep working. Stopping, quitting, unplugging the c
 1. Turn abilities on or off in the movement menu: hold **View**, let go, point, and press A. Up is the magnet, right is slow near items, down is D-pad jumps. Left opens calibration.
 2. Do the same task with different mixes: play a video, change a Windows setting, open a Discord channel, switch windows, resize a window.
 3. When something feels wrong, run the action **Mark this moment**, which any button can have. It saves the time, abilities, configuration and timings, so we can discuss it.
-4. Press **Slower** or **Faster**, or drag the slider between them. **Settings**, **Fine-tune the pointer** has the rest. Values apply at once and are saved to the current profile within a second. Double-click a slider, or press **X** on one of its buttons, to reset it. The mark on its line is the default.
+4. Change values in the **Pointer** widget. They apply at once and are saved to the current profile within a second. Double-click a slider, or press **X** on it, to reset it. The mark on its line is the default.
 5. For every other value, choose **Settings**, **Every single value**. That panel does not take focus from the app you are testing.
-6. Choose **Add app**, **No app, just a copy** to try something without changing the current one. The movement menu switches between profiles.
+6. Choose **+** in the **Profiles** widget to try something without changing the current one. The movement menu switches between profiles.
 
-Each controller type has its own profiles, and there is no limit on how many. PadShift recognizes the controller and returns to the profile you last used with that type. Controllers it does not recognize share one set. They are under **Buttons per app**: **Add app** makes one, **Edit** renames, shares, or deletes the current one.
+Each controller type has its own profiles, and there is no limit on how many. PadShift recognizes the controller and returns to the profile you last used with that type. Controllers it does not recognize share one set. Create, rename, and delete them in the **Profiles** widget.
 
 All controls are in [CONTROLS.md](CONTROLS.md).
 
@@ -45,10 +45,11 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. The D-pad as a whole is its label, **Jump**; its four arrows are buttons of their own. With the controller, drag with RT. The D-pad as a whole and stick directions are picked up with **A** and put down with **A** |
 | The eyes | Closed while PadShift is paused. Clicking them does nothing: hold View + Menu for one second, or press Ctrl+Alt+F12 |
 | Controller name | Shows another controller type, connected or not |
-| Movement | Three switches: **Snap to items**, **Slow near items**, **Jump with the D-pad** |
-| Pointer speed | **Slower**, **Faster**, and **Fit to my hands** for calibration and habits |
-| Buttons per app | All profiles of the shown controller type, each with the apps it is for |
+| Movement | Three abilities to turn on or off, and **Make it yours** for calibration and habits |
+| Pointer | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
+| Profiles | All profiles of the shown controller type |
 | Top right | **Undo**, **Quick menu**, and **Settings** for everything that is not needed every day |
+| Settings | One screen: the look, animations, vibration, what happens in full-screen games, the calibration, and how to pause. Every choice applies at once, and vibration can be felt when it is chosen |
 
 Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. The most common ones come first, and the tabs, or **LB** and **RB**, lead to the others. Double-taps and combos wait behind **More ways to press**. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
 
@@ -68,7 +69,7 @@ While this window is in front and the pointer is on it, the controller moves its
 
 ### Profiles for apps
 
-**Add app** under **Buttons per app** makes a profile for one of the open apps. **Edit**, **Choose its apps** adds more. PadShift switches to it when one of them comes to the front.
+The four squares in the **Profiles** widget choose apps for the current profile. PadShift switches to it when one of them comes to the front.
 
 - A profile with apps is used only in those apps. Everywhere else the general profile is used, which is the last one you chose without apps.
 - In PadShift's own window the chosen profile is active, so changes can be felt at once.
@@ -91,7 +92,7 @@ A new profile follows **Default**: a change to Default reaches it at once, excep
 
 ### Sharing profiles
 
-**Edit**, **Send to a friend** shares the current profile as a code or a file. **Settings** or **Add app**, **Get buttons from a friend** takes one in.
+The arrow in the **Profiles** widget shares the current profile, or adds one, as a code or a file.
 
 - The code is the whole profile. The same profile always gives the same code, and a code always gives that exact profile. Nothing is uploaded, and codes never expire.
 - The name is part of the profile, so another name gives another code. The controller type is not: a profile is added to the controller you are looking at.
@@ -137,7 +138,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `controllers.json` | Controllers you set up: name, drawing, extra buttons, and a hash that recognizes the device. The serial number itself is not saved |
 | `*.unreadable` | A profile PadShift could not read. It is kept, not deleted |
 | `marks.jsonl` | Moments you marked |
-| `habits.json` | What PadShift learned, without names. **Forget what it learned** in **Fit to my hands** clears it |
+| `habits.json` | What PadShift learned, without names. **Forget what it learned** in **Make it yours** clears it |
 | `app-costs.json` | Which apps were slow to read. **Forget slow apps** clears it |
 
 Window titles, typed text, and names of buttons and links are never saved.

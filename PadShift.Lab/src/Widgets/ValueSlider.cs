@@ -38,8 +38,12 @@ internal sealed class ValueSlider : Control
         _slide = new Glide(this, PartOf(value), () =>
         {
             InvalidateVisual();
+            Slid?.Invoke();
         });
     }
+
+    /// <summary>Raised for every step while the knob slides, before anything is changed.</summary>
+    public event Action? Slid;
 
     /// <summary>Raised once, when the pointer lets go.</summary>
     public event Action<double>? Moved;

@@ -57,7 +57,7 @@ public sealed class LabSession
     private ControlMap _controls = ControlMap.Default;
     private bool _inApp, _wasRecording;
     private volatile PracticeTarget? _practice;
-    private int _toggleRequested;
+    private int _toggleRequested, _rumbleTried;
     private string? _announcement;
     private double _now;
     private Vector2 _pointer;
@@ -142,6 +142,9 @@ public sealed class LabSession
     /// <summary>Stops or resumes PadShift, for example from the keyboard shortcut.</summary>
     public void ToggleStopped() => Interlocked.Exchange(ref _toggleRequested, 1);
 
+    /// <summary>Rumbles once on the next update, so its strength can be felt.</summary>
+    public void TryRumble() => Interlocked.Exchange(ref _rumbleTried, 1);
+
     /// <summary>Shows a short message on the next update, for example after a configuration changed.</summary>
     public void Announce(string text) => Interlocked.Exchange(ref _announcement, text);
 
@@ -176,7 +179,7 @@ public sealed class LabSession
         var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace, settings.GestureTimes, now, mayRun && !_keyboard.IsOpen && !_menu.IsOpen);
         if (isRecording) reading = default;
         var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
-        if (toggled) RumbleRequested?.Invoke(1);
+        if (toggled || Interlocked.Exchange(ref _rumbleTried, 0) != 0) RumbleRequested?.Invoke(1);
         if (state != SessionState.Running)
         {
             _sequence.Cancel();

@@ -85,7 +85,7 @@ internal sealed class AppWindow : Window
         [
             new Piece("controller", _controller, ControllerWidget.Size, new Place(140, 22), HasFrame: false, Inset: ControllerWidget.Surroundings),
             new Piece("movement", new MovementWidget(this), new Size(322, 186), new Place(40, 506)),
-            new Piece("pointer", new PointerWidget(this), new Size(518, 186), new Place(381, 506)),
+            new Piece("pointer", new FeelWidget(this), new Size(518, 186), new Place(381, 506)),
             new Piece("profiles", new ProfilesWidget(this), new Size(322, 186), new Place(918, 506)),
             // Arranging starts here, so it always stays.
             new Piece("tools", new ToolsWidget(this), new Size(330, 44), new Place(930, 14), HasFrame: false, CanHide: false),

@@ -10,7 +10,7 @@ internal sealed class TuneDialog(AppWindow app) : Shell.Screen(app)
 {
     private HabitMemory Habits => App.Session.Habits;
 
-    public override string Title => "Fit to my hands";
+    public override string Title => "Make it yours";
     public override string FirstFocus => CanCalibrate ? "calibrate" : "learn";
     private bool CanCalibrate => App.Monitor.Device is not null && App.Library.Shown == App.Library.Connected;
 
