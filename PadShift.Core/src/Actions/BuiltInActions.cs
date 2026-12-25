@@ -27,11 +27,28 @@ public static class BuiltInActions
     public const string ToggleApp = "padshift:toggle_padshift";
     public const string DeveloperView = "padshift:developer_view";
     public const string MarkMoment = "padshift:mark_moment";
+    public const string Click = "padshift:click";
+    public const string RightClick = "padshift:right_click";
+    public const string MiddleClick = "padshift:middle_click";
+    public const string Back = "padshift:back";
+    public const string Escape = "padshift:escape";
+    public const string PreviousTab = "padshift:previous_tab";
+    public const string NextTab = "padshift:next_tab";
+    public const string StartMenu = "padshift:start_menu";
+    public const string SwitchWindows = "padshift:switch_windows";
+    public const string Minimize = "padshift:minimize_window";
+    public const string Maximize = "padshift:maximize_window";
+    public const string CloseWindow = "padshift:close_window";
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
     public static IReadOnlyList<BuiltInAction> All { get; } =
     [
+        new(Click, "Click", ActionGroup.Basics),
+        new(RightClick, "Right-click", ActionGroup.Basics),
+        new(MiddleClick, "Middle-click", ActionGroup.Basics),
+        new(Back, "Back", ActionGroup.Basics),
+        new(Escape, "Escape", ActionGroup.Basics, DesktopKey.Escape),
         new("padshift:volume_up", "Volume up", ActionGroup.Sound, DesktopKey.VolumeUp, true),
         new("padshift:volume_down", "Volume down", ActionGroup.Sound, DesktopKey.VolumeDown, true),
         new("padshift:mute", "Mute sound", ActionGroup.Sound, DesktopKey.Mute),
@@ -41,8 +58,8 @@ public static class BuiltInActions
         new("padshift:previous_track", "Previous track", ActionGroup.Sound, DesktopKey.PreviousTrack),
         new(QuickMenu, "Quick menu", ActionGroup.PadShift),
         new(Keyboard, "On-screen keyboard", ActionGroup.Editing),
-        new("padshift:start_menu", "Start menu", ActionGroup.Windows, DesktopKey.StartMenu),
-        new("padshift:switch_windows", "Switch windows", ActionGroup.Windows, DesktopKey.SwitchWindows),
+        new(StartMenu, "Start menu", ActionGroup.Windows, DesktopKey.StartMenu),
+        new(SwitchWindows, "Switch windows", ActionGroup.Windows, DesktopKey.SwitchWindows),
         new("padshift:show_desktop", "Show desktop", ActionGroup.Windows, DesktopKey.ShowDesktop),
         new("padshift:screenshot", "Screenshot", ActionGroup.Windows, DesktopKey.Screenshot),
         new("padshift:copy", "Copy", ActionGroup.Editing, DesktopKey.Copy),
@@ -52,7 +69,9 @@ public static class BuiltInActions
         new("padshift:redo", "Redo", ActionGroup.Editing, DesktopKey.Redo),
         new("padshift:select_all", "Select all", ActionGroup.Editing, DesktopKey.SelectAll),
         new("padshift:find", "Find", ActionGroup.Editing, DesktopKey.Find),
-        new("padshift:enter", "Enter", ActionGroup.Editing, DesktopKey.Enter),
+        new("padshift:enter", "Enter", ActionGroup.Basics, DesktopKey.Enter),
+        new(PreviousTab, "Previous tab", ActionGroup.Browser, DesktopKey.PreviousTab),
+        new(NextTab, "Next tab", ActionGroup.Browser, DesktopKey.NextTab),
         new("padshift:new_tab", "New tab", ActionGroup.Browser, DesktopKey.NewTab),
         new("padshift:close_tab", "Close tab", ActionGroup.Browser, DesktopKey.CloseTab),
         new("padshift:reopen_tab", "Reopen tab", ActionGroup.Browser, DesktopKey.ReopenTab),
@@ -60,6 +79,9 @@ public static class BuiltInActions
         new("padshift:zoom_in", "Zoom in", ActionGroup.Browser, DesktopKey.ZoomIn, true),
         new("padshift:zoom_out", "Zoom out", ActionGroup.Browser, DesktopKey.ZoomOut, true),
         new("padshift:full_screen", "Full screen", ActionGroup.Windows, DesktopKey.FullScreen),
+        new(Minimize, "Minimize", ActionGroup.Windows),
+        new(Maximize, "Maximize", ActionGroup.Windows),
+        new(CloseWindow, "Close window", ActionGroup.Windows),
         new(MovementMenu, "Movement menu", ActionGroup.PadShift),
         new(Magnet, "Magnet", ActionGroup.PadShift),
         new(Slowdown, "Slow near items", ActionGroup.PadShift),

@@ -76,7 +76,7 @@ public sealed class LabSession
         Timings = timings;
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
-        _buttons = new ButtonActions(desktop, Run);
+        _buttons = new ButtonActions(desktop, Run, problem => Notify(problem, NoticeKind.Warning));
         _keyboard = new OnScreenKeyboard(desktop);
         _habits = new HabitTracker(Habits);
     }
@@ -184,8 +184,8 @@ public sealed class LabSession
 
         _pointer = _desktop.PointerPosition;
         if (_ownWindow.Owns(_trigger.IsDown || _input.Modifier != InputLayer.Base, _pointer, _desktop) != _inApp) ChangeOwner(reading);
-        for (var i = 0; i < _remapper.Started.Count; i++) Run(_remapper.Started[i]);
         if (_focus is not null && Vector2.Distance(_pointer, _landing) > LandingTolerance) DropFocus();
+        for (var i = 0; i < _remapper.Started.Count; i++) Run(_remapper.Started[i]);
 
         var wasDown = _trigger.IsDown;
         _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
@@ -428,10 +428,21 @@ public sealed class LabSession
         _pointer = _desktop.PointerPosition;
     }
 
+    // A drag that is going on keeps the button.
+    private void ClickOnce()
+    {
+        if (_clicks.IsHeld) return;
+        Click(PointerButton.Primary);
+        _clicks.Release();
+    }
+
     private void Run(string action)
     {
         RumbleRequested?.Invoke(0.6);
-        if (BuiltInActions.Find(action)?.Key is { } key) _desktop.PressKey(key);
+        if (_buttons.Do(action)) return;
+        if (action == BuiltInActions.Click) ClickOnce();
+        else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);
+        else if (action == BuiltInActions.MiddleClick) Click(PointerButton.Middle);
         else if (action == BuiltInActions.QuickMenu) _menu.Open(_settings.Menu, _now);
         else if (action == BuiltInActions.MovementMenu) _menu.Open(LabCommands.Movement, _now);
         else if (action == BuiltInActions.Keyboard) OpenKeyboard();

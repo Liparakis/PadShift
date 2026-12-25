@@ -274,7 +274,9 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 
 ## Gestures
 
-Every button can run an action on a **double-tap**, a **hold**, and **together with another button**, besides what it does when it is pressed. Pressing a button in PadShift's window lists each way of pressing it with what it does now. Choosing a line changes it. The list of actions names what is being set, such as "Hold Circle" or "Quick menu, down right", and so does every step of making an own action.
+Every button can run an action on a **double-tap**, a **hold**, and **together with another button**, besides what it does when it is pressed. Pressing a button in PadShift's window opens one screen. On the left is each way of pressing it, with what it does now. On the right is every action, with the buttons that do it already. The quick menu has the same screen, with the wheel on the left. The top names what is being set, such as "Hold Circle" or "Quick menu, down right".
+
+The basics are actions too: click, right-click, middle-click, back, Escape, previous and next tab, and minimizing, maximizing, or closing the window. The click action cannot drag. For that, A or RT switches places with the button. Choosing what a button does anyway takes its own action away.
 
 | Gesture | What it costs the usual press |
 |---|---|
@@ -289,7 +291,7 @@ Every button can run an action on a **double-tap**, a **hold**, and **together w
 - A press that began before the buttons went to PadShift's window, the keyboard, or a layer is dropped and never runs later.
 - Gestures move with the button when it is swapped. A profile can have 64. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
 - X, Y, RB, and the stick clicks have a usual hold, so their tap acts on letting go. The user can give each hold another action. A, the triggers, and the D-pad act at once, since they click, drag, and repeat.
-- In PadShift's window, a stick stands for its click. Swap there swaps the whole sticks.
+- In PadShift's window, a stick stands for its click. **Switch places with** there swaps the whole sticks.
 - No button has a double tap by default, since every single tap would wait for it.
 
 ## Custom controllers

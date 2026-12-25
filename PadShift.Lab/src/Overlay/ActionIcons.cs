@@ -14,6 +14,8 @@ internal static class ActionIcons
     private const string Speaker = "M4 9.5H7.5L12 5.5V18.5L7.5 14.5H4Z";
     private const string Tab = "M3 19V8H9L11 5H21V19Z";
     private const string Lens = "M16 10.5A5.5 5.5 0 1 1 5 10.5A5.5 5.5 0 1 1 16 10.5M14.5 14.5L20 20";
+    private const string Pointer = "M6 3L18.5 13H12.5L9.5 19.5Z";
+    private const string Mouse = "M5.5 9.5A6.5 6.5 0 0 1 18.5 9.5V14.5A6.5 6.5 0 0 1 5.5 14.5Z";
     private const string Own = "M13 3L5 13.5H11L10 21L19 10H13Z";
     // One entry for each action at most, so it is bounded.
     private static readonly ConcurrentDictionary<string, Geometry> Parsed = new();
@@ -22,6 +24,16 @@ internal static class ActionIcons
 
     public static string PathOf(string action) => action switch
     {
+        "padshift:click" => Pointer,
+        "padshift:right_click" => Mouse + "M12 3V10H18.5V9.5A6.5 6.5 0 0 0 12 3",
+        "padshift:middle_click" => Mouse + "M12 6.5V10.5",
+        "padshift:back" => "M20 12H5M11 5.5L4.5 12L11 18.5",
+        "padshift:escape" => "M5 5H19V19H5ZM9 9L15 15M15 9L9 15",
+        "padshift:previous_tab" => Tab + "M14 10.5L10.5 13.5L14 16.5",
+        "padshift:next_tab" => Tab + "M10.5 10.5L14 13.5L10.5 16.5",
+        "padshift:minimize_window" => "M4 5H20V19H4ZM8 15.5H16",
+        "padshift:maximize_window" => "M4 5H20V19H4ZM8 9H16V15H8Z",
+        "padshift:close_window" => "M4 5H20V19H4ZM9.5 9.5L14.5 14.5M14.5 9.5L9.5 14.5",
         "padshift:volume_up" => Speaker + "M18 9V15M15 12H21",
         "padshift:volume_down" => Speaker + "M15 12H21",
         "padshift:mute" => Speaker + "M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5",

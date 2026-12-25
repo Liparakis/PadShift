@@ -1,3 +1,4 @@
+using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
 
@@ -5,7 +6,8 @@ namespace PadShift.Core.Session;
 
 /// <summary>Buttons of the base layer that press one key or do one simple thing in the app in front.</summary>
 /// <param name="run">Runs a custom action by its ID.</param>
-public sealed class ButtonActions(IDesktop desktop, Action<string> run)
+/// <param name="warn">Tells the user why something did not happen.</param>
+public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<string> warn)
 {
     private readonly TapHold _back = new();
 
@@ -57,8 +59,7 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run)
         switch (role)
         {
             case PadControl.B:
-                desktop.SetButton(PointerButton.Back, true);
-                desktop.SetButton(PointerButton.Back, false);
+                GoBack();
                 break;
             case PadControl.LeftBumper:
                 desktop.PressKey(DesktopKey.PreviousTab);
@@ -70,6 +71,26 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run)
                 desktop.PressKey(DesktopKey.StartMenu);
                 break;
         }
+    }
+
+    /// <summary>Carries out an action that is one key, one step back, or one change of the window in front.</summary>
+    /// <returns>False when it is another kind of action.</returns>
+    public bool Do(string action)
+    {
+        if (BuiltInActions.Find(action)?.Key is { } key) desktop.PressKey(key);
+        else if (action == BuiltInActions.Back) GoBack();
+        else if (action is not (BuiltInActions.Minimize or BuiltInActions.Maximize or BuiltInActions.CloseWindow)) return false;
+        else if (desktop.GetActiveWindow() is not { } window) warn("This window cannot be controlled");
+        else if (action == BuiltInActions.Minimize) desktop.Minimize(window.Id);
+        else if (action == BuiltInActions.Maximize) desktop.ToggleMaximized(window.Id);
+        else desktop.Close(window.Id);
+        return true;
+    }
+
+    private void GoBack()
+    {
+        desktop.SetButton(PointerButton.Back, true);
+        desktop.SetButton(PointerButton.Back, false);
     }
 
     public void PressArrow(Direction direction) => desktop.PressKey(direction switch

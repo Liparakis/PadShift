@@ -22,7 +22,7 @@ internal sealed class KeysDialog(AppWindow app, ActionSlot slot, Action<string> 
     {
         (_shown.Parent as Panel)?.Children.Remove(_shown);
         AutomationProperties.SetLiveSetting(_shown, AutomationLiveSetting.Polite);
-        return Column(22, ActionPickerDialog.Header(slot, Title), _shown, Row(0, Button("use", ButtonLook.Action, "Use this shortcut", Use)));
+        return Column(22, BindingBoard.Header(slot, Title), _shown, Row(0, Button("use", ButtonLook.Action, "Use this shortcut", Use)));
     }
 
     // Once something is recorded, Enter alone uses it and Escape alone leaves, so the keyboard is enough.

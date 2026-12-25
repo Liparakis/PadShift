@@ -11,7 +11,7 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
     public override string Title => App.Actions.Find(id)?.Name ?? "";
     public override string FirstFocus => App.Actions.Find(id)?.IsScript == true ? "script" : "rename";
 
-    public override void Back() => App.Open(new ActionPickerDialog(App, slot));
+    public override void Back() => slot.Back();
 
     public override Control Build()
     {

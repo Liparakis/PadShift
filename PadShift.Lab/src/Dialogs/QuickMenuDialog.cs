@@ -6,50 +6,53 @@ using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Shows the quick menu of the current profile exactly as it looks while it is open. Each place can get another action.</summary>
-internal sealed class QuickMenuDialog(AppWindow app, int focused = 0) : Shell.Screen(app)
+/// <summary>Shows the quick menu of the current profile exactly as it looks while it is open, with the actions for its slices.</summary>
+internal sealed class QuickMenuDialog(AppWindow app, int place = 0) : BindingBoard(app, QuickMenuDialog.Prefix + place)
 {
+    private const string Prefix = "place:";
+
     private QuickMenuLayout Menu => App.Library.Current.Settings.Menu;
 
     public override string Title => "Quick menu";
-    public override string FirstFocus => IdOf(focused);
-    public override double Width => 680;
 
     /// <summary>Which way a place lies, for people who cannot see the drawing.</summary>
     public static string WayOf(int place) =>
         new[] { "Up", "Up right", "Right", "Down right", "Down", "Down left", "Left", "Up left" }[place];
 
-    private static void Put(AppWindow app, int place, string? action)
-    {
-        app.Library.Change("Quick menu", p => p with { Settings = p.Settings with { Menu = p.Settings.Menu.With(place, action) } });
-        app.Open(new QuickMenuDialog(app, place));
-    }
+    protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal);
 
-    /// <summary>Opens the choice of an action for one slice.</summary>
-    public static void Pick(AppWindow app, int place)
+    protected override void Leave() => App.CloseDialog();
+
+    protected override ActionSlot SlotOf(string target)
     {
-        var current = app.Library.Current.Settings.Menu.Actions[place];
-        app.Open(new ActionPickerDialog(app, new ActionSlot(
-            $"Quick menu, {WayOf(place).ToLowerInvariant()}", () => new WheelMark(place), current, ActionDialog.Nothing, null, action => Put(app, place, action), () => app.Open(new QuickMenuDialog(app, place)))
+        var at = PlaceOf(target);
+        var current = Menu.Actions[at];
+        return new ActionSlot($"Quick menu, {WayOf(at).ToLowerInvariant()}", () => new WheelMark(at), current, Put, () => App.Open(new QuickMenuDialog(App, at)))
         {
             // It is already open when a choice is made, so it cannot open itself.
-            Now = current is null ? ActionDialog.Nothing : app.Actions.NameOf(current), Hidden = BuiltInActions.QuickMenu,
-        }));
-    }
+            Now = current is null ? Nothing : App.Actions.NameOf(current), Reset = current is null ? null : "Clear", Hidden = BuiltInActions.QuickMenu,
+        };
 
-    public override Control Build()
-    {
-        var wheel = new WheelView(Menu, App.Actions.NameOf, App.Library.Shown.Symbols, App.Library.Current.Settings.Controls, (place, outline) =>
+        void Put(string? action)
         {
-            var name = Menu.Actions[place] is { } action ? App.Actions.NameOf(action) : "Empty";
-            return new ActionButton(IdOf(place), ButtonLook.Spot, Theme, "", () => Pick(App, place), $"{WayOf(place)}: {name}") { Outline = outline };
-        });
-        var page = Column(12, Column(4, Heading(Title, 26), Row(8, Text("Hold", 16, Theme.Quiet), Glyph(PadControl.Menu), Text("to open it. Choose a slice to change it", 16, Theme.Quiet))), wheel);
-        if (!Menu.Equals(QuickMenuLayout.Default)) page.Children.Add(Row(0, Button("reset", ButtonLook.Action, "Reset", Reset, "Bring back the usual quick menu")));
-        return page;
+            App.Library.Change("Quick menu", p => p with { Settings = p.Settings with { Menu = p.Settings.Menu.With(at, action) } });
+            App.Open(new QuickMenuDialog(App, at));
+        }
     }
 
-    private static string IdOf(int place) => "place:" + place;
+    protected override Control BuildTargets()
+    {
+        var wheel = new WheelView(Menu, App.Actions.NameOf, App.Library.Shown.Symbols, App.Library.Current.Settings.Controls, PlaceOf(Target), (at, outline) =>
+        {
+            var name = Menu.Actions[at] is { } action ? App.Actions.NameOf(action) : "Empty";
+            return new ActionButton(Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}") { Outline = outline };
+        });
+        var side = Column(16, Column(4, Heading(Title, 28), Row(8, Text("Hold", 16, Theme.Quiet), Glyph(PadControl.Menu), Text("to open it", 16, Theme.Quiet))), wheel);
+        if (!Menu.Equals(QuickMenuLayout.Default)) side.Children.Add(Row(0, Button("reset", ButtonLook.Action, "Reset the wheel", Reset, "Bring back the usual quick menu")));
+        return side;
+    }
+
+    private static int PlaceOf(string id) => id[^1] - '0';
 
     private void Reset()
     {

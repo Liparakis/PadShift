@@ -42,6 +42,6 @@ internal sealed class TogetherDialog(AppWindow app, PadControl control) : Shell.
         var (name, action) = (ButtonNames.Of(other, App.Library.Shown), ActionWith(other));
         var does = action is null ? "" : App.Actions.NameOf(action);
         return Choice(Prefix + other, Row(14, new Border { Width = 34, Child = new GlyphView(other, App.Library.Shown.Symbols, 24) }, Text(name, 18), Text(does, 15, Theme.Quiet)), action is not null,
-            () => ActionDialog.Pick(App, control, PadGesture.Together(control, other)), does.Length > 0 ? $"{name}: {does}" : name);
+            () => App.Open(new ActionDialog(App, control, PadGesture.Together(control, other).Id, isChoosing: true)), does.Length > 0 ? $"{name}: {does}" : name);
     }
 }

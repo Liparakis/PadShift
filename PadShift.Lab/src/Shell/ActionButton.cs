@@ -82,6 +82,17 @@ internal sealed class ActionButton : Button
         }
     }
 
+    /// <summary>What the rest of the screen is about, while something else is focused. Softly filled.</summary>
+    public bool IsOpen
+    {
+        get;
+        init
+        {
+            field = value;
+            ShowState();
+        }
+    }
+
     /// <summary>Marks the choice that is in use. Read aloud by screen readers; the check mark shows it.</summary>
     public bool IsChosen
     {
@@ -136,7 +147,7 @@ internal sealed class ActionButton : Button
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
         var isInverted = IsLit || IsFocused && _look is not (ButtonLook.Quiet or ButtonLook.Spot);
-        _face.Background = isInverted ? _theme.Ink : _look == ButtonLook.Label ? new ImmutableSolidColorBrush(_theme.Mix(0.1)) : Brushes.Transparent;
+        _face.Background = isInverted ? _theme.Ink : _look == ButtonLook.Label || IsOpen ? new ImmutableSolidColorBrush(_theme.Mix(0.1)) : Brushes.Transparent;
         _face.BorderBrush = _look switch
         {
             ButtonLook.Action => _theme.Line,

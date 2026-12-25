@@ -191,9 +191,6 @@ internal sealed class AppWindow : Window
     public GlyphView Glyph(PadControl role, double height) =>
         new(Library.Active.Settings.Controls.ControlFor(role), Library.Connected.Symbols, height);
 
-    /// <summary>Takes a button's job along, to put it on another one.</summary>
-    public void PickUp(PadControl control) => _controller.PickUp(control);
-
     public void OpenTools() => _openTools();
 
     /// <summary>Lets the widgets be moved, resized, and hidden without a pointer.</summary>
@@ -272,8 +269,9 @@ internal sealed class AppWindow : Window
     public bool Focus(string id)
     {
         if (Reachable(WindowButtons.Owns(id)).FirstOrDefault(b => b.Id == id) is not { } button) return false;
+        var before = _focus;
         button.Focus();
-        _focus = id;
+        if (_focus == before) _focus = id; // If not, a screen heard about it and may have moved the focus on.
         return true;
     }
 
