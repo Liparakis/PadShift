@@ -73,7 +73,7 @@ internal sealed class LabFolder
 
     /// <param name="Theme">Name of the app's theme.</param>
     /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
-    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null);
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, bool? Introduced = null);
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
         [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
@@ -319,6 +319,21 @@ internal sealed class LabFolder
     public string? LoadTheme(List<string> problems) => ReadApp(problems).Theme;
 
     public void SaveTheme(string theme) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme });
+
+    /// <summary>Whether the user has seen the introduction.</summary>
+    public bool WasIntroduced(List<string> problems) => ReadApp(problems).Introduced == true;
+
+    public void KeepIntroduced(List<string> problems)
+    {
+        try
+        {
+            SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Introduced = true });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            problems.Add($"The introduction will show again: {e.Message}");
+        }
+    }
 
     public KeyboardChoice LoadKeyboard(List<string> problems)
     {

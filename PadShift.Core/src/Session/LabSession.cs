@@ -223,7 +223,7 @@ public sealed class LabSession
         var baseLeft = _input.OwnsLeftStick(InputLayer.Base) && !_menu.OwnsSticks ? left : Vector2.Zero;
         var baseRight = _input.OwnsRightStick(InputLayer.Base) && !_menu.OwnsSticks ? right : Vector2.Zero;
         if (isTyping) UpdateKeyboard(reading, baseLeft, baseRight, isPulled, settings);
-        else UpdatePointer(reading, baseLeft, seconds, settings);
+        else UpdatePointer(reading, baseLeft, _input.Modifier == InputLayer.Base && !_menu.OwnsSticks ? HandMotion.Step(pad ?? default, reading.LeftTrigger, seconds, settings) : Vector2.Zero, seconds, settings);
 
         // The press that closed the keyboard or the menu must not click as well.
         if (!isTyping && !isChoosing)
@@ -278,11 +278,11 @@ public sealed class LabSession
         if (_clicks.IsWaiting || !_trigger.IsDown) _clicks.Cancel();
     }
 
-    private void UpdatePointer(PadState reading, Vector2 stick, double seconds, LabSettings settings)
+    private void UpdatePointer(PadState reading, Vector2 stick, Vector2 hand, double seconds, LabSettings settings)
     {
         var steady = _stabilizer.Update(reading.RightTrigger, _trigger.IsDown, stick, _now, settings);
         var velocity = _motion.Update(stick, reading.LeftTrigger, seconds, settings);
-        if (stick != Vector2.Zero) _lastTargetUse = _now;
+        if (stick != Vector2.Zero || hand != Vector2.Zero) _lastTargetUse = _now;
         velocity = _assist.Adjust(velocity, stick, _pointer, Active, _inApp ? _practice : null, _now - _lastTargetUse, !_inApp, _now, seconds, settings);
 
         if (steady)
@@ -291,10 +291,11 @@ public sealed class LabSession
             return;
         }
 
-        if (velocity == Vector2.Zero) return;
+        var step = velocity * (float)seconds + hand;
+        if (step == Vector2.Zero) return;
         if (_focus is not null) DropFocus();
         _directions.StopWaiting();
-        Move(_pointer + velocity * (float)seconds);
+        Move(_pointer + step);
     }
 
     private void UpdateDirections(LabSettings settings)

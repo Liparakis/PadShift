@@ -77,6 +77,10 @@ The four squares in the **Profiles** widget choose apps for the current profile.
 - Buttons that are held during a switch keep their meaning until all are let go.
 - Shared profiles do not say which apps you use.
 
+### The introduction
+
+At the first start PadShift shows seven controls, one at a time, and goes on when each was tried. B skips it. While it runs, the controls do nothing else. It ends with how to stop PadShift and offers the calibration. **Make it yours** shows it again.
+
 ### Following Default
 
 A new profile follows **Default**: a change to Default reaches it at once, except where it already has a value of its own. The four squares turn this off, and **See what it changes** lists every difference. Pressing one takes it from Default again.

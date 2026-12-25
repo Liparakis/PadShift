@@ -151,9 +151,13 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         App.Draw(IdOf(control));
     }
 
+    private TextBlock? _state;
+    private Battery? _battery;
+
     public override void Live(in PadState reading)
     {
         if (_pad is not null) _pad.Reading = reading;
+        if (_state is not null && _battery != App.Monitor.Battery) (_battery, _state.Text) = (App.Monitor.Battery, StateText(App.Library.Shown));
         if (reading.Buttons == _reading.Buttons && reading.Extras == _reading.Extras && reading.LeftTrigger == _reading.LeftTrigger && reading.RightTrigger == _reading.RightTrigger) return;
         _reading = reading;
         ShowLabels();
@@ -281,6 +285,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         var light = new IconView(Icons.Light, 14, 2.4, isInUse ? Icons.Light : null);
         var name = Heading(type.Name, 22);
         var state = Text(StateText(type), 13.5, Theme.Quiet);
+        (_state, _battery) = (state, App.Monitor.Battery);
         name.HorizontalAlignment = state.HorizontalAlignment = HorizontalAlignment.Center;
         var pick = new ActionButton("type", ButtonLook.Label, Theme, Row(16, light, Column(0, name, state), new IconView(Icons.Open, 14, 2.6)),
             () => App.Open(new ControllersDialog(App)), $"Controller: {type.Name}, {StateText(type)}")
@@ -297,7 +302,8 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);
 
     private string StateText(ControllerType type) =>
-        type != App.Library.Connected ? "Not connected" : StatusOf(State);
+        type != App.Library.Connected ? "Not connected"
+        : State == SessionState.Running && App.Monitor.Battery is { } battery ? $"{StatusOf(State)}, {battery.Percent} %{(battery.IsCharging ? ", charging" : "")}" : StatusOf(State);
 
     public static string StatusOf(SessionState state) => state switch
     {

@@ -202,6 +202,7 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 ## Navigation rules to test
 
 - Going up or down a list stops at its end. A second press leaves it for what lies beside it.
+- When another program holds the pointer back, a message says so. PadShift does not try to get around it.
 - A window that lies in the way is entered instead of jumped over, such as between icons on two sides of the desktop.
 - Jumps stay inside the active window. At its edge the first press stops, and a second press crosses to the next window.
 - A jump prefers targets that line up with the current one over closer diagonal ones.
@@ -303,6 +304,20 @@ The basics are actions too: click, right-click, middle-click, back, Escape, prev
 - X, Y, RB, and the stick clicks have a usual hold, so their tap acts on letting go. The user can give each hold another action. A, the triggers, and the D-pad act at once, since they click, drag, and repeat.
 - In PadShift's window, a stick stands for its click.
 - No button has a double tap by default, since every single tap would wait for it.
+
+## Touchpad, motion and triggers
+
+What only some controllers have is under the controller's name, in **Touchpad, motion and triggers**. It belongs to the profile, and all of it is off until chosen. Only what the connected controller has is shown.
+
+| Extra | What it does |
+|---|---|
+| Touchpad | A finger moves the pointer. Pressing the touchpad is a button of its own, see extra buttons |
+| Motion | Turning the controller moves the pointer, only while LT is held. The gyro is off otherwise, since it costs battery |
+| Trigger resistance | RT gets stiff just before the point where it clicks. DualSense only. It goes away while PadShift is paused, rests for a game, or ends |
+
+The battery level is shown under the controller's name. At 15 percent a message says so once.
+
+None of this has been tried on a real controller yet. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
 
 ## Custom controllers
 

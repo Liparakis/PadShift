@@ -14,6 +14,9 @@ internal sealed class PressReader
     public List<PadControl> Pressed { get; } = [];
     public List<PadControl> Released { get; } = [];
 
+    /// <summary>Whether a button is down. A trigger counts from half way.</summary>
+    public bool IsDown(PadControl button) => _isReady && _down.Contains(button);
+
     public void Read(in PadState reading)
     {
         Pressed.Clear();

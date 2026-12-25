@@ -14,7 +14,7 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
     public override string Title => "Controllers";
     public override string FirstFocus => Prefix + App.Library.Shown.Id;
 
-    public override Control Build() => Column(14, [Heading(Title, 28), .. SetUp(), new ScrollViewer
+    public override Control Build() => Column(14, [Heading(Title, 28), Column(8, [.. SetUp()]), new ScrollViewer
     {
         MaxHeight = 360,
         Content = Column(4, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)]),
@@ -23,6 +23,7 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
     // For a controller with paddles, or any that should have a name and profiles of its own.
     private IEnumerable<Control> SetUp()
     {
+        if (HardwareDialog.FeaturesOf(App) != ControllerFeatures.None) yield return Button("hardware", ButtonLook.Action, "Touchpad, motion and triggers", () => App.Open(new HardwareDialog(App)));
         if (App.Library.Shown.IsCustom) yield return Edit($"Change {App.Library.Shown.Name}");
         else if (App.Monitor.Device is { } device) yield return Edit($"Set up {device.Name} as your own");
         else yield return Text("Connect a custom controller to set it up", 16, Theme.Quiet);

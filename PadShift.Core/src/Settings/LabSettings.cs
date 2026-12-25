@@ -80,6 +80,11 @@ public sealed record LabSettings
     public double GuideDelayMs { get; init; } = 250;
     public double RumbleStrength { get; init; } = 0.35;
 
+    // What only some controllers have. Off until chosen.
+    public double TouchpadSpeed { get; init; }
+    public double GyroSpeed { get; init; }
+    public double TriggerResistance { get; init; }
+
     // Discovery
     public double DiscoveryEnabled { get; init; } = 1;
     public double DiscoveryCallBudgetMs { get; init; } = 8;

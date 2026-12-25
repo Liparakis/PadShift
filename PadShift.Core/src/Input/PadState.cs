@@ -34,6 +34,12 @@ public readonly record struct PadState(
     /// <summary>The extra buttons that are down, one bit each. See <see cref="PadControls.BitOf"/>.</summary>
     public UInt128 Extras { get; init; }
 
+    /// <summary>How far the finger on the touchpad moved since the last reading. The touchpad is 1 wide, with Y pointing down.</summary>
+    public Vector2 Touch { get; init; }
+
+    /// <summary>How fast the controller is turned to the right and down, in radians a second.</summary>
+    public Vector2 Turn { get; init; }
+
     /// <summary>Whether a button is down. False for a stick, its directions, and a trigger.</summary>
     public bool IsDown(PadControl control) => PadControls.IsExtra(control)
         ? (Extras & PadControls.BitOf(control)) != 0

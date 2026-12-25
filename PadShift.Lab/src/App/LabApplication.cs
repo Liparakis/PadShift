@@ -6,6 +6,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
+using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Tools;
 using PadShift.Lab.Profiles;
@@ -57,7 +58,12 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance)
         TrayPresence? tray = null;
         app.Icon = new WindowIcon(new MemoryStream(TrayPicture.Draw(64, isAwake: true)));
         // Opened comes again each time the window returns from the tray.
-        app.Opened += (_, _) => tray ??= new TrayPresence(app, () => desktop.Shutdown());
+        app.Opened += (_, _) =>
+        {
+            if (tray is not null) return;
+            tray = new TrayPresence(app, () => desktop.Shutdown());
+            if (!host.Folder.WasIntroduced(host.Problems)) app.Open(new WelcomeDialog(app, () => host.Folder.KeepIntroduced(host.Problems)));
+        };
         instance.Listen(() => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
         desktop.Exit += (_, _) =>
         {

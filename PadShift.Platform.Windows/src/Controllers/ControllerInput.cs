@@ -82,6 +82,7 @@ public sealed unsafe class ControllerInput : IDisposable
     private readonly Thread _thread;
     private readonly Dictionary<SDL_JoystickID, nint> _pads = [];
     private readonly List<(int Source, UInt128 Bit)> _unnamed = [];
+    private readonly HardwareExtras _hardware;
     private SDL_JoystickID _active;
     private volatile bool _stopping;
 
@@ -89,6 +90,7 @@ public sealed unsafe class ControllerInput : IDisposable
     {
         _session = session;
         _desktop = desktop;
+        _hardware = new HardwareExtras(Monitor, session);
         session.RumbleRequested += Rumble;
         _thread = new Thread(Run) { IsBackground = true, Name = "PadShift input", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
@@ -126,6 +128,7 @@ public sealed unsafe class ControllerInput : IDisposable
         finally
         {
             _session.Shutdown();
+            _hardware.Release();
             foreach (var pad in _pads.Values) SDL_CloseGamepad((SDL_Gamepad*)pad);
             Win32.timeEndPeriod(1);
             SDL_QuitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD);
@@ -139,11 +142,12 @@ public sealed unsafe class ControllerInput : IDisposable
         {
             if (_pads.Count == 0) SDL_WaitEventTimeout(null, DisconnectedWaitMs);
             var received = HandleEvents();
-            var reading = Read();
+            var reading = Read() is { } read ? _hardware.Read(read) : (PadState?)null;
             var now = MonotonicClock.Now;
             if (reading is { } state && !IsAtRest(state)) lastInput = now;
             Monitor.Latest = reading ?? default;
             _session.Update(_desktop.IsAvailable ? reading : null, now);
+            _hardware.Update(now);
             if (received > 0) _session.Timings.Processing.Add((SDL_GetTicksNS() - received) / 1e6);
             if (_pads.Count == 0) continue;
             Thread.Sleep(
@@ -186,11 +190,15 @@ public sealed unsafe class ControllerInput : IDisposable
 
     private void Activate(SDL_JoystickID id)
     {
+        // The one before may be the one that was just closed.
+        if (_pads.ContainsKey(_active)) _hardware.Release();
         // The session sees a disconnect first, which releases everything the old controller held.
         _session.Update(null, MonotonicClock.Now);
         _active = id;
         _unnamed.Clear();
-        Monitor.Device = _pads.TryGetValue(id, out var pad) ? Describe((SDL_Gamepad*)pad) : null;
+        var isConnected = _pads.TryGetValue(id, out var pad);
+        _hardware.Use(isConnected ? (SDL_Gamepad*)pad : null);
+        Monitor.Device = isConnected ? Describe((SDL_Gamepad*)pad) : null;
         if (Monitor.Device is not null) DeviceChanged?.Invoke();
     }
 
@@ -213,7 +221,7 @@ public sealed unsafe class ControllerInput : IDisposable
             _unnamed.Add((source, PadControls.BitOf(extra)));
         }
 
-        return new ControllerDevice(key, name, KnownTypes.GetValueOrDefault(SDL_GetRealGamepadType(pad), ControllerType.Xbox), extras);
+        return new ControllerDevice(key, name, KnownTypes.GetValueOrDefault(SDL_GetRealGamepadType(pad), ControllerType.Xbox), extras) { Features = HardwareExtras.FeaturesOf(pad) };
     }
 
     // Buttons of the device that SDL does not count as any part of a gamepad.
@@ -267,7 +275,7 @@ public sealed unsafe class ControllerInput : IDisposable
 
     private static bool IsAtRest(PadState state) =>
         state.Buttons == PadButtons.None && state.Extras == 0 && state.LeftStick.Length() < RestingStick && state.RightStick.Length() < RestingStick &&
-        state.LeftTrigger < 0.1f && state.RightTrigger < 0.1f;
+        state.LeftTrigger < 0.1f && state.RightTrigger < 0.1f && state.Touch == Vector2.Zero;
 
     // Fixed length, so a motor can never be left running.
     private void Rumble(double strength)

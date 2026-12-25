@@ -16,7 +16,7 @@ internal sealed class TuneDialog(AppWindow app) : Shell.Screen(app)
 
     public override Control Build()
     {
-        var learned = Row(12);
+        var learned = Row(12, Button("lessons", ButtonLook.Action, "Show me the controls", () => App.Open(new WelcomeDialog(App))));
         if (Habits.Count > 0 || Habits.Coach.Tuning != Tuning.None) learned.Children.Add(Button("forget", ButtonLook.Action, "Forget", Forget));
         learned.Children.Add(Button("done", ButtonLook.Action, "Done", () => App.CloseDialog()));
         var calibrate = Row(12);

@@ -10,9 +10,13 @@ public sealed class PadMonitor
     private readonly Lock _lock = new();
     private PadState _latest;
     private volatile ControllerDevice? _device;
+    private volatile Battery? _battery;
 
     /// <summary>The active controller, or null while none is connected.</summary>
     public ControllerDevice? Device { get => _device; set => _device = value; }
+
+    /// <summary>Of the active controller, or null when it is not known.</summary>
+    public Battery? Battery { get => _battery; set => _battery = value; }
 
     public PadState Latest
     {
