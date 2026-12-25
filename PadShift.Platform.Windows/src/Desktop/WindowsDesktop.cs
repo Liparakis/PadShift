@@ -17,7 +17,9 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     // Full-screen video and browsing are couch use and not games, so PadShift stays on in these.
     // A profile for another app can turn the silence off, so the list only has to cover the usual ones.
     private static readonly HashSet<string> NotGames =
-        ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "vlc", "mpc-hc64", "mpv", "explorer", "applicationframehost", "spotify"];
+        ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "vlc", "mpc-hc64", "mpv", "explorer", "applicationframehost", "spotify",
+        // Covers the whole screen while a part of it is chosen for a screenshot.
+        "snippingtool", "screenclippinghost"];
 
     private readonly InputSender _sender = new();
     private Vector2 _exact;
@@ -75,7 +77,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
 
     public void SetButton(PointerButton button, bool down) => _sender.SetButton(button, down);
     public void Scroll(int vertical, int horizontal) => _sender.Scroll(vertical, horizontal);
-    public void PressKey(DesktopKey key) => _sender.PressKey(key);
+    public void PressKey(DesktopKey key) => _sender.PressKey(key, _frontApp);
     public void TypeKey(int scanCode, bool isShifted) => _sender.TypeKey(scanCode, isShifted);
     public string? CharacterOf(int scanCode, bool isShifted) => KeyLabels.Of(scanCode, isShifted);
     public void TypeText(string text) => _sender.TypeText(text);

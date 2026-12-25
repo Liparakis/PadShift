@@ -30,11 +30,11 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     {
         try
         {
-            report(Microphone.Toggle() ? "Microphone muted" : "Microphone on");
+            report(Microphone.Toggle() ? "All microphones muted" : "Microphone on");
         }
         catch (Exception e) when (e is COMException or InvalidCastException)
         {
-            report("No microphone found");
+            report("The microphone could not be changed");
         }
     });
 

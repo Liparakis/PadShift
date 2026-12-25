@@ -22,7 +22,7 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 | B | Back. Hold for Escape |
 | X | Right-click. Hold to copy |
 | Y | Open PadShift's on-screen keyboard. Hold to paste |
-| LB / RB (tap) | Previous or next tab |
+| LB / RB (tap) | Previous or next tab. In browsers and VS Code in the order on screen, elsewhere whatever Control+Tab does there |
 | RB (hold) | New tab |
 | LT (hold) | Precision: slows the pointer |
 | LB (hold) | Window controls |
@@ -109,9 +109,9 @@ Hold Menu, point with a stick or the D-pad, and let go. Let go without pointing 
 | Up, down | Volume up, volume down |
 | Left, right | Previous track, next track |
 | Up right | Play or pause |
-| Down right | Screenshot |
+| Down right | Screenshot of the whole screen at once, saved in Pictures, Screenshots |
 | Down left | Show desktop |
-| Up left | Mute the microphone, for every app |
+| Up left | Mute every microphone, for every app |
 
 Each profile has its own menu, so an app with a profile can have one too. Share codes leave out an unchanged menu, so this default must never change without a new kind of code.
 
@@ -197,6 +197,7 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 
 ## Navigation rules to test
 
+- Going up or down a list stops at its end. A second press leaves it for what lies beside it.
 - Jumps stay inside the active window. At its edge the first press stops, and a second press crosses to the next window.
 - A jump prefers targets that line up with the current one over closer diagonal ones.
 - Pressing the opposite direction returns to the previous target.

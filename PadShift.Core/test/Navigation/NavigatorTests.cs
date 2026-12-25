@@ -59,6 +59,26 @@ public class NavigatorTests
         Assert.Equal("there", Press(true).Selection.Chosen?.Id);
     }
 
+    [Fact]
+    public void AListIsOnlyLeftSidewaysByAnotherPress()
+    {
+        // Two servers with the channels next to them. The server above is not read yet.
+        var server = MakeTarget("server", 12, 200, 48, 48);
+        var below = MakeTarget("below", 12, 256, 48, 48);
+        var above = MakeTarget("above", 12, 144, 48, 48);
+        var channel = MakeTarget("channel", 80, 140, 220, 32);
+        var jumps = new JumpNavigator();
+        Jump Press(bool first, params Target[] targets) => jumps.Press(MakeScene(targets), server.Visible.Center, server, Direction.Up, first, Defaults);
+        Assert.Equal(JumpOutcome.AtEdge, Press(true, server, below, channel).Outcome);
+        Assert.Equal(JumpOutcome.AtEdge, Press(false, server, below, channel).Outcome);
+        Assert.Equal("above", Press(true, server, below, channel, above).Selection.Chosen?.Id);
+        Assert.Equal(JumpOutcome.AtEdge, Press(true, server, below, channel).Outcome);
+        Assert.Equal("channel", Press(true, server, below, channel).Selection.Chosen?.Id);
+
+        // Without a list there is nothing to stay in.
+        Assert.Equal("channel", Press(true, server, channel).Selection.Chosen?.Id);
+    }
+
     private static SceneWindow MakeWindow(long id, PixelRect bounds, params Target[] targets) =>
         new(id, id, "app", bounds, [bounds], id == 1) { Targets = [.. targets], IsRead = true };
 }

@@ -21,6 +21,8 @@ internal sealed class TrackedWindow(CatalogWindow info)
     private const int TallestTitleBar = 60;
     private const double TitleBarShare = 0.3;
     private const int HoverBarRise = 3;
+    // An item as wide as its row, such as a server in Discord, is the row itself and always there.
+    private const double HoverBarShare = 0.5;
 
     public CatalogWindow Info { get; set; } = info;
     public DirtyRegions Dirty { get; } = new();
@@ -108,7 +110,7 @@ internal sealed class TrackedWindow(CatalogWindow info)
             targets.Add(new Target(node.Id, Info.Handle, bounds, visible, UiaElements.TypeName(node.Type), node.Name)
             {
                 // Buttons shown only over a row, such as Discord's message actions, stick out above it. Nothing else tells them apart.
-                HoverRow = node.IsLeaf && row is { } over && over.Top - bounds.Top >= HoverBarRise ? row : null,
+                HoverRow = node.IsLeaf && row is { } over && over.Top - bounds.Top >= HoverBarRise && bounds.Width < over.Width * HoverBarShare ? row : null,
             });
             enclosingTarget = bounds;
         }

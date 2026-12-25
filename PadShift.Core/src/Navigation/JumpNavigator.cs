@@ -34,6 +34,9 @@ public sealed class JumpNavigator
     // Origin used when the pointer is not on a target.
     private const int PointerHalfSize = 4;
 
+    // Items of one list line up this closely.
+    private const int ListTolerance = 6;
+
     private (string From, string To, Direction Direction)? _last;
     private Direction? _edge;
 
@@ -57,7 +60,12 @@ public sealed class JumpNavigator
 
         var origin = current?.Visible ?? AroundPointer(pointer);
         var selection = TargetSelector.Jump(group, origin, current?.Id, direction, settings);
-        if (selection.Chosen is not null) return Accept(selection, current, direction);
+        if (selection.Chosen is { } chosen)
+        {
+            if (current is null || (isFirst && _edge == direction) || !LeavesList(group, origin, chosen.Visible, direction)) return Accept(selection, current, direction);
+            if (isFirst) _edge = direction;
+            return new Jump(JumpOutcome.AtEdge, selection with { Chosen = null, Reason = "End of the list. Press again to leave it" });
+        }
 
         if (!isFirst || _edge != direction)
         {
@@ -67,6 +75,14 @@ public sealed class JumpNavigator
 
         _edge = null;
         return Cross(scene, window.GroupId, origin, direction, settings);
+    }
+
+    // Going up or down a list must not end up beside it, also when its next item is not read yet.
+    private static bool LeavesList(List<Target> group, PixelRect origin, PixelRect chosen, Direction direction)
+    {
+        if (direction is Direction.Left or Direction.Right || (chosen.Left < origin.Right && chosen.Right > origin.Left)) return false;
+        return group.Exists(t => t.Visible is var box && Math.Abs(box.Left - origin.Left) <= ListTolerance && Math.Abs(box.Right - origin.Right) <= ListTolerance &&
+            (direction == Direction.Up ? box.Top - origin.Bottom : origin.Top - box.Bottom) is var gap && gap >= -ListTolerance && gap <= origin.Height);
     }
 
     public void Reset()

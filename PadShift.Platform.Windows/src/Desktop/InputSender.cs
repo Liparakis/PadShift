@@ -33,17 +33,27 @@ internal sealed class InputSender : IDisposable
         [DesktopKey.NextLanguage] = [Windows, 0x20],
         [DesktopKey.VolumeUp] = [0xAF], [DesktopKey.VolumeDown] = [0xAE], [DesktopKey.Mute] = [0xAD],
         [DesktopKey.PlayPause] = [0xB3], [DesktopKey.NextTrack] = [0xB0], [DesktopKey.PreviousTrack] = [0xB1],
-        [DesktopKey.ShowDesktop] = [Windows, 'D'], [DesktopKey.Screenshot] = [Windows, Shift, 'S'],
+        [DesktopKey.ShowDesktop] = [Windows, 'D'], [DesktopKey.Screenshot] = [Windows, 0x2C],
         [DesktopKey.Copy] = [Control, 'C'], [DesktopKey.Cut] = [Control, 'X'], [DesktopKey.Paste] = [Control, 'V'],
         [DesktopKey.Undo] = [Control, 'Z'], [DesktopKey.Redo] = [Control, 'Y'], [DesktopKey.SelectAll] = [Control, 'A'], [DesktopKey.Find] = [Control, 'F'],
         [DesktopKey.NewTab] = [Control, 'T'], [DesktopKey.CloseTab] = [Control, 'W'], [DesktopKey.ReopenTab] = [Control, Shift, 'T'],
         [DesktopKey.Refresh] = [0x74], [DesktopKey.FullScreen] = [0x7A], [DesktopKey.ZoomIn] = [Control, 0xBB], [DesktopKey.ZoomOut] = [Control, 0xBD],
     };
 
+    // Control+Tab can go back and forth between the last two tabs here, which is a setting in some. These follow the order on screen.
+    private static readonly HashSet<string> TabsInOrder = ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "code"];
+    private static readonly ushort[] PreviousInOrder = [Control, 0x21], NextInOrder = [Control, 0x22];
+
     private readonly EventWaitHandle _heldFlag = HeldButtonGuard.CreateFlag();
     private bool _releaseFailed;
 
-    public void PressKey(DesktopKey key) => PressKeys(Keys[key]);
+    /// <param name="app">The app in front. See <see cref="AppWindows"/>.</param>
+    public void PressKey(DesktopKey key, string? app) => PressKeys(key switch
+    {
+        DesktopKey.NextTab when app is not null && TabsInOrder.Contains(app) => NextInOrder,
+        DesktopKey.PreviousTab when app is not null && TabsInOrder.Contains(app) => PreviousInOrder,
+        _ => Keys[key],
+    });
 
     /// <summary>Presses keys together and lets go of them again, all in one call.</summary>
     public void PressKeys(ushort[] keys)
