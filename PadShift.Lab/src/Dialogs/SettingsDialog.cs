@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -15,13 +16,12 @@ namespace PadShift.Lab.Dialogs;
 /// What is not needed every day, in one list. Left and right change the row in use at once, and the controller beside the
 /// list shows what that does.
 /// </summary>
-/// <remarks>Bright is what is in use, dim is what is not, and inverted is where the user is. Nothing else has a color.</remarks>
+/// <remarks>Everything that can be pressed has a background. A solid one is in use, and a ring is where the user is.</remarks>
 internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string PauseId = "pause";
-    private const double RowHeight = 46;
+    private const double RowHeight = 48;
     private const double NameWidth = 208;
-    private const double Dim = 0.55;
 
     /// <param name="Use">Puts the choice with this index in use.</param>
     private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
@@ -30,6 +30,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     private readonly TextBlock _about = new() { FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MinHeight = 50 };
     private string _focused = "look";
 
+    private ImmutableSolidColorBrush Soft => new(Theme.Mix(0.1));
     private LabSettings Settings => App.Library.Current.Settings;
     private bool IsConnected => App.Monitor.Device is not null && App.Library.Shown == App.Library.Connected;
     private bool IsPaused => App.Session.View.State == SessionState.Stopped;
@@ -68,7 +69,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     public override Control Build()
     {
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
-        var list = Column(0, [.. All.Select(BuildSetting), BuildPause(), new Border { Height = 1, Background = Theme.Line, Margin = new Thickness(16, 12) }]);
+        var list = Column(0, [.. All.Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
         if (IsConnected) list.Children.Add(BuildLink("calibrate", "Fit PadShift to my hands", () => App.Open(new CalibrationDialog(App))));
         list.Children.Add(BuildLink("lessons", "Show me the controls", () => App.Open(new WelcomeDialog(App))));
         list.Children.Add(BuildLink("arrange", "Rearrange the front page", () =>
@@ -89,16 +90,13 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 
     private ActionButton BuildSetting(Setting setting)
     {
-        var choices = Row(0, [.. setting.Choices.Select((name, i) => BuildChoice(name, i == setting.Used, () => setting.Use(i)))]);
+        var choices = Row(6, [.. setting.Choices.Select((name, i) => BuildChoice(name, i == setting.Used, () => setting.Use(i)))]);
         return BuildRow(setting.Id, setting.Name, choices, () => setting.Use((setting.Used + 1) % setting.Choices.Length), $"{setting.Name}: {setting.Choices[setting.Used]}");
     }
 
-    // The bar shows the choice in use by shape too, not only by brightness.
-    private static Border BuildChoice(string name, bool isUsed, Action use)
+    private Border BuildChoice(string name, bool isUsed, Action use)
     {
-        var text = Text(name, 18, isUsed ? 1 : Dim);
-        if (isUsed) text.TextDecorations = [new TextDecoration { Location = TextDecorationLocation.Underline, StrokeThickness = 2, StrokeThicknessUnit = TextDecorationUnit.Pixel, StrokeOffset = 5, StrokeOffsetUnit = TextDecorationUnit.Pixel }];
-        var choice = new Border { Background = Brushes.Transparent, Padding = new Thickness(0, 8, 24, 8), Child = text };
+        var choice = BuildPill(name, isUsed);
         choice.PointerPressed += (_, e) =>
         {
             e.Handled = true;
@@ -107,27 +105,38 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         return choice;
     }
 
+    private Border BuildPill(string name, bool isUsed) => new()
+    {
+        Background = isUsed ? Theme.Ink : Soft, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0),
+        Child = new TextBlock { Text = name, FontSize = 17, Foreground = isUsed ? Theme.Paper : Theme.Ink, VerticalAlignment = VerticalAlignment.Center },
+    };
+
     private ActionButton BuildPause()
     {
-        var gesture = Row(8, Text("Hold", 18, Dim), Glyph(PadControl.View, 24), Text("+", 18, Dim), Glyph(PadControl.Menu, 24));
-        return BuildRow(PauseId, IsPaused ? "Go on" : "Pause", gesture, App.Session.ToggleStopped, IsPaused ? "Go on" : "Pause PadShift");
+        var name = IsPaused ? "Go on" : "Pause now";
+        var ways = Row(8, BuildPill(name, false), Text("or hold", 17, Theme.Quiet), Glyph(PadControl.View, 24), Text("+", 17, Theme.Quiet), Glyph(PadControl.Menu, 24));
+        return BuildRow(PauseId, "Pause", ways, App.Session.ToggleStopped, name);
     }
 
     // The arrow says that this leads somewhere else.
-    private ActionButton BuildLink(string id, string name, Action open)
+    private Border BuildLink(string id, string name, Action open)
     {
         var arrow = new IconView("M9 5L16 12L9 19", 18) { HorizontalAlignment = HorizontalAlignment.Right };
-        var row = BuildRow(id, name, arrow, open, name);
+        var row = BuildRow(id, name, arrow, open, name, isFilled: true);
         ((Grid)row.Content!).ColumnDefinitions = new ColumnDefinitions("*,Auto");
-        return row;
+        return new Border { Padding = new Thickness(0, 4), Child = row };
     }
 
-    private ActionButton BuildRow(string id, string name, Control value, Action press, string label)
+    private ActionButton BuildRow(string id, string name, Control value, Action press, string label, bool isFilled = false)
     {
         value.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(value, 1);
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions($"{NameWidth},*"), Children = { Text(name, 18), value } };
-        return new ActionButton(id, ButtonLook.Item, Theme, row, press, label) { Height = RowHeight, Padding = new Thickness(16, 0), HorizontalAlignment = HorizontalAlignment.Stretch };
+        return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label)
+        {
+            IsOpen = isFilled, Height = RowHeight, Padding = new Thickness(16, 0), CornerRadius = new CornerRadius(14),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
     }
 
     private void Vibrate(int level)
