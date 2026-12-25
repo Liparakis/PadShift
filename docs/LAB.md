@@ -49,7 +49,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Pointer | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
 | Profiles | All profiles of the shown controller type |
 | Top right | **Undo**, **Quick menu**, and **Settings** for everything that is not needed every day |
-| Settings | One screen: the look, animations, vibration, what happens in full-screen games, the calibration, and how to pause. Every choice applies at once, and vibration can be felt when it is chosen |
+| Settings | One list: look, vibration, full-screen games, animations, learning, and how to pause. Left and right change the row you are on at once, and the controller beside it shows what that does. The rows below the line lead elsewhere |
 
 Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. The most common ones come first, and the tabs, or **LB** and **RB**, lead to the others. Double-taps and combos wait behind **More ways to press**. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
 
