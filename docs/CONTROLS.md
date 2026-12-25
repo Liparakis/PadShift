@@ -121,16 +121,17 @@ Before 24 December 2026, Menu opened Start however long it was held. Now only a 
 
 PadShift draws its own keyboard. It types into the app in front, never takes the focus, and never moves the pointer. It opens at the bottom of the display, or at the top when the pointer is in the lower half. The letters come from the Windows keyboard language of that app.
 
-There are three styles. **View** opens the options while the keyboard is open. Nothing has to be held:
+There are three styles. **View** opens the options while the keyboard is open. They start on **Paste**, so View and then A pastes. Nothing has to be held:
 
 | Control | In the options |
 |---|---|
-| Left stick or D-pad | Left and right change the style or the stick speed, up and down go between the two |
+| Left stick or D-pad | Up and down go between the rows: copy, cut, paste, select all, undo; style; stick speed; size; opacity. Left and right change the row |
+| A | In the first row, does what is chosen and goes back to typing |
 | Right stick | Moves the keyboard |
 | Right stick click | Puts it back to its automatic place, away from the pointer |
-| View, A, or B | Back to typing |
+| View or B | Back to typing |
 
-Style, speed, and place are remembered. They belong to the person and not to a profile, so they are the same in every app and are not part of share codes. The place is a share of the free room, so it fits every display.
+Style, speed, size, opacity, and place are remembered. They belong to the person and not to a profile, so they are the same in every app and are not part of share codes. The place is a share of the free room, so it fits every display.
 
 | Control | Key by key | Two sticks | Radial |
 |---|---|---|---|
@@ -140,7 +141,8 @@ Style, speed, and place are remembered. They belong to the person and not to a p
 | Backspace, hold to repeat | X | LB, or X | LB, or X with the stick at rest |
 | Shift | LT held, or left stick click | Left stick click | LT held, or left stick click |
 | Numbers and signs | On the keyboard | On the keyboard | RT held |
-| Text cursor | LB, RB | D-pad left, right | D-pad left, right |
+| Text cursor, hold to repeat | LB, RB | D-pad left, right | D-pad left, right |
+| Select text | LB, RB with Shift | D-pad with Shift | D-pad with Shift |
 | Suggested word | Up from the top row | D-pad up takes the first | D-pad up takes the first |
 | Language | The Lang key | D-pad down | D-pad down |
 | Close | B | B | B with the stick at rest |
@@ -148,9 +150,11 @@ Style, speed, and place are remembered. They belong to the person and not to a p
 In every style: Menu is Enter, right stick click is Delete, and left stick click twice locks Shift. The right stick scrolls, except in Two sticks. LB is not the window button while typing, so a quick press can never move a window.
 
 - **Two sticks:** a stick at rest is on D or K, like a finger. The keyboard splits between T and Y. The key is held while a trigger is pulled, since pulling shakes the stick. The selection goes over the keys one by one at a limited speed. The options change that speed, from 1 (5 keys a second) to 9 (29). It starts at 4 (14).
-- **Radial:** letters are in the order of the alphabet. A letter pressed within 0.12 s after the stick springs back still counts, and does not close the keyboard. In languages with other letters the groups follow the Latin key each letter shares, so the order is not that of their alphabet yet.
+- **Radial:** letters are in the order of the alphabet. A letter pressed within 0.12 s after the stick springs back still counts, and does not close the keyboard. Greek has the order of its own alphabet, with the accent key after omega. In other languages the groups follow the Latin key each letter shares.
 
-**Lang** switches the Windows keyboard language. Up to three words are suggested from a fixed English list. What is typed is never saved or learned: only the current word is kept in memory, and it is dropped with the word.
+**Lang** switches the Windows keyboard language. Up to three words are suggested from fixed English and Greek lists. Greek words are found without their accents and written with them. What is typed is never saved or learned: only the current word is kept in memory, and it is dropped with the word.
+
+In a password field nothing is kept or suggested. PadShift asks the focused app five times a second whether its field is for a password, only while the keyboard is open, and never reads the text. Until the app answers, the field counts as one for a password, so an app that never answers has no suggestions.
 
 ## Custom actions
 

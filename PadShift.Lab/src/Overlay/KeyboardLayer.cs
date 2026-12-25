@@ -30,11 +30,12 @@ internal static class KeyboardLayer
         const double width = KeyboardLayout.Columns * KeyWidth + 2 * Padding;
         var isRadial = view.Style == KeyboardStyle.Radial;
         var height = (isRadial ? 2 * RadialKeyboardLayer.Radius + Padding : KeyboardLayout.Rows.Count * KeyHeight) + WordHeight + 2 * Padding;
-        var scale = Math.Min(unit, display.Width * 0.96 / width);
+        var scale = Math.Min(unit * view.Size / 100, Math.Min(display.Width * 0.96 / width, display.Height * 0.75 / height));
         var (marginX, marginY) = (display.Width * 0.02, display.Height * 0.06);
         var left = display.Left + marginX + view.Place.X * Math.Max(0, display.Width - 2 * marginX - width * scale);
         var top = display.Top + marginY + view.Place.Y * Math.Max(0, display.Height - 2 * marginY - height * scale);
-        using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(left, top));
+        using var opacity = context.PushOpacity(view.Opacity / 100.0);
+        using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(left, top));
         context.DrawRectangle(OverlayPalette.Shade, OverlayPalette.Outline(0), new Rect(0, 0, width, height), 26, 26);
         if (view.Option is not null)
         {

@@ -1,6 +1,7 @@
 using System.Numerics;
 using PadShift.Core.Geometry;
 using PadShift.Core.Session;
+using PadShift.Platform.Windows.Discovery;
 using PadShift.Platform.Windows.Native;
 
 namespace PadShift.Platform.Windows.Desktop;
@@ -22,6 +23,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         "snippingtool", "screenclippinghost"];
 
     private readonly InputSender _sender = new();
+    private readonly PrivateFieldWatch _field = new();
     private Vector2 _exact;
     private (int X, int Y) _sent = (int.MinValue, 0);
     private double _checkedAt = double.NegativeInfinity;
@@ -75,6 +77,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         _exact = inside ? position : new Vector2(actual.X, actual.Y);
     }
 
+    public void WatchTextField(bool isTyping) => _field.Watch(isTyping);
+    public bool IsTextFieldPrivate => _field.IsPrivate;
     public void SetButton(PointerButton button, bool down) => _sender.SetButton(button, down);
     public void Scroll(int vertical, int horizontal) => _sender.Scroll(vertical, horizontal);
     public void PressKey(DesktopKey key) => _sender.PressKey(key, _frontApp);
@@ -142,7 +146,11 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     // A request, so the app can still ask about unsaved work.
     public void Close(long windowId) => Win32.PostMessageW((nint)windowId, CloseMessage, 0, 0);
 
-    public void Dispose() => _sender.Dispose();
+    public void Dispose()
+    {
+        _field.Dispose();
+        _sender.Dispose();
+    }
 
     private void RunSlowChecks()
     {

@@ -9,43 +9,67 @@ namespace PadShift.Lab.Overlay;
 /// <summary>Draws the options of the keyboard in the place of its keys.</summary>
 internal static class KeyboardOptionsLayer
 {
-    private const double Half = 300, RowHeight = 62, Glyph = 26;
+    private const double Half = 330, RowHeight = 54, Space = 64, Glyph = 26;
     private static readonly IBrush Fill = new ImmutableSolidColorBrush(Color.FromRgb(44, 44, 50));
     private static readonly string[] Styles = ["Key by key", "Two sticks", "Radial"];
+
+    // In the order of KeyboardOptions.Tools.
+    private static readonly string[] Tools = ["Copy", "Cut", "Paste", "All", "Undo"];
 
     /// <param name="center">Of the keyboard.</param>
     public static void Draw(DrawingContext context, KeyboardView view, Point center, ButtonSymbols symbols, ControlMap map)
     {
-        var hasSpeed = view.Style == KeyboardStyle.TwoSticks;
-        var styles = center - new Vector(0, hasSpeed ? 82 : 50);
-        const double width = 2 * Half / 3;
-        for (var i = 0; i < Styles.Length; i++)
+        var rows = KeyboardOptions.RowsOf(view.Style);
+        var middle = center - new Vector(0, rows.Count * Space / 2);
+        foreach (var row in rows)
         {
-            var box = new Rect(styles.X - Half + i * width, styles.Y - RowHeight / 2, width, RowHeight).Deflate(5);
-            var isChosen = (int)view.Style == i;
-            context.DrawRectangle(isChosen ? Brushes.White : Fill, null, box, 14, 14);
-            KeyboardLayer.DrawText(context, Styles[i], 23, box.Center, isChosen ? OverlayPalette.InkFill : OverlayPalette.Text);
+            switch (row)
+            {
+                case KeyboardOption.Edit:
+                    DrawChoices(context, Tools, view.Option == row ? view.Tool : null, middle);
+                    break;
+                case KeyboardOption.Style:
+                    DrawChoices(context, Styles, (int)view.Style, middle);
+                    break;
+                case KeyboardOption.StickSpeed:
+                    DrawScale(context, "Stick speed", view.StickSpeed, KeyboardChoice.Slowest, KeyboardChoice.Fastest, 1, "", middle);
+                    break;
+                case KeyboardOption.Size:
+                    DrawScale(context, "Size", view.Size, KeyboardChoice.Smallest, KeyboardChoice.Largest, KeyboardChoice.PercentStep, "%", middle);
+                    break;
+                default:
+                    DrawScale(context, "Opacity", view.Opacity, KeyboardChoice.FaintestOpacity, KeyboardChoice.FullOpacity, KeyboardChoice.PercentStep, "%", middle);
+                    break;
+            }
+
+            if (view.Option == row) context.DrawRectangle(null, OverlayPalette.Line(OverlayPalette.Light, 2), new Rect(middle.X - Half - 5, middle.Y - RowHeight / 2 - 3, 2 * Half + 10, RowHeight + 6), 18, 18);
+            middle += new Vector(0, Space);
         }
 
-        if (hasSpeed) DrawSpeed(context, view.StickSpeed, styles + new Vector(0, 82));
-        var row = view.Option == KeyboardOption.StickSpeed && hasSpeed ? styles + new Vector(0, 82) : styles;
-        context.DrawRectangle(null, OverlayPalette.Line(OverlayPalette.Light, 2), new Rect(row.X - Half - 6, row.Y - RowHeight / 2 - 6, 2 * Half + 12, RowHeight + 12), 20, 20);
-
-        DrawHints(context, new Point(center.X, styles.Y + (hasSpeed ? 170 : 96)), symbols, map,
-            [(PadControl.RightStick, "Move"), (PadControl.RightStickClick, "Auto place"), (PadControl.B, "Done")]);
+        (PadControl, string)[] hints = [(PadControl.RightStick, "Move"), (PadControl.RightStickClick, "Auto place"), (PadControl.B, "Done")];
+        DrawHints(context, middle, symbols, map, view.Option == KeyboardOption.Edit ? [(PadControl.A, Tools[view.Tool]), .. hints] : hints);
     }
 
-    private static void DrawSpeed(DrawingContext context, int speed, Point middle)
+    private static void DrawChoices(DrawingContext context, string[] names, int? chosen, Point middle)
     {
-        var name = OverlayPalette.Label("Stick speed", 23, OverlayPalette.Text);
-        context.DrawText(name, new Point(middle.X - Half + 20, middle.Y - name.Height / 2));
-        for (var i = KeyboardChoice.Slowest; i <= KeyboardChoice.Fastest; i++)
+        var width = 2 * Half / names.Length;
+        for (var i = 0; i < names.Length; i++)
         {
-            var bar = new Rect(middle.X - 90 + (i - 1) * 34, middle.Y - 6, 26, 12);
-            context.DrawRectangle(i <= speed ? Brushes.White : Fill, null, bar, 6, 6);
+            var box = new Rect(middle.X - Half + i * width, middle.Y - RowHeight / 2, width, RowHeight).Deflate(4);
+            context.DrawRectangle(chosen == i ? Brushes.White : Fill, null, box, 13, 13);
+            KeyboardLayer.DrawText(context, names[i], 22, box.Center, chosen == i ? OverlayPalette.InkFill : OverlayPalette.Text);
         }
+    }
 
-        KeyboardLayer.DrawText(context, speed.ToString(System.Globalization.CultureInfo.InvariantCulture), 25, middle + new Vector(Half - 40, 0), OverlayPalette.Text);
+    private static void DrawScale(DrawingContext context, string name, int value, int least, int most, int step, string unit, Point middle)
+    {
+        const double left = -120, room = 340, gap = 7;
+        var label = OverlayPalette.Label(name, 22, OverlayPalette.Text);
+        context.DrawText(label, new Point(middle.X - Half + 20, middle.Y - label.Height / 2));
+        var count = (most - least) / step + 1;
+        var width = room / count;
+        for (var i = 0; i < count; i++) context.DrawRectangle(least + i * step <= value ? Brushes.White : Fill, null, new Rect(middle.X + left + i * width, middle.Y - 6, width - gap, 12), 6, 6);
+        KeyboardLayer.DrawText(context, value.ToString(System.Globalization.CultureInfo.InvariantCulture) + unit, 23, middle + new Vector(Half - 48, 0), OverlayPalette.Text);
     }
 
     private static void DrawHints(DrawingContext context, Point middle, ButtonSymbols symbols, ControlMap map, (PadControl Control, string Text)[] hints)

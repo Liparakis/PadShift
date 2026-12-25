@@ -14,6 +14,8 @@ public class KeyboardOptionsTests
         lab.Lab.KeyboardChoice = KeyboardChoice.Default with { Style = style };
         lab.Tap(PadButtons.Y);
         lab.Tap(PadButtons.View);
+        Assert.Equal(KeyboardOption.Edit, lab.Lab.View.Keyboard!.Option);
+        lab.Tap(PadButtons.Down);
         Assert.Equal(KeyboardOption.Style, lab.Lab.View.Keyboard!.Option);
         lab.Log.Clear();
         return lab;
@@ -29,8 +31,6 @@ public class KeyboardOptionsTests
     public void TheStickPicksStyleAndSpeedWithoutHoldingAnything()
     {
         var lab = Options();
-        Push(lab, 0, 1);
-        Assert.Equal(KeyboardOption.Style, lab.Lab.View.Keyboard!.Option);
         Push(lab, 1, 0);
         Push(lab, 0, 1);
         Push(lab, -1, 0);
@@ -96,6 +96,34 @@ public class KeyboardOptionsTests
         lab.Hold(push, 1);
         Assert.NotNull(lab.Lab.View.Keyboard!.Option);
         Assert.Equal(KeyboardChoice.Default, lab.Lab.KeyboardChoice);
+    }
+
+    [Fact]
+    public void SizeAndOpacityHaveLimits()
+    {
+        var lab = Options();
+        lab.Tap(PadButtons.Down);
+        for (var i = 0; i < 20; i++) lab.Tap(PadButtons.Right);
+        lab.Tap(PadButtons.Down);
+        for (var i = 0; i < 20; i++) lab.Tap(PadButtons.Left);
+        Assert.Equal((KeyboardChoice.Largest, KeyboardChoice.FaintestOpacity), (lab.Lab.KeyboardChoice.Size, lab.Lab.KeyboardChoice.Opacity));
+        Assert.Empty(lab.Log);
+    }
+
+    [Fact]
+    public void CreateAndCrossPasteAndGoBackToTyping()
+    {
+        var lab = new SessionHarness(Abilities.Jumps);
+        lab.Tap(PadButtons.Y);
+        lab.Log.Clear();
+        lab.Tap(PadButtons.View);
+        lab.Tap(PadButtons.A);
+        Assert.Equal(["Paste"], lab.Log);
+        Assert.Null(lab.Lab.View.Keyboard!.Option);
+        lab.Tap(PadButtons.View);
+        for (var i = 0; i < 9; i++) lab.Tap(PadButtons.Left);
+        lab.Tap(PadButtons.A);
+        Assert.Equal(["Paste", "Copy"], lab.Log);
     }
 
     [Fact]

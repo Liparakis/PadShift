@@ -8,7 +8,7 @@ public enum PointerButton { Primary, Secondary, Middle, Back }
 /// <summary>Keyboard actions the session can ask for. The platform decides the actual keys.</summary>
 public enum DesktopKey
 {
-    Escape, Up, Down, Left, Right, PreviousTab, NextTab, StartMenu, SwitchWindows, LastWindow, Backspace, Delete, Enter, Space, NextLanguage,
+    Escape, Up, Down, Left, Right, PreviousTab, NextTab, StartMenu, SwitchWindows, LastWindow, Backspace, Delete, Enter, Space, NextLanguage, SelectLeft, SelectRight,
     VolumeUp, VolumeDown, Mute, PlayPause, NextTrack, PreviousTrack, ShowDesktop, Screenshot,
     Copy, Cut, Paste, Undo, Redo, SelectAll, Find, NewTab, CloseTab, ReopenTab, Refresh, ZoomIn, ZoomOut, FullScreen,
 }
@@ -43,6 +43,12 @@ public interface IDesktop
     string? CharacterOf(int scanCode, bool isShifted);
 
     void TypeText(string text);
+
+    /// <summary>Starts or stops following which text field has the focus, for <see cref="IsTextFieldPrivate"/>.</summary>
+    void WatchTextField(bool isTyping);
+
+    /// <summary>The last known answer. True for a password field, and as long as it is not known.</summary>
+    bool IsTextFieldPrivate { get; }
 
     /// <summary>The focused window, or null when it cannot be controlled, for example because it runs as administrator.</summary>
     ActiveWindow? GetActiveWindow();

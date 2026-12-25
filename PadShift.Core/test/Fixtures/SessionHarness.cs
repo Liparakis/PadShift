@@ -25,7 +25,10 @@ internal sealed class FakeDesktop : IDesktop
     public void Scroll(int vertical, int horizontal) => Log.Add("scroll");
     public void PressKey(DesktopKey key) => Log.Add(key.ToString());
     public void TypeKey(int scanCode, bool isShifted) => Log.Add($"type {CharacterOf(scanCode, isShifted)}");
-    public string? CharacterOf(int scanCode, bool isShifted) => isShifted ? char.ToUpperInvariant(Letter(scanCode)).ToString() : Letter(scanCode).ToString();
+    public bool IsGreek { get; set; }
+    public bool IsTextFieldPrivate { get; set; }
+    public void WatchTextField(bool isTyping) { }
+    public string? CharacterOf(int scanCode, bool isShifted) => IsGreek ? scanCode == 0x27 ? "\u0384" : "αβψδεφγηιξκλμνοπ;ρστθωςχυζ"[Letter(scanCode) - 'a'].ToString() : isShifted ? char.ToUpperInvariant(Letter(scanCode)).ToString() : Letter(scanCode).ToString();
     public void TypeText(string text) => Log.Add($"text {text}");
 
     /// <summary>What a key types on a US keyboard.</summary>

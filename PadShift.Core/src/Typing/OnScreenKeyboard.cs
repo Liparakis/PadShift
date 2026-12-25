@@ -9,7 +9,7 @@ namespace PadShift.Core.Typing;
 /// <summary>PadShift's own keyboard. While it is open the pointer stays where it is. See <see cref="KeyboardStyle"/> for how keys are chosen.</summary>
 /// <remarks>
 /// It types into the app in front, which never loses the focus. The word being typed is kept only in memory, only to
-/// suggest its ending, and is dropped with the word. Input thread only, except <see cref="View"/>, which is immutable.
+/// suggest its ending, and is dropped with the word. In a password field it is not kept at all. Input thread only, except <see cref="View"/>, which is immutable.
 /// </remarks>
 internal sealed class OnScreenKeyboard(IDesktop desktop)
 {
@@ -18,6 +18,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     private const double StickThreshold = 0.5;
     private const double ShiftDepth = 0.5;
     private const int LongestWord = 32;
+    private const string GreekAccent = "\u0384";
     // A group stays chosen this long after the stick springs back, so a letter pressed a moment late still counts.
     private const double GroupSeconds = 0.12;
     // After a pause the sticks go on from where they were instead of leaping.
@@ -43,7 +44,9 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     private string _word = "";
     private string[] _words = [];
     private double _pressedAt;
-    private double _nextErase;
+    private double _nextRepeat;
+    // An accent key was typed. It belongs to the next letter.
+    private bool _hasAccent;
     private bool _hasPressed;
 
     public bool IsOpen => View is not null;
@@ -65,6 +68,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     public void Open()
     {
+        desktop.WatchTextField(true);
         (_at, _shift, _isShiftHeld, _pressedAt) = (FirstKey, Shift.Off, false, double.NegativeInfinity);
         _column = KeyboardLayout.Rows[_at.Row][_at.Index].Center;
         _repeater.Reset();
@@ -78,6 +82,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     public void Close()
     {
         View = null;
+        desktop.WatchTextField(false);
         _options.Close();
         SetWord("");
     }
@@ -98,6 +103,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
             return _hasPressed;
         }
 
+        if (_word.Length > 0 && desktop.IsTextFieldPrivate) SetWord("");
         _isShiftHeld = Style != KeyboardStyle.TwoSticks && reading.LeftTrigger >= ShiftDepth;
         switch (Style)
         {
@@ -125,8 +131,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         if (_group is null) UpdateMainButtons(input, now, settings);
         if (Style == KeyboardStyle.OneByOne)
         {
-            if (input.Pressed(layer, PadButtons.LeftBumper)) Press(KeyKind.Left, now);
-            if (input.Pressed(layer, PadButtons.RightBumper)) Press(KeyKind.Right, now);
+            RepeatWith(input, PadButtons.LeftBumper, KeyKind.Left, now, settings);
+            RepeatWith(input, PadButtons.RightBumper, KeyKind.Right, now, settings);
         }
         else UpdateFreeHands(input, now, settings);
 
@@ -140,7 +146,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private void UpdateMainButtons(LayerArbiter input, double now, LabSettings settings)
     {
-        EraseWith(input, PadButtons.X, now, settings);
+        RepeatWith(input, PadButtons.X, KeyKind.Backspace, now, settings);
         if (input.Pressed(InputLayer.Base, PadButtons.Y)) Press(KeyKind.Space, now);
         if (input.Pressed(InputLayer.Base, PadButtons.B)) Press(KeyKind.Close, now);
     }
@@ -149,20 +155,20 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     private void UpdateFreeHands(LayerArbiter input, double now, LabSettings settings)
     {
         const InputLayer layer = InputLayer.Base;
-        EraseWith(input, PadButtons.LeftBumper, now, settings);
+        RepeatWith(input, PadButtons.LeftBumper, KeyKind.Backspace, now, settings);
         if (input.Pressed(layer, PadButtons.RightBumper)) Press(KeyKind.Space, now);
-        if (input.Pressed(layer, PadButtons.Left)) Press(KeyKind.Left, now);
-        if (input.Pressed(layer, PadButtons.Right)) Press(KeyKind.Right, now);
+        RepeatWith(input, PadButtons.Left, KeyKind.Left, now, settings);
+        RepeatWith(input, PadButtons.Right, KeyKind.Right, now, settings);
         if (input.Pressed(layer, PadButtons.Down)) Press(KeyKind.Language, now);
         if (input.Pressed(layer, PadButtons.Up) && _words.Length > 0) TypeWord(0, now);
     }
 
-    private void EraseWith(LayerArbiter input, PadButtons button, double now, LabSettings settings)
+    private void RepeatWith(LayerArbiter input, PadButtons button, KeyKind key, double now, LabSettings settings)
     {
         var isPressed = input.Pressed(InputLayer.Base, button);
-        if (!isPressed && (!input.Held(InputLayer.Base, button) || now < _nextErase)) return;
-        Press(KeyKind.Backspace, now);
-        _nextErase = now + (isPressed ? settings.RepeatDelayMs : settings.RepeatFastestMs) / 1000;
+        if (!isPressed && (!input.Held(InputLayer.Base, button) || now < _nextRepeat)) return;
+        Press(key, now);
+        _nextRepeat = now + (isPressed ? settings.RepeatDelayMs : settings.RepeatFastestMs) / 1000;
     }
 
     private void TypeRadial(LayerArbiter input, Vector2 stick, double depth, double now)
@@ -173,17 +179,21 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         if (_group is not { } group) return;
         for (var place = 0; place < RadialKeys.Buttons.Count; place++)
         {
-            if (input.Pressed(InputLayer.Base, RadialKeys.Buttons[place]) && RadialKeys.At(group, place, _isNumbers) is { } code) TypeCharacter(code, now);
+            if (input.Pressed(InputLayer.Base, RadialKeys.Buttons[place]) && RadialKeys.At(group, place, _isNumbers, IsGreek()) is { } code) TypeCharacter(code, now);
         }
     }
+
+    private bool IsGreek() => Style == KeyboardStyle.Radial && RadialKeys.IsGreek(desktop.CharacterOf(RadialKeys.KeyOfA, false));
 
     private void UpdateOptions(LayerArbiter input, Vector2 left, Vector2 right, double leftDepth, double seconds, double now, LabSettings settings)
     {
         // Followed here too, so a trigger held while the options close does not type.
         _leftTrigger.Update(leftDepth, settings.ClickPressPoint, settings.ClickReleasePoint);
         var before = _choice;
+        var tool = _options.Chosen == KeyboardOption.Edit && input.Pressed(InputLayer.Base, PadButtons.A) ? KeyboardOptions.Tools[_options.Tool] : (DesktopKey?)null;
         _choice = _options.Update(input, left, right, before, _place, seconds, now, settings);
-        _hasPressed = _choice.Style != before.Style || _choice.StickSpeed != before.StickSpeed;
+        _hasPressed = _choice with { Place = before.Place } != before;
+        if (tool is { } key) Send(key, now);
         if (_choice.Style == before.Style) return;
         _group = null;
         _isNumbers = false;
@@ -236,7 +246,12 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private void TypeWord(int index, double now)
     {
-        desktop.TypeText(_words[index][_word.Length..] + " ");
+        // Words are found without their accents, so the start may have to be written again.
+        var (word, same) = (_words[index], 0);
+        while (same < _word.Length && char.ToLowerInvariant(_word[same]) == word[same]) same++;
+        if (same == 0 && char.IsUpper(_word[0])) word = char.ToUpperInvariant(word[0]) + word[1..];
+        for (var i = same; i < _word.Length; i++) desktop.PressKey(DesktopKey.Backspace);
+        desktop.TypeText(word[same..] + " ");
         SetWord("");
         Pressed(now);
     }
@@ -252,9 +267,16 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     {
         var typed = desktop.CharacterOf(scanCode, IsShifted);
         desktop.TypeKey(scanCode, IsShifted);
-        SetWord(typed is [var letter] && (char.IsLetter(letter) || (letter == '\'' && _word.Length > 0)) && _word.Length < LongestWord ? _word + typed : "");
         if (_shift == Shift.Once) _shift = Shift.Off;
         Pressed(now);
+        if (typed == GreekAccent)
+        {
+            _hasAccent = true;
+            return;
+        }
+
+        if (_hasAccent && typed is [var plain]) typed = WordList.WithAccent(plain)?.ToString();
+        SetWord(typed is [var letter] && (char.IsLetter(letter) || (letter == '\'' && _word.Length > 0)) && _word.Length < LongestWord ? _word + typed : "");
     }
 
     private void Press(KeyKind kind, double now)
@@ -278,8 +300,9 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
                 Send(kind switch
                 {
                     KeyKind.Language => DesktopKey.NextLanguage,
-                    KeyKind.Left => DesktopKey.Left,
-                    KeyKind.Right => DesktopKey.Right,
+                    // As on every keyboard, Shift selects.
+                    KeyKind.Left => IsShifted ? DesktopKey.SelectLeft : DesktopKey.Left,
+                    KeyKind.Right => IsShifted ? DesktopKey.SelectRight : DesktopKey.Right,
                     KeyKind.Enter => DesktopKey.Enter,
                     _ => DesktopKey.Space,
                 }, now);
@@ -298,6 +321,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 
     private void SetWord(string word)
     {
+        _hasAccent = false;
+        if (desktop.IsTextFieldPrivate) word = "";
         _word = word;
         var words = WordList.Complete(word);
         if (words.Length > 0 || _words.Length > 0) _words = words;
@@ -312,6 +337,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
         var view = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt)
         {
             Style = Style, StickSpeed = _choice.StickSpeed, Place = _place, Option = _options.Chosen, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
+            IsGreek = IsGreek(), Tool = _options.Tool, Size = _choice.Size, Opacity = _choice.Opacity,
         };
         if (view != View) View = view;
     }

@@ -32,6 +32,7 @@ internal sealed class InputSender : IDisposable
         [DesktopKey.LastWindow] = [Alt, Tab],
         [DesktopKey.Backspace] = [0x08], [DesktopKey.Delete] = [0x2E], [DesktopKey.Enter] = [0x0D], [DesktopKey.Space] = [0x20],
         [DesktopKey.NextLanguage] = [Windows, 0x20],
+        [DesktopKey.SelectLeft] = [Shift, Left], [DesktopKey.SelectRight] = [Shift, Right],
         [DesktopKey.VolumeUp] = [0xAF], [DesktopKey.VolumeDown] = [0xAE], [DesktopKey.Mute] = [0xAD],
         [DesktopKey.PlayPause] = [0xB3], [DesktopKey.NextTrack] = [0xB0], [DesktopKey.PreviousTrack] = [0xB1],
         [DesktopKey.ShowDesktop] = [Windows, 'D'], [DesktopKey.Screenshot] = [Windows, 0x2C],

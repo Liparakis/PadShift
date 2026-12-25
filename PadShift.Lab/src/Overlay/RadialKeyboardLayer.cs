@@ -47,5 +47,5 @@ internal static class RadialKeyboardLayer
     }
 
     private static string? LabelOf(KeyboardView view, int group, int place) =>
-        RadialKeys.At(group, place, view.IsNumbers) is { } code ? KeyLabels.Of(code, view.IsShifted) : null;
+        RadialKeys.At(group, place, view.IsNumbers, view.IsGreek) is { } code ? KeyLabels.Of(code, view.IsShifted) : null;
 }

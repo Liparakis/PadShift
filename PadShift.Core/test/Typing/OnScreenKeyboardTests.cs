@@ -65,6 +65,50 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
+    public void ShiftSelectsAndHoldingKeepsMoving()
+    {
+        var lab = Typing();
+        lab.Hold(new PadState { LeftTrigger = 1, Buttons = PadButtons.LeftBumper }, 1);
+        Assert.True(lab.Log.Count > 3);
+        Assert.All(lab.Log, l => Assert.Equal("SelectLeft", l));
+    }
+
+    [Fact]
+    public void APasswordIsNeitherKeptNorSuggested()
+    {
+        var lab = Typing();
+        Type(lab, "th");
+        Assert.NotEmpty(lab.Lab.View.Keyboard!.Words);
+        lab.Desktop.IsTextFieldPrivate = true;
+        lab.Idle(0.05);
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+        Type(lab, "the");
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+        lab.Desktop.IsTextFieldPrivate = false;
+        Type(lab, "r");
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+    }
+
+    [Fact]
+    public void GreekWordsAreFoundWithoutAccentsAndWrittenWithThem()
+    {
+        var lab = Typing();
+        lab.Desktop.IsGreek = true;
+        // Keys of the Latin letters: ε ι μ.
+        Type(lab, "eim");
+        Assert.Contains("είμαι", lab.Lab.View.Keyboard!.Words);
+        for (var i = 0; i < 9 && lab.Lab.View.Keyboard!.Row != -1; i++) lab.Tap(PadButtons.Up);
+        for (var i = 0; i < 3 && lab.Lab.View.Keyboard!.Words[lab.Lab.View.Keyboard.Index] != "είμαι"; i++) lab.Tap(PadButtons.Right);
+        lab.Log.Clear();
+        lab.Tap(PadButtons.A);
+        Assert.Equal(["Backspace", "Backspace", "text ίμαι "], lab.Log);
+
+        // The accent key and the letter after it are one letter.
+        Type(lab, "e;im");
+        Assert.Contains("είμαι", lab.Lab.View.Keyboard!.Words);
+    }
+
+    [Fact]
     public void ButtonsHaveTheirTypingJobs()
     {
         var lab = Typing();

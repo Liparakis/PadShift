@@ -10,6 +10,14 @@ public sealed record KeyboardChoice(KeyboardStyle Style, int StickSpeed, Vector2
     public const int Slowest = 1;
     public const int Fastest = 9;
 
+    public const int Smallest = 70, Largest = 140, FaintestOpacity = 40, FullOpacity = 100, PercentStep = 10;
+
+    /// <summary>In percent of the usual size.</summary>
+    public int Size { get; init; } = 100;
+
+    /// <summary>In percent. Less lets the app shine through.</summary>
+    public int Opacity { get; init; } = FullOpacity;
+
     public static KeyboardChoice Default { get; } = new(KeyboardStyle.OneByOne, 4);
 
     public double KeysPerSecond => 2 + 3 * StickSpeed;
