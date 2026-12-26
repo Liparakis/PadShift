@@ -36,7 +36,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems) };
 
         host.Updates.Changed += () => Dispatcher.UIThread.Post(app.Draw);
-        host.Updates.Restarting += () => desktop.Shutdown();
+        host.Updates.Restarting += () => Dispatcher.UIThread.Post(() => desktop.Shutdown());
         host.Input.DeviceChanged += () => Dispatcher.UIThread.Post(Connect);
         Connect();
         host.AppInFrontChanged += name => Dispatcher.UIThread.Post(() => library.Follow(name));

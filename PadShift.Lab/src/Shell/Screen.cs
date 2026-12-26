@@ -99,6 +99,20 @@ internal abstract class Screen(AppWindow app)
         };
     }
 
+    /// <summary>A row of settings: its name, and on the right what it is set to. The space around it keeps the outline off the next one.</summary>
+    protected Border SettingRow(string id, string name, Control value, Action press, string label)
+    {
+        value.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(value, 1);
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
+        var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label)
+        {
+            IsFilled = true, Height = 39, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(16),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        };
+        return new Border { Padding = new Thickness(0, 3), Child = button };
+    }
+
     /// <summary>The switch of a row, free to be placed in what is being built.</summary>
     protected SwitchView Knob(string id, bool isOn)
     {

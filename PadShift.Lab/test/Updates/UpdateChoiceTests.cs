@@ -40,10 +40,15 @@ public sealed class UpdateChoiceTests : IDisposable
         Assert.Single(_problems);
     }
 
-    [Theory]
-    [InlineData(false, null, false, "installer")]
-    [InlineData(true, "1.1.0", false, "1.1.0 is ready")]
-    [InlineData(true, null, true, "tries again")]
-    public void SettingsSaysWhatIsGoingOn(bool canUpdate, string? ready, bool hasFailed, string expected) =>
-        Assert.Contains(expected, UpdateChoice.Describe(UpdateChannel.Release, canUpdate, "1.0.0", ready, hasFailed));
+    [Fact]
+    public void ItSaysWhatIsGoingOn()
+    {
+        var state = new UpdateState(UpdateChannel.Release, true, "1.0.0");
+        Assert.Contains("installer", UpdateChoice.Describe(state with { CanUpdate = false }));
+        Assert.Contains("Looking", UpdateChoice.Describe(state with { IsChecking = true, Ready = "1.1.0" }));
+        Assert.Contains("40 %", UpdateChoice.Describe(state with { IsChecking = true, Progress = 40 }));
+        Assert.Contains("1.1.0 is ready", UpdateChoice.Describe(state with { Ready = "1.1.0", LastCheck = DateTimeOffset.UtcNow }));
+        Assert.Contains("tries again", UpdateChoice.Describe(state with { HasFailed = true }));
+        Assert.Contains("newest", UpdateChoice.Describe(state with { LastCheck = DateTimeOffset.UtcNow }));
+    }
 }

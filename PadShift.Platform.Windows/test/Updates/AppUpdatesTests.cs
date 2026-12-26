@@ -29,8 +29,8 @@ public sealed class AppUpdatesTests : IDisposable
         _github.Publish("1.2.0-beta.2", true);
         var updates = Create(installed, channel);
         await updates.CheckIfDue();
-        Assert.Equal(expected, updates.Ready);
-        Assert.False(updates.HasFailed);
+        Assert.Equal(expected, updates.State.Ready);
+        Assert.False(updates.State.HasFailed);
         if (channel == UpdateChannel.Off) Assert.Equal(0, _github.Requests);
     }
 
@@ -40,7 +40,7 @@ public sealed class AppUpdatesTests : IDisposable
         _github.Publish("1.2.0", false);
         var updates = Create("1.2.0-beta.2", UpdateChannel.Beta);
         await updates.CheckIfDue();
-        Assert.Equal("1.2.0", updates.Ready);
+        Assert.Equal("1.2.0", updates.State.Ready);
     }
 
     [Fact]
@@ -50,10 +50,10 @@ public sealed class AppUpdatesTests : IDisposable
         for (var i = 1; i <= 30; i++) _github.Publish($"1.2.0-beta.{i}", true);
         var updates = Create("1.0.0", UpdateChannel.Release);
         await updates.CheckIfDue();
-        Assert.Equal("1.1.0", updates.Ready);
+        Assert.Equal("1.1.0", updates.State.Ready);
         updates = Create("1.0.0", UpdateChannel.Beta);
         await updates.CheckIfDue();
-        Assert.Equal("1.2.0-beta.30", updates.Ready);
+        Assert.Equal("1.2.0-beta.30", updates.State.Ready);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class AppUpdatesTests : IDisposable
         var updates = Create("1.0.0", UpdateChannel.Beta);
         await updates.CheckIfDue();
         updates.Channel = UpdateChannel.Release;
-        Assert.Null(updates.Ready);
+        Assert.Null(updates.State.Ready);
     }
 
     [Fact]
@@ -76,10 +76,10 @@ public sealed class AppUpdatesTests : IDisposable
         Assert.Equal(0, _github.Requests);
         (_isBusy, _github.IsDown) = (false, true);
         await updates.CheckIfDue();
-        Assert.True(updates.HasFailed);
+        Assert.True(updates.State.HasFailed);
         _github.IsDown = false;
         await updates.CheckIfDue();
-        Assert.Equal(("1.1.0", false), (updates.Ready, updates.HasFailed));
+        Assert.Equal(("1.1.0", false), (updates.State.Ready, updates.State.HasFailed));
         var before = _github.Requests;
         await updates.CheckIfDue();
         Assert.Equal(before, _github.Requests);
@@ -92,7 +92,55 @@ public sealed class AppUpdatesTests : IDisposable
         _github.IsDamaged = true;
         var updates = Create("1.0.0", UpdateChannel.Release);
         await updates.CheckIfDue();
-        Assert.Equal((null, true), (updates.Ready, updates.HasFailed));
+        Assert.Equal((null, true), (updates.State.Ready, updates.State.HasFailed));
+    }
+
+    [Fact]
+    public async Task AskingLooksAgainAtOnceAndEvenDuringAGame()
+    {
+        var updates = Create("1.0.0", UpdateChannel.Release);
+        await updates.CheckIfDue();
+        _github.Publish("1.1.0", false);
+        _isBusy = true;
+        await updates.Check(isAsked: true);
+        Assert.Equal("1.1.0", updates.State.Ready);
+        Assert.Equal((false, null), (updates.State.IsChecking, updates.State.Progress));
+    }
+
+    [Fact]
+    public async Task InstallingFetchesTheVersionFirstAndThenRestarts()
+    {
+        var updates = Create("1.0.0", UpdateChannel.Release);
+        var restarts = 0;
+        updates.Restarting += () => restarts++;
+        await Finish(updates.Install);
+        Assert.Equal(0, restarts);
+
+        // The wish ended with that check, so a later version does not close PadShift by surprise.
+        _github.Publish("1.1.0", false);
+        await updates.Check(isAsked: true);
+        Assert.Equal(0, restarts);
+        updates.Install();
+        Assert.Equal(1, restarts);
+
+        updates = Create("1.0.0", UpdateChannel.Release);
+        updates.Restarting += () => restarts++;
+        await Finish(updates.Install);
+        Assert.Equal(2, restarts);
+
+        async Task Finish(Action start)
+        {
+            var done = new TaskCompletionSource();
+            updates.Changed += Look;
+            start();
+            Look();
+            await done.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await Task.Delay(50);
+            void Look()
+            {
+                if (!updates.State.IsChecking) done.TrySetResult();
+            }
+        }
     }
 
     // Not disposed with a version ready, since that starts the real updater.

@@ -71,6 +71,8 @@ internal static class Icons
     public const string Tune = ActionIcons.Tune;
     public const string Tick = "M4 12L10 18L20 6";
     public const string Add = "M12 4V20M4 12H20";
+    public const string Again = "M19.5 12A7.5 7.5 0 1 1 17 6.4M17.5 2.8V7H13.3";
+    public const string Download = "M12 3.5V15M7 10L12 15L17 10M5 20H19";
     public const string Rename = "M4 20L5 15L16 4L20 8L9 19ZM13 7L17 11";
     public const string Delete = "M4 7H20M9 7V4H15V7M6 7L7 21H17L18 7M10 11V17M14 11V17";
     public const string Share = "M12 15V3M7 8L12 3L17 8M5 13V21H19V13";

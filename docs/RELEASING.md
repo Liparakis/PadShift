@@ -17,6 +17,7 @@ To publish: on GitHub, open **Actions > Publish a version > Run workflow**, and 
 
 - Off until the user picks **Release** or **Beta** in Settings. Off never goes online.
 - PadShift looks at the releases on GitHub 20 seconds after it starts and then every 6 hours, but not while a full-screen game is in front. It sends nothing about the user. GitHub sees the IP address, as with every download.
+- **Settings > Updates** also has **Check now**, which works during a game too, and **Install and restart**, which fetches the newest version first if needed.
 - The new version is put in place after PadShift has closed, never while it is used. The size and hash are checked first.
 - It never goes back to an older version. Who changes from Beta to Release stays on the beta until the next release.
 - Profiles are in Documents and are not touched.
