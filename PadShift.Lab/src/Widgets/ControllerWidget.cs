@@ -27,11 +27,13 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private const double PadTop = 40;
     // Labels lie in a column on each side of the controller.
     private const double LabelWidth = 196;
-    private const double LabelsTop = 66;
-    private const double LabelsHeight = 344;
+    private const double LabelsTop = 58;
+    private const double LabelsHeight = 336;
     private const double TallestRow = 45;
     // Between two labels.
     private const double LabelGap = 9;
+    // Below the labels, since it can be wider than the room between them.
+    private const double CaptionTop = 418;
     // Between the grips.
     private const double ExtrasTop = 368;
     private static readonly double PadLeft = (Size.Width - PadWidth) / 2;
@@ -213,7 +215,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         AddHead(sheet, type);
         BuildBelow();
         (_caption.Parent as Panel)?.Children.Remove(_caption);
-        Place(_caption, 0, Size.Height - _caption.Height);
+        Place(_caption, 0, CaptionTop);
         ShowCaption();
         ShowLabels();
         return sheet;

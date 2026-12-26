@@ -44,8 +44,8 @@ internal sealed record Theme(string Name, Color Background, Color Foreground, Co
     /// <summary>An opaque shade between the background (0) and the foreground (1), slightly warmed by the accent.</summary>
     public Color Mix(double amount) => Lerp(Lerp(Background, Foreground, amount), Highlight, amount > 0 ? 0.03 : 0);
 
-    /// <summary>The window's own surface. Without a blur more of it is needed to keep text readable.</summary>
-    public IBrush Backdrop(bool isBlurred) => IsGlass ? new ImmutableSolidColorBrush(Background, isBlurred ? 0.62 : 0.78) : Paper;
+    /// <summary>Over the blurred wallpaper. Enough to keep text readable on any of them.</summary>
+    public IBrush Veil => new ImmutableSolidColorBrush(Background, IsDark ? 0.62 : 0.74);
 
     /// <summary>The theme with this name and look, or the usual value for what is missing or unknown.</summary>
     public static Theme Of(string? name, int? accent, bool? isGlass)

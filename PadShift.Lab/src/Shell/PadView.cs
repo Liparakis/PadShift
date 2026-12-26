@@ -66,6 +66,15 @@ internal sealed class PadView : Control
     {
         var scale = Width / ControllerArt.SheetWidth;
         using var place = context.PushTransform(Matrix.CreateTranslation(0, Headroom) * Matrix.CreateScale(scale, scale));
+        if (!IsAwake)
+        {
+            // Solid below, so what is behind the window does not show through a dimmed controller.
+            foreach (var part in new[] { _images.Triggers.Plain, _images.Bumpers.Plain, _images.Body })
+            {
+                using (context.PushOpacityMask(new ImageBrush(part) { Stretch = Stretch.Fill }, Sheet)) context.FillRectangle(_theme.Paper, Sheet);
+            }
+        }
+
         using var awake = context.PushOpacity(IsAwake ? 1 : 0.45);
         DrawShoulder(context, PadControl.LeftTrigger, _images.Triggers, _reading.LeftTrigger);
         DrawShoulder(context, PadControl.RightTrigger, _images.Triggers, _reading.RightTrigger);

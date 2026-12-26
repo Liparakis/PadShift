@@ -181,7 +181,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         var rests = Settings.SilentInFullscreen > 0;
         _about.Text = _focused switch
         {
-            "glass" when Theme.IsGlass && !SystemGlass.IsBlurOn => "For a blurred desktop too, turn on Transparency effects in Windows, under Personalization, Colors",
+            "glass" => "Your wallpaper shines through",
             "games" => rests ? "The game gets the controller to itself" : "PadShift keeps clicking inside the game",
             "learn" => "What you click often gets easier to hit. It stays on this PC",
             "startup" => "It waits next to the clock, without opening this window",

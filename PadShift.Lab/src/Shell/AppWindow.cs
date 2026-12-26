@@ -103,7 +103,7 @@ internal sealed class AppWindow : Window
         WindowDecorationProperties.SetElementRole(handle, WindowDecorationsElementRole.TitleBar);
         var edge = new Border { Height = 5, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(edge, WindowDecorationsElementRole.ResizeN);
-        _body.Children.AddRange([_mist, handle, edge, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
+        _body.Children.AddRange([new WallpaperView(this), _mist, handle, edge, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
         Content = _body;
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
         _saveTimer.Tick += (_, _) => Save();
@@ -260,7 +260,7 @@ internal sealed class AppWindow : Window
         WindowLook.Use(this, _body, Skin);
         RequestedThemeVariant = Skin.Variant;
         _mist.Background = Skin.Ink;
-        _mist.Opacity = MistStrength;
+        _mist.Opacity = Skin.IsGlass ? 0 : MistStrength;
         _toast.Use(Skin, PrefersStillness);
 
         // Removing the focused control makes Avalonia focus another one that is about to go too.

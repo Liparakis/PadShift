@@ -66,7 +66,7 @@ internal sealed class TrayMenu : Window
             Padding = new Thickness(8),
             MinWidth = 236,
             CornerRadius = new CornerRadius(20),
-            Background = new ImmutableSolidColorBrush(theme.Mix(0.04), theme.IsGlass ? 0.84 : 1),
+            Background = new ImmutableSolidColorBrush(theme.Mix(0.04), theme.IsGlass ? 0.93 : 1),
             BorderBrush = theme.Line,
             BorderThickness = new Thickness(1),
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, OffsetY = 4, Color = Color.FromArgb(110, 0, 0, 0) }),
