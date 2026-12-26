@@ -123,14 +123,17 @@ internal sealed class WindowReader
         _area = visible;
         _nodesLeft = MaximumNodes;
         RememberSmall(node);
-        var before = node.Children;
+
+        // This is the part that changed, so it may hold thousands of items by now.
+        _small.Remove(node.Id);
+        var before = (node.Children, node.HasMoreChildren);
         try
         {
             ReadChildren(node, 0);
         }
         catch
         {
-            node.Children = before;
+            (node.Children, node.HasMoreChildren) = before;
             throw;
         }
     }
@@ -177,7 +180,7 @@ internal sealed class WindowReader
 
         void Add(UiaNode node)
         {
-            if (node.Children.Count is > 0 and <= SmallContainer) _small.Add(node.Id);
+            if (!node.HasMoreChildren && node.Children.Count is > 0 and <= SmallContainer) _small.Add(node.Id);
             foreach (var child in node.Children) Add(child);
         }
     }
@@ -189,8 +192,11 @@ internal sealed class WindowReader
     {
         if (node.IsLeaf || depth > MaximumDepth) return;
         var element = node.Element;
-        var children = _small.Contains(node.Id) ? ReadTogether(element) : ReadOneByOne(node, element);
-        node.Children = children;
+        var isLong = false;
+        var children = _small.Contains(node.Id) ? ReadTogether(element) : ReadOneByOne(node, element, out isLong);
+
+        // Set together, since a read that ends early must not leave a long list looking complete.
+        (node.Children, node.HasMoreChildren) = (children, isLong);
         foreach (var child in children)
         {
             if (--_nodesLeft <= 0) return;
@@ -211,14 +217,16 @@ internal sealed class WindowReader
         return nodes;
     }
 
-    private List<UiaNode> ReadOneByOne(UiaNode node, IUIAutomationElement parent)
+    private List<UiaNode> ReadOneByOne(UiaNode node, IUIAutomationElement parent, out bool isLong)
     {
+        isLong = false;
         var nodes = new List<UiaNode>();
         var next = _pacer.Call(() => _walker.GetFirstChildElementBuildCache(parent, _request));
         while (next is not null)
         {
             nodes.Add(UiaElements.Copy(next));
-            if (nodes.Count > ShortContainer) return ReadVisibleRun(node, nodes);
+            isLong = nodes.Count > ShortContainer;
+            if (isLong) return ReadVisibleRun(node, nodes);
             var current = next;
             next = _pacer.Call(() => _walker.GetNextSiblingElementBuildCache(current, _request));
         }

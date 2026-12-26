@@ -22,6 +22,8 @@ internal sealed class UiaNode
     /// <summary>True for elements whose contents are never read, such as a button.</summary>
     public required bool IsLeaf { get; init; }
     public List<UiaNode> Children { get; set; } = [];
+    /// <summary>True for a long list of which only the visible part was read.</summary>
+    public bool HasMoreChildren { get; set; }
 
     public bool ContainsTarget => Children.Exists(c => c.IsTarget || c.ContainsTarget);
 

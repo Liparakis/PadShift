@@ -70,7 +70,18 @@ Chrome 156, debug build, temporary profiles, single runs. A feasibility signal a
 
 ### Comparison with discovery off
 
-**Not done yet.** The finished lab has not been compared with discovery off. The panel can run it: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
+Chrome only, 26 December 2026, a page with 3,500 buttons in one flat list, debug build, one run each. Phases of 2 seconds, off and on in turns. Median of the longest stall in a phase, with range.
+
+| Page | Off | On |
+|---|---|---|
+| Scrolling all the time, 10 pairs | 0.4 ms (0.3 to 3.5) | 2.3 ms (1.8 to 2.5) |
+| Items changing 5 times a second, 3 pairs | 3.4 ms (3.3 to 3.6) | 4.1 ms (4.0 to 4.2) |
+
+- **A bug was found this way.** A long list with few visible items was remembered as a small container, so all 3,500 items were asked for at once. That took 600 to 800 ms for one request, froze Chrome for about 50 ms, and lowered its discovery level. A list that was only read in part is now marked as such.
+- Chrome used more processor time while scrolling with discovery on: 22% of a core (16 to 38) against 3% (1 to 29). The ranges overlap.
+- Asking for the children of small containers in one request stays. Without it, 20 rereads of a nested page did not finish in the time that was enough with it.
+
+Other apps have not been compared. The panel can run it: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
 
 ### PadShift at rest
 

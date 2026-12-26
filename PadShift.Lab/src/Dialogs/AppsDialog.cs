@@ -25,6 +25,9 @@ internal sealed class AppsDialog : Shell.Screen
     {
         var name = App.Library.Current.Name;
         var list = Column(6, [.. AppCategories.All.Select(c => BuildApp(c.Id)), new Border { Padding = new Avalonia.Thickness(4, 10, 0, 2), Child = Text(_apps.Count > 0 ? "Or single apps" : "Open an app first to choose it alone", 15, Theme.Quiet) }, .. _apps.Select(BuildApp)]);
+
+        // Room for the scroll bar.
+        list.Margin = new Avalonia.Thickness(0, 0, 14, 0);
         return Column(16,
             Heading(Title, 28),
             Text(App.Library.AppsOf(name).Any() ? "PadShift uses this profile in these apps only." : "Choose apps, and PadShift switches to this profile in them.", 16, Theme.Quiet),

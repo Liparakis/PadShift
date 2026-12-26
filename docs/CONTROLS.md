@@ -102,6 +102,7 @@ Hold Menu, point with a stick or the D-pad, and let go. Let go without pointing 
 - **Changing one's mind:** back to the middle for a quarter of a second, or B, LB or View. Then nothing runs. A D-pad choice stays, so B cancels it.
 - **Volume and zoom go on** while they stay chosen.
 - **Without holding:** the action "Quick menu" on any button opens it to stay. A or RT runs the choice, B or Menu closes it.
+- **Second wheel:** eight more places. Put the action "Second wheel" on a slice, then flick there and let go: it opens and stays. It can also be on a button. It is edited next to the first. A stick that is still tilted from the flick chooses nothing until it was let go.
 - A stick already in use keeps moving the pointer. After the menu closes, the stick does nothing until it is let go.
 
 | Direction | Action |
