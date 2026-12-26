@@ -39,7 +39,6 @@ internal sealed class AppWindow : Window
     private static readonly TimeSpan SaveInterval = TimeSpan.FromMilliseconds(500);
     // As smooth as most displays. It only runs while the window can be seen, and only draws what changed.
     private static readonly TimeSpan LiveInterval = TimeSpan.FromMilliseconds(16);
-    private static readonly IBrush Shade = new ImmutableSolidColorBrush(Colors.Black, 0.6);
 
     private readonly LabFolder _folder;
     private readonly Action _openTools;
@@ -233,6 +232,13 @@ internal sealed class AppWindow : Window
         Draw(focus ?? _focusBeforeDialog);
     }
 
+    /// <summary>Picks up what a control does, to put it on another one.</summary>
+    public void PickUp(PadControl control)
+    {
+        CloseDialog();
+        _controller.PickUp(control);
+    }
+
     public void Toast(string text) => _toast.Show(text);
 
     public void Draw() => Draw(_focus);
@@ -257,7 +263,7 @@ internal sealed class AppWindow : Window
         _windowButtonLayer.Children.Add(_windowButtons.Build());
         _desk.Sheet.IsEnabled = _dialog is null;
         _dialogLayer.IsVisible = _dialog is not null;
-        if (_dialog is not null) _dialogLayer.Children.Add(BuildDialog(_dialog));
+        if (_dialog is not null) _dialogLayer.Children.Add(new DialogCard(_dialog, Skin, () => CloseDialog()));
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();
@@ -279,21 +285,6 @@ internal sealed class AppWindow : Window
     public void LeaveWindowButtons()
     {
         if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? _controller).FirstFocus);
-    }
-
-    private Panel BuildDialog(Screen dialog)
-    {
-        var card = new Border
-        {
-            Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(20), Background = Skin.Panel, Child = dialog.Build(),
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-        };
-        AutomationProperties.SetName(card, dialog.Title);
-
-        // Larger than the sheet, so the shade also covers a window of another shape.
-        var shade = new Border { Background = Shade, Margin = new Thickness(-DeskLayout.Sheet.Width) };
-        shade.PointerPressed += (_, _) => CloseDialog();
-        return new Panel { Children = { shade, card } };
     }
 
     // The widget in use stands out, and the eyes look at it.
@@ -366,8 +357,8 @@ internal sealed class AppWindow : Window
 
     private void Move(int right, int down)
     {
-        // The D-pad leaves the window buttons, but only the pointer goes to them.
-        var buttons = Reachable(WindowButtons.Owns(_focus)).ToList();
+        // The D-pad leaves the window buttons and the X of a screen, but only the pointer goes to them.
+        var buttons = Reachable(WindowButtons.Owns(_focus)).Where(b => b.Id != DialogCard.CloseId || b.Id == _focus).ToList();
         var from = buttons.FindIndex(b => b.Id == _focus);
         if (from < 0)
         {

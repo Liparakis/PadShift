@@ -274,7 +274,7 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 
 - Drag an action onto another button, or pick it up with A, move to another button, and press A again.
 - A control can take the role of any control of the same kind. The two swap, so every role stays reachable.
-- Each direction of a stick or the D-pad can swap with another direction of the same one, for example to invert scrolling. The middle stands for the whole stick or D-pad.
+- Each direction of a stick or the D-pad can swap with another direction of the same one, for example to invert scrolling. The middle stands for the whole stick. For the whole D-pad, press one of its arrows, then **More ways to press**, **Move the whole D-pad**.
 - Paddles and other extra buttons do nothing at first. Each can repeat the role of any button, a trigger, a stick click, or a D-pad direction, without taking it away. A paddle that repeats a trigger pulls it fully.
 - The stop gesture always uses the real View and Menu buttons. A paddle cannot trigger it.
 - Remapping belongs to a profile. Files are written in the oldest format that can hold the profile, and older files still load. The formats are listed in `ConfigurationFormat`.
@@ -311,7 +311,8 @@ What only some controllers have is set on the part it belongs to: press the trig
 
 | Extra | What it does |
 |---|---|
-| Touchpad | A finger moves the pointer. Pressing the touchpad is a button of its own, see extra buttons |
+| Touchpad | A finger moves the pointer. Set by pressing a half of the touchpad in the picture, then **Slide to move the pointer** |
+| Touchpad left / right | On PS4 and PS5 controllers the press is two buttons, by where the finger is: the left half does what A does, the right half what X does, like on a laptop. Each can get its own actions, gestures and combos. A finger that slides on keeps its half. A profile that already used the touchpad as one button keeps that |
 | Motion | Turning the controller moves the pointer, only while LT is held. The gyro is off otherwise, since it costs battery |
 | How hard to pull | Each trigger has its own. RT gets stiff just before the point where it clicks, LT along its whole way. DualSense only. While its screen is open, pulling RT to feel it presses nothing there. It goes away while PadShift is paused, rests for a game, or ends |
 
@@ -323,7 +324,7 @@ The resistance of RT was tried on a real DualSense, before LT had its own. The r
 
 For a controller with paddles, or any that should have a name and profiles of its own: **Menu**, then **Set up ... as your own**. Choose a name and which drawing stands for it. It starts with a copy of the profile in use, and PadShift recognizes it when it connects again.
 
-- Extra buttons are added by pressing the real one: **Add extra buttons** under the drawing, then the paddle, the touchpad, or any other button. The controller becomes one of your own with that. **Remove this button** takes it away again.
+- Extra buttons are added by pressing the real one: **Add extra buttons** under the drawing, then the paddle or any other button. The controller becomes one of your own with that. **Remove this button** takes it away again.
 - Many paddles copy another button inside the controller. PadShift cannot tell those apart, so they do what that button does and cannot be added. One controller can have up to 128 extra buttons, as many as Windows reports.
 - Two controllers of the same model without serial numbers share one setup.
 - A controller that is not recognized as a gamepad at all does not work yet. It would need a step that asks for each button.

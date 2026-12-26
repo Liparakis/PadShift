@@ -22,14 +22,15 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     public static readonly Thickness Surroundings = new(200, 68, 200, 40);
     private const string LabelPrefix = "label:";
     private const string ExtrasId = "extras";
-    private const string TouchpadId = "touchpad";
     private const double PadWidth = 620;
     private const double PadTop = 40;
     // Labels lie in a column on each side of the controller.
     private const double LabelWidth = 196;
-    private const double LabelsTop = 78;
-    private const double LabelsHeight = 316;
+    private const double LabelsTop = 66;
+    private const double LabelsHeight = 344;
     private const double TallestRow = 45;
+    // Between two labels.
+    private const double LabelGap = 9;
     // Between the grips.
     private const double ExtrasTop = 368;
     private static readonly double PadLeft = (Size.Width - PadWidth) / 2;
@@ -37,7 +38,6 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private readonly Panel _caption = new() { Width = Size.Width, Height = 62 };
     private readonly Dictionary<PadControl, ActionButton> _labels = [];
     private ActionButton? _extras;
-    private ActionButton? _touchpad;
     private PadView? _pad;
     private EyesView? _eyes;
     private WiringView? _wire;
@@ -66,8 +66,11 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         id.StartsWith(PartPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[PartPrefix.Length..])
         : id.StartsWith(LabelPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[LabelPrefix.Length..]) : null;
 
-    /// <summary>What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its label.</summary>
+    /// <summary>What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its label. It is there while something is carried that can go to it.</summary>
     public static string IdOf(PadControl control) => (control == PadControl.DPad ? LabelPrefix : PartPrefix) + PlaceOf(control);
+
+    // The D-pad as a whole goes away with its label once nothing is carried.
+    private static string IdAfter(PadControl control) => IdOf(control == PadControl.DPad ? PadControl.DPadUp : control);
 
     // What a button does when it is pressed on its own.
     private string Job(PadControl control, bool isShort) =>
@@ -89,7 +92,8 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         ShowLabels();
         if (_wire is not null) _wire.Chosen = PartOf(id);
         if (_eyes is null) return;
-        Vector target = PartOf(id) is { } part ? ArtOf().BoxOf(part).Center - ArtOf().Face.Center : default;
+        // They are on the touchpad themselves, and its outline would cut through them.
+        Vector target = PartOf(id) is { } part && !PadControls.IsTouchpadHalf(part) ? ArtOf().BoxOf(part).Center - ArtOf().Face.Center : default;
         _eyes.Look = target == default ? default : target / Math.Max(1, target.Length);
     }
 
@@ -110,7 +114,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     {
         if (_carried is not { } carried) return;
         _carried = null;
-        App.Draw(IdOf(carried));
+        App.Draw(IdAfter(carried));
     }
 
     /// <summary>Like <see cref="Cancel"/>, for a caller that draws and focuses itself. Returns whether there was one.</summary>
@@ -118,6 +122,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     {
         var had = IsCarrying;
         _carried = null;
+        if (PartOf(_focused) is { } focused) _focused = IdAfter(focused);
         return had;
     }
 
@@ -153,7 +158,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
             App.Library.Change("Remapping", p => p with { Settings = p.Settings with { Controls = p.Settings.Controls.Assign(control, p.Settings.Controls.RoleOf(carried)) } });
         }
 
-        App.Draw(IdOf(control));
+        App.Draw(IdAfter(control));
     }
 
     private TextBlock? _state;
@@ -186,7 +191,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         _pad = new PadView(type, Theme, PadWidth)
         {
             Clear = allowed, IsAwake = isAwake, Reading = type == App.Library.Connected ? App.Monitor.Latest : default,
-            Remapped = [.. ControllerArt.Spots.Append(PadControl.DPad).Where(IsChanged)], IsHitTestVisible = false,
+            Remapped = [.. ControllerArt.SpotsOf(type).Append(PadControl.DPad).Where(IsChanged)], IsHitTestVisible = false,
         };
         Place(_pad, PadLeft, PadTop);
         _wire = new WiringView(wires) { Width = Size.Width, Height = Size.Height, IsHitTestVisible = false, Chosen = PartOf(_focused) };
@@ -195,7 +200,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         var face = ButtonOutline.OfFace(type).Box;
         (_eyes.Width, _eyes.Height) = (face.Width, face.Height);
         Place(_eyes, face.X + PadLeft, face.Y + PadTop + PadView.Headroom);
-        foreach (var control in ControllerArt.Spots.Where(c => allowed?.Contains(c) != false))
+        foreach (var control in ControllerArt.SpotsOf(type).Where(c => allowed?.Contains(c) != false))
         {
             PlaceSpot(new ActionButton(IdOf(control), ButtonLook.Spot, Theme, new Panel(), () => Press(control), $"{ButtonNames.Of(control, type)}: {Job(control, isShort: false)}") { Outline = ButtonOutline.Of(control, type) });
         }
@@ -212,18 +217,12 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         ShowLabels();
         return sheet;
 
-        // What has no button of its own to press on the drawing. The touchpad itself can be clicked too.
+        // What has no button of its own to press on the drawing.
         void BuildBelow()
         {
-            (_extras, _touchpad) = (null, null);
+            _extras = null;
             if (IsCarrying) return;
             var below = Row(8);
-            if (FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad))
-            {
-                PlaceSpot(new ActionButton(TouchpadId + ":spot", ButtonLook.Spot, Theme, new Panel(), OpenTouchpad) { Outline = ButtonOutline.OfFace(type), StandsFor = TouchpadId, Focusable = false });
-                _touchpad = Pill(TouchpadId, App.Library.Current.Settings.TouchpadSpeed > 0 ? "Touchpad moves pointer" : "Touchpad", OpenTouchpad);
-            }
-
             // One however many there are, since nobody can know where they are on the controller.
             if (type.Extras.Count > 0) _extras = Pill(ExtrasId, type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons", () => App.Open(new ExtrasDialog(App)));
             below.HorizontalAlignment = HorizontalAlignment.Center;
@@ -236,8 +235,6 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
                 return pill;
             }
         }
-
-        void OpenTouchpad() => App.Open(new TouchpadDialog(App));
 
         void PlaceSpot(ActionButton spot)
         {
@@ -255,23 +252,28 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         }
     }
 
-    /// <summary>Adds a label for every whole button, beside the half of the controller it is on, in an order that keeps the lines apart.</summary>
+    /// <summary>
+    /// Adds a label for every button and every direction of the D-pad, beside the half of the controller it is on, in an order that
+    /// keeps the lines apart. Both sides have the same rows. While something is carried that the D-pad can take, it is one label.
+    /// </summary>
     private Dictionary<PadControl, WiringView.Wire> AddLabels(Canvas sheet, ControllerType type, ControllerArt art, HashSet<PadControl>? allowed)
     {
         _labels.Clear();
         var wires = new Dictionary<PadControl, WiringView.Wire>();
-        var buttons = ControllerArt.Spots.Append(PadControl.DPad).Where(c => c <= PadControl.DPad).Select(c => (Control: c, Box: art.BoxOf(c))).ToList();
+        var dPad = allowed?.Contains(PadControl.DPad) == true ? [PadControl.DPad] : ControlMap.SameKind(PadControl.DPadUp);
+        var buttons = ControllerArt.SpotsOf(type).Where(c => c < PadControl.DPad || PadControls.IsTouchpadHalf(c)).Concat(dPad).Select(c => (Control: c, Box: art.BoxOf(c))).ToList();
+        var most = Math.Max(buttons.Count(b => IsOnLeft(b.Box)), buttons.Count(b => !IsOnLeft(b.Box)));
+        var row = Math.Min(TallestRow, LabelsHeight / (most - 1));
+        var top = LabelsTop + (LabelsHeight - row * (most - 1)) / 2;
         foreach (var isLeft in new[] { true, false })
         {
-            var column = buttons.Where(b => b.Box.Center.X < ControllerArt.SheetWidth / 2 == isLeft)
+            var column = buttons.Where(b => IsOnLeft(b.Box) == isLeft)
                 .OrderBy(b => Math.Round(b.Box.Center.Y / 12)).ThenBy(b => isLeft ? b.Box.X : -b.Box.X).ToList();
-            var row = Math.Min(TallestRow, LabelsHeight / Math.Max(1, column.Count - 1));
-            var top = LabelsTop + (LabelsHeight - row * (column.Count - 1)) / 2;
             for (var i = 0; i < column.Count; i++)
             {
                 var (control, box) = column[i];
                 var middle = top + i * row;
-                var height = Math.Min(35, row - 3);
+                var height = Math.Min(35, row - LabelGap);
                 var label = BuildLabel(control, type, isLeft, height);
                 label.Opacity = allowed?.Contains(control) == false ? 0.2 : 1;
                 label.IsHitTestVisible = allowed?.Contains(control) != false;
@@ -287,6 +289,8 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         }
 
         return wires;
+
+        static bool IsOnLeft(Rect box) => box.Center.X < ControllerArt.SheetWidth / 2;
     }
 
     private ActionButton BuildLabel(PadControl control, ControllerType type, bool isLeft, double height)
@@ -342,8 +346,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     {
         var focused = PartOf(_focused);
         if (_wholeDPad is not null) _wholeDPad.IsVisible = focused == PadControl.DPad;
-        if (_touchpad is not null) _touchpad.IsLit = _focused == TouchpadId;
-        if (_extras is not null) _extras.IsLit = _reading.Extras != 0 || _focused == ExtrasId;
+        if (_extras is not null) _extras.IsLit = App.Library.Shown.Extras.Any(_reading.IsDown) || _focused == ExtrasId;
         foreach (var (control, label) in _labels)
         {
             label.IsLit = control == focused || control switch
@@ -353,7 +356,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
                 PadControl.LeftStick => (_reading.Buttons & PadButtons.LeftStick) != 0,
                 PadControl.RightStick => (_reading.Buttons & PadButtons.RightStick) != 0,
                 PadControl.DPad => (_reading.Buttons & (PadButtons.Up | PadButtons.Down | PadButtons.Left | PadButtons.Right)) != 0,
-                _ => (_reading.Buttons & PadControls.ButtonOf(control)) != 0,
+                _ => _reading.IsDown(control),
             };
         }
     }

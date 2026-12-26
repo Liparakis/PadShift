@@ -109,11 +109,13 @@ public sealed class ControlMap : IEquatable<ControlMap>
     /// <summary>What holding a control does when its hold has no action of the user, see <see cref="UsualHolds"/>.</summary>
     public string? UsualHoldOf(PadControl control) => UsualHolds.Of(JobOf(control));
 
-    /// <summary>The role a control plays in the end. Differs from <see cref="RoleOf"/> only for a stick click, which goes along when the sticks are swapped.</summary>
+    /// <summary>The role a control plays in the end. Differs from <see cref="RoleOf"/> for a stick click, which goes along when the sticks are swapped,
+    /// and for the halves of a touchpad, which click and right-click like on a laptop until they get another role.</summary>
     public PadControl JobOf(PadControl control) => control switch
     {
         PadControl.LeftStickClick when RoleOf(PadControl.LeftStick) == PadControl.RightStick => PadControl.RightStickClick,
         PadControl.RightStickClick when RoleOf(PadControl.RightStick) == PadControl.LeftStick => PadControl.LeftStickClick,
+        _ when RoleOf(control) == control && PadControls.IsTouchpadHalf(control) => control == PadControls.TouchpadLeft ? PadControl.A : PadControl.X,
         _ => RoleOf(control),
     };
 

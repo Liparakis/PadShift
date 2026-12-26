@@ -34,7 +34,7 @@ internal sealed class AddExtraDialog(AppWindow app) : Shell.Screen(app)
     {
         (_note.Parent as Panel)?.Children.Remove(_note);
         AutomationProperties.SetLiveSetting(_note, AutomationLiveSetting.Polite);
-        _note.Text = App.Monitor.Device is null || App.Library.Shown != App.Library.Connected ? "Connect this controller first" : "Waiting for a paddle, the touchpad, or any other extra button";
+        _note.Text = App.Monitor.Device is null || App.Library.Shown != App.Library.Connected ? "Connect this controller first" : "Waiting for a paddle or any other extra button";
         return Column(20, Column(3, Heading(Title, 26), Text("It is added as soon as PadShift sees it", 16, Theme.Quiet)), _note, Row(0, Button("cancel", ButtonLook.Action, "Cancel", Back)));
     }
 
@@ -43,7 +43,7 @@ internal sealed class AddExtraDialog(AppWindow app) : Shell.Screen(app)
         _reader.Read(reading);
         foreach (var control in _reader.Pressed)
         {
-            if (PadControls.IsExtra(control))
+            if (PadControls.IsExtra(control) && !ControllerArt.SpotsOf(App.Library.Shown).Contains(control))
             {
                 if (!App.Library.Shown.Extras.Contains(control) && !Add(control)) return;
                 App.Open(new ActionDialog(App, control));

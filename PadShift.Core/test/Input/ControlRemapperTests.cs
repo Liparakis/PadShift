@@ -22,7 +22,7 @@ public class ControlRemapperTests
     [Fact]
     public void ExtraButtonsDoNothingUntilTheyGetARole()
     {
-        var held = new PadState { Extras = UInt128.MaxValue };
+        var held = new PadState { Extras = UInt128.MaxValue & ~PadControls.BitOf(PadControls.TouchpadLeft) & ~PadControls.BitOf(PadControls.TouchpadRight) };
         Assert.Equal(default, Apply(ControlMap.Default, held));
         Assert.Equal(default, Apply(ControlMap.Default.Assign(PadControl.A, PadControl.B), held));
     }

@@ -78,6 +78,7 @@ internal sealed record ControllerArt(Rect Face, ControllerArt.MarkPlace Marks, b
     /// <summary>The place of a control. Extra buttons have none, since nobody can know where they are.</summary>
     public Rect BoxOf(PadControl control)
     {
+        if (PadControls.IsTouchpadHalf(control)) return Face.WithWidth(Face.Width / 2).Translate(new Vector(control == PadControls.TouchpadLeft ? 0 : Face.Width / 2, 0));
         if (!PadControls.IsDirection(control)) return Parts[(int)control];
         var pad = PadControls.PadOf(control);
         var box = Parts[(int)pad];
@@ -101,6 +102,11 @@ internal sealed record ControllerArt(Rect Face, ControllerArt.MarkPlace Marks, b
     /// </summary>
     public static IEnumerable<PadControl> Spots { get; } =
         [.. PadControls.All.Where(c => c <= PadControl.DPadRight && c != PadControl.DPad)];
+
+    /// <summary>The same with the two halves of the touchpad on a controller that has one there.</summary>
+    public static IEnumerable<PadControl> SpotsOf(ControllerType type) => HasTouchpad(type) ? Spots.Append(PadControls.TouchpadLeft).Append(PadControls.TouchpadRight) : Spots;
+
+    private static bool HasTouchpad(ControllerType type) => type.Look == ControllerType.DualSense || type.Look == ControllerType.DualShock4;
 
     private static Rect At(double x, double y, double width, double height) => new(x - width / 2, y - height / 2, width, height);
 }

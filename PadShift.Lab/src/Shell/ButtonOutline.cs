@@ -22,7 +22,17 @@ internal sealed class ButtonOutline(Rect box, Func<Geometry> make)
     public Geometry Shape => field ??= make();
 
     /// <summary>The outline of a button. An extra button has no picture and so no outline.</summary>
-    public static ButtonOutline Of(PadControl control, ControllerType type) => Traced.Value[Key(type, PadControls.IdOf(control))];
+    public static ButtonOutline Of(PadControl control, ControllerType type) =>
+        PadControls.IsTouchpadHalf(control) ? HalfOf(OfFace(type), control == PadControls.TouchpadLeft) : Traced.Value[Key(type, PadControls.IdOf(control))];
+
+    private static ButtonOutline HalfOf(ButtonOutline face, bool isLeft)
+    {
+        // A small gap, so the two outlines never lie on each other.
+        const double gap = 2;
+        var width = face.Box.Width / 2 - gap;
+        var box = new Rect(isLeft ? face.Box.X : face.Box.Right - width, face.Box.Y, width, face.Box.Height);
+        return new ButtonOutline(box, () => new CombinedGeometry(GeometryCombineMode.Intersect, face.Shape, new RectangleGeometry(box)));
+    }
 
     /// <summary>The touchpad or middle button that PadShift's eyes are on. Some controllers have neither there.</summary>
     public static ButtonOutline OfFace(ControllerType type) =>

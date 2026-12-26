@@ -33,13 +33,20 @@ public static class PadControls
     public static PadControl Extra(int number) =>
         PadControl.Extra1 + number - 1 is var extra && number > 0 && (int)extra < All.Count ? extra : throw new ArgumentOutOfRangeException(nameof(number));
 
-    /// <summary>The click of a touchpad. The last extra button, since the numbers before it belong to the buttons of the device.</summary>
+    /// <summary>The click of a whole touchpad. It and its halves are the last extra buttons, since the numbers before them belong to the buttons of the device.</summary>
     public static PadControl Touchpad => All[^1];
+
+    /// <summary>A click on the right half of a touchpad, see <see cref="TouchpadButton"/>.</summary>
+    public static PadControl TouchpadRight => All[^2];
+
+    public static PadControl TouchpadLeft => All[^3];
+
+    public static bool IsTouchpadHalf(PadControl control) => control == TouchpadLeft || control == TouchpadRight;
 
     /// <summary>The place of an extra button in <see cref="PadState.Extras"/>.</summary>
     public static UInt128 BitOf(PadControl extra) => UInt128.One << (extra - PadControl.LeftPaddle1);
 
-    /// <summary>Paddles and other buttons that most controllers do not have. They do nothing until they get a role.</summary>
+    /// <summary>Paddles and other buttons that most controllers do not have. They do nothing until they get a role, except for the halves of a touchpad.</summary>
     public static bool IsExtra(PadControl control) => control >= PadControl.LeftPaddle1;
 
     public static bool IsDirection(PadControl control) => control is >= PadControl.LeftStickUp and <= PadControl.DPadRight;

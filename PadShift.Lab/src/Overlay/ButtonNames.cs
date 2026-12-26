@@ -17,6 +17,8 @@ internal static class ButtonNames
         (PadControl.LeftPaddle2, _) => "Left paddle 2",
         (PadControl.RightPaddle2, _) => "Right paddle 2",
         (PadControl.Extra1, _) => NameOfFirstExtra(type),
+        _ when control == PadControls.TouchpadLeft => "Touchpad left",
+        _ when control == PadControls.TouchpadRight => "Touchpad right",
         _ when control == PadControls.Touchpad => "Touchpad",
         ( > PadControl.Extra1, _) => $"Extra button {control - PadControl.Extra1 + 1}",
         _ when PadControls.IsDirection(control) => $"{Of(PadControls.PadOf(control), type)} {PadControls.DirectionOf(control).ToString().ToLowerInvariant()}",

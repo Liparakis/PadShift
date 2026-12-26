@@ -26,7 +26,8 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     // Double-taps and combos stay out of the way until they are used or asked for.
     private bool ShowsAll => _wantsAll || Map.Gestures.Any(g => g.Gesture.Uses(control) && g.Gesture.Kind == GestureKind.DoubleTap) || Map.Combos.Any(c => c.Combo.Starter == control);
 
-    private bool IsExtra => PadControls.IsExtra(control);
+    // The halves of a touchpad are on the picture like every usual button.
+    private bool IsExtra => PadControls.IsExtra(control) && !ControllerArt.SpotsOf(Type).Contains(control);
 
     // Built once, so the knob slides. Null for everything that cannot get stiff.
     private readonly StepSlider? _stiffness = ControllerWidget.FeaturesOf(app).HasFlag(ControllerFeatures.TriggerResistance) && ParameterOf(app.Library.Current.Settings.Controls.RoleOf(control)) is { } parameter
@@ -79,6 +80,8 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", "Remove its combos", () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
         if (IsChanged) tools.Children.Add(Tool("clear", $"Reset {Title}", () => Change(Cleared, Prefix + "Press")));
         if (IsExtra) tools.Children.Add(Tool("remove", "Remove this button", Remove));
+        if (ShowsAll && PadControls.IsDirection(control)) tools.Children.Add(Tool("whole", "Move the whole D-pad", () => App.PickUp(PadControl.DPad)));
+        if (PadControls.IsTouchpadHalf(control) && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad)) tools.Children.Add(Tool("slide", "Slide to move the pointer", () => App.Open(new TouchpadDialog(App))));
         tools.Children.Add(Tool("done", "Done", Leave));
         if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", "Change the quick menu", () => App.Open(new QuickMenuDialog(App))));
 

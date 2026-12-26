@@ -46,7 +46,7 @@ public sealed class ControlRemapper
         _started.Clear();
         var state = _gestures.Apply(_combos.Apply(reading, map, times.ComboPause, now, mayCombine, _started), map, times, now, mayRun, mayReplace, _started);
         for (var i = 0; i < map.Actions.Count; i++) state = TakeAction(state, map, map.Actions[i], mayRun, mayRun && mayReplace);
-        if (ReferenceEquals(map, ControlMap.Default)) return state with { Extras = 0 };
+        if (ReferenceEquals(map, ControlMap.Default) && state.Extras == 0) return state;
         var buttons = PadButtons.None;
         foreach (var control in Buttons)
         {
@@ -69,7 +69,7 @@ public sealed class ControlRemapper
         for (var held = state.Extras; held != 0; held &= held - 1)
         {
             var extra = PadControl.LeftPaddle1 + (int)UInt128.TrailingZeroCount(held);
-            var role = map.RoleOf(extra);
+            var role = map.JobOf(extra);
             if (role == PadControl.LeftTrigger) leftTrigger = 1;
             else if (role == PadControl.RightTrigger) rightTrigger = 1;
             else if (role != extra) buttons |= PadControls.ButtonOf(role);

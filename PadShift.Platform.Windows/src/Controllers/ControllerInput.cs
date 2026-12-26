@@ -237,7 +237,7 @@ public sealed unsafe class ControllerInput : IDisposable
         }
 
         SDL_free(bindings);
-        var most = PadControls.Touchpad - PadControls.Extra(NamedExtras + 1);
+        var most = PadControls.TouchpadLeft - PadControls.Extra(NamedExtras + 1);
         return [.. Enumerable.Range(0, Math.Clamp(SDL_GetNumJoystickButtons(SDL_GetGamepadJoystick(pad)), 0, most)).Where(i => !known.Contains(i))];
     }
 

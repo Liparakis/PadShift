@@ -55,13 +55,15 @@ internal static class ButtonGlyphs
         _ => 38,
     };
 
-    // The part of the D-pad that is pressed.
+    // The part of the D-pad or the touchpad that is pressed.
     private static Rect? ArmOf(PadControl control) => control switch
     {
         PadControl.DPadUp => new Rect(10, 2, 8, 8),
         PadControl.DPadDown => new Rect(10, 18, 8, 8),
         PadControl.DPadLeft => new Rect(2, 10, 8, 8),
         PadControl.DPadRight => new Rect(18, 10, 8, 8),
+        _ when control == PadControls.TouchpadLeft => new Rect(5, 7.5, 12, 13),
+        _ when control == PadControls.TouchpadRight => new Rect(21, 7.5, 12, 13),
         _ => null,
     };
 
@@ -90,6 +92,7 @@ internal static class ButtonGlyphs
         (PadControl.RightPaddle1, _) => "PR1",
         (PadControl.LeftPaddle2, _) => "PL2",
         (PadControl.RightPaddle2, _) => "PR2",
+        _ when PadControls.IsTouchpadHalf(control) => null,
         _ when control == PadControls.Touchpad => "TP",
         ( >= PadControl.Extra1, _) => $"E{control - PadControl.Extra1 + 1}",
         (PadControl.LeftBumper, ButtonSymbols.PlayStation) => "L1",

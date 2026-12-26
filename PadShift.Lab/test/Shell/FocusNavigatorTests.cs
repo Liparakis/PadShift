@@ -15,8 +15,8 @@ public class FocusNavigatorTests
     public void EveryControlOnEveryControllerCanBeReachedFromEveryOther(string id)
     {
         var type = ControllerType.All.Single(t => t.Id == id);
-        var boxes = ControllerArt.Spots.Select(c => ButtonOutline.Of(c, type).Box).ToList();
-        Assert.Equal(24, boxes.Count);
+        var boxes = ControllerArt.SpotsOf(type).Select(c => ButtonOutline.Of(c, type).Box).ToList();
+        Assert.Equal(type.Symbols == ButtonSymbols.PlayStation ? 26 : 24, boxes.Count);
         for (var start = 0; start < boxes.Count; start++)
         {
             var reached = new HashSet<int> { start };

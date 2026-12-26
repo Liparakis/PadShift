@@ -21,6 +21,7 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
 
     private SDL_Gamepad* _pad;
     private ControllerFeatures _features;
+    private readonly TouchpadButton _touchpad = new();
     private Vector2? _finger;
     private bool _isGyroOn;
     private double _batteryAt;
@@ -54,7 +55,13 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
     /// <summary>Adds what the hands do to a reading.</summary>
     public PadState Read(PadState state)
     {
-        if (_features.HasFlag(ControllerFeatures.Touchpad) && session.Settings.TouchpadSpeed > 0) state = state with { Touch = ReadFinger() };
+        if (_features.HasFlag(ControllerFeatures.Touchpad))
+        {
+            var finger = FindFinger();
+            state = _touchpad.Read(state, session.Settings.Controls, finger?.X);
+            if (session.Settings.TouchpadSpeed > 0) state = state with { Touch = Follow(finger) };
+        }
+
         if (!_isGyroOn) return state;
         var turn = stackalloc float[3];
         if (!SDL_GetGamepadSensorData(_pad, SDL_SensorType.SDL_SENSOR_GYRO, turn, 3)) return state;
@@ -83,18 +90,17 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         ReadBattery();
     }
 
-    private Vector2 ReadFinger()
+    private Vector2? FindFinger()
     {
         SDLBool isDown;
         float x, y, pressure;
-        if (!SDL_GetGamepadTouchpadFinger(_pad, 0, 0, &isDown, &x, &y, &pressure) || !isDown)
-        {
-            _finger = null;
-            return Vector2.Zero;
-        }
+        if (!SDL_GetGamepadTouchpadFinger(_pad, 0, 0, &isDown, &x, &y, &pressure) || !isDown) return null;
+        return new Vector2(x, y * TouchpadHeight);
+    }
 
-        var finger = new Vector2(x, y * TouchpadHeight);
-        var moved = finger - (_finger ?? finger);
+    private Vector2 Follow(Vector2? finger)
+    {
+        var moved = finger is { } to && _finger is { } from ? to - from : Vector2.Zero;
         _finger = finger;
         return moved;
     }
