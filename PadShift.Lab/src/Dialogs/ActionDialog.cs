@@ -34,6 +34,8 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         ? new StepSlider(app, parameter, "Stiffness", 0.2, Side, v => v switch { <= 0 => "Off", < 0.4 => "Light", < 0.75 => "Medium", _ => "Strong" })
         : null;
 
+    private const double UsualVibration = 0.6;
+
     private static string? ParameterOf(PadControl role) => role switch
     {
         PadControl.RightTrigger => "trigger.resistance",
@@ -90,6 +92,10 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         {
             stiffness.IsLocked = () => IsTryingOut;
             side.Children.Add(Column(6, Text("How hard to pull", 16, Theme.Quiet), stiffness.Line(), Row(8, stiffness.Less("Softer"), stiffness.More("Stiffer"))));
+        }
+        if (Map.RoleOf(control) == PadControl.RightTrigger && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerVibration))
+        {
+            side.Children.Add(Switch("buzz", "Vibrate when it clicks", App.Library.Current.Settings.TriggerVibration > 0, () => App.Library.Change("Trigger vibration", p => p with { Settings = p.Settings with { TriggerVibration = p.Settings.TriggerVibration > 0 ? 0 : UsualVibration } })));
         }
         if (CanTilt) side.Children.Add(Switch("tilt", "Tilt to aim while held", App.Library.Current.Settings.GyroSpeed > 0, () => App.Library.Change("Tilt to aim", p => p with { Settings = p.Settings with { GyroSpeed = p.Settings.GyroSpeed > 0 ? 0 : 1 } })));
         side.Children.AddRange([new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools]);

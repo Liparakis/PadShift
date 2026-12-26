@@ -16,6 +16,8 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
 {
     private const double BatteryInterval = 15;
     private const int LowPercent = 15;
+    private const int PulseMs = 60;
+    private const byte PulseHertz = 40;
     // The touchpad is about this much wider than high, and both sides are reported from 0 to 1.
     private const float TouchpadHeight = 0.5f;
 
@@ -27,13 +29,16 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
     private double _batteryAt;
     private bool _hasWarned;
     private Resistance _resistance = Resistance.None;
+    private bool _wantsPulse;
+    private double _pulseUntil;
 
     public static ControllerFeatures FeaturesOf(SDL_Gamepad* pad)
     {
         var features = ControllerFeatures.None;
         if (SDL_GetNumGamepadTouchpads(pad) > 0) features |= ControllerFeatures.Touchpad;
         if (SDL_GamepadHasSensor(pad, SDL_SensorType.SDL_SENSOR_GYRO)) features |= ControllerFeatures.Gyro;
-        if (SDL_GetRealGamepadType(pad) == SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5) features |= ControllerFeatures.TriggerResistance;
+        if (SDL_GetRealGamepadType(pad) == SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5) features |= ControllerFeatures.TriggerResistance | ControllerFeatures.TriggerVibration;
+        else if (SDL_GetBooleanProperty(SDL_GetGamepadProperties(pad), SDL_PROP_GAMEPAD_CAP_TRIGGER_RUMBLE_BOOLEAN, false)) features |= ControllerFeatures.TriggerVibration;
         return features;
     }
 
@@ -43,6 +48,7 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         _pad = pad;
         _features = pad == null ? ControllerFeatures.None : FeaturesOf(pad);
         (_finger, _isGyroOn, _batteryAt, _hasWarned, _resistance) = (null, false, 0, false, Resistance.None);
+        (_wantsPulse, _pulseUntil) = (false, 0);
         monitor.Battery = null;
     }
 
@@ -70,6 +76,13 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         return state with { Turn = new Vector2(-turn[1], -turn[0]) };
     }
 
+    /// <summary>Lets the trigger that clicks vibrate for a moment, if the user pulls it and wants that. Starts with the next <see cref="Update"/>.</summary>
+    public void Pulse(in PadState state)
+    {
+        var settings = session.Settings;
+        if (settings.TriggerVibration > 0 && _features.HasFlag(ControllerFeatures.TriggerVibration)) _wantsPulse = (ClicksLeft(settings) ? state.LeftTrigger : state.RightTrigger) >= settings.ClickReleasePoint;
+    }
+
     /// <summary>Follows the profile in use, and looks at the battery now and then.</summary>
     public void Update(double now)
     {
@@ -84,7 +97,9 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         }
 
         // Off whenever PadShift rests, so a game never gets a stiff trigger.
-        if (_features.HasFlag(ControllerFeatures.TriggerResistance)) Resist(isRunning ? Wanted(settings) : Resistance.None);
+        if (_wantsPulse && isRunning) StartPulse(settings, now);
+        _wantsPulse = false;
+        if (_features.HasFlag(ControllerFeatures.TriggerResistance)) Resist(!isRunning ? Resistance.None : now < _pulseUntil ? Pulsing(settings) : Wanted(settings));
         if (now < _batteryAt) return;
         _batteryAt = now + BatteryInterval;
         ReadBattery();
@@ -125,10 +140,33 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         var start = (byte)Math.Clamp(settings.ClickPressPoint * 255 - before, 16, 180);
         var click = settings.TriggerResistance <= 0 ? Effect.Off : new Effect(Effect.Section, start, (byte)(start + width), Strength(settings.TriggerResistance));
         var slow = settings.LeftTriggerResistance <= 0 ? Effect.Off : new Effect(Effect.Even, 0, Strength(settings.LeftTriggerResistance), 0);
-        return settings.Controls.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger ? new Resistance(click, slow) : new Resistance(slow, click);
-
-        static byte Strength(double share) => (byte)(Math.Clamp(share, 0, 1) * 255);
+        return ClicksLeft(settings) ? new Resistance(click, slow) : new Resistance(slow, click);
     }
+
+    // The DualSense has no motor in its triggers. It shakes the part that makes them stiff, until it gets another effect.
+    private void StartPulse(LabSettings settings, double now)
+    {
+        if (_features.HasFlag(ControllerFeatures.TriggerResistance))
+        {
+            _pulseUntil = now + PulseMs / 1000.0;
+            return;
+        }
+
+        // Fixed length, so a motor can never be left running.
+        var level = (ushort)(Math.Clamp(settings.TriggerVibration, 0, 1) * ushort.MaxValue);
+        if (ClicksLeft(settings)) SDL_RumbleGamepadTriggers(_pad, level, 0, PulseMs);
+        else SDL_RumbleGamepadTriggers(_pad, 0, level, PulseMs);
+    }
+
+    private static Resistance Pulsing(LabSettings settings)
+    {
+        var shake = new Effect(Effect.Shake, PulseHertz, Strength(settings.TriggerVibration), 0);
+        return ClicksLeft(settings) ? Wanted(settings) with { Left = shake } : Wanted(settings) with { Right = shake };
+    }
+
+    private static bool ClicksLeft(LabSettings settings) => settings.Controls.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger;
+
+    private static byte Strength(double share) => (byte)(Math.Clamp(share, 0, 1) * 255);
 
     private void Resist(Resistance wanted)
     {
@@ -154,6 +192,8 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         public const byte Even = 0x01;
         /// <summary>Stiff between two places, with a strength.</summary>
         public const byte Section = 0x02;
+        /// <summary>Shakes: times a second, strength, and from which place on.</summary>
+        public const byte Shake = 0x06;
         public static Effect Off => new(0x05, 0, 0, 0);
     }
 

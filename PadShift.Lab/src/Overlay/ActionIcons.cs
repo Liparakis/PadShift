@@ -43,6 +43,7 @@ internal static class ActionIcons
         "padshift:app_volume_up" => Speaker + "M15 5H21V19H15M18 9.5V14.5M15.5 12H20.5",
         "padshift:app_volume_down" => Speaker + "M15 5H21V19H15M15.5 12H20.5",
         "padshift:app_mute" => Speaker + "M15 5H21V19H15M16 10L20 14M20 10L16 14",
+        "padshift:next_sound_output" => "M4 14V12A8 8 0 0 1 20 12V14M4 14H7V20H4ZM17 14H20V20H17ZM9 17H15M12.8 14.8L15 17L12.8 19.2",
         "padshift:mute_microphone" => "M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21M4 4L20 20",
         "padshift:play_pause" => "M4.5 6V18L13 12ZM16.5 6.5V17.5M20.5 6.5V17.5",
         "padshift:next_track" => "M6 6V18L15 12ZM18.5 6V18",

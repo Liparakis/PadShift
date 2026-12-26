@@ -288,6 +288,7 @@ public sealed unsafe class ControllerInput : IDisposable
     private void Rumble(double strength)
     {
         if (!_pads.TryGetValue(_active, out var pad)) return;
+        _hardware.Pulse(Monitor.Latest);
         var level = (ushort)(Math.Clamp(strength * _session.Settings.RumbleStrength, 0, 1) * ushort.MaxValue);
         if (level > 0) SDL_RumbleGamepad((SDL_Gamepad*)pad, level, level, RumbleMs);
     }

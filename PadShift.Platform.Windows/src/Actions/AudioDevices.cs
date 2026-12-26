@@ -6,10 +6,36 @@ namespace PadShift.Platform.Windows.Actions;
 internal static class AudioDevices
 {
     private const int Playback = 0, Capture = 1, Active = 1, InProcess = 1, ForMultimedia = 1;
+    private const ushort TextType = 31;
 
-    public static List<IDevice> Microphones()
+    public static List<IDevice> Microphones() => Connected(Capture);
+    public static List<IDevice> Speakers() => Connected(Playback);
+
+    public static string IdOf(IDevice device)
     {
-        ((IDevices)new Devices()).EnumAudioEndpoints(Capture, Active, out var devices);
+        device.GetId(out var id);
+        return id;
+    }
+
+    /// <summary>What Windows calls it, such as "Headphones (HyperX)".</summary>
+    public static string NameOf(IDevice device)
+    {
+        device.OpenPropertyStore(0, out var properties);
+        var key = new PropertyKey { Group = new Guid("A45C254E-DF1C-4EFD-8020-67D146A850E0"), Id = 14 };
+        properties.GetValue(key, out var value);
+        try
+        {
+            return value.Type == TextType ? Marshal.PtrToStringUni(value.Data) ?? "" : "";
+        }
+        finally
+        {
+            PropVariantClear(ref value);
+        }
+    }
+
+    private static List<IDevice> Connected(int flow)
+    {
+        ((IDevices)new Devices()).EnumAudioEndpoints(flow, Active, out var devices);
         devices.GetCount(out var count);
         var all = new List<IDevice>();
         for (var i = 0; i < count; i++)
@@ -22,9 +48,9 @@ internal static class AudioDevices
     }
 
     /// <exception cref="COMException">There is none.</exception>
-    public static IDevice Speaker()
+    public static IDevice Speaker(int role = ForMultimedia)
     {
-        ((IDevices)new Devices()).GetDefaultAudioEndpoint(Playback, ForMultimedia, out var device);
+        ((IDevices)new Devices()).GetDefaultAudioEndpoint(Playback, role, out var device);
         return device;
     }
 
@@ -51,11 +77,36 @@ internal static class AudioDevices
         void Item(int index, out IDevice device);
     }
 
+    [DllImport("ole32")] private static extern int PropVariantClear(ref PropertyValue value);
+
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct PropertyKey
+    {
+        public Guid Group;
+        public int Id;
+    }
+
+    // As large as the native PROPVARIANT, of which only text is read.
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    internal struct PropertyValue
+    {
+        [FieldOffset(0)] public ushort Type;
+        [FieldOffset(8)] public nint Data;
+    }
+
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IProperties
+    {
+        void GetCount();
+        void GetAt();
+        void GetValue(in PropertyKey key, out PropertyValue value);
+    }
+
     [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IDevice
     {
         void Activate(in Guid type, int context, nint parameters, [MarshalAs(UnmanagedType.IUnknown)] out object result);
-        void OpenPropertyStore();
+        void OpenPropertyStore(int access, out IProperties properties);
         void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
     }
 }

@@ -65,6 +65,7 @@ internal sealed class LabHost : IDisposable
     {
         if (id == BuiltInActions.MuteMicrophone) Runner.ToggleMicrophone();
         else if (id is BuiltInActions.AppVolumeUp or BuiltInActions.AppVolumeDown) Runner.ChangeAppVolume(id == BuiltInActions.AppVolumeUp ? AppVolumeStep : -AppVolumeStep);
+        else if (id == BuiltInActions.NextSoundOutput) Runner.ChangeSoundOutput();
         else if (id == BuiltInActions.AppMute) Runner.ChangeAppVolume(0);
         else if (Actions.Find(id) is not { } action)
         {

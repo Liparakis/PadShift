@@ -38,6 +38,19 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
         }
     });
 
+    /// <summary>Plays sound through the next speakers or headphones, and says which. Returns at once.</summary>
+    public void ChangeSoundOutput() => ThreadPool.QueueUserWorkItem(_ =>
+    {
+        try
+        {
+            report(SoundOutput.Next() is { } name ? $"Sound: {name}" : "There is no other sound output");
+        }
+        catch (Exception e) when (e is COMException or InvalidCastException)
+        {
+            report("The sound output could not be changed");
+        }
+    });
+
     /// <summary>Makes the app in front louder or quieter, or mutes it, and says how loud it is. Returns at once.</summary>
     /// <param name="by">How much louder, or 0 to mute it or turn it on again. The full volume is 1.</param>
     public void ChangeAppVolume(float by)

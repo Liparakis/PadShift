@@ -85,6 +85,7 @@ public sealed record LabSettings
     public double GyroSpeed { get; init; }
     public double TriggerResistance { get; init; }
     public double LeftTriggerResistance { get; init; }
+    public double TriggerVibration { get; init; }
 
     // Discovery
     public double DiscoveryEnabled { get; init; } = 1;

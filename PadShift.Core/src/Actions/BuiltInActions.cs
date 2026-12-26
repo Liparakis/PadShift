@@ -43,6 +43,7 @@ public static class BuiltInActions
     public const string AppVolumeUp = "padshift:app_volume_up";
     public const string AppVolumeDown = "padshift:app_volume_down";
     public const string AppMute = "padshift:app_mute";
+    public const string NextSoundOutput = "padshift:next_sound_output";
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
@@ -59,6 +60,7 @@ public static class BuiltInActions
         new(AppVolumeUp, "This app louder", ActionGroup.Sound, Repeats: true),
         new(AppVolumeDown, "This app quieter", ActionGroup.Sound, Repeats: true),
         new(AppMute, "Mute this app", ActionGroup.Sound),
+        new(NextSoundOutput, "Next speakers", ActionGroup.Sound),
         new(MuteMicrophone, "Mute microphone", ActionGroup.Sound),
         new("padshift:play_pause", "Play or pause", ActionGroup.Sound, DesktopKey.PlayPause),
         new("padshift:next_track", "Next track", ActionGroup.Sound, DesktopKey.NextTrack),

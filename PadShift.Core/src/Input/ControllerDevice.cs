@@ -11,6 +11,8 @@ public enum ControllerFeatures
     Gyro = 2,
     /// <summary>Its triggers can push back.</summary>
     TriggerResistance = 4,
+    /// <summary>Its triggers have motors, or can act like it.</summary>
+    TriggerVibration = 8,
 }
 
 /// <param name="Percent">0 to 100.</param>
