@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Lab.Shell;
@@ -23,7 +24,7 @@ internal sealed class StepSlider
     public StepSlider(AppWindow app, string parameter, string what, double step, double width, Func<double, string> words)
     {
         (_app, _parameter, _what, _step) = (app, ParameterCatalog.Find(parameter)!, what, step);
-        _slider = new ValueSlider(_parameter, Value, false) { Width = width - 2 * Room, Height = 40, Words = words };
+        _slider = new ValueSlider(_parameter, Value, false) { MinWidth = width - 2 * Room, Height = 40, Words = words };
         _slider.Moved += next =>
         {
             if (IsLocked() && !_slider.WasDragged) _slider.Set(Value, false, _app.PrefersStillness);
@@ -49,6 +50,7 @@ internal sealed class StepSlider
         }, FormattableString.Invariant($"{_what}: {Value * 100:0} %"))
         {
             IsFilled = true, Padding = new Thickness(Room, 0), CornerRadius = new CornerRadius(16),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
     }
 
