@@ -13,7 +13,6 @@ internal static class RadialKeyboardLayer
 {
     public const double Radius = 222;
     private const double GroupRadius = 57, Ring = Radius - GroupRadius;
-    private static readonly IBrush Fill = new ImmutableSolidColorBrush(Color.FromRgb(44, 44, 50));
 
     // In the order of RadialKeys.Buttons.
     private static readonly Vector[] Sides = [new(-1, 0), new(0, -1), new(1, 0), new(0, 1)];
@@ -27,7 +26,7 @@ internal static class RadialKeyboardLayer
             var middle = center + new Vector(Math.Sin(angle), -Math.Cos(angle)) * Ring;
             var isChosen = view.Group == group;
             if (RadialKeys.At(group, 0, view.IsNumbers) is null) continue;
-            context.DrawEllipse(isChosen ? OverlayPalette.Chosen : Fill, null, middle, GroupRadius, GroupRadius);
+            context.DrawEllipse(isChosen ? OverlayPalette.Chosen : OverlayPalette.Key, null, middle, GroupRadius, GroupRadius);
             for (var place = 0; place < Sides.Length; place++)
             {
                 if (LabelOf(view, group, place) is { } text) KeyboardLayer.DrawText(context, text, 25, middle + Sides[place] * 31, isChosen ? OverlayPalette.InkFill : OverlayPalette.Text);

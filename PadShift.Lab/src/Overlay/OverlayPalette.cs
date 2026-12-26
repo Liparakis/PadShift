@@ -9,22 +9,37 @@ namespace PadShift.Lab.Overlay;
 /// <summary>
 /// Overlay colors and text. Black, white, and gray, with one accent for what is chosen or on. States differ in shape and never only in brightness.
 /// </summary>
+/// <remarks>UI thread only. The accent and glass are the same for everything PadShift draws, so they are set in one place, by the app window.</remarks>
 internal static class OverlayPalette
 {
     public static readonly Color Light = Colors.White;
     public static readonly Color Ink = Color.FromRgb(8, 8, 11);
     /// <summary>What is chosen or on. PadShift's own window uses it too.</summary>
-    public static readonly Color Accent = Color.FromRgb(251, 113, 133);
-    public static readonly IBrush Chosen = new ImmutableSolidColorBrush(Accent);
+    public static Color Accent { get; private set; } = Colors.White;
+    public static IBrush Chosen { get; private set; } = Brushes.White;
+    /// <summary>Behind panels. Dark enough for white text, whatever shows through.</summary>
+    public static IBrush Shade { get; private set; } = Solid(242, 24, 18, 19);
+    /// <summary>Behind a key, and behind a key that is not a letter.</summary>
+    public static IBrush Key { get; private set; } = Solid(255, 44, 44, 50);
+    public static IBrush Tool { get; private set; } = Solid(255, 28, 28, 33);
     public static readonly IBrush Text = Brushes.White;
     public static readonly IBrush QuietText = new ImmutableSolidColorBrush(Color.FromRgb(210, 210, 215));
     public static readonly IBrush InkFill = new ImmutableSolidColorBrush(Ink);
-    public static readonly IBrush Shade = new ImmutableSolidColorBrush(Color.FromArgb(242, 24, 18, 19));
     private static readonly IPen Hairline = Line(Color.FromArgb(82, 255, 255, 255), 1);
     private static readonly Typeface Face = new("Helvetica Neue, Helvetica, Arial");
 
+    public static void Use(Color accent, bool isGlass)
+    {
+        (Accent, Chosen) = (accent, new ImmutableSolidColorBrush(accent));
+        (Shade, Key, Tool) = isGlass
+            ? (Solid(226, 14, 13, 15), Solid(36, 255, 255, 255), Solid(16, 255, 255, 255))
+            : (Solid(242, 24, 18, 19), Solid(255, 44, 44, 50), Solid(255, 28, 28, 33));
+    }
+
     /// <summary>One design pixel on this display. Sizes are chosen for a 1080p screen seen from a couch.</summary>
     public static double Unit(PixelRect display) => Math.Max(0.8, Math.Min(display.Width, display.Height) / 1080.0);
+
+    private static IBrush Solid(byte alpha, byte red, byte green, byte blue) => new ImmutableSolidColorBrush(Color.FromArgb(alpha, red, green, blue));
 
     // A dark outline below a bright line stays visible on both light and dark apps.
     public static IPen Outline(double thickness) => Line(Ink, thickness + 3);

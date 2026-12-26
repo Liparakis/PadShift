@@ -72,11 +72,13 @@ internal sealed class AppWindow : Window
         (Session, Library, _folder, Problems, Monitor, Actions, TryAction, _openTools) = (session, library, folder, problems, monitor, actions, tryAction, openTools);
         _habits = new HabitKeeper(session.Habits, folder, problems);
         Calibrations = new CalibrationHistory(folder.Root);
-        Skin = Shell.Theme.Find(folder.LoadTheme(problems));
+        var (name, accent, isGlass) = folder.LoadTheme(problems);
+        Skin = Shell.Theme.Of(name, accent, isGlass);
         // The title still names the window in the taskbar, for switching windows, and for screen readers.
         Title = "PadShift";
         ExtendClientAreaToDecorationsHint = true;
-        ExtendClientAreaTitleBarHeightHint = TitleBarHeight;
+        // Any height makes Windows paint a solid strip there. The handles below move and resize the window instead.
+        ExtendClientAreaTitleBarHeightHint = 0;
         WindowDrawnDecorations.SetTitleBarDecorations(this, TitleBarDecorations.None);
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -99,7 +101,9 @@ internal sealed class AppWindow : Window
         var sheet = new Panel { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Children = { _desk.Sheet, _desk.Drag, _stage, _toast } };
         var handle = new Border { Height = TitleBarHeight, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(handle, WindowDecorationsElementRole.TitleBar);
-        _body.Children.AddRange([_mist, handle, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
+        var edge = new Border { Height = 5, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
+        WindowDecorationProperties.SetElementRole(edge, WindowDecorationsElementRole.ResizeN);
+        _body.Children.AddRange([_mist, handle, edge, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
         Content = _body;
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
         _saveTimer.Tick += (_, _) => Save();
@@ -209,7 +213,7 @@ internal sealed class AppWindow : Window
         Skin = theme;
         try
         {
-            _folder.SaveTheme(theme.Name);
+            _folder.SaveTheme(theme.Name, theme.AccentHue, theme.IsGlass);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -253,7 +257,7 @@ internal sealed class AppWindow : Window
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         TextElement.SetForeground(_body, Skin.Ink);
         Tint.Use(_body, Skin);
-        Background = _body.Background = Skin.Paper;
+        WindowLook.Use(this, _body, Skin);
         RequestedThemeVariant = Skin.Variant;
         _mist.Background = Skin.Ink;
         _mist.Opacity = MistStrength;
@@ -267,6 +271,7 @@ internal sealed class AppWindow : Window
         _isClearing = false;
         _windowButtonLayer.Children.Add(_windowButtons.Build());
         _desk.Sheet.IsEnabled = _dialog is null;
+        WindowLook.Frost(_desk.Sheet, _dialog is not null && Skin.IsGlass);
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();

@@ -92,7 +92,7 @@ internal sealed class Desk
 
             if (!piece.HasFrame) continue;
             root.ZIndex = isCurrent ? 1 : 0;
-            root.Background = new ImmutableSolidColorBrush(_app.Skin.Mix(isCurrent ? 0.1 : 0.07), 0.92);
+            root.Background = new ImmutableSolidColorBrush(_app.Skin.Mix(isCurrent ? 0.1 : 0.07), _app.Skin.IsGlass ? 0.66 : 0.92);
             root.BorderBrush = _app.Skin.Line;
         }
     }

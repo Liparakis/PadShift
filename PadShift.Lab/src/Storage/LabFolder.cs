@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Numerics;
 using System.Text.Json;
+using PadShift.Lab.Shell;
 using PadShift.Core.Actions;
 using PadShift.Core.Diagnostics;
 using PadShift.Core.Discovery;
@@ -72,8 +73,9 @@ internal sealed class LabFolder
     private sealed record LastUsedFile(int Version, Dictionary<string, string> Profiles);
 
     /// <param name="Theme">Name of the app's theme.</param>
+    /// <param name="Accent">A hue, or -1 for none.</param>
     /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
-    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null);
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null);
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
         [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
@@ -315,10 +317,17 @@ internal sealed class LabFolder
     public void SaveApps(Dictionary<string, ImmutableSortedDictionary<string, string>> apps) =>
         WriteSafely(_apps, JsonSerializer.Serialize(new AppsFile(AppsVersion, apps.Where(a => a.Value.Count > 0).ToDictionary(a => a.Key, a => a.Value.ToDictionary())), Readable));
 
-    /// <summary>The app's theme, or null when none was saved.</summary>
-    public string? LoadTheme(List<string> problems) => ReadApp(problems).Theme;
+    /// <summary>The app's theme, accent, and glass. What was never saved is null.</summary>
+    public (string? Name, int? Accent, bool? IsGlass) LoadTheme(List<string> problems)
+    {
+        var file = ReadApp(problems);
+        if (file.Accent is not { } accent || AccentColor.IsValid(accent)) return (file.Theme, file.Accent, file.Glass);
+        problems.Add("app.json has an unknown accent color, so the usual one is used.");
+        return (file.Theme, null, file.Glass);
+    }
 
-    public void SaveTheme(string theme) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme });
+    public void SaveTheme(string theme, int accent, bool isGlass) =>
+        SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme, Accent = accent, Glass = isGlass });
 
     public KeyboardChoice LoadKeyboard(List<string> problems)
     {

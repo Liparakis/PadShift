@@ -18,7 +18,8 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string PauseId = "pause";
-    private const double RowHeight = 46;
+    private const string AccentId = "accent";
+    private const double RowHeight = 42;
     private static readonly string[] OffOn = ["Off", "On"];
 
     /// <param name="Use">Puts the choice with this index in use.</param>
@@ -27,6 +28,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     private readonly PadPreview _preview = new();
     private readonly Dictionary<string, SegmentView> _segments = [];
     private readonly TextBlock _about = new() { FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MinHeight = 50 };
+    private AccentBar? _accent;
     private string _focused = "look";
 
     private LabSettings Settings => App.Library.Current.Settings;
@@ -34,7 +36,8 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 
     private IReadOnlyList<Setting> All =>
     [
-        new("look", "Look", [.. Theme.All.Select(t => t.Name)], Theme.All.ToList().IndexOf(Theme), i => App.UseTheme(Theme.All[i])),
+        new("look", "Look", [.. Theme.All.Select(t => t.Name)], Theme.IsDark ? 0 : 1, i => App.UseTheme(Theme.Of(Theme.All[i].Name, Theme.AccentHue, Theme.IsGlass))),
+        new("glass", "Glass", OffOn, Theme.IsGlass ? 1 : 0, i => App.UseTheme(Theme.Of(Theme.Name, Theme.AccentHue, i == 1))),
         new("rumble", "Vibration", [.. Vibration.Levels.Select(l => l.Name)], Vibration.Nearest(Settings.RumbleStrength), Vibrate),
         new("games", "In full-screen games", ["Rest", "Stay on"], Settings.SilentInFullscreen > 0 ? 0 : 1, i => Change("Full-screen games", s => s with { SilentInFullscreen = 1 - i })),
         new("animations", "Animations", OffOn, App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
@@ -49,6 +52,13 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     public override bool Handle(AppCommand command, string focus)
     {
         if (command is not (AppCommand.Left or AppCommand.Right)) return false;
+        if (focus == AccentId)
+        {
+            var hue = AccentBar.Next(Theme.AccentHue, command == AppCommand.Right ? 1 : -1);
+            if (hue != Theme.AccentHue) UseAccent(hue);
+            return true;
+        }
+
         // The list is all there is, so left and right never leave it.
         if (All.FirstOrDefault(s => s.Id == focus) is not { } setting) return true;
         var next = setting.Used + (command == AppCommand.Right ? 1 : -1);
@@ -67,7 +77,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     public override Control Build()
     {
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
-        var list = Column(0, [.. All.Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
+        var list = Column(0, [BuildSetting(All[0]), BuildAccent(), .. All.Skip(1).Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
         list.Children.Add(BuildLink("arrange", "Rearrange the front page", () =>
         {
             App.CloseDialog();
@@ -87,6 +97,17 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         Control value = setting.Choices == OffOn ? Knob(setting.Id, setting.Used == 1) : BuildSegments(setting);
         return BuildRow(setting.Id, setting.Name, value, () => setting.Use((setting.Used + 1) % setting.Choices.Length), $"{setting.Name}: {setting.Choices[setting.Used]}");
     }
+
+    private Border BuildAccent()
+    {
+        _accent ??= new AccentBar(Theme, UseAccent);
+        (_accent.Parent as Panel)?.Children.Remove(_accent);
+        _accent.Show(Theme, App.PrefersStillness);
+        // Pressing jumps a sixth of the way around, for those who do not want to go step by step.
+        return BuildRow(AccentId, "Color", _accent, () => UseAccent(Theme.AccentHue < 0 ? 0 : (Theme.AccentHue + 60) % AccentColor.Hues), Theme.AccentHue < 0 ? "Color: none" : $"Color: hue {Theme.AccentHue}");
+    }
+
+    private void UseAccent(int hue) => App.UseTheme(Theme.Of(Theme.Name, hue, Theme.IsGlass));
 
     private SegmentView BuildSegments(Setting setting)
     {
@@ -160,6 +181,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         var rests = Settings.SilentInFullscreen > 0;
         _about.Text = _focused switch
         {
+            "glass" when Theme.IsGlass && !SystemGlass.IsBlurOn => "For a blurred desktop too, turn on Transparency effects in Windows, under Personalization, Colors",
             "games" => rests ? "The game gets the controller to itself" : "PadShift keeps clicking inside the game",
             "learn" => "What you click often gets easier to hit. It stays on this PC",
             "startup" => "It waits next to the clock, without opening this window",

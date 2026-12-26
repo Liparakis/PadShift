@@ -20,8 +20,6 @@ internal static class KeyboardLayer
     private static readonly KeyKind[] RightKeys = [KeyKind.Numbers, KeyKind.Space, KeyKind.Right, KeyKind.Enter, KeyKind.Close];
     // Windows switches the language after the key was sent, so the letters are drawn again until it has.
     private const double SettleSeconds = 0.6;
-    private static readonly IBrush KeyFill = new ImmutableSolidColorBrush(Color.FromArgb(255, 44, 44, 50));
-    private static readonly IBrush ToolFill = new ImmutableSolidColorBrush(Color.FromArgb(255, 28, 28, 33));
 
     public static bool IsMoving(KeyboardView view) => MonotonicClock.Now - view.PressedAt < SettleSeconds;
 
@@ -133,7 +131,7 @@ internal static class KeyboardLayer
 
         // Shift shows that it is on by a bar as well, since white already means selected.
         if (isSelected && MonotonicClock.Now - view.PressedAt < PressSeconds) box = box.Deflate(4);
-        context.DrawRectangle(isSelected ? OverlayPalette.Chosen : isCharacter ? KeyFill : ToolFill, null, box, 12, 12);
+        context.DrawRectangle(isSelected ? OverlayPalette.Chosen : isCharacter ? OverlayPalette.Key : OverlayPalette.Tool, null, box, 12, 12);
         var ink = isSelected ? OverlayPalette.InkFill : OverlayPalette.Text;
         if (isCharacter)
         {

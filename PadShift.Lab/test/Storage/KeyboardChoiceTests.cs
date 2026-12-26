@@ -16,15 +16,15 @@ public sealed class KeyboardChoiceTests : IDisposable
     public void TheChoiceAndTheThemeAreKeptTogether()
     {
         var folder = new LabFolder(_root);
-        folder.SaveTheme("Light");
+        folder.SaveTheme("Light", 120, false);
         foreach (var style in Enum.GetValues<KeyboardStyle>())
         {
             var choice = new KeyboardChoice(style, 7, style == KeyboardStyle.Radial ? null : new Vector2(0.123f, 1));
             folder.KeepKeyboard(choice, _problems);
             var reopened = new LabFolder(_root);
             Assert.Equal(choice, reopened.LoadKeyboard(_problems));
-            Assert.Equal("Light", reopened.LoadTheme(_problems));
-            reopened.SaveTheme("Light");
+            Assert.Equal(("Light", 120, false), reopened.LoadTheme(_problems));
+            reopened.SaveTheme("Light", 120, false);
             Assert.Equal(choice, new LabFolder(_root).LoadKeyboard(_problems));
         }
 
@@ -46,9 +46,10 @@ public sealed class KeyboardChoiceTests : IDisposable
     public void ValuesThatMakeNoSenseAreReportedAndNotUsed()
     {
         var folder = new LabFolder(_root);
-        File.WriteAllText(AppFile, """{ "version": 1, "theme": "Void", "keyboard": "seven_sticks", "stickSpeed": 900, "keyboardX": 4, "keyboardY": 0.5 }""");
+        File.WriteAllText(AppFile, """{ "version": 1, "theme": "Void", "keyboard": "seven_sticks", "stickSpeed": 900, "keyboardX": 4, "keyboardY": 0.5, "accent": 400 }""");
         Assert.Equal(KeyboardChoice.Default, folder.LoadKeyboard(_problems));
         Assert.Equal(3, _problems.Count);
-        Assert.Equal("Void", folder.LoadTheme(_problems));
+        Assert.Equal(("Void", null, null), folder.LoadTheme(_problems));
+        Assert.Equal(4, _problems.Count);
     }
 }

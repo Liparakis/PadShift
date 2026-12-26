@@ -17,7 +17,6 @@ internal sealed class DialogCard : Panel
     private const double CloseSize = 28;
     private const double Growth = 0.07;
     private static readonly TimeSpan Entering = TimeSpan.FromMilliseconds(48), Leaving = TimeSpan.FromMilliseconds(28);
-    private static readonly IBrush Shade = new ImmutableSolidColorBrush(Colors.Black, 0.6);
     private readonly Border _shade;
     private readonly Panel _sheet;
     private readonly ScaleTransform _size = new();
@@ -38,7 +37,7 @@ internal sealed class DialogCard : Panel
         };
 
         // Larger than the sheet, so the shade also covers a window of another shape.
-        _shade = new Border { Background = Shade, Margin = new Thickness(-DeskLayout.Sheet.Width) };
+        _shade = new Border { Background = new ImmutableSolidColorBrush(Colors.Black, theme.IsGlass ? 0.32 : 0.6), Margin = new Thickness(-DeskLayout.Sheet.Width) };
         _shade.PointerPressed += (_, _) => close();
         var middle = new Panel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { card, x } };
         _sheet = new Panel { Children = { middle }, RenderTransform = _size, RenderTransformOrigin = new RelativePoint(origin, RelativeUnit.Absolute) };
