@@ -98,7 +98,7 @@ public class ComboTests
     [InlineData("b+x", PadButtons.B, "Back down,Back up")]
     [InlineData("a+x", PadButtons.A, "Primary down,Primary up")]
     [InlineData("right_bumper+a", PadButtons.RightBumper, "NextTab")]
-    [InlineData("view+a", PadButtons.View, "SwitchWindows")]
+    [InlineData("menu+a", PadButtons.Menu, "StartMenu")]
     public void TheFirstButtonAloneKeepsItsJob(string combo, PadButtons button, string expected)
     {
         var (lab, ran) = Start(combo);

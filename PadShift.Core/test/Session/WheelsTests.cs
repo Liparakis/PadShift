@@ -31,6 +31,23 @@ public class WheelsTests
     }
 
     [Fact]
+    public void ATapOnViewOpensTheWheelAndOnceMoreClosesIt()
+    {
+        var lab = new SessionHarness();
+        lab.Desktop.Others.AddRange([new OpenWindow(7, "Mail"), new OpenWindow(9, "Music")]);
+        lab.Tap(PadButtons.View);
+        Assert.NotNull(lab.Lab.View.Menu);
+        lab.Tap(PadButtons.View);
+        Assert.Null(lab.Lab.View.Menu);
+        lab.Tap(PadButtons.View);
+        lab.Hold(new PadState { LeftStick = Vector2.Normalize(new Vector2(1, -1)) }, 0.1);
+        lab.Tap(PadButtons.A);
+        Assert.Equal(9, lab.Desktop.Shown);
+        Assert.Null(lab.Lab.View.Menu);
+        Assert.Empty(lab.Log);
+    }
+
+    [Fact]
     public void WithoutOtherWindowsItSaysSo()
     {
         _wheels.Do(BuiltInActions.OpenWindows, QuickMenuLayout.Default, 0);

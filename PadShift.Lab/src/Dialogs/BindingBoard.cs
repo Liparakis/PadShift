@@ -29,7 +29,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     private static readonly string[] PopularIds =
     [
         BuiltInActions.Click, BuiltInActions.RightClick, BuiltInActions.Back, "padshift:copy", "padshift:paste", "padshift:undo", BuiltInActions.Keyboard,
-        BuiltInActions.StartMenu, BuiltInActions.SwitchWindows, "padshift:play_pause", "padshift:volume_up", "padshift:volume_down",
+        BuiltInActions.StartMenu, BuiltInActions.OpenWindows, "padshift:play_pause", "padshift:volume_up", "padshift:volume_down",
     ];
 
     // Only for finding faults, so nobody has to wonder about them. They can still be used where they already are.

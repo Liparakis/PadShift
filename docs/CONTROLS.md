@@ -28,7 +28,7 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 | LB (hold) | Window controls |
 | Left stick click | Bring the pointer to the center of the active window. Hold to show the desktop, and again to bring the windows back |
 | Right stick click | Middle-click, which opens a link in a new tab. Hold for full screen |
-| View (tap) | Switch windows |
+| View (tap) | Window wheel: up to eight open windows, the one used last at the top. Point with the left stick or D-pad, A goes there, B or View closes it. Until 26 December 2026 it opened the window overview of Windows, which is still an action, **Switch windows** |
 | **View (hold)** | **Movement menu** |
 | Menu (tap) | Start menu |
 | **Menu (hold)** | **Quick menu** |

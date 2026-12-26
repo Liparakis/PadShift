@@ -50,12 +50,13 @@ public class QuickMenuTests
             Assert.NotNull(_lab.Lab.View.Menu);
         }
 
+        _lab.Desktop.Others.Add(new OpenWindow(7, "Mail"));
         _lab.Tap(PadButtons.View);
         Assert.Null(_lab.Lab.View.Menu);
         _lab.Idle(0.3);
         Assert.Empty(_lab.Log);
         _lab.Tap(PadButtons.View);
-        Assert.Equal(["SwitchWindows"], _lab.Log);
+        Assert.Equal("window:7", _lab.Lab.View.Menu?.Layout.Actions[0]);
     }
 
     [Fact]
@@ -118,6 +119,7 @@ public class QuickMenuTests
         {
             Controls = ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.View), "user:action/01").WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.View), "user:action/02"),
         };
+        _lab.Desktop.Others.Add(new OpenWindow(7, "Mail"));
         _lab.Idle(0.05);
         _lab.Hold(new PadState { Buttons = PadButtons.View }, 0.8);
         _lab.Idle(0.4);
@@ -129,7 +131,7 @@ public class QuickMenuTests
         Assert.Null(_lab.Lab.View.Menu);
         _lab.Tap(PadButtons.View);
         _lab.Idle(0.4);
-        Assert.Equal(["SwitchWindows"], _lab.Log);
+        Assert.Equal("window:7", _lab.Lab.View.Menu?.Layout.Actions[0]);
     }
 
     [Theory]

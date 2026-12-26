@@ -5,7 +5,7 @@ using PadShift.Core.Settings;
 namespace PadShift.Core.Session;
 
 /// <summary>Buttons of the base layer that press one key or do one simple thing in the app in front.</summary>
-/// <param name="run">Runs a custom action by its ID.</param>
+/// <param name="run">Runs any action by its ID.</param>
 /// <param name="warn">Tells the user why something did not happen.</param>
 public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<string> warn)
 {
@@ -65,7 +65,7 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
                 desktop.PressKey(DesktopKey.PreviousTab);
                 break;
             case PadControl.View:
-                desktop.PressKey(DesktopKey.SwitchWindows);
+                run(BuiltInActions.OpenWindows);
                 break;
             case PadControl.Menu:
                 desktop.PressKey(DesktopKey.StartMenu);

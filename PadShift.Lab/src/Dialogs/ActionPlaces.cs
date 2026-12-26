@@ -15,7 +15,7 @@ internal static class ActionPlaces
         PadControl.Y => BuiltInActions.Keyboard,
         PadControl.LeftBumper => BuiltInActions.PreviousTab,
         PadControl.RightBumper => BuiltInActions.NextTab,
-        PadControl.View => BuiltInActions.SwitchWindows,
+        PadControl.View => BuiltInActions.OpenWindows,
         PadControl.Menu => BuiltInActions.StartMenu,
         PadControl.RightStickClick => BuiltInActions.MiddleClick,
         _ => null,

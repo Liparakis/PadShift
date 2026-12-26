@@ -38,5 +38,4 @@ Voice (last, with the owner's transcription project), Linux and macOS adapters, 
 
 ## Waiting for the owner
 
-- Whether the wheel of open windows gets a button by default.
 - How the new parts feel on a real controller: sequences, following Default, and everything of milestone 6.
