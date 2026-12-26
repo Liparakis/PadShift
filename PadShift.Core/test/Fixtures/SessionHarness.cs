@@ -97,6 +97,9 @@ internal sealed class SessionHarness
         }
     }
 
+    /// <summary>The clock goes on without any update, as while the computer sleeps.</summary>
+    public void Sleep(double seconds) => _now += seconds;
+
     public void Idle(double seconds = Step) => Hold(new PadState(), seconds);
 
     public void Tap(PadButtons buttons)

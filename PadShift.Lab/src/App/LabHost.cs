@@ -35,6 +35,7 @@ internal sealed class LabHost : IDisposable
         Session.ActionRequested += Run;
         _shortcut = new StopShortcut(Session.ToggleStopped);
         if (!_shortcut.IsRegistered) Problems.Add("Ctrl+Alt+F12 is used by another program, so it cannot stop PadShift.");
+        _desktop.ProtectedAppInFront += () => Session.Announce("This app runs as administrator, so Windows blocks PadShift in it");
         Input = new ControllerInput(Session, _desktop);
     }
 

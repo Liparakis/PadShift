@@ -40,6 +40,9 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     /// <summary>Another app came to the front. Null means PadShift itself. Raised on the input thread.</summary>
     public event Action<string?>? AppInFrontChanged;
 
+    /// <summary>An app came to the front that Windows does not let PadShift control. Raised on the input thread.</summary>
+    public event Action? ProtectedAppInFront;
+
     /// <summary>The app in front, see <see cref="AppWindows.NameOf"/>, or null for PadShift. Input thread only.</summary>
     internal string? AppInFront => _frontApp;
 
@@ -208,6 +211,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         if (app == _frontApp) return;
         _frontApp = app;
         AppInFrontChanged?.Invoke(app);
+        if (app is not null && _available && !_fullscreen && !ProcessAccess.CanControl(window)) ProtectedAppInFront?.Invoke();
     }
 
     private static bool IsGameInFront()

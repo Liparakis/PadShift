@@ -65,6 +65,7 @@ public sealed unsafe class ControllerInput : IDisposable
     // Buttons that SDL has no name for follow after the named ones, by their number on the device. That number is
     // saved as part of the button's ID, so it must not depend on which other buttons there are.
     private const int NamedExtras = 6;
+    private const ushort SteamVendor = 0x28DE, SteamVirtualPad = 0x11FF;
 
     // Everything else counts as an Xbox controller. The user can set one up as their own.
     private static readonly Dictionary<SDL_GamepadType, ControllerType> KnownTypes = new()
@@ -83,6 +84,7 @@ public sealed unsafe class ControllerInput : IDisposable
     private readonly Dictionary<SDL_JoystickID, nint> _pads = [];
     private readonly List<(int Source, UInt128 Bit)> _unnamed = [];
     private readonly HardwareExtras _hardware;
+    private readonly ControllerChoice _choice = new();
     private SDL_JoystickID _active;
     private volatile bool _stopping;
 
@@ -169,14 +171,14 @@ public sealed unsafe class ControllerInput : IDisposable
                     var opened = SDL_OpenGamepad(e.gdevice.which);
                     if (opened == null) break;
                     _pads[e.gdevice.which] = (nint)opened;
-                    if (_pads.Count == 1) Activate(e.gdevice.which);
+                    if (_choice.Connect((uint)e.gdevice.which, IsSteamCopy(opened))) Activate();
                     break;
                 case SDL_EventType.SDL_EVENT_GAMEPAD_REMOVED:
                     if (_pads.Remove(e.gdevice.which, out var closed)) SDL_CloseGamepad((SDL_Gamepad*)closed);
-                    if (e.gdevice.which == _active) Activate(_pads.Keys.FirstOrDefault());
+                    if (_choice.Disconnect((uint)e.gdevice.which)) Activate();
                     break;
                 case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-                    if (e.gbutton.which != _active && IsAtRest(Read() ?? default)) Activate(e.gbutton.which);
+                    if (e.gbutton.which != _active && _choice.Press((uint)e.gbutton.which, IsAtRest(Read() ?? default))) Activate();
                     goto case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP;
                 case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP:
                 case SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION:
@@ -188,8 +190,13 @@ public sealed unsafe class ControllerInput : IDisposable
         return oldest;
     }
 
-    private void Activate(SDL_JoystickID id)
+    // Steam Input makes a second, virtual controller that repeats the real one.
+    private static bool IsSteamCopy(SDL_Gamepad* pad) =>
+        SDL_GetGamepadSteamHandle(pad) != 0 || (SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad)) == (SteamVendor, SteamVirtualPad);
+
+    private void Activate()
     {
+        var id = (SDL_JoystickID)(_choice.Active ?? 0);
         // The one before may be the one that was just closed.
         if (_pads.ContainsKey(_active)) _hardware.Release();
         // The session sees a disconnect first, which releases everything the old controller held.

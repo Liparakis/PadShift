@@ -45,6 +45,36 @@ public class LabSessionTests
         Assert.Equal("Primary up", lab.Log[^1]);
     }
 
+    // The platform reports no controller while the screen is locked.
+    [Fact]
+    public void WhatIsHeldOnTheLockScreenDoesNothingAfterIt()
+    {
+        var lab = new SessionHarness();
+        var held = new PadState { RightTrigger = 1, Buttons = PadButtons.X };
+        lab.Hold(new PadState { RightTrigger = 1 }, 0.1);
+        lab.Hold(null, 5);
+        lab.Sleep(8 * 3600);
+        lab.Log.Clear();
+        lab.Hold(held, 0.5);
+        Assert.Empty(lab.Log);
+        lab.Idle(0.1);
+        Assert.Empty(lab.Log);
+        lab.Hold(new PadState { RightTrigger = 1 }, 0.1);
+        Assert.Equal(["Primary down"], lab.Log);
+    }
+
+    [Fact]
+    public void WakingUpDoesNotThrowThePointer()
+    {
+        var lab = new SessionHarness();
+        var pushed = new PadState { LeftStick = Vector2.UnitX };
+        lab.Hold(pushed, 0.05);
+        var before = lab.Desktop.PointerPosition;
+        lab.Sleep(8 * 3600);
+        lab.Hold(pushed);
+        Assert.InRange(lab.Desktop.PointerPosition.X - before.X, 0, 150);
+    }
+
     [Fact]
     public void HoldingTheStopGestureAsksOnceForTheOriginalControlsAndRunsAgain()
     {
