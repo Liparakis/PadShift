@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
     <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
+    <PackageReference Include="Velopack" Version="1.2.0" />
     <ProjectReference Include="../PadShift.Core/PadShift.Core.csproj" />
     <InternalsVisibleTo Include="PadShift.Platform.Windows.Tests" />
   </ItemGroup>

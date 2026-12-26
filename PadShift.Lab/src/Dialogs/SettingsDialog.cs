@@ -8,6 +8,7 @@ using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Lab.Shell;
 using PadShift.Platform.Windows.Desktop;
+using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.Dialogs;
 
@@ -18,8 +19,9 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string PauseId = "pause";
+    private const string UpdatesId = "updates";
     private const string AccentId = "accent";
-    private const double RowHeight = 42;
+    private const double RowHeight = 39;
     private static readonly string[] OffOn = ["Off", "On"];
 
     /// <param name="Use">Puts the choice with this index in use.</param>
@@ -43,6 +45,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         new("animations", "Animations", OffOn, App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
         new("learn", "Learn how I move", OffOn, App.Session.Habits.IsOn ? 1 : 0, Learn),
         new("startup", "Start with Windows", OffOn, StartupEntry.IsOn ? 1 : 0, Start),
+        .. App.Updates is { } updates ? [new Setting(UpdatesId, "Updates", ["Off", "Release", "Beta"], (int)updates.Channel, Update)] : Array.Empty<Setting>(),
     ];
 
     public override string Title => "Settings";
@@ -78,6 +81,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     {
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
         var list = Column(0, [BuildSetting(All[0]), BuildAccent(), .. All.Skip(1).Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
+        if (App.Updates is { Ready: { } version } ready) list.Children.Add(BuildLink("restart", $"Restart into {version}", ready.Restart));
         list.Children.Add(BuildLink("arrange", "Rearrange the front page", () =>
         {
             App.CloseDialog();
@@ -142,7 +146,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
             IsFilled = true, Height = RowHeight, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(16),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
-        return new Border { Padding = new Thickness(0, 3.5), Child = button };
+        return new Border { Padding = new Thickness(0, 3), Child = button };
     }
 
     private void Vibrate(int level)
@@ -166,6 +170,12 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         App.Draw();
     }
 
+    private void Update(int channel)
+    {
+        App.Updates!.Channel = (UpdateChannel)channel;
+        App.Draw();
+    }
+
     private void Learn(int isOn)
     {
         App.Session.Habits.IsOn = isOn == 1;
@@ -185,6 +195,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
             "games" => rests ? "The game gets the controller to itself" : "PadShift keeps clicking inside the game",
             "learn" => "What you click often gets easier to hit. It stays on this PC",
             "startup" => "It waits next to the clock, without opening this window",
+            UpdatesId => App.Updates?.About,
             PauseId => IsPaused ? "Paused. The same two buttons bring it back" : "Works everywhere, even in games. Hold them for 5 seconds to get the original controls back",
             "tools" => "All numbers behind PadShift, for experts",
             _ => "",

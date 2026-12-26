@@ -10,6 +10,7 @@ using PadShift.Platform.Windows.Actions;
 using PadShift.Platform.Windows.Controllers;
 using PadShift.Platform.Windows.Desktop;
 using PadShift.Platform.Windows.Discovery;
+using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.App;
 
@@ -37,6 +38,7 @@ internal sealed class LabHost : IDisposable
         if (!_shortcut.IsRegistered) Problems.Add("Ctrl+Alt+F12 is used by another program, so it cannot stop PadShift.");
         _desktop.ProtectedAppInFront += () => Session.Announce("This app runs as administrator, so Windows blocks PadShift in it");
         Input = new ControllerInput(Session, _desktop);
+        Updates = new AppUpdates(() => _desktop.IsFullscreenAppActive);
     }
 
     public LabFolder Folder { get; }
@@ -46,6 +48,7 @@ internal sealed class LabHost : IDisposable
     public ControllerInput Input { get; }
     public UserActions Actions { get; }
     public ActionRunner Runner { get; }
+    public AppUpdates Updates { get; }
 
     /// <summary>See <see cref="WindowsDesktop.AppInFrontChanged"/>.</summary>
     public event Action<string?>? AppInFrontChanged
@@ -84,5 +87,7 @@ internal sealed class LabHost : IDisposable
         Discovery.Dispose();
         _desktop.Dispose();
         Folder.SaveCosts(Ledger);
+        // Last, since it puts a new version in place once this program has ended.
+        Updates.Dispose();
     }
 }

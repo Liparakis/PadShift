@@ -11,6 +11,7 @@ using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Core.Typing;
 using PadShift.Lab.Arrangement;
+using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.Storage;
 
@@ -75,10 +76,13 @@ internal sealed class LabFolder
     /// <param name="Theme">Name of the app's theme.</param>
     /// <param name="Accent">A hue, or -1 for none.</param>
     /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
-    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null);
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null, string? Updates = null);
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
         [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
+
+    private static readonly (string Name, UpdateChannel Channel)[] UpdateNames =
+        [("off", UpdateChannel.Off), ("release", UpdateChannel.Release), ("beta", UpdateChannel.Beta)];
 
     // Read once, since the theme and the keyboard share the file. UI thread only.
     private AppFile? _appFile;
@@ -328,6 +332,18 @@ internal sealed class LabFolder
 
     public void SaveTheme(string theme, int accent, bool isGlass) =>
         SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme, Accent = accent, Glass = isGlass });
+
+    /// <summary>Which new versions the user wants. Off until it was chosen.</summary>
+    public UpdateChannel LoadUpdates(List<string> problems)
+    {
+        var name = ReadApp(problems).Updates;
+        if (UpdateNames.FirstOrDefault(u => u.Name == name) is { Name: not null } known) return known.Channel;
+        if (name is not null) problems.Add("app.json has an unknown choice of updates, so they are off.");
+        return UpdateChannel.Off;
+    }
+
+    public void SaveUpdates(UpdateChannel channel) =>
+        SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Updates = UpdateNames.First(u => u.Channel == channel).Name });
 
     public KeyboardChoice LoadKeyboard(List<string> problems)
     {

@@ -1,0 +1,29 @@
+# Releasing
+
+Every push to `main` runs all unit tests on GitHub.
+
+To publish: on GitHub, open **Actions > Publish a version > Run workflow**, and pick who gets it.
+
+| Choice | Example | Who gets it |
+|---|---|---|
+| beta | 0.1.0, then 0.1.1-beta.1, 0.1.1-beta.2 | Everyone with **Updates** on **Beta** |
+| release | 0.1.1 | Everyone with **Updates** on **Release** or **Beta** |
+
+- The version number is worked out from the tags (`build/version.ps1`). The step, patch, minor, or major, counts from the last release. A release takes over the number of the betas before it.
+- **A release deletes all betas before it**, with their tags, once it is online. Later betas and older releases stay.
+- `release.ps1` builds the same files on this computer, in `release/`, without publishing them.
+
+## Updates in the app
+
+- Off until the user picks **Release** or **Beta** in Settings. Off never goes online.
+- PadShift looks at the releases on GitHub 20 seconds after it starts and then every 6 hours, but not while a full-screen game is in front. It sends nothing about the user. GitHub sees the IP address, as with every download.
+- The new version is put in place after PadShift has closed, never while it is used. The size and hash are checked first.
+- It never goes back to an older version. Who changes from Beta to Release stays on the beta until the next release.
+- Profiles are in Documents and are not touched.
+- The installer (`Setup.exe`) needs no administrator rights. [Velopack](https://velopack.io) (MIT) does the installing and updating.
+
+## Limits
+
+- The repository must be public. Otherwise the app cannot see its releases.
+- Nothing is signed yet, so Windows warns about an unknown publisher when the installer runs. Whoever can publish on this repository can update every PadShift with updates on.
+- The package ID `StylonEnterprises.PadShift` must never change, or installed copies stop updating.

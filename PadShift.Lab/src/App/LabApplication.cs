@@ -12,6 +12,7 @@ using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
 using PadShift.Lab.Tray;
+using PadShift.Lab.Updates;
 
 namespace PadShift.Lab.App;
 
@@ -32,8 +33,10 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         var state = new OverlayState(host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected, host.Actions.NameOf);
         var overlay = new OverlayController(state);
         var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
-        var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show);
+        var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems) };
 
+        host.Updates.Changed += () => Dispatcher.UIThread.Post(app.Draw);
+        host.Updates.Restarting += () => desktop.Shutdown();
         host.Input.DeviceChanged += () => Dispatcher.UIThread.Post(Connect);
         Connect();
         host.AppInFrontChanged += name => Dispatcher.UIThread.Post(() => library.Follow(name));

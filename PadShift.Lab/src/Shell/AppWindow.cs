@@ -20,6 +20,7 @@ using PadShift.Lab.Dialogs;
 using PadShift.Lab.Widgets;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Updates;
 
 namespace PadShift.Lab.Shell;
 
@@ -63,7 +64,6 @@ internal sealed class AppWindow : Window
     private Point? _pointer;
     private int _shownProblems;
     private readonly HabitKeeper _habits;
-
     public CalibrationHistory Calibrations { get; }
     private volatile Tuple<SessionState, Abilities>? _shownState;
 
@@ -145,7 +145,7 @@ internal sealed class AppWindow : Window
     public ProfileLibrary Library { get; }
     public List<string> Problems { get; }
     public Theme Skin { get; private set; }
-
+    public UpdateChoice? Updates { get; init; }
     public PadMonitor Monitor { get; }
     public UserActions Actions { get; }
 

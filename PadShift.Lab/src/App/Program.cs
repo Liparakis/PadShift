@@ -1,5 +1,6 @@
 using Avalonia;
 using PadShift.Platform.Windows.Desktop;
+using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.App;
 
@@ -8,6 +9,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] arguments)
     {
+        InstallHooks.Run();
         if (HeldButtonGuard.RunIfRequested(arguments)) return 0;
         using var instance = new SingleInstance();
         var isQuit = arguments is ["--quit"];

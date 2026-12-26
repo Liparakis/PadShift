@@ -14,7 +14,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Built. The three styles are kept by the owner. The rest is not tried |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Removed by the owner on 2026-12-26. The calibration stays |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built, none tried on a real controller |
-| 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: `release.ps1` makes a folder that needs no .NET and no installer, start with Windows, 8 simulated hours without growing memory. Missing: hours of real use, signing |
+| 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Missing: hours of real use, signing |
 
 ## By area
 
