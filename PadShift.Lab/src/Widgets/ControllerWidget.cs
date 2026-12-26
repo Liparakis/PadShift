@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Avalonia.Controls.Documents;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
@@ -15,7 +16,7 @@ namespace PadShift.Lab.Widgets;
 /// The connected controller, live, with what each button does wired to it. An action is dragged from one button to
 /// another, or picked up and put down.
 /// </summary>
-internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
+internal sealed class ControllerWidget : Shell.Screen
 {
     private const string PartPrefix = "part:";
     public static readonly Size Size = new(1000, 474);
@@ -38,8 +39,14 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private const double ExtrasTop = 368;
     private static readonly double PadLeft = (Size.Width - PadWidth) / 2;
 
-    private readonly Panel _caption = new() { Width = Size.Width, Height = 62 };
-    private readonly Dictionary<PadControl, ActionButton> _labels = [];
+    private const double WayWidth = 204;
+    // A pointer on its way to the boxes below passes other buttons. They only take over the boxes when it rests on them.
+    private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(180);
+
+    private readonly Panel _caption = new() { Width = Size.Width, Height = 58 };
+    private readonly DispatcherTimer _rest = new() { Interval = Rest };
+    private string? _described;
+    private readonly Dictionary<PadControl, ActionButton> _labels = [], _spots = [];
     private ActionButton? _extras;
     private PadView? _pad;
     private EyesView? _eyes;
@@ -48,6 +55,8 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private PadControl? _carried;
     private PadState _reading;
     private string _focused = IdOf(PadControl.A);
+
+    public ControllerWidget(AppWindow app) : base(app) => _rest.Tick += (_, _) => ShowCaption();
 
     public override string Title => "Controller";
     public override string FirstFocus => _focused;
@@ -91,9 +100,10 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     public override void Focused(string id)
     {
         _focused = id;
-        ShowCaption();
+        _rest.Stop();
+        if (IsUnderPointer(id)) _rest.Start();
+        else if (_described != id) ShowCaption();
         ShowLabels();
-        if (_wire is not null) _wire.Chosen = PartOf(id);
         if (_eyes is null) return;
         // They are on the touchpad themselves, and its outline would cut through them.
         Vector target = PartOf(id) is { } part && !PadControls.IsTouchpadHalf(part) ? ArtOf().BoxOf(part).Center - ArtOf().Face.Center : default;
@@ -197,7 +207,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
             Remapped = [.. ControllerArt.SpotsOf(type).Append(PadControl.DPad).Where(IsChanged)], IsHitTestVisible = false,
         };
         Place(_pad, PadLeft, PadTop);
-        _wire = new WiringView(wires) { Width = Size.Width, Height = Size.Height, IsHitTestVisible = false, Chosen = PartOf(_focused) };
+        _wire = new WiringView(wires) { Width = Size.Width, Height = Size.Height, IsHitTestVisible = false };
         Place(_wire, 0, 0);
         _eyes = new EyesView(Math.Min(9, Math.Min(art.Face.Width / 14, art.Face.Height / 5))) { IsOpen = isAwake, IsHitTestVisible = false };
         var face = ButtonOutline.OfFace(type).Box;
@@ -205,7 +215,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         Place(_eyes, face.X + PadLeft, face.Y + PadTop + PadView.Headroom);
         foreach (var control in ControllerArt.SpotsOf(type).Where(c => allowed?.Contains(c) != false))
         {
-            PlaceSpot(new ActionButton(IdOf(control), ButtonLook.Spot, Theme, new Panel(), () => Press(control), $"{ButtonNames.Of(control, type)}: {Job(control, isShort: false)}") { Outline = ButtonOutline.Of(control, type) });
+            PlaceSpot(_spots[control] = new ActionButton(IdOf(control), ButtonLook.Spot, Theme, new Panel(), () => Press(control), $"{ButtonNames.Of(control, type)}: {Job(control, isShort: false)}") { Outline = ButtonOutline.Of(control, type) });
         }
 
         var dPad = ButtonOutline.Of(PadControl.DPad, type);
@@ -262,6 +272,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
     private Dictionary<PadControl, WiringView.Wire> AddLabels(Canvas sheet, ControllerType type, ControllerArt art, HashSet<PadControl>? allowed)
     {
         _labels.Clear();
+        _spots.Clear();
         var wires = new Dictionary<PadControl, WiringView.Wire>();
         var dPad = allowed?.Contains(PadControl.DPad) == true ? [PadControl.DPad] : ControlMap.SameKind(PadControl.DPadUp);
         var buttons = ControllerArt.SpotsOf(type).Where(c => c < PadControl.DPad || PadControls.IsTouchpadHalf(c)).Concat(dPad).Select(c => (Control: c, Box: art.BoxOf(c))).ToList();
@@ -331,6 +342,21 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         sheet.Children.Add(head);
     }
 
+    // One way of pressing a button. An empty one offers to be filled, so it is plain that a button can do more.
+    private ActionButton BuildWay(PadControl part, RoleTexts.Way way)
+    {
+        var button = ClickOf(part);
+        var what = Text(way.What ?? "+ Add", 16, way.What is null ? Theme.Quiet : 1);
+        (what.TextWrapping, what.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
+        return new ActionButton(way.Target, ButtonLook.Item, Theme, Column(1, Text(way.When, 13.5, Theme.Quiet), what), Open, $"{way.When}: {way.What ?? "nothing yet"}")
+        {
+            // The controller opens all of them by pressing the button itself.
+            Width = WayWidth, IsFilled = true, Focusable = false, StandsFor = IdOf(part), Padding = new Thickness(13, 7), CornerRadius = new CornerRadius(14),
+        };
+
+        void Open() => App.Open(way.Target == RoleTexts.NewCombo ? new ComboDialog(App, button) : new ActionDialog(App, button, way.Target));
+    }
+
     private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);
 
     private string StateText(ControllerType type) =>
@@ -345,7 +371,9 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         _ => "Connect a controller",
     };
 
-    // The label of the focused button, and of every button that is down on the real controller.
+    private bool IsUnderPointer(string id) => PartOf(id) is { } part && _labels.TryGetValue(part, out var label) && (label.IsPointerOver || _spots.TryGetValue(part, out var spot) && spot.IsPointerOver);
+
+    // The label and the line of the focused button, and of every button that is down on the real controller.
     private void ShowLabels()
     {
         var focused = PartOf(_focused);
@@ -363,11 +391,15 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
                 _ => _reading.IsDown(control),
             };
         }
+
+        _wire?.Show([.. _labels.Where(l => l.Value.IsLit).Select(l => l.Key)]);
     }
 
     private void ShowCaption()
     {
         var type = App.Library.Shown;
+        _rest.Stop();
+        _described = _focused;
         _caption.Children.Clear();
         if (_focused == ExtrasId)
         {
@@ -388,15 +420,13 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
             return;
         }
 
-        var details = RoleTexts.Describe(part, App.Library.Current, type, App.Actions.NameFor(part, Map), App.Actions.NameOf);
-        if (details.Count == 0)
+        if (!ControlMap.CanRun(ClickOf(part)))
         {
             Say($"{ButtonNames.Of(part, type)}: {Job(part, isShort: false)}", 1);
             return;
         }
 
-        var row = Row(40, [.. details.Select(d => (Control)Column(1, Text(d.When, 14, Theme.Quiet), Narrow(d.What)))]);
-        foreach (var detail in row.Children) detail.VerticalAlignment = VerticalAlignment.Top;
+        var row = Row(8, [.. RoleTexts.Ways(ClickOf(part), App.Library.Current, type, App.Actions.NameOf).Select(w => BuildWay(part, w))]);
         row.HorizontalAlignment = HorizontalAlignment.Center;
         _caption.Children.Add(row);
 
@@ -405,13 +435,6 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
             var block = Text(line, 18, opacity);
             (block.HorizontalAlignment, block.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Top);
             _caption.Children.Add(block);
-        }
-
-        static TextBlock Narrow(string text)
-        {
-            var block = Text(text, 16);
-            block.MaxWidth = 250;
-            return block;
         }
     }
 }

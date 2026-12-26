@@ -55,39 +55,34 @@ internal static class RoleTexts
         ? PadControls.FirstDirectionOf(map.RoleOf(PadControls.PadOf(control))) + (int)PadControls.DirectionOf(map.RoleOf(control))
         : map.JobOf(control);
 
-    /// <summary>Everything a control does in a profile, as pairs of when and what.</summary>
-    /// <param name="action">The name of the custom action it runs, if any. The layers keep their buttons.</param>
-    public static IReadOnlyList<(string When, string What)> Describe(PadControl control, LabConfiguration profile, ControllerType type, string? action)
-    {
-        var usual = DescribeRole(control, profile, type);
-        return action is null ? usual
-            : [(usual is [{ When: "Tap" }, ..] ? "Tap" : "Press", action), .. usual.Where(d => d.When.StartsWith("With ", StringComparison.Ordinal) || d.When == "Hold" && d.What is not ("Drag" or "Slow the pointer"))];
-    }
+    /// <param name="When">How it is pressed.</param>
+    /// <param name="What">What that does, or null for nothing yet.</param>
+    /// <param name="Target">What <see cref="ActionDialog"/> starts with to change it, or <see cref="NewCombo"/>.</param>
+    internal sealed record Way(string When, string? What, string Target);
 
-    /// <summary>The same with the gestures of the control, which matter more than what its layers do.</summary>
+    public const string NewCombo = "combo";
+
+    /// <summary>Every way of pressing a button, also those that do nothing yet.</summary>
     /// <param name="nameOf">The name of an action, by its ID.</param>
-    public static IReadOnlyList<(string When, string What)> Describe(PadControl control, LabConfiguration profile, ControllerType type, string? action, Func<string, string> nameOf)
+    public static IReadOnlyList<Way> Ways(PadControl control, LabConfiguration profile, ControllerType type, Func<string, string> nameOf)
     {
-        const int most = 4;
-        var usual = Describe(control, profile, type, action);
-        if (control is PadControl.LeftStick or PadControl.RightStick)
-        {
-            // Moving it and clicking it are two things, and the click can have its own actions.
-            var click = ControllerWidget.ClickOf(control);
-            var own = profile.Settings.Controls.ActionOf(click) is { } id ? nameOf(id) : null;
-            var clicks = Describe(click, profile, type, own, nameOf).Select(d => (d.When switch { "Tap" => "Click", "Hold" => "Hold click", _ => d.When }, d.What));
-            return [.. usual.Take(1).Concat(clicks).Concat(usual.Skip(1)).Take(most)];
-        }
+        var map = profile.Settings.Controls;
+        var isStick = control is PadControl.LeftStickClick or PadControl.RightStickClick;
+        var (when, what) = Press(control, profile, type);
+        List<Way> ways = [new(isStick ? "Click" : when, map.ActionOf(control) is { } own ? nameOf(own) : PadControls.IsExtra(control) && what == Name(control) ? null : what, "when:Press")];
+        AddGesture(GestureKind.Hold, isStick ? "Hold click" : "Hold", Hold(control, profile, type));
+        AddGesture(GestureKind.DoubleTap, isStick ? "Double-click" : "Double-tap", null);
+        var combos = map.Combos.Where(c => c.Combo.Starter == control).ToList();
+        ways.Add(combos.Count == 0 ? new("Combo", null, NewCombo) : new(combos.Count == 1 ? "Combo" : $"{combos.Count} combos", nameOf(combos[0].Action), "combo:" + combos[0].Combo.Id));
+        return ways;
 
-        var gestures = profile.Settings.Controls.Gestures.Where(g => g.Gesture.Uses(control)).Select(g => (When: g.Gesture.Kind switch
+        void AddGesture(GestureKind kind, string name, string? usual)
         {
-            GestureKind.Hold => "Hold",
-            _ => "Double-tap",
-        }, What: nameOf(g.Action)))
-            .Concat(profile.Settings.Controls.Combos.Where(c => c.Combo.Starter == control).Select(c => (When: $"Then {string.Join(", ", c.Combo.Buttons.Skip(1).Select(b => ButtonNames.Of(b, type)))}", What: nameOf(c.Action)))).ToList();
-        if (gestures.Count == 0) return usual;
-        if (usual.Count == 0) usual = [("Press", action ?? Of(control, profile.Settings.Controls))];
-        return [.. usual.Take(1).Concat(gestures).Concat(usual.Skip(1).Where(d => gestures.All(g => g.When != d.When))).Take(most)];
+            // Slowing the pointer is all that this trigger does, so its press already says it.
+            if (kind == GestureKind.Hold && map.JobOf(control) == PadControl.LeftTrigger && map.ActionOf(new PadGesture(kind, control)) is null) return;
+            var isFree = map.Allows(control, kind);
+            if (isFree || usual is not null) ways.Add(new(name, map.ActionOf(new PadGesture(kind, control)) is { } id ? nameOf(id) : string.IsNullOrEmpty(usual) ? null : usual, isFree ? "when:" + kind : "when:Press"));
+        }
     }
 
     /// <summary>What a plain press does without an action of the user, and what that press is called.</summary>

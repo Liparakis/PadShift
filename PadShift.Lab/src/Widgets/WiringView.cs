@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Lab.Shell;
@@ -8,38 +7,32 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>
-/// One line from each action label to the edge of its button. The chosen one stands out.
+/// A line from an action label to the edge of its button, only for what is focused or pressed. All of them at once hide the controller.
 /// </summary>
 internal sealed class WiringView(IReadOnlyDictionary<PadControl, WiringView.Wire> wires) : Control
 {
     /// <param name="End">On the edge of the button, so its symbol stays readable.</param>
     internal readonly record struct Wire(Point Label, Point End, Rect Button);
 
-    private PadControl? _chosen;
+    private PadControl[] _shown = [];
 
-    static WiringView() => AffectsRender<WiringView>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    static WiringView() => AffectsRender<WiringView>(Tint.AccentProperty);
 
-    public PadControl? Chosen
+    public void Show(PadControl[] controls)
     {
-        set
-        {
-            if (value == _chosen) return;
-            _chosen = value;
-            InvalidateVisual();
-        }
+        if (controls.SequenceEqual(_shown)) return;
+        _shown = controls;
+        InvalidateVisual();
     }
 
     public override void Render(DrawingContext context)
     {
-        var ink = TextElement.GetForeground(this);
-        using (context.PushOpacity(0.28))
+        foreach (var control in _shown)
         {
-            foreach (var control in wires.Keys.Where(c => c != _chosen)) DrawWire(context, control, new Pen(ink, 1.2));
+            if (!wires.TryGetValue(control, out var wire)) continue;
+            DrawWire(context, control, new Pen(Tint.Of(this), 2, lineCap: PenLineCap.Round));
+            context.DrawEllipse(Tint.Of(this), null, wire.End, 4, 4);
         }
-
-        if (_chosen is not { } chosen || !wires.TryGetValue(chosen, out var wire)) return;
-        DrawWire(context, chosen, new Pen(Tint.Of(this), 2, lineCap: PenLineCap.Round));
-        context.DrawEllipse(Tint.Of(this), null, wire.End, 4, 4);
     }
 
     // Passes behind the other buttons, so it cannot seem to belong to one of them.

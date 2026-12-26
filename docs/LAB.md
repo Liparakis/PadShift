@@ -43,6 +43,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Part | What it does |
 |---|---|
 | Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. Each arrow of the D-pad and each half of a PS4 or PS5 touchpad is a button with its own label. The D-pad as a whole is one label while a stick is carried. With the controller, drag with RT. The D-pad as a whole and stick directions are picked up with **A** and put down with **A** |
+| The boxes below the controller | Every way of pressing the button you are on: tap, hold, double-tap and combos. **+ Add** means that nothing is there yet. Click one to change it, or press **A** on the button. Only the button you are on, or press, has a line to its label |
 | The eyes | Closed while PadShift is paused. Clicking them does nothing: hold View + Menu for one second, or press Ctrl+Alt+F12 |
 | Controller name | Shows another controller type, connected or not |
 | Movement | Three abilities to turn on or off, and **Make it yours** for calibration and habits |
