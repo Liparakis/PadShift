@@ -27,4 +27,4 @@ To publish: on GitHub, open **Actions > Publish a version > Run workflow**, and 
 
 - The repository must be public. Otherwise the app cannot see its releases.
 - Nothing is signed yet, so Windows warns about an unknown publisher when the installer runs. Whoever can publish on this repository can update every PadShift with updates on.
-- The package ID `StylonEnterprises.PadShift` must never change, or installed copies stop updating.
+- The package ID `PadShift` must never change, or installed copies stop updating. It was `StylonEnterprises.PadShift` up to beta 4. Those copies still update, but keep their old folder name until PadShift is installed again.
