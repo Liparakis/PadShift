@@ -126,7 +126,7 @@ internal sealed class ActionButton : Button
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == IsFocusedProperty) ShowState();
+        if (change.Property == IsFocusedProperty || change.Property == IsPointerOverProperty) ShowState();
     }
 
     private Panel BuildFace()
@@ -161,7 +161,8 @@ internal sealed class ActionButton : Button
         if (_theme is null) return;
         _face.Background = IsLit ? _theme.Accent
             : IsOpen || IsChosen ? _theme.Open
-            : IsFocused && _look != ButtonLook.Spot ? _theme.Hover
+            // Focus shows the pointer everywhere else, but these never get it.
+            : _look != ButtonLook.Spot && IsFocused || _look == ButtonLook.Quiet && !Focusable && IsPointerOver ? _theme.Hover
             : IsFilled || _look is ButtonLook.Action or ButtonLook.Label ? _theme.Raised
             : _theme.Clear;
         if (_outline is not null) _outline.IsVisible = IsFocused;

@@ -39,7 +39,8 @@ internal sealed class ControllerWidget : Shell.Screen
     private const double ExtrasTop = 368;
     private static readonly double PadLeft = (Size.Width - PadWidth) / 2;
 
-    private const double WayWidth = 204;
+    // A longer name ends in dots.
+    private const double LongestWay = 210;
     // A pointer on its way to the boxes below passes other buttons. They only take over the boxes when it rests on them.
     private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(180);
 
@@ -346,12 +347,19 @@ internal sealed class ControllerWidget : Shell.Screen
     private ActionButton BuildWay(PadControl part, RoleTexts.Way way)
     {
         var button = ClickOf(part);
-        var what = Text(way.What ?? "+ Add", 16, way.What is null ? Theme.Quiet : 1);
-        (what.TextWrapping, what.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
-        return new ActionButton(way.Target, ButtonLook.Item, Theme, Column(1, Text(way.When, 13.5, Theme.Quiet), what), Open, $"{way.When}: {way.What ?? "nothing yet"}")
+        var when = Text(way.What is null ? $"+ {way.When}" : way.When, 16, Theme.Quiet);
+        var content = Row(7, when);
+        if (way.What is { } name)
+        {
+            var what = Text(name, 16);
+            (what.TextWrapping, what.TextTrimming, what.MaxWidth) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, LongestWay);
+            content.Children.Add(what);
+        }
+
+        return new ActionButton(way.Target, ButtonLook.Quiet, Theme, content, Open, $"{way.When}: {way.What ?? "nothing yet"}")
         {
             // The controller opens all of them by pressing the button itself.
-            Width = WayWidth, IsFilled = true, Focusable = false, StandsFor = IdOf(part), Padding = new Thickness(13, 7), CornerRadius = new CornerRadius(14),
+            Focusable = false, StandsFor = IdOf(part), Padding = new Thickness(12, 0), CornerRadius = new CornerRadius(19), Height = 38,
         };
 
         void Open() => App.Open(way.Target == RoleTexts.NewCombo ? new ComboDialog(App, button) : new ActionDialog(App, button, way.Target));
@@ -426,9 +434,13 @@ internal sealed class ControllerWidget : Shell.Screen
             return;
         }
 
-        var row = Row(8, [.. RoleTexts.Ways(ClickOf(part), App.Library.Current, type, App.Actions.NameOf).Select(w => BuildWay(part, w))]);
-        row.HorizontalAlignment = HorizontalAlignment.Center;
-        _caption.Children.Add(row);
+        var symbol = new GlyphView(part, type.Symbols, 26) { Margin = new Thickness(6, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        _caption.Children.Add(new Border
+        {
+            Background = Theme.Raised, CornerRadius = new CornerRadius(24), Height = 48, Padding = new Thickness(10, 5),
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+            Child = Row(2, [symbol, .. RoleTexts.Ways(ClickOf(part), App.Library.Current, type, App.Actions.NameOf).Select(w => BuildWay(part, w))]),
+        });
 
         void Say(string line, double opacity)
         {
