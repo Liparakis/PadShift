@@ -50,7 +50,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Profiles | All profiles of the shown controller type |
 | Top right | **Undo**, **Quick menu**, and **Settings** for everything that is not needed every day |
 | The X on every screen | Closes it. For the pointer only, since B closes from anywhere |
-| Settings | One list: look, vibration, full-screen games, animations, learning, and how to pause. Left and right change the row you are on at once, and the controller beside it shows what that does. The rows below the line lead elsewhere |
+| Settings | One list: look, vibration, full-screen games, animations, learning, starting with Windows, and how to pause. Left and right change the row you are on at once, and the controller beside it shows what that does. The rows below the line lead elsewhere |
 
 Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. The most common ones come first, and the tabs, or **LB** and **RB**, lead to the others. Double-taps and combos wait behind **More ways to press**. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
 
@@ -79,9 +79,9 @@ The four squares in the **Profiles** widget choose apps for the current profile.
 - Buttons that are held during a switch keep their meaning until all are let go.
 - Shared profiles do not say which apps you use.
 
-### The introduction
+### Starting with Windows
 
-At the first start PadShift shows seven controls, one at a time, and goes on when each was tried. B skips it. While it runs, the controls do nothing else. It ends with how to stop PadShift and offers the calibration. **Settings**, **Show me the controls** shows it again.
+**Settings**, **Start with Windows** adds one line to the startup apps of the user, without administrator rights. PadShift then starts next to the clock and does not open its window. The line belongs to the copy of PadShift that wrote it.
 
 ### Following Default
 

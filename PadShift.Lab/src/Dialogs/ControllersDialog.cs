@@ -25,6 +25,10 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
     {
         if (App.Library.Shown.IsCustom) yield return Edit($"Change {App.Library.Shown.Name}");
         else if (App.Monitor.Device is { } device) yield return Edit($"Set up {device.Name} as your own");
+        if (App.Monitor.Device is null || App.Library.Shown != App.Library.Connected) yield break;
+        var add = Button("add", ButtonLook.Action, "Add an extra button", () => App.Open(new AddExtraDialog(App)));
+        add.HorizontalAlignment = HorizontalAlignment.Left;
+        yield return add;
     }
 
     private ActionButton Edit(string label)

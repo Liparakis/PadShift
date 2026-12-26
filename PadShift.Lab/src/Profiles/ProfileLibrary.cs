@@ -153,6 +153,15 @@ internal sealed class ProfileLibrary
     public void Change(string what, Func<LabConfiguration, LabConfiguration> change) =>
         Edit(what, c => c with { Profiles = c.Profiles.Replace(c.Current, change(c.Current)) });
 
+    /// <summary>Gives the profile in use everything PadShift comes with. Works however badly it is set up, and can be undone.</summary>
+    public void ResetActive()
+    {
+        var name = Active.Name;
+        Show(Connected);
+        Select(name);
+        Change("Reset", p => p with { Settings = LabSettings.Default, Abilities = Abilities.Jumps });
+    }
+
     /// <summary>Changes the active profile from the lab tools. A slider sends too many steps to undo one by one.</summary>
     public void Tune(Func<LabSettings, LabSettings> change)
     {

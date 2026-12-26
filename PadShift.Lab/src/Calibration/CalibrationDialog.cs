@@ -153,6 +153,15 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
     {
         _isUsed = true;
         App.Session.Habits.Coach.Set(Tuning.None);
+        try
+        {
+            App.Calibrations.Add(App.Library.Shown.Id, _before, _trial, DateTime.Now);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            App.Problems.Add($"This calibration cannot be brought back later: {e.Message}");
+        }
+
         App.Library.Change("Calibration", p => p with { Settings = _trial, Abilities = p.Abilities | Added });
         App.CloseDialog();
         App.Toast("Calibrated");

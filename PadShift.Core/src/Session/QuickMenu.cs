@@ -8,7 +8,8 @@ namespace PadShift.Core.Session;
 /// <param name="Chosen">The place that is chosen, clockwise from the top, or null.</param>
 /// <param name="StaysOpen">True when no button is held for it, so choosing needs a press.</param>
 /// <param name="WillClose">True when letting go now closes it, since something was chosen and left again.</param>
-public sealed record QuickMenuView(QuickMenuLayout Layout, int? Chosen, bool StaysOpen, bool WillClose = false)
+/// <param name="Names">Names for what is no action, such as open windows, or null.</param>
+public sealed record QuickMenuView(QuickMenuLayout Layout, int? Chosen, bool StaysOpen, bool WillClose = false, IReadOnlyDictionary<string, string>? Names = null)
 {
     /// <summary>True for the wheel of View instead of the user's own.</summary>
     public bool IsMovement => ReferenceEquals(Layout, LabCommands.Movement);
@@ -53,6 +54,7 @@ public sealed class QuickMenu
     private double _nextRepeat;
     private bool _hasRepeated;
     private QuickMenuView? _view;
+    private IReadOnlyDictionary<string, string>? _names;
 
     public bool IsOpen => _mode != Mode.Closed;
 
@@ -63,9 +65,12 @@ public sealed class QuickMenu
     public QuickMenuView? View { get; private set; }
 
     /// <summary>Opens it to stay.</summary>
-    public void Open(QuickMenuLayout layout, double now)
+    /// <param name="names">See <see cref="QuickMenuView.Names"/>.</param>
+    public void Open(QuickMenuLayout layout, double now, IReadOnlyDictionary<string, string>? names = null)
     {
-        if (_mode == Mode.Closed) Begin(Mode.StaysOpen, PadButtons.None, layout, now, true);
+        if (_mode != Mode.Closed) return;
+        Begin(Mode.StaysOpen, PadButtons.None, layout, now, true);
+        _names = names;
     }
 
     public void Close()
@@ -123,7 +128,7 @@ public sealed class QuickMenu
 
     private void Begin(Mode mode, PadButtons opener, QuickMenuLayout layout, double now, bool isStickFree)
     {
-        (_opener, _layout) = (opener, layout);
+        (_opener, _layout, _names) = (opener, layout, null);
         (_mode, _since, _chosen, _wasUsed, _view) = (mode, now, null, false, null);
         OwnsSticks = _isStickFree = isStickFree;
     }
@@ -184,7 +189,7 @@ public sealed class QuickMenu
     {
         if (_mode == Mode.Held && now - _since < holdSeconds) return;
         var (staysOpen, willClose) = (_mode == Mode.StaysOpen, _mode == Mode.Held && _wasUsed && _chosen is null);
-        if (_view is null || _view.Chosen != _chosen || _view.StaysOpen != staysOpen || _view.WillClose != willClose) _view = new QuickMenuView(_layout, _chosen, staysOpen, willClose);
+        if (_view is null || _view.Chosen != _chosen || _view.StaysOpen != staysOpen || _view.WillClose != willClose) _view = new QuickMenuView(_layout, _chosen, staysOpen, willClose, _names);
         View = _view;
     }
 }

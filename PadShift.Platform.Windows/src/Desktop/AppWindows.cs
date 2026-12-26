@@ -1,3 +1,4 @@
+using PadShift.Core.Session;
 using PadShift.Platform.Windows.Discovery;
 using PadShift.Platform.Windows.Native;
 
@@ -16,13 +17,31 @@ public static class AppWindows
         var apps = new SortedSet<string>(StringComparer.Ordinal);
         Win32.EnumWindows((window, _) =>
         {
-            var isTool = ((long)Win32.GetWindowLongPtr(window, Win32.GwlExStyle) & Win32.WsExToolWindow) != 0;
-            // A minimized window is still an open app.
-            if (!isTool && Win32.Title(window).Length > 0 && (Win32.IsIconic(window) || WindowCatalog.IsSeen(window)) && NameOf(window) is { } app and not WindowManager) apps.Add(app);
+            if (CanSwitchTo(window) && NameOf(window) is { } app and not WindowManager) apps.Add(app);
             return true;
         }, 0);
         return [.. apps];
     }
+
+    /// <summary>The windows to switch to, without the one in front, the one used last first. Fast enough for the input thread.</summary>
+    internal static List<OpenWindow> Others(int most)
+    {
+        var front = Win32.GetAncestor(Win32.GetForegroundWindow(), Win32.GaRootOwner);
+        var windows = new List<OpenWindow>();
+        // Windows lists them from the front to the back.
+        Win32.EnumWindows((window, _) =>
+        {
+            var isOwn = Win32.GetAncestor(window, Win32.GaRootOwner) is var owner && owner == window && owner != front;
+            if (isOwn && CanSwitchTo(window) && NameOf(window) is not (null or WindowManager)) windows.Add(new OpenWindow(window, Win32.Title(window)));
+            return windows.Count < most;
+        }, 0);
+        return windows;
+    }
+
+    // A minimized window is still an open one.
+    private static bool CanSwitchTo(nint window) =>
+        ((long)Win32.GetWindowLongPtr(window, Win32.GwlExStyle) & Win32.WsExToolWindow) == 0 && Win32.Title(window).Length > 0 &&
+        window != Win32.GetShellWindow() && (Win32.IsIconic(window) || WindowCatalog.IsSeen(window));
 
     /// <summary>The app of a window, or null for PadShift itself and for a window that is gone.</summary>
     internal static string? NameOf(nint window)

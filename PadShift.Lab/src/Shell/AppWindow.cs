@@ -62,12 +62,15 @@ internal sealed class AppWindow : Window
     private Point? _pointer;
     private int _shownProblems;
     private readonly HabitKeeper _habits;
+
+    public CalibrationHistory Calibrations { get; }
     private volatile Tuple<SessionState, Abilities>? _shownState;
 
     public AppWindow(LabSession session, ProfileLibrary library, LabFolder folder, List<string> problems, PadMonitor monitor, UserActions actions, Action<CustomAction> tryAction, Action openTools)
     {
         (Session, Library, _folder, Problems, Monitor, Actions, TryAction, _openTools) = (session, library, folder, problems, monitor, actions, tryAction, openTools);
         _habits = new HabitKeeper(session.Habits, folder, problems);
+        Calibrations = new CalibrationHistory(folder.Root);
         Skin = Shell.Theme.Find(folder.LoadTheme(problems));
         // The title still names the window in the taskbar, for switching windows, and for screen readers.
         Title = "PadShift";

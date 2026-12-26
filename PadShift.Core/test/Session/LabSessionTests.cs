@@ -46,6 +46,22 @@ public class LabSessionTests
     }
 
     [Fact]
+    public void HoldingTheStopGestureAsksOnceForTheOriginalControlsAndRunsAgain()
+    {
+        var lab = new SessionHarness();
+        var asked = new List<LabCommand>();
+        lab.Lab.CommandRequested += asked.Add;
+        lab.Hold(new PadState { Buttons = StopButtons }, 4.5);
+        Assert.Empty(asked);
+        Assert.Equal(SessionState.Stopped, lab.Lab.View.State);
+        lab.Hold(new PadState { Buttons = StopButtons }, 7);
+        Assert.Equal([LabCommand.ResetControls], asked);
+        Assert.Equal(SessionState.Running, lab.Lab.View.State);
+        lab.Idle(0.1);
+        Assert.Empty(lab.Log);
+    }
+
+    [Fact]
     public void StopGestureWorksWithEveryMixAndResumesWithoutStrayInput()
     {
         for (var abilities = Abilities.None; abilities <= (Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps); abilities++)

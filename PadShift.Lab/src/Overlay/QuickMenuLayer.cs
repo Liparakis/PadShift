@@ -55,7 +55,7 @@ internal static class QuickMenuLayer
         else if (choice is not null)
         {
             var ability = LabCommands.AbilityOf(choice);
-            var verb = ability == Abilities.None ? "Run" : abilities.HasFlag(ability) ? "Turn off" : "Turn on";
+            var verb = view.Names is not null ? "Go there" : ability == Abilities.None ? "Run" : abilities.HasFlag(ability) ? "Turn off" : "Turn on";
             DrawChoice(context, nameOf(choice), verb, view.StaysOpen ? null : BuiltInActions.Find(choice)?.Repeats == true ? "Hold for more" : $"Let go to {verb.ToLowerInvariant()}", symbols, map);
         }
         else

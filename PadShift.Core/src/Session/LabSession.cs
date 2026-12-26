@@ -43,6 +43,7 @@ public sealed class LabSession
     private readonly HighlightChooser _highlight = new();
     private readonly OnScreenKeyboard _keyboard;
     private readonly QuickMenu _menu = new();
+    private readonly Wheels _wheels;
     private readonly WindowManipulation _windows = new();
     private readonly ScrollMotion _scroll = new();
     private readonly SessionGate _gate = new();
@@ -77,6 +78,7 @@ public sealed class LabSession
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
         _buttons = new ButtonActions(desktop, Run, problem => Notify(problem, NoticeKind.Warning));
+        _wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
         _keyboard = new OnScreenKeyboard(desktop);
         _habits = new HabitTracker(Habits);
         _assist = new PointerAssist(discovery, _habits);
@@ -179,7 +181,8 @@ public sealed class LabSession
         var reading = _remapper.Apply(pad ?? default, settings.Controls, mayRun, mayReplace, settings.GestureTimes, now, mayRun && !_keyboard.IsOpen && !_menu.IsOpen);
         if (isRecording) reading = default;
         var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
-        if (toggled || Interlocked.Exchange(ref _rumbleTried, 0) != 0) RumbleRequested?.Invoke(1);
+        if (_gate.WantsReset) CommandRequested?.Invoke(LabCommand.ResetControls);
+        if (toggled || _gate.WantsReset || Interlocked.Exchange(ref _rumbleTried, 0) != 0) RumbleRequested?.Invoke(1);
         if (state != SessionState.Running)
         {
             _sequence.Cancel();
@@ -457,12 +460,10 @@ public sealed class LabSession
 
     private void Carry(string action)
     {
-        if (_buttons.Do(action)) return;
+        if (_buttons.Do(action) || _wheels.Do(action, _settings.Menu, _now)) return;
         if (action == BuiltInActions.Click) ClickOnce();
         else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);
         else if (action == BuiltInActions.MiddleClick) Click(PointerButton.Middle);
-        else if (action == BuiltInActions.QuickMenu) _menu.Open(_settings.Menu, _now);
-        else if (action == BuiltInActions.MovementMenu) _menu.Open(LabCommands.Movement, _now);
         else if (action == BuiltInActions.Keyboard) OpenKeyboard();
         else if (LabCommands.Of(action) is { } command) CommandRequested?.Invoke(command);
         else if (LabCommands.AbilityOf(action) is not Abilities.None and var ability)

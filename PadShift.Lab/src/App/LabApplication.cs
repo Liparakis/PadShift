@@ -6,7 +6,6 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
-using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Tools;
 using PadShift.Lab.Profiles;
@@ -17,7 +16,7 @@ using PadShift.Lab.Tray;
 namespace PadShift.Lab.App;
 
 /// <summary>Connects the running parts to the overlay, the app window, and the lab tools. The app window hides in the tray, where PadShift is ended.</summary>
-internal sealed class LabApplication(string dataFolder, SingleInstance instance) : Application
+internal sealed class LabApplication(string dataFolder, SingleInstance instance, bool startsHidden) : Application
 {
     public override void Initialize()
     {
@@ -55,6 +54,8 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance)
         app.Screens.Changed += (_, _) => overlay.Rebuild(app.Screens.All);
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         desktop.MainWindow = app;
+        // It goes to the tray once there is an icon. Until then it must not flash up.
+        if (startsHidden) app.WindowState = WindowState.Minimized;
         TrayPresence? tray = null;
         app.Icon = new WindowIcon(new MemoryStream(TrayPicture.Draw(64, isAwake: true)));
         // Opened comes again each time the window returns from the tray.
@@ -62,7 +63,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance)
         {
             if (tray is not null) return;
             tray = new TrayPresence(app, () => desktop.Shutdown());
-            if (!host.Folder.WasIntroduced(host.Problems)) app.Open(new WelcomeDialog(app, () => host.Folder.KeepIntroduced(host.Problems)));
+            if (startsHidden) app.PutAway();
         };
         instance.Listen(() => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
         desktop.Exit += (_, _) =>
@@ -88,6 +89,10 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance)
                 break;
             case LabCommand.PreviousConfiguration:
                 library.Step(-1);
+                break;
+            case LabCommand.ResetControls:
+                library.ResetActive();
+                host.Session.Announce("The original controls are back");
                 break;
             case LabCommand.ToggleDeveloperView:
                 tools.ToggleDeveloperView();

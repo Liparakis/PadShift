@@ -50,6 +50,10 @@ internal sealed class FakeDesktop : IDesktop
         LastBounds = bounds;
         Window = Window!.Value with { Bounds = bounds };
     }
+    public List<OpenWindow> Others { get; } = [];
+    public long Shown { get; private set; }
+    public IReadOnlyList<OpenWindow> OtherWindows(int most) => [.. Others.Take(most)];
+    public void ShowWindow(long windowId) => Shown = windowId;
     public void ToggleMaximized(long windowId) => Log.Add("maximize");
     public void Minimize(long windowId) => Log.Add("minimize");
     public void Close(long windowId) => Log.Add("close");

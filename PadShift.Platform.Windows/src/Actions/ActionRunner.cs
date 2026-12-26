@@ -38,6 +38,26 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
         }
     });
 
+    /// <summary>Makes the app in front louder or quieter, or mutes it, and says how loud it is. Returns at once.</summary>
+    /// <param name="by">How much louder, or 0 to mute it or turn it on again. The full volume is 1.</param>
+    public void ChangeAppVolume(float by)
+    {
+        if (desktop.AppInFront is not { } app) return;
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            try
+            {
+                var volume = by == 0 ? null : AppVolume.Change(app, by);
+                var isMuted = by == 0 ? AppVolume.ToggleMute(app) : null;
+                report(volume is { } loud ? $"This app: {Math.Round(loud * 100)} %" : isMuted is { } muted ? muted ? "This app is muted" : "This app is on" : "This app plays no sound");
+            }
+            catch (Exception e) when (e is COMException or InvalidCastException)
+            {
+                report("The volume of this app could not be changed");
+            }
+        });
+    }
+
     private void Start(CustomAction action, bool isTrial)
     {
         try

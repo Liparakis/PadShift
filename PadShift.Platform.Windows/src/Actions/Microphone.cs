@@ -9,10 +9,6 @@ namespace PadShift.Platform.Windows.Actions;
 /// </remarks>
 internal static class Microphone
 {
-    private const int Capture = 1;
-    private const int Active = 1;
-    private const int InProcess = 1;
-
     private static readonly Lock Gate = new();
 
     // Those that were on before, so one the user keeps muted stays that way. Guarded by Gate.
@@ -53,45 +49,11 @@ internal static class Microphone
         return isMuted;
     }
 
-    private static List<(string Id, IVolume Volume)> Open()
+    private static List<(string Id, IVolume Volume)> Open() => AudioDevices.Microphones().ConvertAll(device =>
     {
-        ((IDevices)new Devices()).EnumAudioEndpoints(Capture, Active, out var devices);
-        devices.GetCount(out var count);
-        var all = new List<(string, IVolume)>();
-        for (var i = 0; i < count; i++)
-        {
-            devices.Item(i, out var device);
-            device.GetId(out var id);
-            device.Activate(typeof(IVolume).GUID, InProcess, 0, out var volume);
-            all.Add((id, (IVolume)volume));
-        }
-
-        return all;
-    }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class Devices;
-
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IDevices
-    {
-        void EnumAudioEndpoints(int flow, int states, out IDeviceList devices);
-    }
-
-    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IDeviceList
-    {
-        void GetCount(out int count);
-        void Item(int index, out IDevice device);
-    }
-
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IDevice
-    {
-        void Activate(in Guid type, int context, nint parameters, [MarshalAs(UnmanagedType.IUnknown)] out object result);
-        void OpenPropertyStore();
-        void GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
-    }
+        device.GetId(out var id);
+        return (id, AudioDevices.Open<IVolume>(device));
+    });
 
     // Only the last two are used. The others keep the order of the native interface.
     [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]

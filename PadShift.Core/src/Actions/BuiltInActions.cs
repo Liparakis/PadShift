@@ -39,6 +39,10 @@ public static class BuiltInActions
     public const string Minimize = "padshift:minimize_window";
     public const string Maximize = "padshift:maximize_window";
     public const string CloseWindow = "padshift:close_window";
+    public const string OpenWindows = "padshift:open_windows";
+    public const string AppVolumeUp = "padshift:app_volume_up";
+    public const string AppVolumeDown = "padshift:app_volume_down";
+    public const string AppMute = "padshift:app_mute";
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
@@ -52,6 +56,9 @@ public static class BuiltInActions
         new("padshift:volume_up", "Volume up", ActionGroup.Sound, DesktopKey.VolumeUp, true),
         new("padshift:volume_down", "Volume down", ActionGroup.Sound, DesktopKey.VolumeDown, true),
         new("padshift:mute", "Mute sound", ActionGroup.Sound, DesktopKey.Mute),
+        new(AppVolumeUp, "This app louder", ActionGroup.Sound, Repeats: true),
+        new(AppVolumeDown, "This app quieter", ActionGroup.Sound, Repeats: true),
+        new(AppMute, "Mute this app", ActionGroup.Sound),
         new(MuteMicrophone, "Mute microphone", ActionGroup.Sound),
         new("padshift:play_pause", "Play or pause", ActionGroup.Sound, DesktopKey.PlayPause),
         new("padshift:next_track", "Next track", ActionGroup.Sound, DesktopKey.NextTrack),
@@ -60,6 +67,7 @@ public static class BuiltInActions
         new(Keyboard, "On-screen keyboard", ActionGroup.Editing),
         new(StartMenu, "Start menu", ActionGroup.Windows, DesktopKey.StartMenu),
         new(SwitchWindows, "Switch windows", ActionGroup.Windows, DesktopKey.SwitchWindows),
+        new(OpenWindows, "Wheel of open windows", ActionGroup.Windows),
         new("padshift:last_window", "Last window", ActionGroup.Windows, DesktopKey.LastWindow),
         new("padshift:show_desktop", "Show desktop", ActionGroup.Windows, DesktopKey.ShowDesktop),
         new("padshift:screenshot", "Screenshot", ActionGroup.Windows, DesktopKey.Screenshot),

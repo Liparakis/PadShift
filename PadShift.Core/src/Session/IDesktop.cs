@@ -65,10 +65,19 @@ public interface IDesktop
     /// <summary>The part of the nearest display that windows can use, without the taskbar.</summary>
     PixelRect WorkAreaAt(Vector2 point);
 
+    /// <summary>The windows the user can switch to, without the one in front. The one used last comes first.</summary>
+    IReadOnlyList<OpenWindow> OtherWindows(int most);
+
+    /// <summary>Brings a window to the front, also a minimized one. Does nothing when it is gone.</summary>
+    void ShowWindow(long windowId);
+
     void ToggleMaximized(long windowId);
     void Minimize(long windowId);
     void Close(long windowId);
 }
+
+/// <param name="Name">Its title. Only for the screen, never for a log or a file.</param>
+public readonly record struct OpenWindow(long Id, string Name);
 
 /// <param name="Bounds">The visible frame, without the invisible resize border.</param>
 public readonly record struct ActiveWindow(long Id, PixelRect Bounds, bool IsMaximized);

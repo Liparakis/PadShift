@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Avalonia.Media;
 
+using PadShift.Core.Session;
+
 namespace PadShift.Lab.Overlay;
 
 /// <summary>A drawing for every action of PadShift, 24 by 24. The user's own actions share one.</summary>
@@ -38,6 +40,9 @@ internal static class ActionIcons
         "padshift:volume_up" => Speaker + "M18 9V15M15 12H21",
         "padshift:volume_down" => Speaker + "M15 12H21",
         "padshift:mute" => Speaker + "M15.5 9.5L20.5 14.5M20.5 9.5L15.5 14.5",
+        "padshift:app_volume_up" => Speaker + "M15 5H21V19H15M18 9.5V14.5M15.5 12H20.5",
+        "padshift:app_volume_down" => Speaker + "M15 5H21V19H15M15.5 12H20.5",
+        "padshift:app_mute" => Speaker + "M15 5H21V19H15M16 10L20 14M20 10L16 14",
         "padshift:mute_microphone" => "M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21M4 4L20 20",
         "padshift:play_pause" => "M4.5 6V18L13 12ZM16.5 6.5V17.5M20.5 6.5V17.5",
         "padshift:next_track" => "M6 6V18L15 12ZM18.5 6V18",
@@ -45,6 +50,7 @@ internal static class ActionIcons
         "padshift:quick_menu" => Wheel,
         "padshift:keyboard" => "M3 7H21V17H3ZM6.5 10.3H7M10 10.3H10.5M13.5 10.3H14M17 10.3H17.5M8 13.8H16",
         "padshift:start_menu" => Apps,
+        "padshift:open_windows" => Wheel,
         "padshift:switch_windows" => "M3 8.5H15V19H3ZM8 8.5V4.5H21V15H15",
         "padshift:show_desktop" => "M3 5H21V16H3ZM9 20H15M12 16V20",
         "padshift:screenshot" => "M4 8V4H8M16 4H20V8M20 16V20H16M8 20H4V16M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12",
@@ -73,6 +79,7 @@ internal static class ActionIcons
         "padshift:toggle_padshift" => "M4 5H20V19H4ZM9.5 10.5V13.5M14.5 10.5V13.5",
         "padshift:developer_view" => "M8 7L3 12L8 17M16 7L21 12L16 17M13.5 5L10.5 19",
         "padshift:mark_moment" => "M6 3H18V21L12 16.5L6 21Z",
+        _ when action.StartsWith(Wheels.WindowPrefix, StringComparison.Ordinal) => "M4 5H20V19H4ZM4 9H20",
         _ => Own,
     };
 }

@@ -25,9 +25,29 @@ internal sealed class TuneDialog(AppWindow app) : Shell.Screen(app)
             Heading(Title, 28),
             Text(CanCalibrate ? "Play a one-minute test, and PadShift adjusts to you." : "Wake up your controller to start.", 18),
             calibrate,
+            Past(),
             Switch("learn", "Keep learning how I move", Habits.IsOn, Toggle),
             Text(Status, 16, Theme.Quiet),
             learned);
+    }
+
+    // Two are enough to choose from without reading a list. The start is always one of them.
+    private StackPanel Past()
+    {
+        var all = App.Calibrations.For(App.Library.Shown.Id, App.Library.Current.Settings);
+        if (all.Count == 0) return Row(0);
+        var buttons = Row(10, Text("Go back to", 16, Theme.Quiet));
+        foreach (var (past, index) in all.Take(1).Concat(all.Skip(1).Where(p => p.IsStart)).Select((p, i) => (p, i)))
+        {
+            buttons.Children.Add(Button($"past:{index}", ButtonLook.Action, past.Name, () =>
+            {
+                App.Library.Change("Calibration", p => p with { Settings = past.ApplyTo(p.Settings) });
+                App.Draw(FirstFocus);
+                App.Toast("Your earlier values are back");
+            }));
+        }
+
+        return buttons;
     }
 
     private string Status

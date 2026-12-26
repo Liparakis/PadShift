@@ -6,8 +6,8 @@ using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
-using PadShift.Lab.Calibration;
 using PadShift.Lab.Shell;
+using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Dialogs;
 
@@ -30,7 +30,6 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     private string _focused = "look";
 
     private LabSettings Settings => App.Library.Current.Settings;
-    private bool IsConnected => App.Monitor.Device is not null && App.Library.Shown == App.Library.Connected;
     private bool IsPaused => App.Session.View.State == SessionState.Stopped;
 
     private IReadOnlyList<Setting> All =>
@@ -40,6 +39,7 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         new("games", "In full-screen games", ["Rest", "Stay on"], Settings.SilentInFullscreen > 0 ? 0 : 1, i => Change("Full-screen games", s => s with { SilentInFullscreen = 1 - i })),
         new("animations", "Animations", ["Off", "On"], App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
         new("learn", "Learn how I move", ["Off", "On"], App.Session.Habits.IsOn ? 1 : 0, Learn),
+        new("startup", "Start with Windows", ["Off", "On"], StartupEntry.IsOn ? 1 : 0, Start),
     ];
 
     public override string Title => "Settings";
@@ -68,15 +68,11 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
     {
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
         var list = Column(0, [.. All.Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
-        if (IsConnected) list.Children.Add(BuildLink("calibrate", "Fit PadShift to my hands", () => App.Open(new CalibrationDialog(App))));
-        list.Children.Add(BuildLink("lessons", "Show me the controls", () => App.Open(new WelcomeDialog(App))));
         list.Children.Add(BuildLink("arrange", "Rearrange the front page", () =>
         {
             App.CloseDialog();
             App.Arrange();
         }));
-        var extras = App.Library.Shown.Extras.Count;
-        if (extras > 0 || IsConnected) list.Children.Add(BuildLink("extras", extras > 0 ? "Extra buttons" : "Add extra buttons", () => App.Open(extras == 0 ? new AddExtraDialog(App) : new ExtrasDialog(App))));
         list.Children.Add(BuildLink("tools", "Every value", App.OpenTools));
 
         var side = Column(26, _preview, _about);
@@ -144,6 +140,20 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         if (!App.PrefersStillness) _preview.Shake(Vibration.Levels[level].Strength);
     }
 
+    private void Start(int isOn)
+    {
+        try
+        {
+            StartupEntry.IsOn = isOn == 1;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            App.Toast("Windows did not allow this");
+        }
+
+        App.Draw();
+    }
+
     private void Learn(int isOn)
     {
         App.Session.Habits.IsOn = isOn == 1;
@@ -161,9 +171,8 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         {
             "games" => rests ? "The game gets the controller to itself" : "PadShift keeps clicking inside the game",
             "learn" => "What you click often gets easier to hit. It stays on this PC",
-            PauseId => IsPaused ? "Paused. The same two buttons bring it back" : "These two buttons work everywhere, even in games",
-            "calibrate" => "A one-minute test sets speed and precision",
-            "extras" => "For paddles and anything else on your controller",
+            "startup" => "It waits next to the clock, without opening this window",
+            PauseId => IsPaused ? "Paused. The same two buttons bring it back" : "Works everywhere, even in games. Hold them for 5 seconds to get the original controls back",
             "tools" => "All numbers behind PadShift, for experts",
             _ => "",
         };

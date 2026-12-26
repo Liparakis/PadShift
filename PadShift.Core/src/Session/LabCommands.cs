@@ -4,7 +4,7 @@ using PadShift.Core.Settings;
 namespace PadShift.Core.Session;
 
 /// <summary>Requests from the controller that the app shell carries out.</summary>
-public enum LabCommand { PreviousConfiguration, NextConfiguration, ToggleDeveloperView, ToggleApp, MarkMoment, Calibrate }
+public enum LabCommand { PreviousConfiguration, NextConfiguration, ToggleDeveloperView, ToggleApp, MarkMoment, Calibrate, ResetControls }
 
 /// <summary>The actions that change PadShift itself, and the wheel they lie on.</summary>
 public static class LabCommands

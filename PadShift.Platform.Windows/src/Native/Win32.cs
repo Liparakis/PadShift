@@ -89,6 +89,7 @@ internal static class Win32
     [DllImport("user32")] public static extern bool GetLayeredWindowAttributes(nint window, out uint key, out byte alpha, out uint flags);
     [DllImport("user32")] public static extern nint GetAncestor(nint window, uint flags);
     [DllImport("user32")] public static extern nint GetForegroundWindow();
+    [DllImport("user32")] public static extern bool SetForegroundWindow(nint window);
     [DllImport("user32")] public static extern nint GetShellWindow();
     [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")] public static extern nint FindWindowEx(nint parent, nint after, string type, string? title);
     [DllImport("user32")] public static extern nint WindowFromPoint(Point point);

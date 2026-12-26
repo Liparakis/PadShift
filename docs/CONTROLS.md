@@ -193,7 +193,7 @@ The same wheel as the quick menu, with what changes PadShift itself. It stays op
 
 All of these are also actions for any button, gesture, or place of the quick menu. So is "Mark this moment".
 
-**View + Menu, held for one second: stop or resume PadShift and release everything held.** This opens neither wheel.
+**View + Menu, held for one second: stop or resume PadShift and release everything held.** This opens neither wheel. Holding them for five seconds, except in a game, gives the profile in use the original controls and settings, and PadShift runs again. **Undo** takes that back.
 
 Moving the real mouse always takes priority over PadShift.
 

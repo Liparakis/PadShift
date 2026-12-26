@@ -16,6 +16,7 @@ namespace PadShift.Lab.App;
 /// <summary>Creates and owns everything that runs without a window. Disposing it releases all input.</summary>
 internal sealed class LabHost : IDisposable
 {
+    private const float AppVolumeStep = 0.05f;
     private readonly WindowsDesktop _desktop = new();
     private readonly StopShortcut _shortcut;
 
@@ -62,6 +63,8 @@ internal sealed class LabHost : IDisposable
     private void Run(string id)
     {
         if (id == BuiltInActions.MuteMicrophone) Runner.ToggleMicrophone();
+        else if (id is BuiltInActions.AppVolumeUp or BuiltInActions.AppVolumeDown) Runner.ChangeAppVolume(id == BuiltInActions.AppVolumeUp ? AppVolumeStep : -AppVolumeStep);
+        else if (id == BuiltInActions.AppMute) Runner.ChangeAppVolume(0);
         else if (Actions.Find(id) is not { } action)
         {
             Session.StopSequence();

@@ -13,6 +13,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     private const uint AsyncMoveFlags = 0x4000 | 0x0004 | 0x0010;
     private const int CommandMaximize = 3, CommandMinimize = 6, CommandRestore = 9;
     private const double LongestWaitForApp = 0.1;
+    private const ushort AltKey = 0x12, UnassignedKey = 0xE8;
+    private const int MostFrontTries = 3;
     private const uint CloseMessage = 0x0010;
 
     // Full-screen video and browsing are couch use and not games, so PadShift stays on in these.
@@ -29,6 +31,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     private double _checkedAt = double.NegativeInfinity;
     private bool _fullscreen;
     private bool _available = true;
+    private (nint Window, int Tries) _wanted;
     private nint _front;
     private string? _frontApp;
     private (nint Window, bool Allowed) _access;
@@ -36,6 +39,9 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
 
     /// <summary>Another app came to the front. Null means PadShift itself. Raised on the input thread.</summary>
     public event Action<string?>? AppInFrontChanged;
+
+    /// <summary>The app in front, see <see cref="AppWindows.NameOf"/>, or null for PadShift. Input thread only.</summary>
+    internal string? AppInFront => _frontApp;
 
     public Vector2 PointerPosition
     {
@@ -135,6 +141,33 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         return Win32.GetMonitorInfo(monitor, ref info) ? info.Work.ToPixelRect() : default;
     }
 
+    public IReadOnlyList<OpenWindow> OtherWindows(int most) => AppWindows.Others(most);
+
+    public void ShowWindow(long windowId)
+    {
+        var window = (nint)windowId;
+        if (!Win32.IsWindow(window)) return;
+        if (Win32.IsIconic(window)) Win32.ShowWindowAsync(window, CommandRestore);
+        _wanted = (window, MostFrontTries);
+        BringToFront();
+    }
+
+    // Windows only lets a program change what is in front around a press of Alt. The second key keeps Alt from opening a menu.
+    // It still refuses now and then, so this asks again shortly after.
+    private void BringToFront()
+    {
+        if (_wanted.Tries == 0) return;
+        if (Win32.GetForegroundWindow() == _wanted.Window)
+        {
+            _wanted = default;
+            return;
+        }
+
+        _wanted.Tries--;
+        _sender.PressKeys([AltKey, UnassignedKey]);
+        Win32.SetForegroundWindow(_wanted.Window);
+    }
+
     public void ToggleMaximized(long windowId)
     {
         var maximized = ((long)Win32.GetWindowLongPtr((nint)windowId, Win32.GwlStyle) & Win32.WsMaximize) != 0;
@@ -159,6 +192,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         _checkedAt = now;
         _available = ProcessAccess.IsUserDesktopActive();
         if (_available) _sender.RetryRelease();
+        if (_available) BringToFront();
+        else _wanted = default;
         _fullscreen = IsGameInFront();
         FollowFront();
     }

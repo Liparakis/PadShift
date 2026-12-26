@@ -20,7 +20,7 @@ internal static class Program
 
         if (isQuit) return 0;
         HeldButtonGuard.Start();
-        return AppBuilder.Configure(() => new LabApplication(DataFolder(arguments), instance))
+        return AppBuilder.Configure(() => new LabApplication(DataFolder(arguments), instance, arguments is [StartupEntry.HiddenArgument]))
             .UsePlatformDetect()
             .StartWithClassicDesktopLifetime([]);
     }
