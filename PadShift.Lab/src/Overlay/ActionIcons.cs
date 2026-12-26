@@ -61,6 +61,7 @@ internal static class ActionIcons
         "padshift:paste" => "M8 5H5V21H19V5H16M8 3H16V7H8Z",
         "padshift:undo" => Undo,
         "padshift:redo" => "M15 5L20 10L15 15M20 10H10A5 5 0 0 0 10 20H15",
+        "padshift:select_text" => "M5 4H9M7 4V20M5 20H9M12 9H20V15H12Z",
         "padshift:select_all" => "M4 4H20V20H4ZM8 9H16M8 12H16M8 15H13",
         "padshift:find" => Lens,
         "padshift:enter" => "M19 5V12H5M9 8L5 12L9 16",

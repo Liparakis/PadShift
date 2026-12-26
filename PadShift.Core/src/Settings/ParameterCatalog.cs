@@ -78,6 +78,12 @@ public static class ParameterCatalog
         new("feedback.animation", "Feedback", "Highlight glide (0 = off)", "ms", 0, 400, 10, s => s.HighlightAnimationMs, (s, v) => s with { HighlightAnimationMs = v }),
         new("feedback.guide", "Feedback", "Hold time before button hints show", "ms", 0, 3000, 50, s => s.GuideDelayMs, (s, v) => s with { GuideDelayMs = v }),
         new("feedback.rumble", "Feedback", "Rumble strength (0 = off)", "", 0, 1, 0.05, s => s.RumbleStrength, (s, v) => s with { RumbleStrength = v }),
+        new("feedback.rumble_clicks", "Feedback", "Rumble on clicks and actions", "", 0, 1, 1, s => s.RumbleOnClicks, (s, v) => s with { RumbleOnClicks = v }),
+        new("feedback.rumble_steps", "Feedback", "Rumble on each step on a wheel or keyboard", "", 0, 1, 1, s => s.RumbleOnSteps, (s, v) => s with { RumbleOnSteps = v }),
+        new("feedback.rumble_ends", "Feedback", "Rumble at the end of a list", "", 0, 1, 1, s => s.RumbleAtEnds, (s, v) => s with { RumbleAtEnds = v }),
+
+        new("wheel.size", "Wheels", "Size", "x", 0.6, 1, 0.05, s => s.WheelSize, (s, v) => s with { WheelSize = v }),
+        new("wheel.place", "Wheels", "Place (0 = middle, 1 = left, 2 = right, 3 = pointer)", "", 0, 3, 1, s => s.WheelPlace, (s, v) => s with { WheelPlace = Math.Round(v) }),
 
         new("touchpad.speed", "Hardware", "Touchpad moves the pointer (0 = off)", "x", 0, 3, 0.1, s => s.TouchpadSpeed, (s, v) => s with { TouchpadSpeed = v }),
         new("gyro.speed", "Hardware", "Turning aims while LT is held (0 = off)", "x", 0, 4, 0.1, s => s.GyroSpeed, (s, v) => s with { GyroSpeed = v }),

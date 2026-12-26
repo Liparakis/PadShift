@@ -45,6 +45,7 @@ public static class BuiltInActions
     public const string AppVolumeDown = "padshift:app_volume_down";
     public const string AppMute = "padshift:app_mute";
     public const string NextSoundOutput = "padshift:next_sound_output";
+    public const string SelectText = "padshift:select_text";
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
@@ -80,6 +81,7 @@ public static class BuiltInActions
         new("padshift:paste", "Paste", ActionGroup.Editing, DesktopKey.Paste),
         new("padshift:undo", "Undo", ActionGroup.Editing, DesktopKey.Undo),
         new("padshift:redo", "Redo", ActionGroup.Editing, DesktopKey.Redo),
+        new(SelectText, "Select text", ActionGroup.Editing),
         new("padshift:select_all", "Select all", ActionGroup.Editing, DesktopKey.SelectAll),
         new("padshift:find", "Find", ActionGroup.Editing, DesktopKey.Find),
         new("padshift:enter", "Enter", ActionGroup.Basics, DesktopKey.Enter),

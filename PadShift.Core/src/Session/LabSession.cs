@@ -27,7 +27,7 @@ namespace PadShift.Core.Session;
 public sealed class LabSession
 {
     private const double MaximumStep = 0.05;
-    private const float LandingTolerance = 2.5f;
+    private const float LandingTolerance = 2.5f, PrecisePull = 0.3f;
 
     private readonly IDesktop _desktop;
     private readonly IDiscovery _discovery;
@@ -77,7 +77,7 @@ public sealed class LabSession
         _watch = new PointerWatch(desktop);
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
-        _buttons = new ButtonActions(desktop, Run, problem => Notify(problem, NoticeKind.Warning));
+        _buttons = new ButtonActions(desktop, Run, Notify);
         _wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
         _keyboard = new OnScreenKeyboard(desktop);
         _habits = new HabitTracker(Habits);
@@ -234,7 +234,7 @@ public sealed class LabSession
         // The press that closed the keyboard or the menu must not click as well.
         if (!isTyping && !isChoosing)
         {
-            UpdateDirections(settings);
+            UpdateDirections(reading.LeftTrigger > PrecisePull, settings);
             UpdateClicks(wasDown, settings);
             if (_inApp) AppCommands.Send(_input, AppCommandRequested);
             else UpdateButtons(settings);
@@ -253,7 +253,7 @@ public sealed class LabSession
         _clicks.Cancel();
         _input.Reset(current);
         _trigger.Reset();
-        _buttons.Cancel();
+        _buttons.Reset();
         _directions.Reset();
         _motion.Stop();
         _windows.Reset();
@@ -274,7 +274,7 @@ public sealed class LabSession
         _inApp = !_inApp;
         _sequence.Cancel();
         _input.Reset(reading);
-        _buttons.Cancel();
+        _buttons.Reset();
         _directions.Reset();
         _keyboard.Close();
         _menu.Reset();
@@ -304,9 +304,9 @@ public sealed class LabSession
         Move(_pointer + step);
     }
 
-    private void UpdateDirections(LabSettings settings)
+    private void UpdateDirections(bool isPrecise, LabSettings settings)
     {
-        var mayJump = !_inApp && Abilities.HasFlag(Abilities.Jumps);
+        var mayJump = !_inApp && !_buttons.IsSelecting && Abilities.HasFlag(Abilities.Jumps);
         var step = _directions.Update(_input.HeldButtons(InputLayer.Base), mayJump, _pointer, _focus ?? _assist.Item, _now, settings);
         if (step.HasLooked) _lastTargetUse = _now;
         if (step.Selection is { } selection) _board.View = _board.View with { LastSelection = selection, DecidedAt = _now };
@@ -316,9 +316,9 @@ public sealed class LabSession
             _usage = _usage with { Jumps = _usage.Jumps + 1 };
         }
 
-        if (step.IsAtEdge) RumbleRequested?.Invoke(0.5);
+        if (step.IsAtEdge) RumbleRequested?.Invoke(0.5 * settings.RumbleAtEnds);
         if (step.Press is { } press && _inApp) AppCommandRequested?.Invoke(AppCommands.Of(press));
-        else if (step.Press is { } arrow) _buttons.PressArrow(arrow);
+        else if (step.Press is { } arrow) _buttons.PressArrow(arrow, isPrecise);
         if (step.Message is { } message) Notify(message, step.IsAtEdge ? NoticeKind.Info : NoticeKind.Warning);
     }
 
@@ -344,7 +344,7 @@ public sealed class LabSession
         switch (_clicks.Update(_now, settings.VerifyTimeoutMs / 1000))
         {
             case ClickResult.Pressed:
-                RumbleRequested?.Invoke(0.6);
+                RumbleRequested?.Invoke(0.6 * settings.RumbleOnClicks);
                 _habits.Clicked(_discovery.Current, _focus, true);
                 break;
             case ClickResult.Refused:
@@ -363,7 +363,7 @@ public sealed class LabSession
     private void Click(PointerButton button)
     {
         if (_clicks.Press(button, _focus, _now) != ClickResult.Pressed) return;
-        RumbleRequested?.Invoke(0.6);
+        RumbleRequested?.Invoke(0.6 * _settings.RumbleOnClicks);
         if (_assist.Item?.Visible.Contains(_pointer) == true) _habits.Clicked(_discovery.Current, _assist.Item, false);
     }
 
@@ -379,6 +379,7 @@ public sealed class LabSession
 
     private void OpenKeyboard()
     {
+        _buttons.Reset();
         _clicks.Cancel();
         DropFocus();
         _motion.Stop();
@@ -389,7 +390,7 @@ public sealed class LabSession
     private bool UpdateMenu(in PadState reading, Vector2 left, Vector2 right, bool isPulled, LabSettings settings)
     {
         var step = _menu.Update(_input, left, right, isPulled, !_trigger.IsDown, _inApp ? null : settings.Menu, _now, settings.MenuHoldMs / 1000);
-        if (step.HasMoved) RumbleRequested?.Invoke(0.3);
+        if (step.HasMoved) RumbleRequested?.Invoke(0.3 * settings.RumbleOnSteps);
         if (step.IsOver)
         {
             _input.Reset(reading);
@@ -404,7 +405,7 @@ public sealed class LabSession
 
     private void UpdateKeyboard(in PadState reading, Vector2 left, Vector2 right, bool isPulled, LabSettings settings)
     {
-        if (_keyboard.Update(_input, isPulled, left, right, reading, _now, settings)) RumbleRequested?.Invoke(0.3);
+        if (_keyboard.Update(_input, isPulled, left, right, reading, _now, settings)) RumbleRequested?.Invoke(0.3 * settings.RumbleOnSteps);
         if (_keyboard.IsOpen) return;
 
         // What closed it belongs to the keyboard until it is let go.
@@ -454,7 +455,7 @@ public sealed class LabSession
 
     private void Run(string action)
     {
-        RumbleRequested?.Invoke(0.6);
+        RumbleRequested?.Invoke(0.6 * _settings.RumbleOnClicks);
         Carry(action);
     }
 
@@ -487,8 +488,7 @@ public sealed class LabSession
             Keyboard = _keyboard.View,
             Menu = _menu.View,
             Highlight = highlight,
-            HighlightState = _clicks.IsWaiting ? HighlightState.Checking
-                : suspect ? HighlightState.Suspect : HighlightState.Current,
+            HighlightState = _clicks.IsWaiting ? HighlightState.Checking : suspect ? HighlightState.Suspect : HighlightState.Current,
             WindowOutline = _windows.Outline,
             WindowEdges = _windows.Edges,
             CloseProgress = _windows.CloseProgress,

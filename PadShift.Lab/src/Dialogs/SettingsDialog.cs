@@ -20,6 +20,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
 {
     private const string PauseId = "pause";
     public const string UpdatesId = "updates";
+    public const string VibrationId = "rumble";
     private const string AccentId = "accent";
     private static readonly string[] OffOn = ["Off", "On"];
 
@@ -39,7 +40,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
     [
         new("look", "Look", [.. Theme.All.Select(t => t.Name)], Theme.IsDark ? 0 : 1, i => App.UseTheme(Theme.Of(Theme.All[i].Name, Theme.AccentHue, Theme.IsGlass))),
         new("glass", "Glass", OffOn, Theme.IsGlass ? 1 : 0, i => App.UseTheme(Theme.Of(Theme.Name, Theme.AccentHue, i == 1))),
-        new("rumble", "Vibration", [.. Vibration.Levels.Select(l => l.Name)], Vibration.Nearest(Settings.RumbleStrength), Vibrate),
+        new(VibrationId, "Vibration", [.. Vibration.Levels.Select(l => l.Name)], Vibration.Nearest(Settings.RumbleStrength), Vibrate),
         new("games", "In full-screen games", ["Rest", "Stay on"], Settings.SilentInFullscreen > 0 ? 0 : 1, i => Change("Full-screen games", s => s with { SilentInFullscreen = 1 - i })),
         new("animations", "Animations", OffOn, App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
         new("learn", "Learn how I move", OffOn, App.Session.Habits.IsOn ? 1 : 0, Learn),
@@ -97,7 +98,9 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
     private Border BuildSetting(Setting setting)
     {
         Control value = setting.Choices == OffOn ? Knob(setting.Id, setting.Used == 1) : BuildSegments(setting);
-        return SettingRow(setting.Id, setting.Name, value, () => setting.Use((setting.Used + 1) % setting.Choices.Length), $"{setting.Name}: {setting.Choices[setting.Used]}");
+        // Its strength is chosen with left and right, so pressing is free for the rest.
+        Action press = setting.Id == VibrationId ? () => App.Open(new VibrationDialog(App)) : () => setting.Use((setting.Used + 1) % setting.Choices.Length);
+        return SettingRow(setting.Id, setting.Name, value, press, $"{setting.Name}: {setting.Choices[setting.Used]}");
     }
 
     private Border BuildAccent()
@@ -169,6 +172,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         var rests = Settings.SilentInFullscreen > 0;
         _about.Text = _focused switch
         {
+            VibrationId => "Press to choose what it vibrates for",
             "glass" => "Your wallpaper shines through",
             "games" => rests ? "The game gets the controller to itself" : "PadShift keeps clicking inside the game",
             "learn" => "What you click often gets easier to hit. It stays on this PC",

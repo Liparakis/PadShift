@@ -38,6 +38,8 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     public Guide Guide => MonotonicClock.Now >= _guideFrom ? _guide : Guide.None;
     /// <summary>The name of an action, by its ID.</summary>
     public Func<string, string> NameOf => nameOf;
+    /// <summary>Where the pointer was when the wheel opened.</summary>
+    public Vector2 MenuPointer { get; private set; }
     public double MenuAge => MonotonicClock.Now - _menuFrom;
     public double GuideAge => MonotonicClock.Now - _guideFrom;
 
@@ -92,9 +94,10 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     public void Refresh()
     {
         var now = MonotonicClock.Now;
-        if (View.Menu is null) _menuFrom = now;
-        View = session.View;
         Pointer = pointer();
+        // A wheel stays where it opened, even when the mouse moves on.
+        if (View.Menu is null) (_menuFrom, MenuPointer) = (now, Pointer);
+        View = session.View;
         if (View.Notice is { } notice && notice.Id != _noticeId)
         {
             _noticeId = notice.Id;

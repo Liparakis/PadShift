@@ -81,6 +81,15 @@ public sealed record LabSettings
     public double HighlightAnimationMs { get; init; } = 80;
     public double GuideDelayMs { get; init; } = 250;
     public double RumbleStrength { get; init; } = 0.35;
+    // 1 or 0 for each reason to vibrate. Warnings, and stopping PadShift, always do.
+    public double RumbleOnClicks { get; init; } = 1;
+    public double RumbleOnSteps { get; init; } = 1;
+    public double RumbleAtEnds { get; init; } = 1;
+
+    // Wheels
+    public double WheelSize { get; init; } = 1;
+    /// <summary>A <see cref="WheelPlace"/>.</summary>
+    public double WheelPlace { get; init; }
 
     // What only some controllers have. Off until chosen.
     public double TouchpadSpeed { get; init; }

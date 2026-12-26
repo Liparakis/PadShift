@@ -5,7 +5,6 @@ using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
-using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
@@ -13,6 +12,8 @@ namespace PadShift.Lab.Overlay;
 internal static class QuickMenuLayer
 {
     private const double Outer = 330, Inner = 142, Gap = 8, IconSize = 46, TextSize = 21, Pushed = 14, SwitchHeight = 19;
+    // Down to the line below the wheel.
+    private const double Lowest = Outer + 66;
     /// <summary>From the middle to the outer edge, before scaling.</summary>
     public const double Radius = Outer + 4;
     private static readonly IBrush Veil = new ImmutableSolidColorBrush(Color.FromArgb(150, 0, 0, 0));
@@ -24,20 +25,38 @@ internal static class QuickMenuLayer
 
     /// <param name="nameOf">The name of an action, by its ID.</param>
     /// <param name="abilities">The abilities that are on.</param>
+    /// <param name="middle">See <see cref="PlaceOn"/>, like the scale.</param>
     public static void Draw(
-        DrawingContext context, QuickMenuView view, Func<string, string> nameOf, PixelRect display, double unit, ButtonSymbols symbols, ControlMap map, Abilities abilities)
+        DrawingContext context, Rect display, Point middle, double scale, QuickMenuView view, Func<string, string> nameOf, ButtonSymbols symbols, ControlMap map, Abilities abilities)
     {
-        context.DrawRectangle(Veil, null, new Rect(display.Left, display.Top, display.Width, display.Height));
-
-        // A narrow display, such as one standing upright, gets a smaller menu.
-        var scale = Math.Min(unit, display.Width * 0.94 / (2 * (Outer + Pushed)));
-        var (x, y) = ((display.Left + display.Right) / 2.0, display.Top + display.Height * 0.48);
-        using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(x, y));
+        context.DrawRectangle(Veil, null, display);
+        using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X, middle.Y));
         DrawWheel(context, view, nameOf, symbols, map, abilities, isEditing: false);
 
         // How to get out without doing anything.
         if (view.StaysOpen) DrawHint(context, Outer + 50, "Close", map.ControlFor(PadControl.B), symbols, 23, OverlayPalette.QuietText);
         else if (view.Chosen is not null) DrawLine(context, Outer + 50, "Back to the middle to cancel", 21, OverlayPalette.QuietText);
+    }
+
+    /// <summary>Where the user wants a wheel, and how large. It is always completely on the display.</summary>
+    /// <param name="unit">The scale that suits the display.</param>
+    public static (Point Middle, double Scale) PlaceOn(Rect display, double unit, LabSettings settings, Point pointer)
+    {
+        // A narrow display, such as one standing upright, gets a smaller menu.
+        var scale = Math.Min(unit, display.Width * 0.94 / (2 * (Outer + Pushed))) * settings.WheelSize;
+        var (side, below) = ((Outer + Pushed) * scale, Lowest * scale);
+        var usual = new Point(display.Center.X, display.Top + display.Height * 0.48);
+        var wanted = (WheelPlace)(int)settings.WheelPlace switch
+        {
+            WheelPlace.Left => usual.WithX(display.Left + 1.12 * side),
+            WheelPlace.Right => usual.WithX(display.Right - 1.12 * side),
+            WheelPlace.Pointer => pointer,
+            _ => usual,
+        };
+        return (new Point(Between(wanted.X, display.Left + side, display.Right - side), Between(wanted.Y, display.Top + side, display.Bottom - below)), scale);
+
+        // On a display that is too small for both ends, the first one wins.
+        static double Between(double value, double first, double last) => Math.Max(first, Math.Min(value, last));
     }
 
     /// <summary>Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks like what opens.</summary>

@@ -48,11 +48,18 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
             var name = Menu.Actions[at] is { } action ? App.Actions.NameOf(action) : "Empty";
             return new ActionButton(Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}") { Outline = outline };
         });
-        var side = Column(16, Column(4, Heading(Title, 28), BuildHint()), wheel);
+        var side = Column(16, Column(4, BuildTop(), BuildHint()), wheel);
         var tools = Row(8, Button("done", ButtonLook.Action, "Done", Leave), Button("other", ButtonLook.Action, isSecond ? "Quick menu" : "Second wheel", () => App.Open(new QuickMenuDialog(App, 0, !isSecond))));
         if (!Menu.Equals(Usual)) tools.Children.Add(Button("reset", ButtonLook.Action, "Reset the wheel", Reset, "Bring back the usual actions"));
         side.Children.Add(tools);
         return side;
+    }
+
+    private Grid BuildTop()
+    {
+        var place = Button("layout", ButtonLook.Action, "Size and place", () => App.Open(new WheelPlaceDialog(App, () => App.Open(new QuickMenuDialog(App, PlaceOf(Target), isSecond)))));
+        Grid.SetColumn(place, 1);
+        return new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Heading(Title, 28), place } };
     }
 
     private static int PlaceOf(string id) => id[^1] - '0';

@@ -92,6 +92,12 @@ This only changes how strongly an item holds the pointer. It never moves the poi
 
 Stored in `habits.json` on this computer only: keyed hashes of app, kind and name, with counts. No names are stored. Someone with the file could still test whether a guessed name is in it. At most 2000 entries.
 
+## Selecting text without the keyboard
+
+The action **Select text**, on any button or wheel, makes the D-pad extend the selection from the text cursor: left and right by a word, or by a letter while LT is held, up and down by a line. Click into the text first.
+
+It ends with B, with the same action again, after copying, cutting, or another editing action, and when the keyboard opens or PadShift stops. Shift is never held down: every step presses and releases it.
+
 ## Quick menu (hold Menu)
 
 It is a wheel of eight slices. Each lies exactly where the stick points, with a drawing and a name. The middle says what to do next: point, let go to run, or hold for more.
@@ -101,6 +107,7 @@ Hold Menu, point with a stick or the D-pad, and let go. Let go without pointing 
 - **A flick is enough.** Pointing counts from the first moment. The menu is only drawn after 220 ms, so someone who knows the direction never sees it.
 - **Changing one's mind:** back to the middle for a quarter of a second, or B, LB or View. Then nothing runs. A D-pad choice stays, so B cancels it.
 - **Volume and zoom go on** while they stay chosen.
+- **Size and place:** three sizes, and left, middle, right, or at the pointer. Set in the quick menu editor, saved in the profile, and used by every wheel. A wheel is always completely on the display.
 - **Without holding:** the action "Quick menu" on any button opens it to stay. A or RT runs the choice, B or Menu closes it.
 - **Second wheel:** eight more places. Put the action "Second wheel" on a slice, then flick there and let go: it opens and stays. It can also be on a button. It is edited next to the first. A stick that is still tilted from the flick chooses nothing until it was let go.
 - A stick already in use keeps moving the pointer. After the menu closes, the stick does nothing until it is let go.
@@ -222,7 +229,8 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 | Buttons | Stick tilt that starts an LB action, hold times for Escape, Close, and the quick menu, the three times of gestures |
 | Scroll | Top speed, response curve |
 | Windows | Move speed, resize speed, title bar height, how far past an edge a window snaps |
-| Feedback | Highlight thickness, glide time, hold time before button hints show, rumble strength |
+| Feedback | Highlight thickness, glide time, hold time before button hints show, rumble strength, and whether clicks, steps on a wheel or keyboard, and the end of a list rumble. Warnings and stopping always do |
+| Wheels | Size and place |
 | Discovery | On or off, slow call limit, share of one core, burst allowance, wait after a change, idle time, click check timeout |
 | Safety | Silence in full-screen apps |
 

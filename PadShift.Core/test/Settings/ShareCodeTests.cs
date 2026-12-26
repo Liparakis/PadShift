@@ -88,7 +88,7 @@ public class ShareCodeTests
             "jump.repeat_fastest=55 click.press=0.45 " +
             "click.release=0.3 click.hold=90 click.breakout=0.3 button.chord_stick=0.35 button.escape_hold=400 button.close_hold=500 button.menu_hold=220 button.gesture_hold=450 button.double_tap=250 button.combo_pause=400 " +
             "scroll.speed=14 scroll.curve=2 window.move=1600 window.resize=1200 window.handle=40 window.edge=60 feedback.thickness=3 " +
-            "feedback.animation=80 feedback.guide=250 feedback.rumble=0.35 touchpad.speed=0 gyro.speed=0 trigger.resistance=0 trigger.resistance_left=0 trigger.vibration=0 discovery.enabled=1 discovery.call_budget=8 " +
+            "feedback.animation=80 feedback.guide=250 feedback.rumble=0.35 feedback.rumble_clicks=1 feedback.rumble_steps=1 feedback.rumble_ends=1 wheel.size=1 wheel.place=0 touchpad.speed=0 gyro.speed=0 trigger.resistance=0 trigger.resistance_left=0 trigger.vibration=0 discovery.enabled=1 discovery.call_budget=8 " +
             "discovery.duty=10 discovery.burst=400 discovery.quiet=80 discovery.idle=5 discovery.verify=30 safety.fullscreen=1",
             string.Join(' ', ParameterCatalog.All.Select(p => FormattableString.Invariant($"{p.Id}={p.Default}"))));
     }

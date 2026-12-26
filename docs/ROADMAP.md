@@ -14,17 +14,17 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Built. The three styles are kept by the owner. The rest is not tried |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Removed by the owner on 2026-12-26. The calibration stays |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built, none tried on a real controller |
-| 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Missing: hours of real use, signing |
+| 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner. Missing: hours of real use, signing |
 
 ## By area
 
 | Area | Has | Missing |
 |---|---|---|
-| Navigation | Free pointer, magnet, slow near items, D-pad jumps, hidden and covered items left out. Tried | Selecting text without the keyboard |
-| Customization | Swapping roles, extra buttons, own actions and scripts, gestures, curves, deadzones, trigger points, a reset by holding View + Menu for 5 seconds | Rumble per event |
+| Navigation | Free pointer, magnet, slow near items, D-pad jumps, hidden and covered items left out. Tried. Selecting text with the D-pad. Not tried | None |
+| Customization | Swapping roles, extra buttons, own actions and scripts, gestures, curves, deadzones, trigger points, a reset by holding View + Menu for 5 seconds, choosing what vibrates | None |
 | Profiles | Per controller, per app and per kind of app, codes, files, undo, versions, approval of outside actions | None |
 | Keyboard | Own keyboard, Windows languages, three typing styles. Tried. English and Greek suggestions, copy and paste, selecting, size, opacity, private in password fields. Not tried | More languages for suggestions |
-| Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel that opens from a slice or a button | Own size and place |
+| Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel that opens from a slice or a button, own size and place | None |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display, a wheel of open windows | Checks with displays of different scaling |
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble. Not tried: battery, touchpad, gyro, trigger resistance, vibration in the clicking trigger | None |

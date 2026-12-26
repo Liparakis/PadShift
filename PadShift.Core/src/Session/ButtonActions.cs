@@ -6,10 +6,13 @@ namespace PadShift.Core.Session;
 
 /// <summary>Buttons of the base layer that press one key or do one simple thing in the app in front.</summary>
 /// <param name="run">Runs any action by its ID.</param>
-/// <param name="warn">Tells the user why something did not happen.</param>
-public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<string> warn)
+/// <param name="tell">Tells the user what changed, or why something did not happen.</param>
+public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<string, NoticeKind> tell)
 {
     private readonly TapHold _back = new();
+
+    /// <summary>The D-pad extends what is selected in the app in front, until B, or an action that edits, ends it.</summary>
+    public bool IsSelecting { get; private set; }
 
     // When LB was tapped, while a second tap may still follow.
     private double? _bumperTap;
@@ -20,7 +23,12 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
         var map = settings.Controls;
         var back = _back.Update(input.Pressed(layer, PadButtons.B), input.Held(layer, PadButtons.B), now, settings.EscapeHoldMs / 1000);
         if (back == TapHoldResult.Hold) desktop.PressKey(DesktopKey.Escape);
-        if (back == TapHoldResult.Tap) Tap(PadControl.B, map);
+        if (back == TapHoldResult.Tap)
+        {
+            if (IsSelecting) Select(false);
+            else Tap(PadControl.B, map);
+        }
+
         if (input.Pressed(layer, PadButtons.RightBumper)) desktop.PressKey(DesktopKey.NextTab);
         UpdateBumper(input, map, now, settings.DoubleTapMs / 1000);
     }
@@ -77,10 +85,14 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
     /// <returns>False when it is another kind of action.</returns>
     public bool Do(string action)
     {
-        if (BuiltInActions.Find(action)?.Key is { } key) desktop.PressKey(key);
+        var known = BuiltInActions.Find(action);
+        // Copying or typing is what the selection was for.
+        if (action != BuiltInActions.SelectText && known?.Group == ActionGroup.Editing) IsSelecting = false;
+        if (known?.Key is { } key) desktop.PressKey(key);
+        else if (action == BuiltInActions.SelectText) Select(!IsSelecting);
         else if (action == BuiltInActions.Back) GoBack();
         else if (action is not (BuiltInActions.Minimize or BuiltInActions.Maximize or BuiltInActions.CloseWindow)) return false;
-        else if (desktop.GetActiveWindow() is not { } window) warn("This window cannot be controlled");
+        else if (desktop.GetActiveWindow() is not { } window) tell("This window cannot be controlled", NoticeKind.Warning);
         else if (action == BuiltInActions.Minimize) desktop.Minimize(window.Id);
         else if (action == BuiltInActions.Maximize) desktop.ToggleMaximized(window.Id);
         else desktop.Close(window.Id);
@@ -93,17 +105,37 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
         desktop.SetButton(PointerButton.Back, false);
     }
 
-    public void PressArrow(Direction direction) => desktop.PressKey(direction switch
+    private void Select(bool isOn)
     {
-        Direction.Up => DesktopKey.Up,
-        Direction.Down => DesktopKey.Down,
-        Direction.Left => DesktopKey.Left,
-        _ => DesktopKey.Right,
-    });
+        IsSelecting = isOn;
+        tell(isOn ? "Selecting text with the D-pad. Back ends it" : "No longer selecting text", NoticeKind.Info);
+    }
 
+    /// <param name="isPrecise">Selects single letters instead of words.</param>
+    public void PressArrow(Direction direction, bool isPrecise)
+    {
+        desktop.PressKey(direction switch
+        {
+            Direction.Up => IsSelecting ? DesktopKey.SelectUp : DesktopKey.Up,
+            Direction.Down => IsSelecting ? DesktopKey.SelectDown : DesktopKey.Down,
+            Direction.Left => !IsSelecting ? DesktopKey.Left : isPrecise ? DesktopKey.SelectLeft : DesktopKey.SelectWordLeft,
+            _ => !IsSelecting ? DesktopKey.Right : isPrecise ? DesktopKey.SelectRight : DesktopKey.SelectWordRight,
+        });
+        // Keeps the mode visible while it is used.
+        if (IsSelecting) tell("Selecting text", NoticeKind.Info);
+    }
+
+    /// <summary>Forgets buttons that are held, for example because a wheel opened. Selecting text goes on, so an action from the wheel can use it.</summary>
     public void Cancel()
     {
         _back.Cancel();
         _bumperTap = null;
+    }
+
+    /// <summary>Also ends selecting text, for when something else gets the buttons.</summary>
+    public void Reset()
+    {
+        Cancel();
+        IsSelecting = false;
     }
 }
