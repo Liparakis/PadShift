@@ -11,9 +11,10 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
     public const string WindowPrefix = "window:";
 
     /// <returns>False when the action has nothing to do with a wheel.</returns>
-    public bool Do(string action, QuickMenuLayout quick, double now)
+    public bool Do(string action, LabSettings settings, double now)
     {
-        if (action == BuiltInActions.QuickMenu) menu.Open(quick, now);
+        if (action == BuiltInActions.QuickMenu) menu.Open(settings.Menu, now);
+        else if (action == BuiltInActions.SecondMenu) menu.Open(settings.SecondMenu, now);
         else if (action == BuiltInActions.MovementMenu) menu.Open(LabCommands.Movement, now);
         else if (action == BuiltInActions.OpenWindows) OpenWindows(now);
         else if (action.StartsWith(WindowPrefix, StringComparison.Ordinal)) desktop.ShowWindow(long.Parse(action.AsSpan(WindowPrefix.Length), System.Globalization.CultureInfo.InvariantCulture));

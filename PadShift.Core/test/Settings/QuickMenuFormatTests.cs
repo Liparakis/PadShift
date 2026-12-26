@@ -31,12 +31,28 @@ public class QuickMenuFormatTests
     public void AWrongMenuIsRefused(string menu) =>
         Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read($$"""{"version":6,"model":"hybrid","menu":{{menu}}}"""));
 
+    [Fact]
+    public void TheSecondWheelSurvivesFilesAndCodesAndOnlyThenNeedsTheNewFormat()
+    {
+        var profile = With(QuickMenuLayout.Default) with { Settings = LabSettings.Default with { SecondMenu = QuickMenuLayout.SecondDefault.With(0, null).With(2, "padshift:mute") } };
+        Assert.Contains("\"version\": 9", ConfigurationFormat.Write(profile));
+        foreach (var read in new[] { ConfigurationFormat.Read(ConfigurationFormat.Write(profile)), ShareCode.Read(ShareCode.Write(profile)) }) Assert.Equal(profile.Settings, read.Settings);
+        Assert.DoesNotContain("secondMenu", ConfigurationFormat.Write(With(QuickMenuLayout.Default)));
+        Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read("""{"version":9,"model":"hybrid","secondMenu":["calc.exe",null,null,null,null,null,null,null]}"""));
+    }
+
     // A code leaves out a menu that was not changed, so another default would change codes that people already shared.
     [Fact]
     public void TheMenuOfSharedCodesNeverChanges() => Assert.Equal(
         "padshift:volume_up padshift:play_pause padshift:next_track padshift:screenshot " +
         "padshift:volume_down padshift:show_desktop padshift:previous_track padshift:mute_microphone",
         string.Join(' ', QuickMenuLayout.Default.Actions));
+
+    [Fact]
+    public void TheSecondWheelOfSharedCodesNeverChanges() => Assert.Equal(
+        "padshift:copy padshift:new_tab padshift:redo padshift:find " +
+        "padshift:paste padshift:close_tab padshift:undo padshift:select_all",
+        string.Join(' ', QuickMenuLayout.SecondDefault.Actions));
 
     [Fact]
     public void EveryActionHasAValidIdOfItsOwn()

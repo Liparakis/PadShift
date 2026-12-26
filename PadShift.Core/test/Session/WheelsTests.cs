@@ -22,11 +22,11 @@ public class WheelsTests
     public void TheWheelNamesOpenWindowsAndGoesToTheChosenOne()
     {
         _desktop.Others.AddRange([new OpenWindow(7, "Mail"), new OpenWindow(9, "Music")]);
-        Assert.True(_wheels.Do(BuiltInActions.OpenWindows, QuickMenuLayout.Default, 0));
+        Assert.True(_wheels.Do(BuiltInActions.OpenWindows, LabSettings.Default, 0));
         Show();
         var view = _menu.View!;
         Assert.Equal(["Mail", "Music"], view.Layout.Actions.OfType<string>().Select(a => view.Names![a]));
-        Assert.True(_wheels.Do(view.Layout.Actions[1]!, QuickMenuLayout.Default, 1));
+        Assert.True(_wheels.Do(view.Layout.Actions[1]!, LabSettings.Default, 1));
         Assert.Equal(9, _desktop.Shown);
     }
 
@@ -50,7 +50,7 @@ public class WheelsTests
     [Fact]
     public void WithoutOtherWindowsItSaysSo()
     {
-        _wheels.Do(BuiltInActions.OpenWindows, QuickMenuLayout.Default, 0);
+        _wheels.Do(BuiltInActions.OpenWindows, LabSettings.Default, 0);
         Assert.False(_menu.IsOpen);
         Assert.Single(_said);
     }

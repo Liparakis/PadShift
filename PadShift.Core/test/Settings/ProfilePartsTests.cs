@@ -10,7 +10,7 @@ public class ProfilePartsTests
     private static LabConfiguration With(LabConfiguration profile, Func<ControlMap, ControlMap> change) =>
         profile with { Settings = profile.Settings with { Controls = change(profile.Settings.Controls) } };
 
-    private static LabConfiguration Busy => With(General with { Abilities = Abilities.Magnet, Settings = LabSettings.Default with { PointerSpeed = 900, Menu = QuickMenuLayout.Default.With(2, null) } },
+    private static LabConfiguration Busy => With(General with { Abilities = Abilities.Magnet, Settings = LabSettings.Default with { PointerSpeed = 900, Menu = QuickMenuLayout.Default.With(2, null), SecondMenu = QuickMenuLayout.SecondDefault.With(5, null) } },
         m => m.Assign(PadControl.A, PadControl.B).WithAction(PadControl.Y, "padshift:copy").WithGesture(new PadGesture(GestureKind.Hold, PadControl.X), "padshift:undo").WithCombo(PadCombo.Find("left_bumper+x+y")!, "padshift:paste"));
 
     [Fact]

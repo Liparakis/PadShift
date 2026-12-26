@@ -15,6 +15,7 @@ public sealed record BuiltInAction(string Id, string Name, ActionGroup Group, De
 public static class BuiltInActions
 {
     public const string QuickMenu = "padshift:quick_menu";
+    public const string SecondMenu = "padshift:second_menu";
     public const string Keyboard = "padshift:keyboard";
     public const string MuteMicrophone = "padshift:mute_microphone";
     public const string MovementMenu = "padshift:movement_menu";
@@ -66,6 +67,7 @@ public static class BuiltInActions
         new("padshift:next_track", "Next track", ActionGroup.Sound, DesktopKey.NextTrack),
         new("padshift:previous_track", "Previous track", ActionGroup.Sound, DesktopKey.PreviousTrack),
         new(QuickMenu, "Quick menu", ActionGroup.PadShift),
+        new(SecondMenu, "Second wheel", ActionGroup.PadShift),
         new(Keyboard, "On-screen keyboard", ActionGroup.Editing),
         new(StartMenu, "Start menu", ActionGroup.Windows, DesktopKey.StartMenu),
         new(SwitchWindows, "Switch windows", ActionGroup.Windows, DesktopKey.SwitchWindows),

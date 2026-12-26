@@ -69,7 +69,10 @@ public sealed class QuickMenu
     public void Open(QuickMenuLayout layout, double now, IReadOnlyDictionary<string, string>? names = null)
     {
         if (_mode != Mode.Closed) return;
-        Begin(Mode.StaysOpen, PadButtons.None, layout, now, true);
+        Begin(Mode.StaysOpen, PadButtons.None, layout, now, _lastTilt < RestTilt);
+
+        // A stick that is still tilted, as after the flick that opened it, moves nothing and chooses nothing until it was let go.
+        OwnsSticks = true;
         _names = names;
     }
 

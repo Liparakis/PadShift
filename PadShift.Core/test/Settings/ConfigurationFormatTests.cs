@@ -78,7 +78,7 @@ public class ConfigurationFormatTests
     [InlineData("")]
     [InlineData("null")]
     [InlineData("{}")]
-    [InlineData("""{"version":9,"model":"hybrid"}""")]
+    [InlineData("""{"version":10,"model":"hybrid"}""")]
     [InlineData("""{"version":1,"model":"99"}""")]
     [InlineData("""{"version":2,"model":"hybrid","controls":{"a":"b"}}""")]
     [InlineData("""{"version":2,"model":"hybrid","controls":{"a":"view","view":"a"}}""")]

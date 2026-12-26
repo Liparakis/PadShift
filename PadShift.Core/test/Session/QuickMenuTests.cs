@@ -264,6 +264,23 @@ public class QuickMenuTests
     }
 
     [Fact]
+    public void AFlickToASliceOpensTheSecondWheelWhichRunsItsOwnActions()
+    {
+        _lab.Lab.Settings = LabSettings.Default with { Menu = QuickMenuLayout.Default.With(0, BuiltInActions.SecondMenu) };
+        var up = new PadState { Buttons = PadButtons.Menu, LeftStick = -Vector2.UnitY };
+        _lab.Hold(new PadState { Buttons = PadButtons.Menu }, 0.05);
+        _lab.Hold(up, 0.1);
+        _lab.Hold(up with { Buttons = PadButtons.None }, 0.1);
+        Assert.Same(QuickMenuLayout.SecondDefault, _lab.Lab.View.Menu?.Layout);
+        Assert.Null(_lab.Lab.View.Menu!.Chosen);
+        _lab.Idle(0.1);
+        _lab.Hold(new PadState { LeftStick = Vector2.UnitY }, 0.1);
+        _lab.Tap(PadButtons.A);
+        Assert.Equal(["Paste"], _lab.Log);
+        Assert.Null(_lab.Lab.View.Menu);
+    }
+
+    [Fact]
     public void UnpluggingClosesItWithoutRunningAnything()
     {
         _lab.Hold(Menu(1), 0.3);

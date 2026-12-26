@@ -50,6 +50,26 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
+    public void AKindOfAppsSharesAProfileUnlessAnAppHasItsOwn()
+    {
+        var library = Open();
+        library.Create("Web", library.Current);
+        library.ToggleApp("category:browsers");
+        library.Create("Chrome only", library.Current);
+        library.ToggleApp("chrome");
+        library.Flush();
+        library = Open();
+        foreach (var (app, profile) in new[] { ("firefox", "Web"), ("chrome", "Chrome only"), ("discord", "Default"), ("category", "Default") })
+        {
+            library.Follow(app);
+            Assert.Equal(profile, library.Active.Name);
+        }
+
+        Assert.Empty(_problems);
+        Assert.Equal(AppCategories.All.Sum(c => c.Apps.Count), AppCategories.All.SelectMany(c => c.Apps).Distinct().Count());
+    }
+
+    [Fact]
     public void AFollowerTakesChangesToDefaultExceptWhereItHasItsOwn()
     {
         var library = Open();

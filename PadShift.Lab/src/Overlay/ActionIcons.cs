@@ -51,6 +51,7 @@ internal static class ActionIcons
         "padshift:quick_menu" => Wheel,
         "padshift:keyboard" => "M3 7H21V17H3ZM6.5 10.3H7M10 10.3H10.5M13.5 10.3H14M17 10.3H17.5M8 13.8H16",
         "padshift:start_menu" => Apps,
+        "padshift:second_menu" => Wheel,
         "padshift:open_windows" => Wheel,
         "padshift:switch_windows" => "M3 8.5H15V19H3ZM8 8.5V4.5H21V15H15",
         "padshift:show_desktop" => "M3 5H21V16H3ZM9 20H15M12 16V20",

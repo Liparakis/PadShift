@@ -26,11 +26,13 @@ public sealed class ConfigurationFormatException(string message, Exception? inne
 /// Version 7 added "gestures", the action of each <see cref="PadGesture"/> by its ID.
 /// Version 8 added "combos", the action of each <see cref="PadCombo"/> by its ID. A "together" gesture, two buttons in any
 /// order, was removed. It is read as two combos, one for each order.
+/// Version 9 added "secondMenu", the actions of the second wheel in the same order.
 /// "follows" needs no version of its own. An older build leaves it out and keeps the values.
 /// </remarks>
 public static class ConfigurationFormat
 {
-    public const int Version = 8;
+    public const int Version = 9;
+    private const int VersionWithoutSecondMenu = 8;
     private const int VersionWithoutCombos = 7;
     private const int VersionWithoutGestures = 6;
     private const int VersionWithoutMenu = 5;
@@ -48,7 +50,7 @@ public static class ConfigurationFormat
 
     private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
 
-    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu, SortedDictionary<string, string>? Gestures, SortedDictionary<string, string>? Combos, bool? Follows);
+    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu, IReadOnlyList<string?>? SecondMenu, SortedDictionary<string, string>? Gestures, SortedDictionary<string, string>? Combos, bool? Follows);
 
     public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
 
@@ -66,13 +68,14 @@ public static class ConfigurationFormat
         var isNew = map.Actions.Count > 0 || PadControls.All.Any(c => c > last && map.RoleOf(c) != c);
         var model = AbilityNames.ModelOf(configuration.Abilities);
         var menu = configuration.Settings.Menu.Equals(QuickMenuLayout.Default) ? null : configuration.Settings.Menu.Actions;
+        var second = configuration.Settings.SecondMenu.Equals(QuickMenuLayout.SecondDefault) ? null : configuration.Settings.SecondMenu.Actions;
         var needsMenu = menu is not null || map.Actions.Any(a => !CustomAction.IsId(a.Action));
         return JsonSerializer.Serialize(
             new Document(
-                map.Combos.Count > 0 ? Version : map.Gestures.Count > 0 ? VersionWithoutCombos : needsMenu ? VersionWithoutGestures : model is null ? VersionWithoutMenu : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
+                second is not null ? Version : map.Combos.Count > 0 ? VersionWithoutSecondMenu : map.Gestures.Count > 0 ? VersionWithoutCombos : needsMenu ? VersionWithoutGestures : model is null ? VersionWithoutMenu : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
                 Write(PadControls.All.Where(c => map.RoleOf(c) != c), c => PadControls.IdOf(map.RoleOf(c))),
                 Write(map.Actions.Select(a => a.Control), c => map.ActionOf(c)!),
-                model is null ? AbilityNames.Of(configuration.Abilities) : null, menu,
+                model is null ? AbilityNames.Of(configuration.Abilities) : null, menu, second,
                 map.Gestures.Count == 0 ? null : new SortedDictionary<string, string>(map.Gestures.ToDictionary(g => g.Gesture.Id, g => g.Action), StringComparer.Ordinal),
                 map.Combos.Count == 0 ? null : new SortedDictionary<string, string>(map.Combos.ToDictionary(c => c.Combo.Id, c => c.Action), StringComparer.Ordinal),
                 configuration.Follows ? true : null), options);
@@ -128,9 +131,9 @@ public static class ConfigurationFormat
         return ControlMap.FromChanges(changes, actions, gestures, combos) ?? throw new ConfigurationFormatException("The remapped controls do not fit together.");
     }
 
-    private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved)
+    private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved, QuickMenuLayout usual)
     {
-        if (saved is null) return QuickMenuLayout.Default;
+        if (saved is null) return usual;
         if (!saved.All(a => a is null || BuiltInActions.IsActionId(a))) throw new ConfigurationFormatException("The quick menu has an action that is not valid.");
         return QuickMenuLayout.From(saved) ?? throw new ConfigurationFormatException($"The quick menu needs {QuickMenuLayout.Places} places.");
     }
@@ -157,7 +160,7 @@ public static class ConfigurationFormat
         var abilities = (document.Abilities is { } names ? AbilityNames.From(names) : AbilityNames.FromModel(document.Model))
             ?? throw new ConfigurationFormatException("The file uses a way to move that this build does not know.");
 
-        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions, document.Gestures, document.Combos), Menu = ReadMenu(document.Menu) };
+        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions, document.Gestures, document.Combos), Menu = ReadMenu(document.Menu, QuickMenuLayout.Default), SecondMenu = ReadMenu(document.SecondMenu, QuickMenuLayout.SecondDefault) };
         var unknown = new Dictionary<string, double>();
         foreach (var (id, value) in document.Parameters ?? [])
         {

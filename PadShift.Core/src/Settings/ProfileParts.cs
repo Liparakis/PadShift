@@ -1,9 +1,10 @@
+using System.Globalization;
 using PadShift.Core.Input;
 
 namespace PadShift.Core.Settings;
 
 /// <summary>The kinds of things a profile sets, in the order they are listed.</summary>
-public enum PartKind { Ability, Parameter, MenuPlace, Layout, Button, Gesture, Combo }
+public enum PartKind { Ability, Parameter, MenuPlace, SecondMenuPlace, Layout, Button, Gesture, Combo }
 
 /// <summary>One thing a profile sets by itself.</summary>
 /// <param name="Id">Which one of its kind, by the ID that profiles are saved with.</param>
@@ -21,7 +22,8 @@ public static class ProfileParts
         var changed = one.Abilities ^ other.Abilities;
         parts.AddRange(Enum.GetValues<Abilities>().Where(a => a != Abilities.None && changed.HasFlag(a)).Select(a => new ProfilePart(PartKind.Ability, a.ToString())));
         parts.AddRange(ParameterCatalog.All.Where(p => p.Get(one.Settings) != p.Get(other.Settings)).Select(p => new ProfilePart(PartKind.Parameter, p.Id)));
-        parts.AddRange(Enumerable.Range(0, QuickMenuLayout.Places).Where(i => one.Settings.Menu.Actions[i] != other.Settings.Menu.Actions[i]).Select(i => new ProfilePart(PartKind.MenuPlace, i.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        parts.AddRange(Places(PartKind.MenuPlace, one.Settings.Menu, other.Settings.Menu));
+        parts.AddRange(Places(PartKind.SecondMenuPlace, one.Settings.SecondMenu, other.Settings.SecondMenu));
         var (a, b) = (one.Settings.Controls, other.Settings.Controls);
         if (a.Equals(b)) return parts;
         if (PadControls.All.Any(c => a.RoleOf(c) != b.RoleOf(c))) parts.Add(Layout);
@@ -39,7 +41,8 @@ public static class ProfileParts
         {
             if (kind == PartKind.Ability && Enum.Parse<Abilities>(id) is var ability) abilities = (abilities & ~ability) | (from.Abilities & ability);
             else if (kind == PartKind.Parameter && ParameterCatalog.Find(id) is { } parameter) settings = parameter.Set(settings, parameter.Get(from.Settings));
-            else if (kind == PartKind.MenuPlace && int.Parse(id, System.Globalization.CultureInfo.InvariantCulture) is var place) settings = settings with { Menu = settings.Menu.With(place, from.Settings.Menu.Actions[place]) };
+            else if (kind == PartKind.MenuPlace) settings = settings with { Menu = TakePlace(settings.Menu, from.Settings.Menu, id) };
+            else if (kind == PartKind.SecondMenuPlace) settings = settings with { SecondMenu = TakePlace(settings.SecondMenu, from.Settings.SecondMenu, id) };
         }
 
         return into with { Abilities = abilities, Settings = settings with { Controls = Take(settings.Controls, from.Settings.Controls, parts) } };
@@ -50,6 +53,15 @@ public static class ProfileParts
     {
         var own = Differences(follower, before).ToHashSet();
         return Take(follower, after, [.. Differences(before, after).Where(p => !own.Contains(p))]);
+    }
+
+    private static IEnumerable<ProfilePart> Places(PartKind kind, QuickMenuLayout one, QuickMenuLayout other) =>
+        Enumerable.Range(0, QuickMenuLayout.Places).Where(i => one.Actions[i] != other.Actions[i]).Select(i => new ProfilePart(kind, i.ToString(CultureInfo.InvariantCulture)));
+
+    private static QuickMenuLayout TakePlace(QuickMenuLayout into, QuickMenuLayout from, string id)
+    {
+        var place = int.Parse(id, CultureInfo.InvariantCulture);
+        return into.With(place, from.Actions[place]);
     }
 
     private static ControlMap Take(ControlMap into, ControlMap from, IReadOnlyCollection<ProfilePart> parts)

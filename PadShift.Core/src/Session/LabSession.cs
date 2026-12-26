@@ -460,7 +460,7 @@ public sealed class LabSession
 
     private void Carry(string action)
     {
-        if (_buttons.Do(action) || _wheels.Do(action, _settings.Menu, _now)) return;
+        if (_buttons.Do(action) || _wheels.Do(action, _settings, _now)) return;
         if (action == BuiltInActions.Click) ClickOnce();
         else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);
         else if (action == BuiltInActions.MiddleClick) Click(PointerButton.Middle);

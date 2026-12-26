@@ -19,6 +19,13 @@ public sealed class QuickMenuLayout : IEquatable<QuickMenuLayout>
         "padshift:volume_down", "padshift:show_desktop", "padshift:previous_track", "padshift:mute_microphone",
     ]);
 
+    /// <summary>For the second wheel. Share codes rely on this one too.</summary>
+    public static QuickMenuLayout SecondDefault { get; } = new(
+    [
+        "padshift:copy", "padshift:new_tab", "padshift:redo", "padshift:find",
+        "padshift:paste", "padshift:close_tab", "padshift:undo", "padshift:select_all",
+    ]);
+
     public IReadOnlyList<string?> Actions => _actions;
 
     /// <summary>Returns null when there are too few or too many places.</summary>

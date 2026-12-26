@@ -22,7 +22,8 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
         profile.Settings.Controls.Actions.Select(a => (ButtonNames.Of(a.Control, app.Library.Shown), a.Action))
             .Concat(profile.Settings.Controls.Gestures.Select(g => (ButtonNames.Of(g.Gesture, app.Library.Shown), g.Action)))
             .Concat(profile.Settings.Controls.Combos.Select(c => (ButtonNames.Of(c.Combo, app.Library.Shown), c.Action)))
-            .Concat(profile.Settings.Menu.Actions.OfType<string>().Select(a => ("Quick menu", a)));
+            .Concat(profile.Settings.Menu.Actions.OfType<string>().Select(a => ("Quick menu", a)))
+            .Concat(profile.Settings.SecondMenu.Actions.OfType<string>().Select(a => ("Second wheel", a)));
 
     public override Control Build() => Column(16, Heading(Title, 28), new ScrollViewer
     {
@@ -35,16 +36,13 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
 
     private LabConfiguration Without()
     {
-        var (controls, menu) = (incoming.Settings.Controls, incoming.Settings.Menu);
+        var controls = incoming.Settings.Controls;
         foreach (var (control, action) in incoming.Settings.Controls.Actions.Where(a => IsMine(a.Action))) controls = controls.WithAction(control, null);
         foreach (var (gesture, action) in incoming.Settings.Controls.Gestures.Where(g => IsMine(g.Action))) controls = controls.WithGesture(gesture, null);
         foreach (var (combo, action) in incoming.Settings.Controls.Combos.Where(c => IsMine(c.Action))) controls = controls.WithCombo(combo, null);
-        for (var place = 0; place < QuickMenuLayout.Places; place++)
-        {
-            if (IsMine(menu.Actions[place])) menu = menu.With(place, null);
-        }
+        return incoming with { Settings = incoming.Settings with { Controls = controls, Menu = Clean(incoming.Settings.Menu), SecondMenu = Clean(incoming.Settings.SecondMenu) } };
 
-        return incoming with { Settings = incoming.Settings with { Controls = controls, Menu = menu } };
+        QuickMenuLayout Clean(QuickMenuLayout menu) => QuickMenuLayout.From([.. menu.Actions.Select(a => IsMine(a) ? null : a)])!;
 
         bool IsMine(string? action) => App.Actions.Find(action) is not null;
     }

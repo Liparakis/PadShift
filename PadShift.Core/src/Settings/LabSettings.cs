@@ -16,6 +16,8 @@ public sealed record LabSettings
 
     /// <summary>What the quick menu holds.</summary>
     public QuickMenuLayout Menu { get; init; } = QuickMenuLayout.Default;
+    /// <summary>What the second wheel holds. It opens from a slice of the first, or from a button.</summary>
+    public QuickMenuLayout SecondMenu { get; init; } = QuickMenuLayout.SecondDefault;
 
     // Pointer
     public double PointerSpeed { get; init; } = 1500;

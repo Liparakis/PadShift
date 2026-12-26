@@ -100,7 +100,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
 
     private void Approve(LabConfiguration incoming)
     {
-        if (ApproveDialog.Known(App, incoming).Any() && !App.Library.Profiles.Any(p => p.Settings.Controls.Equals(incoming.Settings.Controls) && p.Settings.Menu.Equals(incoming.Settings.Menu))) App.Open(new ApproveDialog(App, incoming, Import));
+        if (ApproveDialog.Known(App, incoming).Any() && !App.Library.Profiles.Any(p => p.Settings.Controls.Equals(incoming.Settings.Controls) && p.Settings.Menu.Equals(incoming.Settings.Menu) && p.Settings.SecondMenu.Equals(incoming.Settings.SecondMenu))) App.Open(new ApproveDialog(App, incoming, Import));
         else Import(incoming);
     }
 

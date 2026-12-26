@@ -29,6 +29,8 @@ internal sealed class ProfileLibrary
     {
         public LabConfiguration Current => Named(CurrentName);
         public LabConfiguration Named(string name) => Profiles.Find(p => p.Name == name) ?? Profiles[0];
+        /// <summary>The profile for an app: its own, or else the one for its kind of app.</summary>
+        public string? OwnerOf(string app) => Apps.GetValueOrDefault(app) ?? (AppCategories.OfApp(app) is { } kind ? Apps.GetValueOrDefault(kind.Id) : null);
         public bool HasApps(string name) => Apps.ContainsValue(name);
         public Contents WithChosen(string name) => this with { CurrentName = name, BaseName = HasApps(name) ? BaseName : name };
     }
@@ -77,7 +79,7 @@ internal sealed class ProfileLibrary
     /// <summary>The apps that use a profile of the shown controller.</summary>
     public IEnumerable<string> AppsOf(string profile) => ShelfOf(Shown).Contents.Apps.Where(a => a.Value == profile).Select(a => a.Key);
 
-    /// <summary>The profile that an app has of its own, or null.</summary>
+    /// <summary>The profile that an app, or a kind of apps, has of its own, or null.</summary>
     public string? ProfileOf(string app) => ShelfOf(Shown).Contents.Apps.GetValueOrDefault(app);
 
     /// <summary>Uses the profile of the app that came to the front. Null means PadShift itself.</summary>
@@ -89,7 +91,7 @@ internal sealed class ProfileLibrary
         Apply();
     }
 
-    /// <summary>Gives the current profile to an app, or takes it back. A profile with apps is only used in them.</summary>
+    /// <summary>Gives the current profile to an app or a kind of apps, or takes it back. A profile with apps is only used in them.</summary>
     public void ToggleApp(string app) => Edit("Apps of the profile", c =>
     {
         var name = c.CurrentName;
@@ -179,7 +181,7 @@ internal sealed class ProfileLibrary
     {
         Sync();
         if (Shown != Connected) Show(Connected);
-        if (_appInFront is { } app && ProfileOf(app) is { } own)
+        if (_appInFront is { } app && ShelfOf(Connected).Contents.OwnerOf(app) is { } own)
         {
             _session.Announce($"{AppNames.Of(app)} uses its own profile: {own}");
             return;
@@ -364,7 +366,7 @@ internal sealed class ProfileLibrary
     }
 
     private LabConfiguration InUse(Contents contents) =>
-        _appInFront is null ? contents.Current : contents.Named(contents.Apps.GetValueOrDefault(_appInFront, contents.BaseName));
+        _appInFront is null ? contents.Current : contents.Named(contents.OwnerOf(_appInFront) ?? contents.BaseName);
 
     private Shelf ShelfOf(ControllerType type)
     {
