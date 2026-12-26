@@ -80,19 +80,25 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         QuickMenuLayer.Draw(context, area, middle, scale * size, menu, id => menu.Names?.GetValueOrDefault(id) ?? state.NameOf(id), state.Symbols, state.Settings.Controls, state.View.Abilities);
     }
 
+    // Fast at first.
+    private static double Eased(double part) => 1 - Math.Pow(1 - Math.Clamp(part, 0, 1), 3);
+
     private void DrawGuide(DrawingContext context, double unit)
     {
         if (state.Guide != Guide.None)
         {
             // Each island follows the one before it, fast at first, and all leave together.
             var isStill = state.Settings.HighlightAnimationMs <= 0;
-            double PartOf(int island) => isStill ? 1 : 1 - Math.Pow(1 - Math.Clamp((state.GuideAge - island * IslandDelay) / IslandSeconds, 0, 1), 3);
+            double PartOf(int island) => isStill ? 1 : Eased((state.GuideAge - island * IslandDelay) / IslandSeconds);
             var rest = isStill ? 1 : Math.Clamp(state.GuideRest / OverlayState.LeavingSeconds, 0, 1);
             IsMoving |= PartOf(GuideLayer.CountOf(state.Guide) - 1) < 1 || rest < 1;
             using var _ = context.PushOpacity(rest);
             GuideLayer.DrawHints(context, state.Guide, display, unit, state.Symbols, state.Settings.Controls, PartOf);
         }
 
-        if (state.Message is { } message) GuideLayer.DrawMessage(context, message, display, unit);
+        if (state.Message is not { } message) return;
+        var part = state.Settings.HighlightAnimationMs <= 0 ? 1 : Math.Min(Eased(state.MessageAge / IslandSeconds), Math.Clamp(state.MessageRest / OverlayState.LeavingSeconds, 0, 1));
+        IsMoving |= part < 1;
+        GuideLayer.DrawMessage(context, message, display, unit, part);
     }
 }

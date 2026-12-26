@@ -39,15 +39,15 @@ internal static class ActionLayer
 
     private static void DrawClosing(DrawingContext context, Point center, double progress, double unit, ButtonSymbols symbols, PadControl closing)
     {
-        OverlayPalette.Pill(context, new Rect(center.X - 130 * unit, center.Y - 40 * unit, 260 * unit, 80 * unit));
-        var label = OverlayPalette.Label("Hold to close", 24 * unit);
-        var glyph = 30 * unit;
-        var gap = 12 * unit;
+        OverlayPalette.Pill(context, new Rect(center.X - 112 * unit, center.Y - 34 * unit, 224 * unit, 68 * unit));
+        var label = OverlayPalette.Strong("Hold to close", 19 * unit);
+        var glyph = 27 * unit;
+        var gap = 9 * unit;
         var x = center.X - (glyph + gap + label.Width) / 2;
-        ButtonGlyphs.Draw(context, closing, new Point(x, center.Y - 27 * unit), glyph, symbols);
-        context.DrawText(label, new Point(x + glyph + gap, center.Y - 12 * unit - label.Height / 2));
-        var track = new Rect(center.X - 85 * unit, center.Y + 15 * unit, 170 * unit, 6 * unit);
-        context.DrawRectangle(Track, null, track, 3 * unit, 3 * unit);
-        context.DrawRectangle(OverlayPalette.Chosen, null, track.WithWidth(track.Width * Math.Min(1, progress)), 3 * unit, 3 * unit);
+        ButtonGlyphs.Draw(context, closing, new Point(x, center.Y - 23 * unit), glyph, symbols);
+        context.DrawText(label, new Point(x + glyph + gap, center.Y - 9.5 * unit - label.Height / 2));
+        var track = new Rect(center.X - 72 * unit, center.Y + 14 * unit, 144 * unit, 5 * unit);
+        context.DrawRectangle(Track, null, track, 2.5 * unit, 2.5 * unit);
+        context.DrawRectangle(OverlayPalette.Chosen, null, track.WithWidth(track.Width * Math.Min(1, progress)), 2.5 * unit, 2.5 * unit);
     }
 }

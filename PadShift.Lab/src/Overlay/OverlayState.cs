@@ -18,6 +18,8 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     private const double StateSeconds = 2;
     private const double WelcomeSeconds = 5;
     private double _noticeUntil;
+    private double _messageFrom;
+    private bool _hadMessage;
     private double _stateUntil;
     private double _welcomeUntil;
     private double _guideFrom;
@@ -60,6 +62,11 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
         }
     }
 
+    /// <summary>Seconds since the first of the messages that followed each other appeared.</summary>
+    public double MessageAge => MonotonicClock.Now - _messageFrom;
+    /// <summary>Seconds until no message is left.</summary>
+    public double MessageRest => Math.Max(StateText is null ? 0 : _stateUntil, _noticeUntil) - MonotonicClock.Now;
+
     private string? StateText => View.State switch
     {
         SessionState.Running => $"PadShift is on: {controller().Name}",
@@ -78,7 +85,7 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
         {
             var now = MonotonicClock.Now;
             var next = double.PositiveInfinity;
-            foreach (var time in (ReadOnlySpan<double>)[_noticeUntil, _stateUntil, _welcomeUntil - LeavingSeconds, _welcomeUntil, _guideFrom])
+            foreach (var time in (ReadOnlySpan<double>)[_noticeUntil - LeavingSeconds, _noticeUntil, _stateUntil - LeavingSeconds, _stateUntil, _welcomeUntil - LeavingSeconds, _welcomeUntil, _guideFrom])
             {
                 if (time > now) next = Math.Min(next, time);
             }
@@ -113,6 +120,10 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
             _stateUntil = now + StateSeconds;
             _welcomeUntil = View.State == SessionState.Running ? now + WelcomeSeconds : 0;
         }
+
+        var hasMessage = Message is not null;
+        if (hasMessage && !_hadMessage) _messageFrom = now;
+        _hadMessage = hasMessage;
 
         var guide = CurrentGuide(now);
         if (guide == _guide) return;

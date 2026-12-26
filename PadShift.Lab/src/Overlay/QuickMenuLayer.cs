@@ -12,8 +12,8 @@ namespace PadShift.Lab.Overlay;
 internal static class QuickMenuLayer
 {
     private const double Outer = 330, Inner = 142, Gap = 8, IconSize = 46, TextSize = 21, Pushed = 14, SwitchHeight = 19;
-    // Down to the line below the wheel.
-    private const double Lowest = Outer + 66;
+    // Down to the island below the wheel.
+    private const double Lowest = Outer + 82;
     /// <summary>From the middle to the outer edge, before scaling.</summary>
     public const double Radius = Outer + 4;
     private static readonly IBrush Veil = new ImmutableSolidColorBrush(Color.FromArgb(150, 0, 0, 0));
@@ -34,8 +34,8 @@ internal static class QuickMenuLayer
         DrawWheel(context, view, nameOf, symbols, map, abilities, isEditing: false);
 
         // How to get out without doing anything.
-        if (view.StaysOpen) DrawHint(context, Outer + 50, "Close", map.ControlFor(PadControl.B), symbols, 23, OverlayPalette.QuietText);
-        else if (view.Chosen is not null) DrawLine(context, Outer + 50, "Back to the middle to cancel", 21, OverlayPalette.QuietText);
+        if (view.StaysOpen) DrawIsland(context, "Close", map.ControlFor(PadControl.B), symbols);
+        else if (view.Chosen is not null) DrawIsland(context, "Back to the middle to cancel", null, symbols);
     }
 
     /// <summary>Where the user wants a wheel, and how large. It is always completely on the display.</summary>
@@ -140,6 +140,18 @@ internal static class QuickMenuLayer
         var below = text.Height / 2 + 16;
         if (held is null) DrawHint(context, below, verb, map.ControlFor(PadControl.A), symbols, 20, OverlayPalette.QuietText);
         else DrawLine(context, below, held, 20, OverlayPalette.QuietText);
+    }
+
+    // Below the wheel, in the same look as the hints on the desktop.
+    private static void DrawIsland(DrawingContext context, string text, PadControl? control, ButtonSymbols symbols)
+    {
+        const double y = Outer + 54, height = 48, glyph = 27, gap = 9, margin = 18;
+        var label = OverlayPalette.Strong(text, 19);
+        var mark = control is { } shown ? ButtonGlyphs.Width(shown, glyph) + gap : 0;
+        var width = mark + label.Width + 2 * margin;
+        OverlayPalette.Pill(context, new Rect(-width / 2, y - height / 2, width, height));
+        if (control is { } drawn) ButtonGlyphs.Draw(context, drawn, new Point(margin - width / 2, y - glyph / 2), glyph, symbols);
+        context.DrawText(label, new Point(margin - width / 2 + mark, y - label.Height / 2));
     }
 
     private static void DrawLine(DrawingContext context, double y, string text, double size, IBrush brush)

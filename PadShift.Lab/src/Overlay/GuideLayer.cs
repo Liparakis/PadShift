@@ -20,12 +20,13 @@ internal static class GuideLayer
     /// <summary>What an island shows: the controls that play a role, and what they do.</summary>
     private sealed record Entry(PadControl[] Controls, FormattedText Label);
 
+    // A message is read once and in passing, so it is larger.
+    private const double MessageSize = 23;
     private const double HintSize = 19, GlyphSize = 27, IslandHeight = 48;
     // Inside an island, from its edge, from a button to its name, and to the next button. Then between islands.
     private const double Margin = 18, Gap = 9, Between = 24, Space = 9;
-    // How far below its place an island starts.
+    // How far from its place an island starts.
     private const double Rise = 16;
-    private const double MessageSize = 26;
     // What belongs together shares an island.
     private static readonly Hint[][] WindowHints =
     [
@@ -42,24 +43,27 @@ internal static class GuideLayer
         [new("Hold to stop", PadControl.View, PadControl.Menu) { IsFixed = true }],
     ];
 
-    public static void DrawMessage(DrawingContext context, OverlayMessage message, PixelRect display, double unit)
+    /// <param name="part">How far it has come down from the top edge, from 0 to 1.</param>
+    public static void DrawMessage(DrawingContext context, OverlayMessage message, PixelRect display, double unit, double part)
     {
-        var label = OverlayPalette.Label(message.Text, MessageSize * unit);
-        label.MaxTextWidth = display.Width * 0.8;
-        var mark = 34 * unit;
-        var width = label.Width + mark + 56 * unit;
-        var box = new Rect(Middle(display) - width / 2, display.Top + 26 * unit, width, label.Height + 26 * unit);
+        const double mark = 30, room = 14;
+        var label = OverlayPalette.Strong(message.Text, MessageSize);
+        label.MaxTextWidth = display.Width / unit * 0.8;
+        var width = label.Width + mark + room + Gap + Margin + 4;
+        var box = new Rect(0, 0, width, label.Height + 28);
+        using var opacity = context.PushOpacity(part);
+        using var place = context.PushTransform(Matrix.CreateScale(unit, unit) * Matrix.CreateTranslation(Middle(display) - width * unit / 2, display.Top + (26 - (1 - part) * Rise) * unit));
         OverlayPalette.Pill(context, box);
-        var spot = new Point(box.Left + 22 * unit + mark / 2, box.Center.Y);
+        var spot = new Point(room + mark / 2, box.Center.Y);
         if (message.IsWarning)
         {
             // A warning carries its own sign instead of the eyes, since there is no warning color.
-            context.DrawLine(OverlayPalette.Line(OverlayPalette.Light, 3.5 * unit), spot - new Vector(0, 10 * unit), spot + new Vector(0, 3 * unit));
-            context.DrawEllipse(Brushes.White, null, spot + new Vector(0, 9 * unit), 2.2 * unit, 2.2 * unit);
+            context.DrawLine(OverlayPalette.Line(OverlayPalette.Light, 3), spot - new Vector(0, 8), spot + new Vector(0, 2.5));
+            context.DrawEllipse(Brushes.White, null, spot + new Vector(0, 7.5), 1.9, 1.9);
         }
-        else Eyes.Draw(context, spot, unit * 1.2, message.IsAwake);
+        else Eyes.Draw(context, spot, 1, message.IsAwake, isTinted: true);
 
-        context.DrawText(label, new Point(spot.X + mark / 2 + 10 * unit, box.Center.Y - label.Height / 2));
+        context.DrawText(label, new Point(room + mark + Gap, box.Center.Y - label.Height / 2));
     }
 
     /// <summary>Draws one island for each group, side by side.</summary>
