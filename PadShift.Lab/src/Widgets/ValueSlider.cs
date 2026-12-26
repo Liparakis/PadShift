@@ -26,6 +26,7 @@ internal sealed class ValueSlider : Control
     private double _value;
     // The value before the pointer took hold, and how far from the knob's middle it did.
     private (double Value, double Offset)? _grabbed;
+    private double _pressedAt;
 
     static ValueSlider() => AffectsRender<ValueSlider>(TextElement.ForegroundProperty, Tint.AccentProperty);
 
@@ -47,6 +48,9 @@ internal sealed class ValueSlider : Control
 
     /// <summary>Raised once, when the pointer lets go.</summary>
     public event Action<double>? Moved;
+
+    /// <summary>Whether the pointer moved while it had hold of the knob, and did not only press.</summary>
+    public bool WasDragged { get; private set; }
 
     /// <summary>The value the knob is at right now, which may still be on its way.</summary>
     public double Shown => _parameter.Minimum + _slide.Value * (_parameter.Maximum - _parameter.Minimum);
@@ -91,6 +95,7 @@ internal sealed class ValueSlider : Control
         var at = e.GetPosition(this).X;
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || at > PlaceOf(1) + Reach) return;
         e.Handled = true;
+        (_pressedAt, WasDragged) = (at, false);
         if (e.ClickCount == 2)
         {
             Moved?.Invoke(_parameter.Default);
@@ -107,7 +112,10 @@ internal sealed class ValueSlider : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (_grabbed is not null) Follow(e.GetPosition(this).X);
+        if (_grabbed is null) return;
+        var at = e.GetPosition(this).X;
+        WasDragged |= Math.Abs(at - _pressedAt) > 4;
+        Follow(at);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)

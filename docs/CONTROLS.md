@@ -323,7 +323,7 @@ What only some controllers have is set on the part it belongs to: press the trig
 | Touchpad | A finger moves the pointer. Set by pressing a half of the touchpad in the picture, then **Slide to move the pointer** |
 | Touchpad left / right | On PS4 and PS5 controllers the press is two buttons, by where the finger is: the left half does what A does, the right half what X does, like on a laptop. Each can get its own actions, gestures and combos. A finger that slides on keeps its half. A profile that already used the touchpad as one button keeps that |
 | Motion | Turning the controller moves the pointer, only while LT is held. The gyro is off otherwise, since it costs battery |
-| How hard to pull | Each trigger has its own. RT gets stiff just before the point where it clicks, LT along its whole way. DualSense only. While its screen is open, pulling RT to feel it presses nothing there. It goes away while PadShift is paused, rests for a game, or ends |
+| How hard to pull | A slider for each trigger, moved with left and right or the mouse. RT gets stiff just before the point where it clicks, LT along its whole way. DualSense only. While its screen is open, pulling RT to feel it presses nothing there. It goes away while PadShift is paused, rests for a game, or ends |
 
 The battery level is shown under the controller's name. At 15 percent a message says so once.
 

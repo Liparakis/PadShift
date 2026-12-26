@@ -30,8 +30,10 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     private bool IsExtra => PadControls.IsExtra(control) && !ControllerArt.SpotsOf(Type).Contains(control);
 
     // Built once, so the knob slides. Null for everything that cannot get stiff.
-    private readonly StepSlider? _stiffness = ControllerWidget.FeaturesOf(app).HasFlag(ControllerFeatures.TriggerResistance) && ParameterOf(app.Library.Current.Settings.Controls.RoleOf(control)) is { } parameter
-        ? new StepSlider(app, parameter, "Stiffness", 0.2, Side, v => v switch { <= 0 => "Off", < 0.4 => "Light", < 0.75 => "Medium", _ => "Strong" })
+    private StepSlider? _stiffness;
+
+    private StepSlider? BuildStiffness() => ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerResistance) && ParameterOf(Map.RoleOf(control)) is { } parameter
+        ? new StepSlider(App, parameter, "Stiffness", 0.2, Side, v => v switch { <= 0 => "Off", < 0.4 => "Light", < 0.75 => "Medium", _ => "Strong" }) { IsLocked = () => IsTryingOut }
         : null;
 
     private const double UsualVibration = 0.6;
@@ -59,7 +61,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) || id.StartsWith(ComboPrefix, StringComparison.Ordinal);
 
     // Nothing is left of the cards. Without this, the focus would slip to a narrower button below them.
-    public override bool Handle(AppCommand command, string focus) => command == AppCommand.Left && IsTarget(focus) || base.Handle(command, focus);
+    public override bool Handle(AppCommand command, string focus) => command == AppCommand.Left && IsTarget(focus) || _stiffness?.Handle(command, focus) == true || base.Handle(command, focus);
 
     protected override Control BuildTargets()
     {
@@ -88,10 +90,9 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", "Change the quick menu", () => App.Open(new QuickMenuDialog(App))));
 
         var side = Column(14, Row(16, MarkOf(control), Heading(Title, 28)));
-        if (_stiffness is { } stiffness)
+        if ((_stiffness ??= BuildStiffness()) is { } stiffness)
         {
-            stiffness.IsLocked = () => IsTryingOut;
-            side.Children.Add(Column(6, Text("How hard to pull", 16, Theme.Quiet), stiffness.Line(), Row(8, stiffness.Less("Softer"), stiffness.More("Stiffer"))));
+            side.Children.Add(Column(6, Text("How hard to pull", 16, Theme.Quiet), stiffness.Build()));
         }
         if (Map.RoleOf(control) == PadControl.RightTrigger && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerVibration))
         {
