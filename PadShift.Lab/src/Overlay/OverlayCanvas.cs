@@ -12,6 +12,7 @@ namespace PadShift.Lab.Overlay;
 internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Control
 {
     private readonly FocusRing _ring = new();
+    private const double IslandDelay = 0.045, IslandSeconds = 0.3;
     private double _timedView;
 
     /// <summary>True while something is still moving, so another frame is needed.</summary>
@@ -83,11 +84,13 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     {
         if (state.Guide != Guide.None)
         {
-            var fade = state.Settings.HighlightAnimationMs / 1000;
-            var opacity = fade <= 0 ? 1 : Math.Clamp(state.GuideAge / fade, 0, 1);
-            IsMoving |= opacity < 1;
-            using var _ = context.PushOpacity(opacity);
-            GuideLayer.DrawHints(context, state.Guide, display, unit, state.Symbols, state.Settings.Controls);
+            // Each island follows the one before it, fast at first, and all leave together.
+            var isStill = state.Settings.HighlightAnimationMs <= 0;
+            double PartOf(int island) => isStill ? 1 : 1 - Math.Pow(1 - Math.Clamp((state.GuideAge - island * IslandDelay) / IslandSeconds, 0, 1), 3);
+            var rest = isStill ? 1 : Math.Clamp(state.GuideRest / OverlayState.LeavingSeconds, 0, 1);
+            IsMoving |= PartOf(GuideLayer.CountOf(state.Guide) - 1) < 1 || rest < 1;
+            using var _ = context.PushOpacity(rest);
+            GuideLayer.DrawHints(context, state.Guide, display, unit, state.Symbols, state.Settings.Controls, PartOf);
         }
 
         if (state.Message is { } message) GuideLayer.DrawMessage(context, message, display, unit);

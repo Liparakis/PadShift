@@ -27,6 +27,7 @@ internal static class OverlayPalette
     public static readonly IBrush InkFill = new ImmutableSolidColorBrush(Ink);
     private static readonly IPen Hairline = Line(Color.FromArgb(82, 255, 255, 255), 1);
     private static readonly Typeface Face = new("Helvetica Neue, Helvetica, Arial");
+    private static readonly Typeface StrongFace = new("Helvetica Neue, Helvetica, Arial", weight: FontWeight.Bold);
 
     public static void Use(Color accent, bool isGlass)
     {
@@ -49,6 +50,8 @@ internal static class OverlayPalette
 
     public static FormattedText Label(string text, double size, IBrush? brush = null) =>
         new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush ?? Text);
+
+    public static FormattedText Strong(string text, double size) => new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, StrongFace, size, Text);
 
     public static void Plate(DrawingContext context, string text, double size, Point corner)
     {

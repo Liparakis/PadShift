@@ -17,12 +17,29 @@ internal static class GuideLayer
         public bool IsFixed { get; init; }
     }
 
-    private const double HintSize = 21;
+    /// <summary>What an island shows: the controls that play a role, and what they do.</summary>
+    private sealed record Entry(PadControl[] Controls, FormattedText Label);
+
+    private const double HintSize = 19, GlyphSize = 27, IslandHeight = 48;
+    // Inside an island, from its edge, from a button to its name, and to the next button. Then between islands.
+    private const double Margin = 18, Gap = 9, Between = 24, Space = 9;
+    // How far below its place an island starts.
+    private const double Rise = 16;
     private const double MessageSize = 26;
-    private static readonly Hint[] WindowHints =
+    // What belongs together shares an island.
+    private static readonly Hint[][] WindowHints =
     [
-        new("Move", PadControl.LeftStick), new("Resize", PadControl.RightStick), new("Snap", PadControl.DPad),
-        new("Maximize", PadControl.Y), new("Minimize", PadControl.X), new("Hold to close", PadControl.B),
+        [new("Move", PadControl.LeftStick), new("Resize", PadControl.RightStick), new("Snap", PadControl.DPad)],
+        [new("Maximize", PadControl.Y), new("Minimize", PadControl.X)],
+        [new("Hold to close", PadControl.B)],
+    ];
+
+    private static readonly Hint[][] WelcomeHints =
+    [
+        [new("Click", PadControl.RightTrigger), new("Slow", PadControl.LeftTrigger)],
+        [new("Window", PadControl.LeftBumper)],
+        [new("Movement", PadControl.View), new("Quick menu", PadControl.Menu)],
+        [new("Hold to stop", PadControl.View, PadControl.Menu) { IsFixed = true }],
     ];
 
     public static void DrawMessage(DrawingContext context, OverlayMessage message, PixelRect display, double unit)
@@ -45,55 +62,56 @@ internal static class GuideLayer
         context.DrawText(label, new Point(spot.X + mark / 2 + 10 * unit, box.Center.Y - label.Height / 2));
     }
 
-    public static void DrawHints(DrawingContext context, Guide guide, PixelRect display, double unit, ButtonSymbols symbols, ControlMap map)
+    /// <summary>Draws one island for each group, side by side.</summary>
+    /// <param name="partOf">How far an island has come up, from 0 to 1, by its place from the left.</param>
+    public static void DrawHints(DrawingContext context, Guide guide, PixelRect display, double unit, ButtonSymbols symbols, ControlMap map, Func<int, double> partOf)
     {
-        var hints = guide switch
-        {
-            Guide.Window => WindowHints,
-            Guide.Welcome => WelcomeHints,
-            _ => [],
-        };
-        if (hints.Length == 0) return;
+        var islands = Array.ConvertAll(IslandsOf(guide), hints => Array.ConvertAll(hints, h => new Entry(h.IsFixed ? h.Controls : Array.ConvertAll(h.Controls, map.ControlFor), OverlayPalette.Strong(h.Label, HintSize))));
+        if (islands.Length == 0) return;
+        var width = islands.Sum(WidthOf) + Space * (islands.Length - 1);
 
-        var controls = Array.ConvertAll(hints, h => h.IsFixed ? h.Controls : Array.ConvertAll(h.Controls, map.ControlFor));
-        const double glyph = HintSize * 1.45, gap = HintSize * 0.45, between = HintSize * 1.5, margin = HintSize * 1.3, height = HintSize * 2.8;
-        var labels = Array.ConvertAll(hints, h => OverlayPalette.Label(h.Label, HintSize, OverlayPalette.QuietText));
-        var width = margin * 2 + between * (hints.Length - 1);
-        for (var i = 0; i < hints.Length; i++)
-        {
-            width += labels[i].Width;
-            foreach (var control in controls[i]) width += ButtonGlyphs.Width(control, glyph) + gap;
-        }
-
-        // A narrow display, such as one standing upright, gets a smaller bar instead of a cut one.
+        // A narrow display, such as one standing upright, gets smaller islands instead of cut ones.
         var scale = Math.Min(unit, display.Width * 0.94 / width);
-        var top = display.Bottom - display.Height * 0.1 - height * scale;
-        var corner = new Point(Middle(display) - width * scale / 2, top);
+        var corner = new Point(Middle(display) - width * scale / 2, display.Bottom - display.Height * 0.1 - IslandHeight * scale);
         using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(corner.X, corner.Y));
-        OverlayPalette.Pill(context, new Rect(0, 0, width, height));
-        var x = margin;
-        for (var i = 0; i < hints.Length; i++)
+        var x = 0.0;
+        for (var i = 0; i < islands.Length; i++)
         {
-            foreach (var control in controls[i])
-            {
-                ButtonGlyphs.Draw(context, control, new Point(x, (height - glyph) / 2), glyph, symbols);
-                x += ButtonGlyphs.Width(control, glyph) + gap;
-            }
-
-            context.DrawText(labels[i], new Point(x, (height - labels[i].Height) / 2));
-            x += labels[i].Width + between;
+            var part = partOf(i);
+            using (context.PushOpacity(part))
+            using (context.PushTransform(Matrix.CreateTranslation(x, (1 - part) * Rise))) DrawIsland(context, islands[i], symbols);
+            x += WidthOf(islands[i]) + Space;
         }
     }
 
-    private static readonly Hint[] WelcomeHints =
-    [
-        new("Click", PadControl.RightTrigger),
-        new("Slow", PadControl.LeftTrigger),
-        new("Window", PadControl.LeftBumper),
-        new("Movement", PadControl.View),
-        new("Quick menu", PadControl.Menu),
-        new("Hold to stop", PadControl.View, PadControl.Menu) { IsFixed = true },
-    ];
+    private static void DrawIsland(DrawingContext context, Entry[] entries, ButtonSymbols symbols)
+    {
+        OverlayPalette.Pill(context, new Rect(0, 0, WidthOf(entries), IslandHeight));
+        var x = Margin;
+        foreach (var entry in entries)
+        {
+            foreach (var control in entry.Controls)
+            {
+                ButtonGlyphs.Draw(context, control, new Point(x, (IslandHeight - GlyphSize) / 2), GlyphSize, symbols);
+                x += ButtonGlyphs.Width(control, GlyphSize) + Gap;
+            }
+
+            context.DrawText(entry.Label, new Point(x, (IslandHeight - entry.Label.Height) / 2));
+            x += entry.Label.Width + Between;
+        }
+    }
+
+    private static double WidthOf(Entry[] entries) => 2 * Margin + Between * (entries.Length - 1) +
+        entries.Sum(e => e.Label.Width + e.Controls.Sum(c => ButtonGlyphs.Width(c, GlyphSize) + Gap));
+
+    public static int CountOf(Guide guide) => IslandsOf(guide).Length;
+
+    private static Hint[][] IslandsOf(Guide guide) => guide switch
+    {
+        Guide.Window => WindowHints,
+        Guide.Welcome => WelcomeHints,
+        _ => [],
+    };
 
     private static double Middle(PixelRect display) => (display.Left + display.Right) / 2.0;
 }

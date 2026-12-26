@@ -41,6 +41,9 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     /// <summary>Where the pointer was when the wheel opened.</summary>
     public Vector2 MenuPointer { get; private set; }
     public double MenuAge => MonotonicClock.Now - _menuFrom;
+    /// <summary>Seconds until the hints go by themselves.</summary>
+    public double GuideRest => _guide == Guide.Welcome ? _welcomeUntil - MonotonicClock.Now : double.PositiveInfinity;
+    public const double LeavingSeconds = 0.18;
     public double GuideAge => MonotonicClock.Now - _guideFrom;
 
     /// <summary>One message at a time. Losing or regaining the controller matters more than a notice.</summary>
@@ -75,7 +78,7 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
         {
             var now = MonotonicClock.Now;
             var next = double.PositiveInfinity;
-            foreach (var time in (ReadOnlySpan<double>)[_noticeUntil, _stateUntil, _welcomeUntil, _guideFrom])
+            foreach (var time in (ReadOnlySpan<double>)[_noticeUntil, _stateUntil, _welcomeUntil - LeavingSeconds, _welcomeUntil, _guideFrom])
             {
                 if (time > now) next = Math.Min(next, time);
             }
