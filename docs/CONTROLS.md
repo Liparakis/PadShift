@@ -327,7 +327,7 @@ What only some controllers have is set on the part it belongs to: press the trig
 
 The battery level is shown under the controller's name. At 15 percent a message says so once.
 
-The resistance of RT was tried on a real DualSense, before LT had its own. The rest was not. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
+The resistance of RT and LT was tried on a real DualSense and accepted on 2026-12-26. The rest was not. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
 
 ## Custom controllers
 
