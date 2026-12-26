@@ -81,7 +81,19 @@ Chrome only, 26 December 2026, a page with 3,500 buttons in one flat list, debug
 - Chrome used more processor time while scrolling with discovery on: 22% of a core (16 to 38) against 3% (1 to 29). The ranges overlap.
 - Asking for the children of small containers in one request stays. Without it, 20 rereads of a nested page did not finish in the time that was enough with it.
 
-Other apps have not been compared. The panel can run it: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
+**Discord**, 26 December 2026, the owner's own window with 187 targets, release build, one run. Phases of 1.5 seconds, 6 pairs. The window was reported as changed twice a second, so it kept being read.
+
+| | Off | On |
+|---|---|---|
+| Longest stall in a phase | 9.8 ms (9.1 to 13.9) | 10.8 ms (9.2 to 12.4) |
+| 99 of 100 answers within | 4.0 ms (3.3 to 7.7) | 3.8 ms (3.4 to 5.3) |
+| Discord's processor time, share of a core | 23% (20 to 29) | 31% (15 to 38) |
+
+- No longer stalls were measurable. The first read stalled it for 11.6 ms, which is within what Discord does by itself.
+- The processor time was higher in the median, but the ranges overlap.
+- PadShift may already have been reading this Discord before, so this says nothing about the very first contact.
+
+File Explorer and Windows Settings are not compared yet. Windows opened by a test stay behind the app in use, and a covered window is not read. They must be open and visible. The panel can also run a comparison: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
 
 ### PadShift at rest
 
@@ -184,7 +196,7 @@ A tiny gap remains between the check and the click. It cannot be removed complet
 - Target app: processor time, memory, and longest input-thread stall.
 - The stall probe is itself a small load. It runs only during a measurement.
 - Comparisons alternate discovery on and off, at least five times each, and report the range.
-- Apps still to cover: Discord, File Explorer, Windows Settings, and one heavy web app. Include page loading and an hour-long session.
+- Apps still to cover: File Explorer, Windows Settings, and one heavy web app. Include page loading and an hour-long session.
 
 A discovery change that makes an app measurably slower than the baseline during ordinary use does not ship.
 

@@ -14,7 +14,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Built. The three styles are kept by the owner. The rest is not tried |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Removed by the owner on 2026-12-26. The calibration stays |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built, none tried on a real controller |
-| 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner. Missing: hours of real use, signing |
+| 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner, and so was updating to beta 5 across the new package name. Missing: hours of real use, signing |
 
 ## By area
 
@@ -29,7 +29,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble. Not tried: battery, touchpad, gyro, trigger resistance, vibration in the clicking trigger | None |
 | Adapting | Calibration in one minute, habit learning in small steps, both can be undone or turned off, going back to an earlier calibration | None |
-| Speed | Reading in small steps, cost memory, pauses when idle or in games | Memory over hours of real use, The effect on apps other than Chrome |
+| Speed | Reading in small steps, cost memory, pauses when idle or in games | Memory over hours of real use, the effect on File Explorer and Windows Settings. Chrome and Discord are measured |
 | Reliability | Releases on unplugging, locking and crashes, one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, and an administrator window. Two controllers were only tried with virtual ones |
 
 ## Not now
