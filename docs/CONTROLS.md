@@ -283,7 +283,7 @@ On a keyboard: arrows, Enter, Escape, X, Y, Q / E, and Ctrl + Z.
 
 - Drag an action onto another button, or pick it up with A, move to another button, and press A again.
 - A control can take the role of any control of the same kind. The two swap, so every role stays reachable.
-- Each direction of a stick or the D-pad can swap with another direction of the same one, for example to invert scrolling. The middle stands for the whole stick. For the whole D-pad, press one of its arrows, then **More ways to press**, **Move the whole D-pad**.
+- Each direction of a stick or the D-pad can swap with another direction of the same one, for example to invert scrolling. The middle stands for the whole stick. For the whole D-pad, press one of its arrows, then **Move the whole D-pad**.
 - Paddles and other extra buttons do nothing at first. Each can repeat the role of any button, a trigger, a stick click, or a D-pad direction, without taking it away. A paddle that repeats a trigger pulls it fully.
 - The stop gesture always uses the real View and Menu buttons. A paddle cannot trigger it.
 - Remapping belongs to a profile. Files are written in the oldest format that can hold the profile, and older files still load. The formats are listed in `ConfigurationFormat`.
@@ -320,14 +320,14 @@ What only some controllers have is set on the part it belongs to: press the trig
 
 | Extra | What it does |
 |---|---|
-| Touchpad | A finger moves the pointer. Set by pressing a half of the touchpad in the picture, then **Slide to move the pointer** |
+| Touchpad | A finger moves the pointer. Press a half of the touchpad in the picture and turn on **Slide to move the pointer**. Its speed is right below |
 | Touchpad left / right | On PS4 and PS5 controllers the press is two buttons, by where the finger is: the left half does what A does, the right half what X does, like on a laptop. Each can get its own actions, gestures and combos. A finger that slides on keeps its half. A profile that already used the touchpad as one button keeps that |
 | Motion | Turning the controller moves the pointer, only while LT is held. The gyro is off otherwise, since it costs battery |
 | How hard to pull | A slider for each trigger, moved with left and right or the mouse. RT gets stiff just before the point where it clicks, LT along its whole way. DualSense only. While its screen is open, pulling RT to feel it presses nothing there. It goes away while PadShift is paused, rests for a game, or ends |
 
 The battery level is shown under the controller's name. At 15 percent a message says so once.
 
-The resistance of RT and LT was tried on a real DualSense and accepted on 2026-12-26. The rest was not. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
+The resistance of RT and LT was tried on a real DualSense and accepted on 2026-12-26. So was moving the pointer with a finger on the touchpad: the owner likes it but keeps it off, as it is by default. The rest was not. The layout of the DualSense's trigger report comes from SDL's test program. If PadShift crashes, a stiff trigger can stay until the controller is turned off.
 
 ## Custom controllers
 

@@ -95,7 +95,7 @@ internal abstract class Screen(AppWindow app)
 
         return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, $"{name}, {(isOn ? "on" : "off")}")
         {
-            Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
     }
 

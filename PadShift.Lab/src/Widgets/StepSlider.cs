@@ -37,6 +37,9 @@ internal sealed class StepSlider
     /// <summary>Asked before a press counts. Dragging always counts.</summary>
     public Func<bool> IsLocked { get; init; } = () => false;
 
+    /// <summary>The lowest value it goes to.</summary>
+    public double Least { get; init; } = double.NegativeInfinity;
+
     private double Value => _parameter.Get(_app.Library.Current.Settings);
 
     public ActionButton Build()
@@ -46,7 +49,7 @@ internal sealed class StepSlider
         // Pressing goes on to the next step and starts over after the last, like the rows of Settings.
         return new ActionButton(Id, ButtonLook.Quiet, _app.Skin, new Panel { Children = { _slider } }, () =>
         {
-            if (!IsLocked()) Set(Value >= _parameter.Maximum ? _parameter.Minimum : After(1));
+            if (!IsLocked()) Set(Value >= _parameter.Maximum ? Math.Max(Least, _parameter.Minimum) : After(1));
         }, FormattableString.Invariant($"{_what}: {Value * 100:0} %"))
         {
             IsFilled = true, Padding = new Thickness(Room, 0), CornerRadius = new CornerRadius(16),
@@ -65,6 +68,7 @@ internal sealed class StepSlider
 
     private void Set(double value)
     {
+        value = Math.Max(Least, value);
         if (Value != value) _app.Library.Change(_what, p => p with { Settings = _parameter.Apply(p.Settings, value) });
     }
 }

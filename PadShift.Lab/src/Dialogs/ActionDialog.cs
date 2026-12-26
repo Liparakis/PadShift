@@ -21,10 +21,6 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
     private ControllerType Type => App.Library.Shown;
     private ControlMap Map => App.Library.Current.Settings.Controls;
-    private bool _wantsAll = target == Prefix + "DoubleTap" || ComboOf(target) is not null;
-
-    // Double-taps and combos stay out of the way until they are used or asked for.
-    private bool ShowsAll => _wantsAll || Map.Gestures.Any(g => g.Gesture.Uses(control) && g.Gesture.Kind == GestureKind.DoubleTap) || Map.Combos.Any(c => c.Combo.Starter == control);
 
     // The halves of a touchpad are on the picture like every usual button.
     private bool IsExtra => PadControls.IsExtra(control) && !ControllerArt.SpotsOf(Type).Contains(control);
@@ -54,6 +50,10 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if ((control == PadControl.LeftTrigger ? reading.LeftTrigger : reading.RightTrigger) > 0.1) _lastPull = Environment.TickCount64;
     }
 
+    private bool CanSlide => PadControls.IsTouchpadHalf(control) && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad);
+    private bool IsSliding => App.Library.Current.Settings.TouchpadSpeed > 0;
+    private StepSlider? _slideSpeed;
+
     private bool CanTilt => Map.RoleOf(control) == PadControl.LeftTrigger && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Gyro);
 
     public override string Title => ButtonNames.Of(control, Type);
@@ -61,12 +61,12 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) || id.StartsWith(ComboPrefix, StringComparison.Ordinal);
 
     // Nothing is left of the cards. Without this, the focus would slip to a narrower button below them.
-    public override bool Handle(AppCommand command, string focus) => command == AppCommand.Left && IsTarget(focus) || _stiffness?.Handle(command, focus) == true || base.Handle(command, focus);
+    public override bool Handle(AppCommand command, string focus) => command == AppCommand.Left && IsTarget(focus) || _stiffness?.Handle(command, focus) == true || _slideSpeed?.Handle(command, focus) == true || base.Handle(command, focus);
 
     protected override Control BuildTargets()
     {
         var cards = Column(6, Card(Prefix + "Press"));
-        if (ShowsAll && Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
+        if (Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
         else cards.Children.Add(new Border { Padding = new Thickness(14, 9), Child = Column(1, Text("Hold", 14, Theme.Quiet), Text($"{UsualHold}, always", 17)) });
 
@@ -76,16 +76,11 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if (combos.Count > 0) cards.Children.Add(new Border { Padding = new Thickness(14, 12, 0, 2), Child = Text(combos.Count == 1 ? "1 combo" : $"{combos.Count} combos", 14, Theme.Quiet) });
         foreach (var combo in combos) cards.Children.Add(Card(ComboPrefix + combo.Id));
 
-        var tools = Column(8, ShowsAll ? Tool("record", "Add a combo", () => App.Open(new ComboDialog(App, control))) : Tool("ways", "More ways to press", () =>
-        {
-            _wantsAll = true;
-            App.Draw(Prefix + "DoubleTap");
-        }));
+        var tools = Column(8, Tool("record", "Add a combo", () => App.Open(new ComboDialog(App, control))));
         if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", "Remove its combos", () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
         if (IsChanged) tools.Children.Add(Tool("clear", $"Reset {Title}", () => Change(Cleared, Prefix + "Press")));
         if (IsExtra) tools.Children.Add(Tool("remove", "Remove this button", Remove));
-        if (ShowsAll && PadControls.IsDirection(control)) tools.Children.Add(Tool("whole", "Move the whole D-pad", () => App.PickUp(PadControl.DPad)));
-        if (PadControls.IsTouchpadHalf(control) && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad)) tools.Children.Add(Tool("slide", "Slide to move the pointer", () => App.Open(new TouchpadDialog(App))));
+        if (PadControls.IsDirection(control)) tools.Children.Add(Tool("whole", "Move the whole D-pad", () => App.PickUp(PadControl.DPad)));
         tools.Children.Add(Tool("done", "Done", Leave));
         if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", "Change the quick menu", () => App.Open(new QuickMenuDialog(App))));
 
@@ -97,6 +92,13 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         if (Map.RoleOf(control) == PadControl.RightTrigger && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerVibration))
         {
             side.Children.Add(Switch("buzz", "Vibrate when it clicks", App.Library.Current.Settings.TriggerVibration > 0, () => App.Library.Change("Trigger vibration", p => p with { Settings = p.Settings with { TriggerVibration = p.Settings.TriggerVibration > 0 ? 0 : UsualVibration } })));
+        }
+        if (CanSlide)
+        {
+            var slide = Column(6, Switch("slide", "Slide to move the pointer", IsSliding, () => App.Library.Change("Touchpad", p => p with { Settings = p.Settings with { TouchpadSpeed = p.Settings.TouchpadSpeed > 0 ? 0 : 1 } })));
+            // Its lowest step is not off, since the switch does that and the slider would vanish below the focus.
+            if (IsSliding) slide.Children.Add((_slideSpeed ??= new StepSlider(App, "touchpad.speed", "Touchpad speed", 0.4, Side, v => v switch { < 0.8 => "Slow", < 1.6 => "Medium", _ => "Fast" }) { Least = 0.2 }).Build());
+            side.Children.Add(slide);
         }
         if (CanTilt) side.Children.Add(Switch("tilt", "Tilt to aim while held", App.Library.Current.Settings.GyroSpeed > 0, () => App.Library.Change("Tilt to aim", p => p with { Settings = p.Settings with { GyroSpeed = p.Settings.GyroSpeed > 0 ? 0 : 1 } })));
         side.Children.AddRange([new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools]);
