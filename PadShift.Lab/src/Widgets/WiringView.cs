@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using PadShift.Core.Input;
+using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Widgets;
 
@@ -16,7 +17,7 @@ internal sealed class WiringView(IReadOnlyDictionary<PadControl, WiringView.Wire
 
     private PadControl? _chosen;
 
-    static WiringView() => AffectsRender<WiringView>(TextElement.ForegroundProperty);
+    static WiringView() => AffectsRender<WiringView>(TextElement.ForegroundProperty, Tint.AccentProperty);
 
     public PadControl? Chosen
     {
@@ -37,8 +38,8 @@ internal sealed class WiringView(IReadOnlyDictionary<PadControl, WiringView.Wire
         }
 
         if (_chosen is not { } chosen || !wires.TryGetValue(chosen, out var wire)) return;
-        DrawWire(context, chosen, new Pen(ink, 2, lineCap: PenLineCap.Round));
-        context.DrawEllipse(ink, null, wire.End, 4, 4);
+        DrawWire(context, chosen, new Pen(Tint.Of(this), 2, lineCap: PenLineCap.Round));
+        context.DrawEllipse(Tint.Of(this), null, wire.End, 4, 4);
     }
 
     // Passes behind the other buttons, so it cannot seem to belong to one of them.

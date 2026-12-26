@@ -16,7 +16,7 @@ internal sealed class ValueSlider : Control
     // Room for the knob at both ends of the line, and for the number after it.
     private const double Inset = 9;
     private const double RoomForNumber = 72;
-    private const double Thickness = 4;
+    private const double Thickness = 10;
     // Taking hold this close to the knob does not move it.
     private const double Reach = 10;
     private readonly Parameter _parameter;
@@ -27,7 +27,7 @@ internal sealed class ValueSlider : Control
     // The value before the pointer took hold, and how far from the knob's middle it did.
     private (double Value, double Offset)? _grabbed;
 
-    static ValueSlider() => AffectsRender<ValueSlider>(TextElement.ForegroundProperty);
+    static ValueSlider() => AffectsRender<ValueSlider>(TextElement.ForegroundProperty, Tint.AccentProperty);
 
     /// <param name="isPercent">Shows a factor such as 0.35 as 35 %.</param>
     public ValueSlider(Parameter parameter, double value, bool isPercent)
@@ -70,16 +70,16 @@ internal sealed class ValueSlider : Control
 
     public override void Render(DrawingContext context)
     {
-        var ink = TextElement.GetForeground(this);
+        var (ink, accent) = (TextElement.GetForeground(this), Tint.Of(this));
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         var middle = Bounds.Height / 2;
         var knob = new Point(PlaceOf(_slide.Value), middle);
         var standard = PlaceOf(PartOf(_parameter.Default));
-        using (context.PushOpacity(0.22)) context.DrawLine(LineOf(ink), new Point(Inset, middle), new Point(PlaceOf(1), middle));
-        using (context.PushOpacity(0.6)) context.DrawLine(new Pen(ink, 1.5, lineCap: PenLineCap.Round), new Point(standard, middle - 7), new Point(standard, middle + 7));
-        context.DrawLine(LineOf(ink), new Point(Inset, middle), knob);
-        using (context.PushOpacity(0.25 * _grip.Value)) context.DrawEllipse(ink, null, knob, 13, 13);
-        context.DrawEllipse(ink, null, knob, 7, 7);
+        using (context.PushOpacity(0.16)) context.DrawLine(LineOf(ink), new Point(Inset, middle), new Point(PlaceOf(1), middle));
+        using (context.PushOpacity(0.6)) context.DrawLine(new Pen(ink, 1.5, lineCap: PenLineCap.Round), new Point(standard, middle - 9), new Point(standard, middle + 9));
+        context.DrawLine(LineOf(accent), new Point(Inset, middle), knob);
+        using (context.PushOpacity(0.35 * _grip.Value)) context.DrawEllipse(accent, null, knob, 13, 13);
+        context.DrawEllipse(ink, null, knob, 7.5, 7.5);
 
         var typeface = new Typeface(TextElement.GetFontFamily(this), weight: FontWeight.SemiBold);
         var number = new FormattedText(Reading, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 14.5, ink);

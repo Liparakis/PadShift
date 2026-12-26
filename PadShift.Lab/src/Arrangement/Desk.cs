@@ -92,8 +92,8 @@ internal sealed class Desk
 
             if (!piece.HasFrame) continue;
             root.ZIndex = isCurrent ? 1 : 0;
-            root.Background = new ImmutableSolidColorBrush(_app.Skin.Mix(isCurrent ? 0.13 : 0.07), 0.9);
-            root.BorderBrush = isCurrent ? _app.Skin.Edge : Brushes.Transparent;
+            root.Background = new ImmutableSolidColorBrush(_app.Skin.Mix(isCurrent ? 0.1 : 0.07), 0.92);
+            root.BorderBrush = _app.Skin.Line;
         }
     }
 
@@ -183,7 +183,7 @@ internal sealed class Desk
         if (IsArranging) layers.Children.AddRange([BuildCover(piece), BuildGrip(piece)]);
         var root = _roots[piece] = new Border
         {
-            Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(26), BorderThickness = new Thickness(piece.HasFrame ? 1.5 : 0),
+            Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(26), BorderThickness = new Thickness(piece.HasFrame ? 1 : 0),
             Background = Brushes.Transparent, Child = layers, RenderTransformOrigin = RelativePoint.TopLeft,
         };
         AutomationProperties.SetName(root, piece.Screen.Title);

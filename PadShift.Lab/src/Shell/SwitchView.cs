@@ -5,21 +5,30 @@ using Avalonia.Media;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>A switch, drawn in the color of the text around it. The knob's side and the filling both show the state.</summary>
+/// <summary>A switch. The knob's side and the filling both show the state.</summary>
+/// <remarks>Kept between builds, so the knob slides across.</remarks>
 internal sealed class SwitchView : Control
 {
-    private readonly bool _isOn;
+    private readonly Glide _knob;
 
-    static SwitchView() => AffectsRender<SwitchView>(TextElement.ForegroundProperty);
+    static SwitchView() => AffectsRender<SwitchView>(TextElement.ForegroundProperty, Tint.AccentProperty);
 
-    public SwitchView(bool isOn) => (_isOn, Width, Height) = (isOn, 44, 24);
+    public SwitchView(bool isOn)
+    {
+        (Width, Height) = (44, 26);
+        _knob = new Glide(this, isOn ? 1 : 0, InvalidateVisual);
+    }
+
+    public void Set(bool isOn, bool isStill) => _knob.To(isOn ? 1 : 0, isStill);
 
     public override void Render(DrawingContext context)
     {
-        var ink = TextElement.GetForeground(this);
-        var knob = new Point(_isOn ? Width - 12 : 12, 12);
-        using (context.PushOpacity(_isOn ? 1 : 0.6)) context.DrawRectangle(null, new Pen(ink, 2), new RoundedRect(new Rect(1, 1, Width - 2, Height - 2), 11));
-        using (context.PushOpacity(_isOn ? 0.35 : 0)) context.DrawRectangle(ink, null, new RoundedRect(new Rect(1, 1, Width - 2, Height - 2), 11));
-        using (context.PushOpacity(_isOn ? 1 : 0.6)) context.DrawEllipse(ink, null, knob, 7, 7);
+        var (ink, on) = (TextElement.GetForeground(this), _knob.Value);
+        var track = new RoundedRect(new Rect(0, 0, Width, Height), Height / 2);
+        var knob = new Point(double.Lerp(13, Width - 13, on), Height / 2);
+        using (context.PushOpacity(0.22 * (1 - on))) context.DrawRectangle(ink, null, track);
+        using (context.PushOpacity(on)) context.DrawRectangle(Tint.Of(this), null, track);
+        using (context.PushOpacity(1 - on)) context.DrawEllipse(ink, null, knob, 8, 8);
+        using (context.PushOpacity(on)) context.DrawEllipse(Tint.On(this), null, knob, 8, 8);
     }
 }

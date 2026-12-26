@@ -7,20 +7,22 @@ namespace PadShift.Lab.Shell;
 /// <remarks>UI thread only. It asks for frames only while it moves, so it costs nothing at rest.</remarks>
 internal sealed class Glide
 {
-    private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(65);
+    private static readonly TimeSpan Usual = TimeSpan.FromMilliseconds(65);
     private static readonly TimeSpan LongestStep = TimeSpan.FromMilliseconds(50);
     private const double Close = 0.001;
     private readonly Visual _host;
     private readonly Action _moved;
+    private readonly TimeSpan _pace;
     private TimeSpan? _last;
     private double _target;
     private bool _isRunning;
 
     /// <param name="host">What is animated. A page that is built again may remove it and put it back.</param>
     /// <param name="moved">Called after every step.</param>
-    public Glide(Visual host, double start, Action moved)
+    /// <param name="pace">How long it takes to cover about two thirds of the way.</param>
+    public Glide(Visual host, double start, Action moved, TimeSpan? pace = null)
     {
-        (_host, _moved, Value, _target) = (host, moved, start, start);
+        (_host, _moved, Value, _target, _pace) = (host, moved, start, start, pace ?? Usual);
         host.AttachedToVisualTree += (_, _) => Run();
     }
 
@@ -42,7 +44,7 @@ internal sealed class Glide
             _isRunning = false;
             var passed = _last is { } last && now - last < LongestStep ? now - last : TimeSpan.FromMilliseconds(16);
             _last = now;
-            var next = _target + (Value - _target) * Math.Exp(-passed / Pace);
+            var next = _target + (Value - _target) * Math.Exp(-passed / _pace);
             Step(Math.Abs(next - _target) < Close ? _target : next);
             Run();
         });

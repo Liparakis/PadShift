@@ -15,17 +15,17 @@ namespace PadShift.Lab.Dialogs;
 /// What is not needed every day, in one list. Left and right change the row in use at once, and the controller beside the
 /// list shows what that does.
 /// </summary>
-/// <remarks>Everything that can be pressed has a background. A solid one is in use, and a ring is where the user is.</remarks>
 internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string PauseId = "pause";
-    private const double RowHeight = 44;
-    private const double NameWidth = 208;
+    private const double RowHeight = 46;
+    private static readonly string[] OffOn = ["Off", "On"];
 
     /// <param name="Use">Puts the choice with this index in use.</param>
     private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
 
     private readonly PadPreview _preview = new();
+    private readonly Dictionary<string, SegmentView> _segments = [];
     private readonly TextBlock _about = new() { FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MinHeight = 50 };
     private string _focused = "look";
 
@@ -37,9 +37,9 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         new("look", "Look", [.. Theme.All.Select(t => t.Name)], Theme.All.ToList().IndexOf(Theme), i => App.UseTheme(Theme.All[i])),
         new("rumble", "Vibration", [.. Vibration.Levels.Select(l => l.Name)], Vibration.Nearest(Settings.RumbleStrength), Vibrate),
         new("games", "In full-screen games", ["Rest", "Stay on"], Settings.SilentInFullscreen > 0 ? 0 : 1, i => Change("Full-screen games", s => s with { SilentInFullscreen = 1 - i })),
-        new("animations", "Animations", ["Off", "On"], App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
-        new("learn", "Learn how I move", ["Off", "On"], App.Session.Habits.IsOn ? 1 : 0, Learn),
-        new("startup", "Start with Windows", ["Off", "On"], StartupEntry.IsOn ? 1 : 0, Start),
+        new("animations", "Animations", OffOn, App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
+        new("learn", "Learn how I move", OffOn, App.Session.Habits.IsOn ? 1 : 0, Learn),
+        new("startup", "Start with Windows", OffOn, StartupEntry.IsOn ? 1 : 0, Start),
     ];
 
     public override string Title => "Settings";
@@ -79,58 +79,49 @@ internal sealed class SettingsDialog(AppWindow app) : Shell.Screen(app)
         side.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(side, 1);
         ShowPreview();
-        return Column(18, new Border { Padding = new Thickness(16, 0), Child = Heading(Title, 30) }, new Grid { ColumnDefinitions = new ColumnDefinitions("560,*"), ColumnSpacing = 44, Children = { list, side } });
+        return Column(14, new Border { Padding = new Thickness(16, 0), Child = Heading(Title, 30) }, new Grid { ColumnDefinitions = new ColumnDefinitions("560,*"), ColumnSpacing = 44, Children = { list, side } });
     }
 
     private Border BuildSetting(Setting setting)
     {
-        var choices = Row(6, [.. setting.Choices.Select((name, i) => BuildChoice(name, i == setting.Used, () => setting.Use(i)))]);
-        return BuildRow(setting.Id, setting.Name, choices, () => setting.Use((setting.Used + 1) % setting.Choices.Length), $"{setting.Name}: {setting.Choices[setting.Used]}");
+        Control value = setting.Choices == OffOn ? Knob(setting.Id, setting.Used == 1) : BuildSegments(setting);
+        return BuildRow(setting.Id, setting.Name, value, () => setting.Use((setting.Used + 1) % setting.Choices.Length), $"{setting.Name}: {setting.Choices[setting.Used]}");
     }
 
-    private Border BuildChoice(string name, bool isUsed, Action use)
+    private SegmentView BuildSegments(Setting setting)
     {
-        var choice = BuildPill(name, isUsed);
-        choice.PointerPressed += (_, e) =>
-        {
-            e.Handled = true;
-            use();
-        };
-        return choice;
+        if (!_segments.TryGetValue(setting.Id, out var view)) _segments[setting.Id] = view = new SegmentView(setting.Choices, setting.Used, setting.Use);
+        (view.Parent as Panel)?.Children.Remove(view);
+        view.Show(setting.Used, Theme, App.PrefersStillness);
+        return view;
     }
-
-    private Border BuildPill(string name, bool isUsed) => new()
-    {
-        Background = isUsed ? Theme.Ink : Theme.Raised, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0),
-        Child = new TextBlock { Text = name, FontSize = 17, Foreground = isUsed ? Theme.Paper : Theme.Ink, VerticalAlignment = VerticalAlignment.Center },
-    };
 
     private Border BuildPause()
     {
         var name = IsPaused ? "Go on" : "Pause now";
-        var ways = Row(8, BuildPill(name, false), Text("or hold", 17, Theme.Quiet), Glyph(PadControl.View, 24), Text("+", 17, Theme.Quiet), Glyph(PadControl.Menu, 24));
+        var ways = Row(8, new Border { Background = Theme.Line, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0), Child = Text(name, 17) }, Text("or hold", 17, Theme.Quiet), Glyph(PadControl.View, 24), Text("+", 17, Theme.Quiet), Glyph(PadControl.Menu, 24));
         return BuildRow(PauseId, "Pause", ways, App.Session.ToggleStopped, name);
     }
 
     // The arrow says that this leads somewhere else.
     private Border BuildLink(string id, string name, Action open)
     {
-        var arrow = new IconView("M9 5L16 12L9 19", 18) { HorizontalAlignment = HorizontalAlignment.Right };
-        return BuildRow(id, name, arrow, open, name, isFilled: true);
+        var arrow = new IconView("M9 5L16 12L9 19", 18) { Margin = new Thickness(0, 0, 4, 0) };
+        return BuildRow(id, name, arrow, open, name);
     }
 
-    // The space around a row keeps its ring off the buttons of the next one.
-    private Border BuildRow(string id, string name, Control value, Action press, string label, bool isFilled = false)
+    // The space around a row keeps the outline off the next one.
+    private Border BuildRow(string id, string name, Control value, Action press, string label)
     {
         value.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(value, 1);
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions(isFilled ? "*,Auto" : $"{NameWidth},*"), Children = { Text(name, 18), value } };
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label)
         {
-            IsFilled = isFilled, Height = RowHeight, Padding = new Thickness(16, 0), CornerRadius = new CornerRadius(14),
+            IsFilled = true, Height = RowHeight, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(16),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
-        return new Border { Padding = new Thickness(0, 4), Child = button };
+        return new Border { Padding = new Thickness(0, 3.5), Child = button };
     }
 
     private void Vibrate(int level)

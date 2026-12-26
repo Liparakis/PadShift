@@ -6,6 +6,7 @@ using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Core.Motion;
 using PadShift.Core.Settings;
+using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Widgets;
 
@@ -24,7 +25,7 @@ internal sealed class ResponsePlot(LabSettings settings) : Control
     private LabSettings _settings = settings;
     private double _tilt;
 
-    static ResponsePlot() => AffectsRender<ResponsePlot>(TextElement.ForegroundProperty);
+    static ResponsePlot() => AffectsRender<ResponsePlot>(TextElement.ForegroundProperty, Tint.AccentProperty);
 
     public LabSettings Settings
     {
@@ -49,7 +50,7 @@ internal sealed class ResponsePlot(LabSettings settings) : Control
 
     public override void Render(DrawingContext context)
     {
-        var ink = TextElement.GetForeground(this);
+        var (ink, accent) = (TextElement.GetForeground(this), Tint.Of(this));
         var line = Enumerable.Range(0, Points + 1).Select(i => PlaceOf(i / (double)Points)).ToList();
         for (var speed = 0.0; speed <= Scale; speed += SpeedPerLine)
         {
@@ -59,8 +60,8 @@ internal sealed class ResponsePlot(LabSettings settings) : Control
 
         using (context.PushClip(new Rect(Bounds.Size)))
         {
-            using (context.PushOpacityMask(Shade, new Rect(Bounds.Size))) context.DrawGeometry(ink, null, new PolylineGeometry([.. line, new Point(Bounds.Width, Bounds.Height), new Point(0, Bounds.Height)], true));
-            context.DrawGeometry(null, new Pen(ink, 3, lineJoin: PenLineJoin.Round), new PolylineGeometry(line, false));
+            using (context.PushOpacityMask(Shade, new Rect(Bounds.Size))) context.DrawGeometry(accent, null, new PolylineGeometry([.. line, new Point(Bounds.Width, Bounds.Height), new Point(0, Bounds.Height)], true));
+            context.DrawGeometry(null, new Pen(accent, 3, lineJoin: PenLineJoin.Round), new PolylineGeometry(line, false));
         }
 
         var dot = PlaceOf(_tilt);

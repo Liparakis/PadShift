@@ -7,16 +7,19 @@ using PixelRect = PadShift.Core.Geometry.PixelRect;
 namespace PadShift.Lab.Overlay;
 
 /// <summary>
-/// Overlay colors and text. Black, white, and gray only. States differ in shape and never only in brightness.
+/// Overlay colors and text. Black, white, and gray, with one accent for what is chosen or on. States differ in shape and never only in brightness.
 /// </summary>
 internal static class OverlayPalette
 {
     public static readonly Color Light = Colors.White;
     public static readonly Color Ink = Color.FromRgb(8, 8, 11);
+    /// <summary>What is chosen or on. PadShift's own window uses it too.</summary>
+    public static readonly Color Accent = Color.FromRgb(251, 113, 133);
+    public static readonly IBrush Chosen = new ImmutableSolidColorBrush(Accent);
     public static readonly IBrush Text = Brushes.White;
     public static readonly IBrush QuietText = new ImmutableSolidColorBrush(Color.FromRgb(210, 210, 215));
     public static readonly IBrush InkFill = new ImmutableSolidColorBrush(Ink);
-    public static readonly IBrush Shade = new ImmutableSolidColorBrush(Color.FromArgb(242, 16, 16, 20));
+    public static readonly IBrush Shade = new ImmutableSolidColorBrush(Color.FromArgb(242, 24, 18, 19));
     private static readonly IPen Hairline = Line(Color.FromArgb(82, 255, 255, 255), 1);
     private static readonly Typeface Face = new("Helvetica Neue, Helvetica, Arial");
 

@@ -22,6 +22,7 @@ Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery
 - Computational efficiency is a first-class requirement. Discovery must not measurably slow the applications it reads. Results are compared with discovery disabled.
 - Navigation reads local snapshots and never waits for discovery. Stale snapshots must not cause unintended clicks.
 - **Discovery quality is allowed to degrade. Desktop responsiveness is not.** Costs are remembered for each app.
+- Look (2026-12-26, after the user's favorite taskbar app, Smooth): warm near-black panels with a hairline edge. The coral accent only marks what is on, chosen, or focused. One outline slides to the focused button, and screens grow out of the button that opened them. Turning **Animations** off makes all of it instant, except short color fades. Smooth is GPL software, so only its look was studied and none of its code or assets may be used.
 - RT is click and drag. Pointer stabilization during the pull is adjustable and can be turned off.
 - LB is window manipulation and acts at once with the first other input. Released alone, it is "previous tab".
 - B is Back, with hold for Escape, for now.

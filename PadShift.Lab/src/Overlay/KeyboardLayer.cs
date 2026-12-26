@@ -115,7 +115,7 @@ internal static class KeyboardLayer
         {
             var box = new Rect(Padding + i * width, Padding, width, WordHeight).Deflate(Gap / 2);
             var isSelected = view.Style == KeyboardStyle.OneByOne && view.Row < 0 && view.Index == i;
-            if (isSelected) context.DrawRectangle(Brushes.White, null, box, 12, 12);
+            if (isSelected) context.DrawRectangle(OverlayPalette.Chosen, null, box, 12, 12);
             DrawText(context, view.Words[i], 24, box.Center, isSelected ? OverlayPalette.InkFill : OverlayPalette.QuietText);
             if (view.Style == KeyboardStyle.OneByOne) continue;
 
@@ -133,7 +133,7 @@ internal static class KeyboardLayer
 
         // Shift shows that it is on by a bar as well, since white already means selected.
         if (isSelected && MonotonicClock.Now - view.PressedAt < PressSeconds) box = box.Deflate(4);
-        context.DrawRectangle(isSelected ? Brushes.White : isCharacter ? KeyFill : ToolFill, null, box, 12, 12);
+        context.DrawRectangle(isSelected ? OverlayPalette.Chosen : isCharacter ? KeyFill : ToolFill, null, box, 12, 12);
         var ink = isSelected ? OverlayPalette.InkFill : OverlayPalette.Text;
         if (isCharacter)
         {

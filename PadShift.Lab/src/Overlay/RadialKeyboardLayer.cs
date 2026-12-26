@@ -27,7 +27,7 @@ internal static class RadialKeyboardLayer
             var middle = center + new Vector(Math.Sin(angle), -Math.Cos(angle)) * Ring;
             var isChosen = view.Group == group;
             if (RadialKeys.At(group, 0, view.IsNumbers) is null) continue;
-            context.DrawEllipse(isChosen ? Brushes.White : Fill, null, middle, GroupRadius, GroupRadius);
+            context.DrawEllipse(isChosen ? OverlayPalette.Chosen : Fill, null, middle, GroupRadius, GroupRadius);
             for (var place = 0; place < Sides.Length; place++)
             {
                 if (LabelOf(view, group, place) is { } text) KeyboardLayer.DrawText(context, text, 25, middle + Sides[place] * 31, isChosen ? OverlayPalette.InkFill : OverlayPalette.Text);

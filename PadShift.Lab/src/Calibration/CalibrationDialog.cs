@@ -180,8 +180,8 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
     {
         var row = Row(20, [.. Enumerable.Range(0, Pulls).Select(i => new Border
         {
-            Width = 44, Height = 44, CornerRadius = new Avalonia.CornerRadius(22), BorderBrush = Theme.Ink, BorderThickness = new Avalonia.Thickness(2.5),
-            Background = i < _peaks.Count ? Theme.Ink : null,
+            Width = 44, Height = 44, CornerRadius = new Avalonia.CornerRadius(22), BorderBrush = Theme.Accent, BorderThickness = new Avalonia.Thickness(2.5),
+            Background = i < _peaks.Count ? Theme.Accent : null,
         })]);
         row.VerticalAlignment = VerticalAlignment.Center;
         return row;

@@ -22,7 +22,7 @@ internal sealed class DragLayer : Canvas
 
     public void ShowGuides(Theme theme, double? vertical, double? horizontal)
     {
-        _vertical.Stroke = _horizontal.Stroke = theme.Edge;
+        _vertical.Stroke = _horizontal.Stroke = theme.Accent;
         (_vertical.IsVisible, _horizontal.IsVisible) = (vertical is not null, horizontal is not null);
         SetLeft(_vertical, vertical ?? 0);
         SetTop(_horizontal, horizontal ?? 0);
@@ -34,8 +34,8 @@ internal sealed class DragLayer : Canvas
         {
             _ghost = new Border
             {
-                Background = theme.Ink, CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 8),
-                Child = new TextBlock { Text = text, Foreground = theme.Paper, FontSize = 17, FontWeight = FontWeight.SemiBold },
+                Background = theme.Accent, CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 8),
+                Child = new TextBlock { Text = text, Foreground = theme.OnAccent, FontSize = 17, FontWeight = FontWeight.SemiBold },
             };
             Children.Add(_ghost);
         }

@@ -18,7 +18,7 @@ internal static class QuickMenuLayer
     private static readonly IBrush Veil = new ImmutableSolidColorBrush(Color.FromArgb(150, 0, 0, 0));
     private static readonly IBrush EmptyFill = new ImmutableSolidColorBrush(Color.FromArgb(120, 16, 16, 20));
     // PadShift's own window has nothing bright behind the wheel, so its slices are as light as the other buttons there.
-    private static readonly IBrush EditedSlice = new ImmutableSolidColorBrush(Color.FromRgb(43, 43, 43)), EditedMiddle = new ImmutableSolidColorBrush(Color.FromRgb(28, 28, 28));
+    private static readonly IBrush EditedSlice = new ImmutableSolidColorBrush(Color.FromRgb(43, 38, 39)), EditedMiddle = new ImmutableSolidColorBrush(Color.FromRgb(32, 26, 27));
     private static readonly IPen Edge = OverlayPalette.Line(Color.FromArgb(60, 255, 255, 255), 1.2);
     private static readonly Geometry[] Slices = [.. Enumerable.Range(0, QuickMenuLayout.Places).Select(p => Slice(p, 1, default))];
 
@@ -77,7 +77,7 @@ internal static class QuickMenuLayer
         using var _ = context.PushTransform(Matrix.CreateTranslation(isChosen && !isEditing ? way * Pushed : default));
         if (view.Layout.Actions[place] is not { } action)
         {
-            context.DrawGeometry(isChosen ? Brushes.White : isEditing ? EditedSlice : EmptyFill, null, Slices[place]);
+            context.DrawGeometry(isChosen ? OverlayPalette.Chosen : isEditing ? EditedSlice : EmptyFill, null, Slices[place]);
             if (!isEditing) return;
             var (at, pen) = ((Point)(way * (Outer + Inner) / 2), OverlayPalette.Line(isChosen ? OverlayPalette.Ink : OverlayPalette.Light, 3));
             context.DrawLine(pen, at - new Vector(13, 0), at + new Vector(13, 0));
@@ -85,7 +85,7 @@ internal static class QuickMenuLayer
             return;
         }
 
-        context.DrawGeometry(isChosen ? Brushes.White : isEditing ? EditedSlice : OverlayPalette.Shade, isChosen ? OverlayPalette.Outline(0) : Edge, Slices[place]);
+        context.DrawGeometry(isChosen ? OverlayPalette.Chosen : isEditing ? EditedSlice : OverlayPalette.Shade, isChosen ? OverlayPalette.Outline(0) : Edge, Slices[place]);
         var ink = isChosen ? OverlayPalette.Ink : OverlayPalette.Light;
         var text = OverlayPalette.Label(nameOf(action), TextSize, isChosen ? OverlayPalette.InkFill : null);
         (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (138, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);

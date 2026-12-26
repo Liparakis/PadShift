@@ -48,7 +48,8 @@ internal sealed class AppWindow : Window
     private readonly Panel _windowButtonLayer = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
     private bool _isClearing;
     private readonly Panel _body = new();
-    private readonly Panel _dialogLayer = new() { IsVisible = false };
+    private readonly DialogStage _stage = new();
+    private readonly FocusLight _light = new();
     private readonly Border _mist = new();
     private readonly ToastView _toast = new();
     private readonly DispatcherTimer _saveTimer;
@@ -95,10 +96,10 @@ internal sealed class AppWindow : Window
         _windowButtons = new WindowButtons(this);
         _windowButtonLayer.PointerExited += (_, _) => LeaveWindowButtons();
         _ = new DeskPointer(this, _desk, _controller);
-        var sheet = new Panel { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Children = { _desk.Sheet, _desk.Drag, _dialogLayer, _toast } };
+        var sheet = new Panel { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Children = { _desk.Sheet, _desk.Drag, _stage, _toast } };
         var handle = new Border { Height = TitleBarHeight, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(handle, WindowDecorationsElementRole.TitleBar);
-        _body.Children.AddRange([_mist, handle, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer]);
+        _body.Children.AddRange([_mist, handle, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
         Content = _body;
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
         _saveTimer.Tick += (_, _) => Save();
@@ -251,22 +252,21 @@ internal sealed class AppWindow : Window
     {
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         TextElement.SetForeground(_body, Skin.Ink);
+        Tint.Use(_body, Skin);
         Background = _body.Background = Skin.Paper;
         RequestedThemeVariant = Skin.Variant;
         _mist.Background = Skin.Ink;
         _mist.Opacity = MistStrength;
-        _toast.Use(Skin);
+        _toast.Use(Skin, PrefersStillness);
 
         // Removing the focused control makes Avalonia focus another one that is about to go too.
         _isClearing = true;
         _desk.Build();
-        _dialogLayer.Children.Clear();
+        _stage.Show(_dialog, Skin, () => CloseDialog(), _light.CenterIn(_stage), PrefersStillness);
         _windowButtonLayer.Children.Clear();
         _isClearing = false;
         _windowButtonLayer.Children.Add(_windowButtons.Build());
         _desk.Sheet.IsEnabled = _dialog is null;
-        _dialogLayer.IsVisible = _dialog is not null;
-        if (_dialog is not null) _dialogLayer.Children.Add(new DialogCard(_dialog, Skin, () => CloseDialog()));
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();
@@ -310,6 +310,7 @@ internal sealed class AppWindow : Window
     {
         var reading = Library.Shown == Library.Connected ? Monitor.Latest : default;
         foreach (var piece in _desk.Shown) piece.Screen.Live(reading);
+        _light.Follow(PrefersStillness);
         // Behind another window the buttons belong to that one.
         if (_dialog?.IsRecording != true || IsActive) _dialog?.Live(reading);
         Session.IsRecording = _dialog?.IsRecording == true;
@@ -375,7 +376,7 @@ internal sealed class AppWindow : Window
 
     private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false)
     {
-        Visual layer = _dialog is null ? _desk.Sheet : _dialogLayer;
+        Visual layer = _dialog is null ? _desk.Sheet : _stage.Front;
         var visuals = layer.GetVisualDescendants();
         if (withWindowButtons) visuals = visuals.Concat(_windowButtonLayer.GetVisualDescendants());
         return visuals.OfType<ActionButton>().Where(b => b.Focusable && b.IsEffectivelyEnabled);
@@ -387,6 +388,7 @@ internal sealed class AppWindow : Window
         var isWindowButton = WindowButtons.Owns(button.Id);
         if (isWindowButton && !WindowButtons.Owns(_focus)) _focusBeforeWindowButtons = _focus;
         _focus = button.Id;
+        _light.Show(button, _dialog is null ? _body : _stage, PrefersStillness);
         if (_dialog is not null)
         {
             _dialog.Focused(button.Id);

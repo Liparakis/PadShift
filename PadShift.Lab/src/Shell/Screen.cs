@@ -12,6 +12,9 @@ namespace PadShift.Lab.Shell;
 /// <summary>A widget or a dialog. Built again after every change, so it keeps no control for long.</summary>
 internal abstract class Screen(AppWindow app)
 {
+    // Kept between builds, so a knob slides instead of jumping.
+    private readonly Dictionary<string, SwitchView> _switches = [];
+
     protected AppWindow App { get; } = app;
     protected Theme Theme => App.Skin;
 
@@ -86,15 +89,23 @@ internal abstract class Screen(AppWindow app)
     /// <summary>A list row that turns something on or off.</summary>
     protected ActionButton Switch(string id, string name, bool isOn, Action press)
     {
-        var view = new SwitchView(isOn) { VerticalAlignment = VerticalAlignment.Center };
+        var view = Knob(id, isOn);
         Grid.SetColumn(view, 1);
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 28, Children = { Text(name, 18), view } };
-        
-        // Only a ring while focused. Filled, it would look turned on.
+
         return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, $"{name}, {(isOn ? "on" : "off")}")
         {
             Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
+    }
+
+    /// <summary>The switch of a row, free to be placed in what is being built.</summary>
+    protected SwitchView Knob(string id, bool isOn)
+    {
+        if (!_switches.TryGetValue(id, out var view)) _switches[id] = view = new SwitchView(isOn) { VerticalAlignment = VerticalAlignment.Center };
+        (view.Parent as Panel)?.Children.Remove(view);
+        view.Set(isOn, App.PrefersStillness);
+        return view;
     }
 
     /// <summary>What the control that plays a role is called on the user's controller.</summary>

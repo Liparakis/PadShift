@@ -48,6 +48,6 @@ internal static class ActionLayer
         context.DrawText(label, new Point(x + glyph + gap, center.Y - 12 * unit - label.Height / 2));
         var track = new Rect(center.X - 85 * unit, center.Y + 15 * unit, 170 * unit, 6 * unit);
         context.DrawRectangle(Track, null, track, 3 * unit, 3 * unit);
-        context.DrawRectangle(Brushes.White, null, track.WithWidth(track.Width * Math.Min(1, progress)), 3 * unit, 3 * unit);
+        context.DrawRectangle(OverlayPalette.Chosen, null, track.WithWidth(track.Width * Math.Min(1, progress)), 3 * unit, 3 * unit);
     }
 }

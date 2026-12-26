@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Controls.Documents;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Dialogs;
@@ -311,6 +312,7 @@ internal sealed class ControllerWidget(AppWindow app) : Shell.Screen(app)
         // Filled while the controller is in use, hollow otherwise. The text says the same.
         var isInUse = type == App.Library.Connected && State == SessionState.Running;
         var light = new IconView(Icons.Light, 14, 2.4, isInUse ? Icons.Light : null);
+        if (isInUse) TextElement.SetForeground(light, Theme.Accent);
         var name = Heading(type.Name, 22);
         var state = Text(StateText(type), 13.5, Theme.Quiet);
         (_state, _battery) = (state, App.Monitor.Battery);

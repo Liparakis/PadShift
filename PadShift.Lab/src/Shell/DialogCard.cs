@@ -15,20 +15,71 @@ internal sealed class DialogCard : Panel
     public const string CloseId = "dialog:close";
     // The X lies in the empty edge around the screen, so it never covers anything.
     private const double CloseSize = 28;
+    private const double Growth = 0.07;
+    private static readonly TimeSpan Entering = TimeSpan.FromMilliseconds(48), Leaving = TimeSpan.FromMilliseconds(28);
     private static readonly IBrush Shade = new ImmutableSolidColorBrush(Colors.Black, 0.6);
+    private readonly Border _shade;
+    private readonly Panel _sheet;
+    private readonly ScaleTransform _size = new();
+    private bool _keepsShade;
 
-    public DialogCard(Screen dialog, Theme theme, Action close)
+    /// <param name="origin">What it grows from.</param>
+    public DialogCard(Screen dialog, Theme theme, Action close, Point origin)
     {
-        var card = new Border { Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(20), Background = theme.Panel, Child = dialog.Build() };
+        var card = new Border
+        {
+            Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(28), Background = theme.Panel, Child = dialog.Build(),
+            BorderBrush = theme.Line, BorderThickness = new Thickness(1), BoxShadow = new BoxShadows(new BoxShadow { Blur = 40, OffsetY = 12, Color = Color.FromArgb(120, 0, 0, 0) }),
+        };
         AutomationProperties.SetName(card, dialog.Title);
         var x = new ActionButton(CloseId, ButtonLook.Label, theme, new IconView(Icons.CloseWindow, 14, 2), close, "Close")
         {
-            Width = CloseSize, Height = CloseSize, Margin = new Thickness(8), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+            Width = CloseSize, Height = CloseSize, Margin = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         };
 
         // Larger than the sheet, so the shade also covers a window of another shape.
-        var shade = new Border { Background = Shade, Margin = new Thickness(-DeskLayout.Sheet.Width) };
-        shade.PointerPressed += (_, _) => close();
-        Children.AddRange([shade, new Panel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { card, x } }]);
+        _shade = new Border { Background = Shade, Margin = new Thickness(-DeskLayout.Sheet.Width) };
+        _shade.PointerPressed += (_, _) => close();
+        var middle = new Panel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { card, x } };
+        _sheet = new Panel { Children = { middle }, RenderTransform = _size, RenderTransformOrigin = new RelativePoint(origin, RelativeUnit.Absolute) };
+        Children.AddRange([_shade, _sheet]);
+    }
+
+    /// <summary>How far it is open, from 0 to 1.</summary>
+    public double Shown { get; private set; } = 1;
+
+    /// <param name="keepsShade">True when another screen was open, so the window behind is dark already.</param>
+    public void Enter(double from, bool keepsShade, bool isStill)
+    {
+        _keepsShade = keepsShade;
+        if (!isStill) Move(from, 1, Entering, () => { });
+    }
+
+    /// <summary>Shrinks away. It can no longer be used meanwhile.</summary>
+    public void Leave(Action left, bool isStill)
+    {
+        (IsHitTestVisible, _keepsShade) = (false, false);
+        if (isStill) left();
+        else Move(Shown, 0, Leaving, left);
+    }
+
+    private void Move(double from, double to, TimeSpan pace, Action arrived)
+    {
+        Glide? glide = null;
+        glide = new Glide(this, from, () =>
+        {
+            Apply(glide!.Value);
+            if (glide.Value == to) arrived();
+        }, pace);
+        Apply(from);
+        glide.To(to, false);
+    }
+
+    private void Apply(double shown)
+    {
+        Shown = shown;
+        _sheet.Opacity = shown;
+        _shade.Opacity = _keepsShade ? 1 : shown;
+        _size.ScaleX = _size.ScaleY = 1 - Growth * (1 - shown);
     }
 }

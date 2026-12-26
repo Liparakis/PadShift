@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using PadShift.Core.Settings;
 using PadShift.Lab.Dialogs;
@@ -54,10 +53,9 @@ internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app)
     }
 
     // The bar shows the state by shape, not only by brightness.
-    private static StackPanel Mark(IconView icon, bool isOn)
+    private StackPanel Mark(IconView icon, bool isOn)
     {
-        var bar = new Border { Width = 18, Height = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Center, Opacity = isOn ? 1 : 0 };
-        bar[!Border.BackgroundProperty] = icon[!TextElement.ForegroundProperty];
+        var bar = new Border { Width = 18, Height = 3, CornerRadius = new CornerRadius(1.5), HorizontalAlignment = HorizontalAlignment.Center, Opacity = isOn ? 1 : 0, Background = Theme.Accent };
         icon.Opacity = isOn ? 1 : 0.5;
         return Column(3, icon, bar);
     }

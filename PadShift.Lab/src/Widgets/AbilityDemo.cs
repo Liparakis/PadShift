@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using PadShift.Core.Settings;
+using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Widgets;
 
@@ -43,7 +44,7 @@ internal sealed class AbilityDemo : Control
     private double _time = Rest;
     private bool _isPlaying;
 
-    static AbilityDemo() => AffectsRender<AbilityDemo>(TextElement.ForegroundProperty);
+    static AbilityDemo() => AffectsRender<AbilityDemo>(TextElement.ForegroundProperty, Tint.AccentProperty);
 
     public AbilityDemo() => (Width, Height) = (Stage.Width, Stage.Height);
 
@@ -73,10 +74,10 @@ internal sealed class AbilityDemo : Control
     {
         var ink = TextElement.GetForeground(this);
         var at = PlaceAt(_time);
-        foreach (var button in _scene.Buttons) DrawButton(context, ink, button, BoxOf(button).Contains(at));
+        foreach (var button in _scene.Buttons) DrawButton(context, BoxOf(button).Contains(at) ? Tint.Of(this) : ink, button, BoxOf(button).Contains(at));
 
         using (context.PushOpacity(0.22)) context.DrawGeometry(null, new Pen(ink, 1.5, new DashStyle([1, 3], 0), PenLineCap.Round), _scene.Path);
-        foreach (var landing in _scene.Landings) DrawRipple(context, ink, (_time - landing) / RippleLength, PlaceAt(landing + 0.04));
+        foreach (var landing in _scene.Landings) DrawRipple(context, Tint.Of(this), (_time - landing) / RippleLength, PlaceAt(landing + 0.04));
 
         // Fades out and in again, so the way back to the start is not a jump.
         using (context.PushOpacity(Math.Clamp(Math.Min(_time, 1 - _time) / Fade, 0, 1)))

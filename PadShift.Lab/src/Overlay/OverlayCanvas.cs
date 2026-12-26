@@ -72,6 +72,9 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         var opacity = fade <= 0 ? 1 : Math.Clamp(state.MenuAge / fade, 0, 1);
         IsMoving |= opacity < 1;
         using var _ = context.PushOpacity(opacity);
+        // Opens out of the middle, fast at first.
+        var (size, x, y) = (1 - 0.1 * Math.Pow(1 - opacity, 3), (display.Left + display.Right) / 2.0, (display.Top + display.Bottom) / 2.0);
+        using var grown = context.PushTransform(Matrix.CreateTranslation(-x, -y) * Matrix.CreateScale(size, size) * Matrix.CreateTranslation(x, y));
         QuickMenuLayer.Draw(context, menu, id => menu.Names?.GetValueOrDefault(id) ?? state.NameOf(id), display, unit, state.Symbols, state.Settings.Controls, state.View.Abilities);
     }
 
