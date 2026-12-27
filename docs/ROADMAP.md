@@ -13,7 +13,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 3 | Profiles that inherit: factory, personal, category, app | Without it, one change must be repeated in every profile. Best before Workshop | Built, categories not tried |
 | 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Built. The three styles are kept by the owner. The rest is not tried |
 | 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Removed by the owner on 2026-12-26. The calibration stays |
-| 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built. Trigger resistance and the touchpad are tried, the rest is not |
+| 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built. Trigger resistance, the touchpad and tilt aiming are tried, the rest is not |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner, and so was updating to beta 5 across the new package name. Missing: hours of real use, signing |
 
 ## By area
@@ -28,7 +28,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel that opens from a slice or a button, own size and place | None |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display, a wheel of open windows | Checks with displays of different scaling |
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
-| Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Not tried: battery, gyro, vibration in the clicking trigger | None |
+| Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Tilt aiming is tried (2026-12-27): it feels nice, the owner prefers the stick, so it stays an option that is off. Not tried: battery, vibration in the clicking trigger | None |
 | Adapting | Calibration in one minute, habit learning in small steps, both can be undone or turned off, going back to an earlier calibration | None |
 | Speed | Reading in small steps, cost memory, pauses when idle or in games | Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
 | Reliability | Releases on unplugging, locking and crashes, one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, and an administrator window. Two controllers were only tried with virtual ones |
