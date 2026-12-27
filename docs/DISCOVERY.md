@@ -93,7 +93,20 @@ Chrome only, 26 December 2026, a page with 3,500 buttons in one flat list, debug
 - The processor time was higher in the median, but the ranges overlap.
 - PadShift may already have been reading this Discord before, so this says nothing about the very first contact.
 
-File Explorer and Windows Settings are not compared yet. Windows opened by a test stay behind the app in use, and a covered window is not read. They must be open and visible. The panel can also run a comparison: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
+**File Explorer and Windows Settings**, 27 December 2026, windows opened by the test and kept visible, release build, one run each. Same method: 6 pairs of 1.5 seconds, the window reported as changed about twice a second. Median and range.
+
+| | File Explorer off | on | Settings off | on |
+|---|---|---|---|---|
+| Longest stall in a phase | 0.3 ms (0.2 to 2.6) | 0.4 ms (0.2 to 0.7) | 0.3 ms (0.2 to 0.3) | 2.4 ms (1.7 to 3.1) |
+| 99 of 100 answers within | 0.2 ms | 0.2 ms | 0.2 ms | 0.3 ms |
+| The app's processor time, share of a core | 2.1% (0.0 to 7.3) | 2.1% (1.0 to 9.3) | 2.1% (0.0 to 3.1) | 8.3% (6.2 to 12.4) |
+
+- File Explorer (141 targets): no measurable difference. The first read stalled it for 8.9 ms.
+- Settings (30 targets): a real but small cost. The longest stall stays far below one frame of 16.7 ms. The first read stalled it for 2.5 ms.
+- PadShift also heard events from a Chrome window during the File Explorer run, so not every read in it was File Explorer.
+- An app that does not change is not read again, so this is more than it costs in ordinary use.
+
+A covered window is not read, so windows in a test must stay visible. The panel can also run a comparison: see [LAB.md](LAB.md#measuring-the-effect-on-an-app).
 
 ### PadShift at rest
 
