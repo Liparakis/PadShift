@@ -118,6 +118,7 @@ internal sealed class UserActions
     {
         ActionKind.Cmd => $"@echo off\r\nrem {name}\r\nrem Write your commands below, then save.\r\n\r\n",
         ActionKind.Bash => $"#!/usr/bin/env bash\n# {name}\n# Write your commands below, then save.\n\n",
-        _ => $"// {name}\r\n// Write your C# below, then save. No class or Main is needed.\r\n\r\nConsole.WriteLine(\"It works\");\r\n",
+        // Without the property, single files are built for AOT, where JSON and much else fails when it runs.
+        _ => $"// {name}\r\n// Write your C# below, then save. No class or Main is needed. Lines with \"using\" go first.\r\n#:property PublishAot=false\r\n\r\nConsole.WriteLine(\"It works\");\r\n",
     };
 }

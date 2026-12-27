@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.Controls.Documents;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
+using PadShift.Core.Settings;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
@@ -89,7 +90,7 @@ internal sealed class ControllerWidget : Shell.Screen
     private string Job(PadControl control, bool isShort) =>
         App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
 
-    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || Map.ActionOf(ClickOf(control)) is not null || Map.Gestures.Any(g => g.Gesture.Uses(ClickOf(control))) || Map.Combos.Any(c => c.Combo.Starter == ClickOf(control));
+    private bool IsChanged(PadControl control) => Map.RoleOf(control) != control || !StarterProfile.IsUntouched(Map, ClickOf(control));
 
     public override bool Handle(AppCommand command, string focus)
     {

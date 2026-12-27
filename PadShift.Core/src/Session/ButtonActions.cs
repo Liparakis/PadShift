@@ -86,6 +86,7 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
     /// <returns>False when it is another kind of action.</returns>
     public bool Do(string action)
     {
+        if (action == BuiltInActions.Nothing) return true;
         var known = BuiltInActions.Find(action);
         // Copying or typing is what the selection was for.
         if (action != BuiltInActions.SelectText && known?.Group == ActionGroup.Editing) IsSelecting = false;

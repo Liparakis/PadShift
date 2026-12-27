@@ -12,6 +12,8 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 
 ## Base layout
 
+This is what a new profile and **Reset** give (`StarterProfile`), approved by the owner on 27 December 2026. It has the magnet, slow near items and D-pad jumps on. Profiles made before keep their own: there, the left stick click brings the pointer to the center of the active window, and holding View opens the movement menu. A controller whose Default profile was never changed gets the new one. Taking an action off a button also brings back what it did before.
+
 | Control | Action |
 |---|---|
 | Left stick | Move the pointer |
@@ -26,10 +28,10 @@ Buttons use Xbox names. PlayStation: A = Cross, B = Circle, X = Square, Y = Tria
 | RB (hold) | New tab |
 | LT (hold) | Precision: slows the pointer |
 | LB (hold) | Window controls |
-| Left stick click | Bring the pointer to the center of the active window. Hold to show the desktop, and again to bring the windows back |
+| Left stick click | Nothing, since it is easily pressed by accident. Twice: select text. Hold to show the desktop, and again to bring the windows back |
 | Right stick click | Middle-click, which opens a link in a new tab. Hold for full screen |
 | View (tap) | Window wheel: up to eight open windows, the one used last at the top. Point with the left stick or D-pad, A goes there, B or View closes it. Until 26 December 2026 it opened the window overview of Windows, which is still an action, **Switch windows** |
-| **View (hold)** | **Movement menu** |
+| View (hold) | Show or hide PadShift |
 | Menu (tap) | Start menu |
 | **Menu (hold)** | **Quick menu** |
 
@@ -68,7 +70,7 @@ Until December 2026 there were four fixed models. Old profiles and share codes s
 
 ## Calibration
 
-**Make it yours** in the Movement widget, or left in the movement menu (hold View). It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
+**Make it yours** in the Movement widget, or left in the movement menu. It takes about a minute and changes nothing until **Use these** is chosen. Undo takes it back.
 
 1. Sticks at rest: how much they drift sets the deadzones.
 2. Sticks around the edge: how far they reach sets full tilt.
@@ -187,7 +189,9 @@ The developer view rings the free part of a title bar when the pointer is on it.
 
 PadShift places windows itself and does not use Win + arrow. That shortcut opens the Windows snap picker, which takes the focus, so the next press no longer reached the window. The cost: Windows does not treat the result as a snap group, and the old size does not come back when the window is dragged away.
 
-## Movement menu (hold View)
+## Movement menu
+
+The action **Movement menu**, on any button or wheel. Until 27 December 2026 holding View opened it in every profile.
 
 The same wheel as the quick menu, with what changes PadShift itself. It stays open after View is let go, so the thumb that held View can point. While View is still held, the right stick points.
 

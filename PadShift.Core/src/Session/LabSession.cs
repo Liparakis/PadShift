@@ -455,7 +455,7 @@ public sealed class LabSession
 
     private void Run(string action)
     {
-        RumbleRequested?.Invoke(0.6 * _settings.RumbleOnClicks);
+        if (action != BuiltInActions.Nothing) RumbleRequested?.Invoke(0.6 * _settings.RumbleOnClicks);
         Carry(action);
     }
 

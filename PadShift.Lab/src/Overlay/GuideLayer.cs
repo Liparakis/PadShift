@@ -39,7 +39,7 @@ internal static class GuideLayer
     [
         [new(Texts.Of("guide.click"), PadControl.RightTrigger), new(Texts.Of("guide.slow"), PadControl.LeftTrigger)],
         [new(Texts.Of("guide.window"), PadControl.LeftBumper)],
-        [new(Texts.Of("guide.movement"), PadControl.View), new(Texts.Of("common.quick_menu"), PadControl.Menu)],
+        [new(Texts.Of("guide.switch_window"), PadControl.View), new(Texts.Of("common.quick_menu"), PadControl.Menu)],
         [new(Texts.Of("guide.hold_to_stop"), PadControl.View, PadControl.Menu) { IsFixed = true }],
     ];
 

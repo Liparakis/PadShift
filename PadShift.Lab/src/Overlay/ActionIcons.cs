@@ -73,6 +73,7 @@ internal static class ActionIcons
         "padshift:zoom_out" => Lens + "M8 10.5H13",
         "padshift:full_screen" => "M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15",
         "padshift:movement_menu" => "M12 3V21M3 12H21M9.5 5.5L12 3L14.5 5.5M9.5 18.5L12 21L14.5 18.5M5.5 9.5L3 12L5.5 14.5M18.5 9.5L21 12L18.5 14.5",
+        "padshift:nothing" => "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4M6.5 6.5L17.5 17.5",
         "padshift:magnet" => "M4.5 4H9.5V12.5A2.5 2.5 0 0 0 14.5 12.5V4H19.5V12.5A7.5 7.5 0 0 1 4.5 12.5ZM4.5 8H9.5M14.5 8H19.5",
         "padshift:slow_near_items" => Slowdown,
         "padshift:dpad_jumps" => "M9 3H15V9H21V15H15V21H9V15H3V9H9Z",

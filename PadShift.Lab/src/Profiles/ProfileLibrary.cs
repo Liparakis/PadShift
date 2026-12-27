@@ -20,7 +20,7 @@ internal sealed class ProfileLibrary
     public const string DefaultName = "Default";
     public const int LongestName = 18;
     private const int MostUndoSteps = 50;
-    private static readonly LabConfiguration BuiltIn = new(DefaultName, Abilities.Jumps, LabSettings.Default);
+    private static readonly LabConfiguration BuiltIn = new(DefaultName, StarterProfile.Abilities, StarterProfile.Settings);
     private static readonly HashSet<string> ReservedNames = new(
         ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(0, 10).SelectMany(i => (string[])[$"COM{i}", $"LPT{i}"])], StringComparer.OrdinalIgnoreCase);
 
@@ -161,7 +161,7 @@ internal sealed class ProfileLibrary
         var name = Active.Name;
         Show(Connected);
         Select(name);
-        Change(Texts.Of("common.reset"), p => p with { Settings = LabSettings.Default, Abilities = Abilities.Jumps });
+        Change(Texts.Of("common.reset"), p => p with { Settings = StarterProfile.Settings, Abilities = StarterProfile.Abilities });
     }
 
     /// <summary>Changes the active profile from the lab tools. A slider sends too many steps to undo one by one.</summary>

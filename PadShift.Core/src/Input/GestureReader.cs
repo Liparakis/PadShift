@@ -12,6 +12,7 @@ internal sealed class GestureReader
 {
     // A tap that goes on late lasts this long, so it is seen as pressed and let go.
     private const double TapSeconds = 0.03;
+    private const PadButtons StopButtons = PadButtons.View | PadButtons.Menu;
     private const float PullPress = 0.5f;
     private const float PullRelease = 0.3f;
 
@@ -67,7 +68,9 @@ internal sealed class GestureReader
             var wasDown = button.IsDown;
             button.IsDown = IsDown(reading, control, wasDown);
             var may = PadControls.IsExtra(control) && setup.IsOwn ? mayRun : mayRun && mayReplace;
-            Update(setup, button, button.IsDown && !wasDown, times, now, may, started);
+            // Both together stop PadShift, so neither may do anything else. Whoever reads them next must see both.
+            if (button.IsDown && (control is PadControl.View or PadControl.Menu) && (reading.Buttons & StopButtons) == StopButtons) button.Phase = Phase.Passing;
+            else Update(setup, button, button.IsDown && !wasDown, times, now, may, started);
             state = Give(state, control, button.Phase switch { Phase.Passing => null, Phase.Tapping => true, _ => false });
         }
 

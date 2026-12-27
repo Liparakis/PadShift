@@ -83,7 +83,7 @@ public sealed class ProfileLibraryTests : IDisposable
         var browsing = Named(library, "Browsing");
         Assert.Equal((2000, 90, Abilities.Magnet), (browsing.Settings.PointerSpeed, browsing.Settings.MagnetRadius, browsing.Abilities));
         Assert.Equal("padshift:copy", browsing.Settings.Controls.ActionOf(PadControl.Y));
-        Assert.Equal(LabSettings.Default, Named(library, "Alone").Settings);
+        Assert.Equal(StarterProfile.Settings, Named(library, "Alone").Settings);
 
         library.Flush();
         Assert.True(Named(Open(), "Browsing").Follows);
@@ -101,7 +101,7 @@ public sealed class ProfileLibraryTests : IDisposable
         library.Follow("chrome");
         _session.Abilities = Abilities.Magnet;
         library.Follow("discord");
-        Assert.Equal(Abilities.Jumps, _session.Abilities);
+        Assert.Equal(StarterProfile.Abilities, _session.Abilities);
         library.Follow("chrome");
         Assert.Equal(Abilities.Magnet, _session.Abilities);
     }
@@ -238,7 +238,7 @@ public sealed class ProfileLibraryTests : IDisposable
         Assert.Equal(Abilities.Magnet, library.Current.Abilities);
         library.Undo();
         library.Undo();
-        Assert.Equal(Abilities.Jumps, _session.Abilities);
+        Assert.Equal(StarterProfile.Abilities, _session.Abilities);
     }
 
     [Fact]

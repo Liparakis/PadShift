@@ -165,6 +165,11 @@ public sealed class ControlMap : IEquatable<ControlMap>
         return new ControlMap(_roles, action is null ? others : others.Append((control, action)), Gestures, Combos);
     }
 
+    /// <summary>Whether a control runs the same actions in another map: when pressed, in gestures, and in the combos it starts.</summary>
+    public bool RunsTheSame(PadControl control, ControlMap other) => ActionOf(control) == other.ActionOf(control)
+        && Gestures.Where(g => g.Gesture.Control == control).SequenceEqual(other.Gestures.Where(g => g.Gesture.Control == control))
+        && Combos.Where(c => c.Combo.Starter == control).SequenceEqual(other.Combos.Where(c => c.Combo.Starter == control));
+
     public PadControl RoleOf(PadControl control) => _roles[(int)control];
     public PadControl ControlFor(PadControl role) => (PadControl)Array.IndexOf(_roles, role);
 

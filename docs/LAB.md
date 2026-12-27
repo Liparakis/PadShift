@@ -14,7 +14,7 @@ dotnet run --project PadShift.Lab -c Release
 |---|---|
 | Stop or resume PadShift | Hold **View + Menu** for one second, or press **Ctrl + Alt + F12** |
 | Hide in the tray | Minimize or close the window. PadShift stays on, next to the clock |
-| Bring it back | Click its icon, choose **Show or hide PadShift** in the movement menu (hold View), or start PadShift again |
+| Bring it back | Click its icon, hold **View**, or start PadShift again |
 | Quit | Right-click the icon and choose **Close**. With the controller, move the pointer to the icon and press **X**. `--quit` does the same from a script |
 | Show or hide the window | Hold **View**, then down right |
 | Use PadShift inside a full-screen app | Hold **View + Menu**. PadShift is silent there until you do |
@@ -25,7 +25,7 @@ The mouse and keyboard always keep working. Stopping, quitting, unplugging the c
 
 ## Suggested session
 
-1. Turn abilities on or off in the movement menu: hold **View**, let go, point, and press A. Up is the magnet, right is slow near items, down is D-pad jumps. Left opens calibration.
+1. Turn abilities on or off in the **Movement** widget. To do it without leaving an app, put the action **Movement menu** on a button: up is the magnet, right is slow near items, down is D-pad jumps, left is calibration.
 2. Do the same task with different mixes: play a video, change a Windows setting, open a Discord channel, switch windows, resize a window.
 3. When something feels wrong, run the action **Mark this moment**, which any button can have. It saves the time, abilities, configuration and timings, so we can discuss it.
 4. Change values in the **Pointer** widget. They apply at once and are saved to the current profile within a second. Double-click a slider, or press **X** on it, to reset it. The mark on its line is the default.

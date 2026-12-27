@@ -31,6 +31,8 @@ public static class BuiltInActions
     public const string ToggleApp = "padshift:toggle_padshift";
     public const string DeveloperView = "padshift:developer_view";
     public const string MarkMoment = "padshift:mark_moment";
+    /// <summary>Turns a button off, so an accidental press does no harm.</summary>
+    public const string Nothing = "padshift:nothing";
     public const string Click = "padshift:click";
     public const string RightClick = "padshift:right_click";
     public const string MiddleClick = "padshift:middle_click";
@@ -59,6 +61,7 @@ public static class BuiltInActions
         new(MiddleClick, ActionGroup.Basics),
         new(Back, ActionGroup.Basics),
         new(Escape, ActionGroup.Basics, DesktopKey.Escape),
+        new(Nothing, ActionGroup.Basics),
         new("padshift:volume_up", ActionGroup.Sound, DesktopKey.VolumeUp, true),
         new("padshift:volume_down", ActionGroup.Sound, DesktopKey.VolumeDown, true),
         new("padshift:mute", ActionGroup.Sound, DesktopKey.Mute),

@@ -157,14 +157,17 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         }
     }
 
-    private bool IsChanged => Map.ActionOf(control) is not null || Map.Gestures.Any(g => g.Gesture.Uses(control)) || Map.Combos.Any(c => c.Combo.Starter == control) || IsExtra && Map.RoleOf(control) != control;
+    private bool IsChanged => !StarterProfile.IsUntouched(Map, control) || IsExtra && Map.RoleOf(control) != control;
 
-    // Everything the user gave this button. What it does by itself comes back.
+    // Everything the user gave this button. What PadShift came with comes back.
     private ControlMap Cleared(ControlMap map)
     {
         var cleared = map.WithoutCombos(control);
         foreach (var (gesture, _) in map.Gestures.Where(g => g.Gesture.Uses(control))) cleared = cleared.WithGesture(gesture, null);
-        return IsExtra ? cleared.Assign(control, control) : cleared.WithAction(control, null);
+        if (IsExtra) return cleared.Assign(control, control);
+        var starter = StarterProfile.Settings.Controls;
+        foreach (var (gesture, action) in starter.Gestures.Where(g => g.Gesture.Uses(control))) cleared = cleared.WithGesture(gesture, action);
+        return cleared.WithAction(control, starter.ActionOf(control));
     }
 
     private void Remove()
