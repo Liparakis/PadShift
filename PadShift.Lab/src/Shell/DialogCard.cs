@@ -25,7 +25,7 @@ internal sealed class DialogCard : Panel {
     /// <param name="origin">What it grows from.</param>
     public DialogCard(Screen dialog, Theme theme, Action close, Point origin) {
         var card = new Border {
-            Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(28),
+            Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(theme.Style.Dialog),
             Background = theme.Panel, Child = dialog.Build(),
             BorderBrush = theme.Line, BorderThickness = new Thickness(1),
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 40, OffsetY = 12, Color = Color.FromArgb(120, 0, 0, 0) })

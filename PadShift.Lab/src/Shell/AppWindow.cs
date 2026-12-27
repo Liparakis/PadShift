@@ -15,7 +15,6 @@ using PadShift.Core.Settings;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Arrangement;
 using PadShift.Lab.Dialogs;
-using PadShift.Lab.Widgets;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Storage;
 using PadShift.Lab.Updates;
@@ -43,7 +42,6 @@ internal sealed class AppWindow : Window {
 
     private readonly LabFolder _folder;
     private readonly Action _openTools;
-    private readonly ControllerWidget _controller;
     private readonly Desk _desk;
     private readonly WindowButtons _windowButtons;
 
@@ -96,13 +94,12 @@ internal sealed class AppWindow : Window {
         WindowDrawnDecorations.SetTitleBarDecorations(this, TitleBarDecorations.None);
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        FontFamily = new FontFamily("Bahnschrift, Segoe UI");
-        _current = _controller = new ControllerWidget(this);
-        _focus = _controller.FirstFocus;
-        _desk = new Desk(this, folder, DeskPieces.Of(this, _controller));
+        _desk = new Desk(this, new LayoutShelf(folder.Root, problems));
+        _current = _desk.Home;
+        _focus = _current.FirstFocus;
         _windowButtons = new WindowButtons(this);
         _windowButtonLayer.PointerExited += (_, _) => LeaveWindowButtons();
-        _ = new DeskPointer(this, _desk, _controller);
+        _ = new DeskPointer(this, _desk);
         var sheet = new Panel {
             Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height,
             Children = { _desk.Sheet, _desk.Drag, _stage, _toast }
@@ -242,7 +239,7 @@ internal sealed class AppWindow : Window {
     /// <summary>Picks up what a control does, to put it on another one.</summary>
     public void PickUp(PadControl control) {
         CloseDialog();
-        _controller.PickUp(control);
+        _desk.Home.PickUp(control);
     }
 
     public void Toast(string text) => _toast.Show(text);
@@ -254,6 +251,7 @@ internal sealed class AppWindow : Window {
         if (Content is null) return;
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         TextElement.SetForeground(_body, Skin.Ink);
+        FontFamily = new FontFamily(Skin.Style.Font);
         Tint.Use(_body, Skin);
         WindowLook.Use(this, _body, Skin);
         RequestedThemeVariant = Skin.Variant;
@@ -289,15 +287,15 @@ internal sealed class AppWindow : Window {
 
     /// <summary>Selects what was selected before the pointer went to a window button. Nobody should close the window by pressing A elsewhere.</summary>
     public void LeaveWindowButtons() {
-        if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? _controller).FirstFocus);
+        if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? _desk.Home).FirstFocus);
     }
 
     // The widget in use stands out, and the eyes look at it.
     private void ShowCurrent() {
         _desk.ShowCurrent(_current);
-        if (_current == _controller || _current == _windowButtons) return;
-        Vector way = _desk.BoundsOf(_current).Center - _desk.BoundsOf(_controller).Center;
-        _controller.LookAway(way / Math.Max(1, way.Length));
+        if (_current == _desk.Home || _current == _windowButtons) return;
+        Vector way = _desk.BoundsOf(_current).Center - _desk.BoundsOf(_desk.Home).Center;
+        _desk.Home.LookAway(way / Math.Max(1, way.Length));
     }
 
     private void Cycle(int direction) {
@@ -340,7 +338,7 @@ internal sealed class AppWindow : Window {
                 _dialog.Back();
                 break;
             case AppCommand.Back:
-                Focus(_controller.FirstFocus);
+                Focus(_desk.Home.FirstFocus);
                 break;
             case AppCommand.PreviousWidget when _dialog is null:
                 Cycle(-1);
@@ -399,7 +397,7 @@ internal sealed class AppWindow : Window {
             return;
         }
 
-        if (_current != _controller && _controller.Drop()) {
+        if (_current != _desk.Home && _desk.Home.Drop()) {
             Draw(button.Id);
             return;
         }

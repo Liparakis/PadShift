@@ -2,7 +2,6 @@ using PadShift.Core.Habits;
 using PadShift.Core.Input;
 using PadShift.Core.Scene;
 using PadShift.Core.Settings;
-using PadShift.Lab.Arrangement;
 using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Storage;
@@ -39,19 +38,6 @@ public sealed class LabFolderTests : IDisposable {
         }
 
         Assert.Equal(150, folder.LoadConfigurations(ControllerType.DualSense, _problems).Count);
-    }
-
-    [Fact]
-    public void LayoutIsRememberedAndANewerOneIsKept() {
-        var folder = new LabFolder(_root);
-        Assert.Empty(folder.LoadLayout(_problems)!);
-        folder.SaveLayout(new Dictionary<string, Place> { ["pointer"] = new(10, 20, 1.25, true) });
-        Assert.Equal(new Place(10, 20, 1.25, true), Assert.Single(folder.LoadLayout(_problems)!).Value);
-        Assert.Empty(_problems);
-
-        File.WriteAllText(Path.Combine(_root, "layout.json"), "{\"version\":99,\"pieces\":{}}");
-        Assert.Null(folder.LoadLayout(_problems));
-        Assert.Single(_problems);
     }
 
     [Fact]

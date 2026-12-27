@@ -65,7 +65,7 @@ internal sealed class ActionButton : Button {
             ButtonLook.Quiet => new Thickness(10, 7),
             _ => default
         };
-        CornerRadius = look == ButtonLook.Item ? new CornerRadius(12) : new CornerRadius(100);
+        CornerRadius = new CornerRadius(look == ButtonLook.Item ? theme.Style.Row : theme.Style.Pill);
         if ((label ?? content as string) is { } name) AutomationProperties.SetName(this, name);
         Template = new FuncControlTemplate<ActionButton>((_, _) => BuildFace());
         Click += (_, _) => press();

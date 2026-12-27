@@ -9,13 +9,12 @@ using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Core.Typing;
-using PadShift.Lab.Arrangement;
 using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.Storage;
 
 /// <summary>
-/// The lab's files: one JSON file for each profile, in a folder for its controller type, the window's layout, marked moments, and what reading each app
+/// The lab's files: one JSON file for each profile, in a folder for its controller type, marked moments, and what reading each app
 /// cost, and habits, which hold item names only as keyed hashes. Nothing here contains window titles, target names, or anything typed. UI thread only.
 /// </summary>
 internal sealed class LabFolder {
@@ -23,7 +22,6 @@ internal sealed class LabFolder {
     private const int LastUsedVersion = 1;
     private const int AppVersion = 1;
     private const int ControllersVersion = 1;
-    private const int LayoutVersion = 1;
     private const int ActionsVersion = 1;
     private const int HabitsVersion = 1;
 
@@ -40,7 +38,6 @@ internal sealed class LabFolder {
     private readonly string _lastUsed;
     private readonly string _app;
     private readonly string _controllers;
-    private readonly string _layout;
     private readonly string _actions;
     private readonly string _habits;
     private readonly string _apps;
@@ -54,7 +51,6 @@ internal sealed class LabFolder {
         _lastUsed = Path.Combine(root, "last-used.json");
         _app = Path.Combine(root, "app.json");
         _controllers = Path.Combine(root, "controllers.json");
-        _layout = Path.Combine(root, "layout.json");
         _actions = Path.Combine(root, "actions.json");
         _habits = Path.Combine(root, "habits.json");
         _apps = Path.Combine(root, "apps.json");
@@ -107,26 +103,6 @@ internal sealed class LabFolder {
     private sealed record ControllerEntry(string? Device, string? Name, string? Look, List<string>? Extras);
 
     private sealed record ControllersFile(int Version, List<ControllerEntry>? Controllers);
-
-    /// <param name="Pieces">Where a widget is, by its ID. Only those that the user changed.</param>
-    private sealed record LayoutFile(int Version, Dictionary<string, Place>? Pieces);
-
-    /// <summary>The places the user gave to widgets, or null when the file cannot be used and must not be replaced.</summary>
-    public Dictionary<string, Place>? LoadLayout(List<string> problems) {
-        if (!File.Exists(_layout)) return [];
-        try {
-            if (new FileInfo(_layout).Length > LargestFile) throw new JsonException("The file is too large.");
-            if (JsonSerializer.Deserialize<LayoutFile>(File.ReadAllText(_layout), Readable) is
-                { Version: LayoutVersion, Pieces: { } pieces }) return pieces;
-            throw new JsonException("The version is unknown.");
-        } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
-            problems.Add($"layout.json was not used and is kept as it is: {e.Message}");
-            return null;
-        }
-    }
-
-    public void SaveLayout(IReadOnlyDictionary<string, Place> pieces) =>
-        WriteSafely(_layout, JsonSerializer.Serialize(new LayoutFile(LayoutVersion, new(pieces)), Readable));
 
     /// <param name="Key">What the item names were hashed with, in base 64.</param>
     /// <param name="Items">How often an item was clicked and passed, by its hash.</param>

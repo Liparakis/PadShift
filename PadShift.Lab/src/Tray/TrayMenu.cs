@@ -44,7 +44,7 @@ internal sealed class TrayMenu : Window {
         (ShowInTaskbar, Topmost, CanResize) = (false, true, false);
         SizeToContent = SizeToContent.WidthAndHeight;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        FontFamily = new FontFamily("Bahnschrift, Segoe UI");
+        FontFamily = new FontFamily(theme.Style.Font);
         RequestedThemeVariant = theme.Variant;
 
         _choices = [

@@ -18,6 +18,8 @@ internal sealed record Theme(
     int AccentHue,
     bool IsGlass
 ) {
+    public Style Style { get; init; } = Style.Classic;
+
     /// <summary>Quieter text. An opacity instead of a color, so it also fits an inverted button.</summary>
     public const double Quiet = 0.74;
 

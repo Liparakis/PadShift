@@ -1,0 +1,111 @@
+using Avalonia;
+using PadShift.Core.Input;
+using PadShift.Lab.Dialogs;
+using PadShift.Lab.Widgets;
+
+namespace PadShift.Lab.Shell;
+
+/// <summary>
+///     The block that shows the controller. Every front page has one: it is where the focus starts and returns to, and
+///     where actions are carried from one button to another. How it looks is up to each kind.
+/// </summary>
+internal abstract class HomeScreen(AppWindow app) : Screen(app) {
+    private const string PartPrefix = "part:";
+    protected const string LabelPrefix = "label:";
+
+    private PadControl? _carried;
+
+    public override string FirstFocus => FocusedId;
+
+    /// <summary>What is focused on it, or was last.</summary>
+    protected string FocusedId { get; set; } = IdOf(PadControl.A);
+
+    /// <summary>The control whose action was picked up and not put down yet.</summary>
+    protected PadControl? Carried => _carried;
+
+    public bool IsCarrying => _carried is not null;
+
+    /// <summary>The action that is being carried, in words.</summary>
+    public string CarriedText => _carried is { } carried ? Job(carried, true) : "";
+
+    protected ControlMap Map => App.Library.Current.Settings.Controls;
+
+    /// <summary>The button that a place or a label stands for.</summary>
+    public static PadControl? PartOf(string id) {
+        return id.StartsWith(PartPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[PartPrefix.Length..])
+            : id.StartsWith(LabelPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[LabelPrefix.Length..])
+            : null;
+    }
+
+    /// <summary>
+    ///     What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its
+    ///     label. It is there while something is carried that can go to it.
+    /// </summary>
+    public static string IdOf(PadControl control) {
+        return (control == PadControl.DPad ? LabelPrefix : PartPrefix) + PadControls.PlaceOf(control);
+    }
+
+    /// <summary>What the shown controller can do, while it is connected.</summary>
+    public static ControllerFeatures FeaturesOf(AppWindow app) {
+        return app.Library.Shown == app.Library.Connected
+            ? app.Monitor.Device?.Features ?? ControllerFeatures.None
+            : ControllerFeatures.None;
+    }
+
+    /// <summary>Lets the eyes look at another block.</summary>
+    public abstract void LookAway(Vector direction);
+
+    public void PickUp(PadControl control) {
+        _carried = control;
+        App.Draw(IdOf(control));
+    }
+
+    /// <summary>Puts the carried action back where it was.</summary>
+    public void Cancel() {
+        if (_carried is not { } carried) return;
+        _carried = null;
+        App.Draw(IdAfter(carried));
+    }
+
+    /// <summary>Like <see cref="Cancel" />, for a caller that draws and focuses itself. Returns whether there was one.</summary>
+    public bool Drop() {
+        var had = IsCarrying;
+        _carried = null;
+        if (PartOf(FocusedId) is { } focused) FocusedId = IdAfter(focused);
+        return had;
+    }
+
+    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick stands for its click.</summary>
+    public void Press(PadControl control) {
+        if (_carried is not { } carried) {
+            if (PadControls.ClickOf(control) is var button && ControlMap.CanRun(button))
+                App.Open(new ActionDialog(App, button));
+            else PickUp(control);
+            return;
+        }
+
+        _carried = null;
+        if (carried != control && ControlMap.SameKind(carried).Contains(control))
+            App.Library.Change(
+                Texts.Of("controller.remapping"),
+                p => p with {
+                    Settings = p.Settings with {
+                        Controls = p.Settings.Controls.Assign(control, p.Settings.Controls.RoleOf(carried))
+                    }
+                }
+            );
+
+        App.Draw(IdAfter(control));
+    }
+
+    /// <summary>What a button does when it is pressed on its own.</summary>
+    protected string Job(PadControl control, bool isShort) {
+        return App.Actions.NameFor(control, Map) ??
+               (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
+    }
+
+    // The D-pad as a whole goes away with its label once nothing is carried.
+    private static string IdAfter(PadControl control) {
+        return IdOf(control == PadControl.DPad ? PadControl.DPadUp : control);
+    }
+}

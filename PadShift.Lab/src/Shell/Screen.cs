@@ -134,7 +134,7 @@ internal abstract class Screen(AppWindow app) {
         return new ActionButton(
             id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name)
         ) {
-            IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12),
+            IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
@@ -149,7 +149,7 @@ internal abstract class Screen(AppWindow app) {
         var row = new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
-            IsFilled = true, Height = 39, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(16),
+            IsFilled = true, Height = 39, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         return new Border { Padding = new Thickness(0, 3), Child = button };

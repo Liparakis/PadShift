@@ -49,12 +49,12 @@ internal sealed class ActionDialog(
         Map.RoleOf(control) == PadControl.RightTrigger && Environment.TickCount64 - _lastPull < 250;
 
     private bool CanSlide => PadControls.IsTouchpadHalf(control) &&
-                             ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad);
+                             HomeScreen.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad);
 
     private bool IsSliding => App.Library.Current.Settings.TouchpadSpeed > 0;
 
     private bool CanTilt => Map.RoleOf(control) == PadControl.LeftTrigger &&
-                            ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Gyro);
+                            HomeScreen.FeaturesOf(App).HasFlag(ControllerFeatures.Gyro);
 
     public override string Title => ButtonNames.Of(control, Type);
 
@@ -63,7 +63,7 @@ internal sealed class ActionDialog(
     private string UsualHold => RoleTexts.Hold(control, App.Library.Current, Type) ?? Nothing;
 
     private StepSlider? BuildStiffness() {
-        return ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerResistance) &&
+        return HomeScreen.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerResistance) &&
                ParameterOf(Map.RoleOf(control)) is { } parameter
             ? new StepSlider(
                 App, parameter, Texts.Of("button_screen.stiffness"), 0.2, Side,
@@ -172,7 +172,7 @@ internal sealed class ActionDialog(
         }
 
         if (Map.RoleOf(control) == PadControl.RightTrigger &&
-            ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerVibration)) {
+            HomeScreen.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerVibration)) {
             side.Children.Add(
                 Switch(
                     "buzz", Texts.Of("button_screen.vibrate_when_it_clicks"),
@@ -239,7 +239,7 @@ internal sealed class ActionDialog(
 
     protected override void Leave() {
         if (IsExtra) App.Open(new ExtrasDialog(App, control));
-        else App.CloseDialog(ControllerWidget.IdOf(control));
+        else App.CloseDialog(HomeScreen.IdOf(control));
     }
 
     protected override ActionSlot SlotOf(string target) {

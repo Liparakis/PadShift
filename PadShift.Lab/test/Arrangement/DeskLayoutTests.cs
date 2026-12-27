@@ -4,8 +4,14 @@ using PadShift.Lab.Arrangement;
 namespace PadShift.Lab.Tests.Arrangement;
 
 public class DeskLayoutTests {
-    private static readonly Piece Widget = new("a", null!, new Size(200, 100), new Place(40, 40));
-    private static readonly Piece Fixed = Widget with { Id = "b", CanHide = false };
+    private static readonly Piece Widget = Make("a", true);
+    private static readonly Piece Fixed = Make("b", false);
+
+    private static Piece Make(string id, bool canHide) {
+        return new Piece(
+            new Block(id, _ => null!, new Size(200, 100), CanHide: canHide), null!, new Place(40, 40)
+        );
+    }
 
     [Fact]
     public void NothingCanBeLostOffTheSheet() {

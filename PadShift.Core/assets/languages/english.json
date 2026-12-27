@@ -401,6 +401,7 @@
     "language.title": "Language",
     "language.translate": "Open the folder",
     "language.unfinished": "{0} ({1} texts still in English)",
+    "layout.not_in_this_version": "This PadShift does not have the page you chose ({0}). Classic is shown instead",
     "microphone.there_is_no_microphone": "There is no microphone.",
     "mist.the_background_could_not_be": "The background could not be drawn: {0}",
     "movement.calibrate_it_or_let_it": "Calibrate it, or let it learn from you",

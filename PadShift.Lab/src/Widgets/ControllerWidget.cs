@@ -17,14 +17,12 @@ namespace PadShift.Lab.Widgets;
 /// The connected controller, live, with what each button does wired to it. An action is dragged from one button to
 /// another, or picked up and put down.
 /// </summary>
-internal sealed class ControllerWidget : Shell.Screen {
-    private const string PartPrefix = "part:";
+internal sealed class ControllerWidget : HomeScreen {
     public static readonly Size Size = new(1000, 474);
 
     /// <summary>The room around the controller itself, where its labels are.</summary>
     public static readonly Thickness Surroundings = new(200, 68, 200, 40);
 
-    private const string LabelPrefix = "label:";
     private const string ExtrasId = "extras";
     private const double PadWidth = 620;
 
@@ -63,45 +61,13 @@ internal sealed class ControllerWidget : Shell.Screen {
     private EyesView? _eyes;
     private WiringView? _wire;
     private OutlineView? _wholeDPad;
-    private PadControl? _carried;
     private PadState _reading;
-    private string _focused = IdOf(PadControl.A);
 
     public ControllerWidget(AppWindow app) : base(app) => _rest.Tick += (_, _) => ShowCaption();
 
     public override string Title => Texts.Of("controller.controller");
-    public override string FirstFocus => _focused;
 
-    /// <summary>What the shown controller can do, while it is connected.</summary>
-    public static ControllerFeatures FeaturesOf(AppWindow app) => app.Library.Shown == app.Library.Connected
-        ? app.Monitor.Device?.Features ?? ControllerFeatures.None
-        : ControllerFeatures.None;
-
-    /// <summary>Whether an action was picked up and not put down yet.</summary>
-    public bool IsCarrying => _carried is not null;
-
-    /// <summary>The action that is being carried, in words.</summary>
-    public string CarriedText => _carried is { } carried ? Job(carried, isShort: true) : "";
-
-    private ControlMap Map => App.Library.Current.Settings.Controls;
     private SessionState State => App.Session.View.State;
-
-    /// <summary>The button that a place or a label on this widget stands for.</summary>
-    public static PadControl? PartOf(string id) =>
-        id.StartsWith(PartPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[PartPrefix.Length..])
-        : id.StartsWith(LabelPrefix, StringComparison.Ordinal) ? Enum.Parse<PadControl>(id[LabelPrefix.Length..])
-        : null;
-
-    /// <summary>What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its label. It is there while something is carried that can go to it.</summary>
-    public static string IdOf(PadControl control) =>
-        (control == PadControl.DPad ? LabelPrefix : PartPrefix) + PadControls.PlaceOf(control);
-
-    // The D-pad as a whole goes away with its label once nothing is carried.
-    private static string IdAfter(PadControl control) => IdOf(control == PadControl.DPad ? PadControl.DPadUp : control);
-
-    // What a button does when it is pressed on its own.
-    private string Job(PadControl control, bool isShort) =>
-        App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
 
     private bool IsChanged(PadControl control) =>
         Map.RoleOf(control) != control || !StarterProfile.IsUntouched(Map, PadControls.ClickOf(control));
@@ -113,7 +79,7 @@ internal sealed class ControllerWidget : Shell.Screen {
     }
 
     public override void Focused(string id) {
-        _focused = id;
+        FocusedId = id;
         _rest.Stop();
         if (IsUnderPointer(id)) _rest.Start();
         else if (_described != id) ShowCaption();
@@ -127,52 +93,8 @@ internal sealed class ControllerWidget : Shell.Screen {
     }
 
     /// <summary>Lets the eyes look at another widget.</summary>
-    public void LookAway(Vector direction) {
+    public override void LookAway(Vector direction) {
         if (_eyes is not null) _eyes.Look = direction;
-    }
-
-    public void PickUp(PadControl control) {
-        _carried = control;
-        App.Draw(IdOf(control));
-    }
-
-    /// <summary>Puts the carried action back where it was.</summary>
-    public void Cancel() {
-        if (_carried is not { } carried) return;
-        _carried = null;
-        App.Draw(IdAfter(carried));
-    }
-
-    /// <summary>Like <see cref="Cancel"/>, for a caller that draws and focuses itself. Returns whether there was one.</summary>
-    public bool Drop() {
-        var had = IsCarrying;
-        _carried = null;
-        if (PartOf(_focused) is { } focused) _focused = IdAfter(focused);
-        return had;
-    }
-
-    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick stands for its click.</summary>
-    public void Press(PadControl control) {
-        if (_carried is not { } carried) {
-            if (PadControls.ClickOf(control) is var button && ControlMap.CanRun(button))
-                App.Open(new ActionDialog(App, button));
-            else PickUp(control);
-            return;
-        }
-
-        _carried = null;
-        if (carried != control && ControlMap.SameKind(carried).Contains(control)) {
-            App.Library.Change(
-                Texts.Of("controller.remapping"),
-                p => p with {
-                    Settings = p.Settings with {
-                        Controls = p.Settings.Controls.Assign(control, p.Settings.Controls.RoleOf(carried))
-                    }
-                }
-            );
-        }
-
-        App.Draw(IdAfter(control));
     }
 
     private TextBlock? _state;
@@ -198,7 +120,7 @@ internal sealed class ControllerWidget : Shell.Screen {
     public override Control Build() {
         var type = App.Library.Shown;
         var art = ControllerArt.Of(type);
-        var allowed = _carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null;
+        var allowed = Carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null;
         var isAwake = State == SessionState.Running || type != App.Library.Connected;
         var sheet = new Canvas { Width = Size.Width, Height = Size.Height };
         var wires = AddLabels(sheet, type, art, allowed);
@@ -409,9 +331,9 @@ internal sealed class ControllerWidget : Shell.Screen {
 
     // The label and the line of the focused button, and of every button that is down on the real controller.
     private void ShowLabels() {
-        var focused = PartOf(_focused);
+        var focused = PartOf(FocusedId);
         if (_wholeDPad is not null) _wholeDPad.IsVisible = focused == PadControl.DPad;
-        if (_extras is not null) _extras.IsLit = App.Library.Shown.Extras.Any(_reading.IsDown) || _focused == ExtrasId;
+        if (_extras is not null) _extras.IsLit = App.Library.Shown.Extras.Any(_reading.IsDown) || FocusedId == ExtrasId;
         foreach (var (control, label) in _labels) {
             label.IsLit = control == focused || control switch {
                 PadControl.LeftTrigger => _reading.LeftTrigger > 0.3,
@@ -430,14 +352,14 @@ internal sealed class ControllerWidget : Shell.Screen {
     private void ShowCaption() {
         var type = App.Library.Shown;
         _rest.Stop();
-        _described = _focused;
+        _described = FocusedId;
         _caption.Children.Clear();
-        if (_focused == ExtrasId) {
+        if (FocusedId == ExtrasId) {
             Say(Texts.Of("controller.paddles_and_everything_else_your"), 1);
             return;
         }
 
-        if (PartOf(_focused) is not { } part) {
+        if (PartOf(FocusedId) is not { } part) {
             if (State == SessionState.Stopped)
                 Say(
                     Texts.Of(
@@ -448,7 +370,7 @@ internal sealed class ControllerWidget : Shell.Screen {
             return;
         }
 
-        if (_carried is { } carried) {
+        if (Carried is { } carried) {
             var job = Job(carried, isShort: false);
             Say(
                 part == carried

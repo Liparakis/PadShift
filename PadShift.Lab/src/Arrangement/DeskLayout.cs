@@ -6,19 +6,12 @@ namespace PadShift.Lab.Arrangement;
 /// <summary>Where a widget is on the sheet, and how large.</summary>
 internal readonly record struct Place(double X, double Y, double Scale = 1, bool IsHidden = false);
 
-/// <summary>A widget that can be moved, resized, and hidden.</summary>
-/// <param name="Id">Saved, so it must not change.</param>
-/// <param name="HasFrame">False for a widget that lies directly on the background.</param>
-/// <param name="Inset">How far inside its edges the outline for arranging lies.</param>
-internal sealed record Piece(
-    string Id,
-    Screen Screen,
-    Size Size,
-    Place Home,
-    bool HasFrame = true,
-    bool CanHide = true,
-    Thickness Inset = default
-);
+/// <summary>A block on the page, which can be moved, resized, and hidden.</summary>
+/// <param name="Home">Where it is until the user changes that.</param>
+internal sealed record Piece(Block Block, Screen Screen, Place Home) {
+    public string Id => Block.Id;
+    public Size Size => Block.Size;
+}
 
 /// <summary>The places of all widgets. Only holds what the user changed, so a better default still reaches everyone else.</summary>
 internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
@@ -66,7 +59,7 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
         return new Place(
             Math.Clamp(place.X, -half.Width, Sheet.Width - half.Width),
             Math.Clamp(place.Y, -half.Height, Sheet.Height - half.Height),
-            scale, place.IsHidden && piece.CanHide
+            scale, place.IsHidden && piece.Block.CanHide
         );
     }
 

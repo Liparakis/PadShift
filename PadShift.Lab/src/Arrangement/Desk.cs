@@ -23,8 +23,7 @@ internal sealed class Desk {
     private const string ShowPrefix = "show:";
     private const string DoneId = "done";
     private readonly AppWindow _app;
-    private readonly bool _canSave;
-    private readonly LabFolder _folder;
+    private readonly LayoutShelf _shelf;
     private readonly Dictionary<Piece, Control> _grips = [];
 
     private readonly Dictionary<Piece, Control> _hides = [];
@@ -34,15 +33,18 @@ internal sealed class Desk {
     // The widget that the D-pad moves, and where it was.
     private (Piece Piece, Place From)? _held;
 
-    /// <param name="pieces">From the back to the front.</param>
-    public Desk(AppWindow app, LabFolder folder, IReadOnlyList<Piece> pieces) {
-        (_app, _folder, Pieces) = (app, folder, pieces);
-        var saved = folder.LoadLayout(app.Problems);
-        _canSave = saved is not null;
-        _layout = new DeskLayout(saved ?? []);
+    public Desk(AppWindow app, LayoutShelf shelf) {
+        (_app, _shelf) = (app, shelf);
+        Pieces = shelf.Current.Build(Block.All, b => b.Create(app));
+        Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
+        _layout = new DeskLayout(shelf.ChangesOf(shelf.Current));
     }
 
+    /// <summary>From the back to the front.</summary>
     public IReadOnlyList<Piece> Pieces { get; }
+
+    /// <summary>The block that shows the controller.</summary>
+    public HomeScreen Home { get; }
 
     public Canvas Sheet { get; } = new()
         { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Background = Brushes.Transparent };
@@ -83,7 +85,7 @@ internal sealed class Desk {
         _grips.Clear();
         _hides.Clear();
         // The bar takes the place of the tools while arranging.
-        foreach (var piece in Shown.Where(p => p.CanHide || !IsArranging)) Add(piece);
+        foreach (var piece in Shown.Where(p => p.Block.CanHide || !IsArranging)) Add(piece);
         if (IsArranging) Sheet.Children.Add(BuildBar());
     }
 
@@ -98,7 +100,7 @@ internal sealed class Desk {
                 isCurrent = false;
             }
 
-            if (!piece.HasFrame) continue;
+            if (!piece.Block.HasFrame) continue;
             root.ZIndex = isCurrent ? 1 : 0;
             root.Background = new ImmutableSolidColorBrush(
                 _app.Skin.Mix(isCurrent ? 0.1 : 0.07), _app.Skin.IsGlass ? 0.66 : 0.92
@@ -109,7 +111,7 @@ internal sealed class Desk {
 
     public void StartArranging(Screen current) {
         IsArranging = true;
-        var first = Shown.FirstOrDefault(p => p.Screen == current && p.CanHide) ?? Shown.FirstOrDefault(p => p.CanHide);
+        var first = Shown.FirstOrDefault(p => p.Screen == current && p.Block.CanHide) ?? Shown.FirstOrDefault(p => p.Block.CanHide);
         _app.Draw(first is null ? DoneId : CoverPrefix + first.Id);
     }
 
@@ -130,10 +132,8 @@ internal sealed class Desk {
     }
 
     public void Save() {
-        // A file that could not be read is kept as it is. That was reported when it was read.
-        if (!_canSave) return;
         try {
-            _folder.SaveLayout(_layout.Changed);
+            _shelf.Save(_shelf.Current, _layout.Changed);
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
             _app.Problems.Add(Texts.Of("desk.the_layout_was_not_saved", e.Message));
         }
@@ -176,7 +176,7 @@ internal sealed class Desk {
                 Save();
                 _app.Draw();
                 return true;
-            case AppCommand.New when piece is { CanHide: true }:
+            case AppCommand.New when piece is { Block.CanHide: true }:
                 Hide(piece);
                 return true;
             default:
@@ -187,12 +187,12 @@ internal sealed class Desk {
     private void Add(Piece piece) {
         var content = IsArranging ? piece.Screen.BuildCard() : piece.Screen.Build();
         var layers = new Panel {
-            Children = { new Border { Padding = piece.HasFrame ? new Thickness(20, 16) : default, Child = content } }
+            Children = { new Border { Padding = piece.Block.HasFrame ? new Thickness(20, 16) : default, Child = content } }
         };
         if (IsArranging) layers.Children.AddRange([BuildCover(piece), BuildGrip(piece)]);
         var root = _roots[piece] = new Border {
-            Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(26),
-            BorderThickness = new Thickness(piece.HasFrame ? 1 : 0),
+            Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(_app.Skin.Style.Card),
+            BorderThickness = new Thickness(piece.Block.HasFrame ? 1 : 0),
             Background = Brushes.Transparent, Child = layers, RenderTransformOrigin = RelativePoint.TopLeft
         };
         AutomationProperties.SetName(root, piece.Screen.Title);
@@ -210,7 +210,7 @@ internal sealed class Desk {
 
     private Control BuildGrip(Piece piece) {
         return _grips[piece] = new Border {
-            Width = 26, Height = 26, Margin = piece.Inset, Background = Brushes.Transparent,
+            Width = 26, Height = 26, Margin = piece.Block.Inset, Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.BottomRightCorner),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
             Child = new IconView(Icons.Corner, 14, 3), Opacity = 0
@@ -223,10 +223,10 @@ internal sealed class Desk {
             CoverPrefix + piece.Id, ButtonLook.Spot, _app.Skin,
             new Border {
                 Background = _held?.Piece == piece ? _app.Skin.Line : Brushes.Transparent,
-                CornerRadius = new CornerRadius(22)
+                CornerRadius = new CornerRadius(_app.Skin.Style.Card - 4)
             }, () => ToggleHeld(piece), Texts.Of("desk.move", piece.Screen.Title)
         ) {
-            CornerRadius = new CornerRadius(26), Cursor = new Cursor(StandardCursorType.SizeAll),
+            CornerRadius = new CornerRadius(_app.Skin.Style.Card), Cursor = new Cursor(StandardCursorType.SizeAll),
             Margin = new Thickness(4),
             HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -240,7 +240,7 @@ internal sealed class Desk {
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top
         };
         ToolTip.SetTip(hide, Texts.Of("desk.hide_2"));
-        return new Panel { Margin = piece.Inset, Children = { cover, hide } };
+        return new Panel { Margin = piece.Block.Inset, Children = { cover, hide } };
     }
 
     /// <summary>Hidden widgets to bring back, and the way out. Takes the place of the tools.</summary>

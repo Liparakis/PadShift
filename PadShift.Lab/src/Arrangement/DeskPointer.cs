@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using PadShift.Core.Input;
 using PadShift.Lab.Shell;
-using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Arrangement;
 
@@ -19,14 +18,13 @@ namespace PadShift.Lab.Arrangement;
 internal sealed class DeskPointer {
     private const double Slack = 5;
     private readonly AppWindow _app;
-    private readonly ControllerWidget _controller;
     private readonly Desk _desk;
     private Gesture? _gesture;
     private bool _hasMoved;
     private Point _start;
 
-    public DeskPointer(AppWindow app, Desk desk, ControllerWidget controller) {
-        (_app, _desk, _controller) = (app, desk, controller);
+    public DeskPointer(AppWindow app, Desk desk) {
+        (_app, _desk) = (app, desk);
         desk.Sheet.AddHandler(InputElement.PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
         desk.Sheet.AddHandler(InputElement.PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel);
         desk.Sheet.AddHandler(InputElement.PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel);
@@ -49,7 +47,7 @@ internal sealed class DeskPointer {
         var button = source?.FindAncestorOfType<ActionButton>(true);
         if (button is not null && _desk.CoveredBy(button.Id) is { } covered)
             return new Moving(covered, _desk.PlaceOf(covered));
-        return button is not null && !_controller.IsCarrying && ControllerWidget.PartOf(button.Id) is { } control
+        return button is not null && !_desk.Home.IsCarrying && HomeScreen.PartOf(button.Id) is { } control
             ? new Carrying(control)
             : null;
     }
@@ -63,7 +61,7 @@ internal sealed class DeskPointer {
             _hasMoved = true;
             if (_gesture is Carrying picked) {
                 e.Pointer.Capture(_desk.Sheet);
-                _controller.PickUp(picked.Control);
+                _desk.Home.PickUp(picked.Control);
             }
         }
 
@@ -86,8 +84,8 @@ internal sealed class DeskPointer {
                 );
                 break;
             case Carrying:
-                _desk.Drag.ShowGhost(_app.Skin, _controller.CarriedText, at);
-                if (Below(at) is { } part) _app.Focus(ControllerWidget.IdOf(part));
+                _desk.Drag.ShowGhost(_app.Skin, _desk.Home.CarriedText, at);
+                if (Below(at) is { } part) _app.Focus(HomeScreen.IdOf(part));
                 break;
         }
     }
@@ -106,9 +104,9 @@ internal sealed class DeskPointer {
         }
 
         // Back may have put it away already.
-        if (!_controller.IsCarrying) return;
-        if (Below(at) is { } part) _controller.Press(part);
-        else _controller.Cancel();
+        if (!_desk.Home.IsCarrying) return;
+        if (Below(at) is { } part) _desk.Home.Press(part);
+        else _desk.Home.Cancel();
     }
 
     // For example because another window came to the front.
@@ -116,7 +114,7 @@ internal sealed class DeskPointer {
         if (_gesture is null || e.Source != _desk.Sheet) return;
         var wasCarrying = _gesture is Carrying;
         End();
-        if (wasCarrying) _controller.Cancel();
+        if (wasCarrying) _desk.Home.Cancel();
         else _desk.Save();
     }
 
@@ -127,7 +125,7 @@ internal sealed class DeskPointer {
 
     private PadControl? Below(Point at) {
         return (_desk.Sheet.InputHitTest(at) as Visual)?.FindAncestorOfType<ActionButton>(true) is { } button
-            ? ControllerWidget.PartOf(button.Id)
+            ? HomeScreen.PartOf(button.Id)
             : null;
     }
 
