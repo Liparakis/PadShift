@@ -1,10 +1,23 @@
+using PadShift.Core.Geometry;
+using PadShift.Core.Input;
+using PadShift.Core.Scene;
+using PadShift.Core.Settings;
+using PadShift.Core.Typing;
+using PadShift.Core.Windowing;
+
 namespace PadShift.Core.Session;
+
+/// <summary>What each reading decides anew, as a value, so a reading that changes nothing creates nothing. See <see cref="LabView"/>.</summary>
+internal readonly record struct ViewUpdate(
+    Abilities Abilities, InputLayer Layer, KeyboardView? Keyboard, QuickMenuView? Menu, Target? Highlight, HighlightState HighlightState,
+    PixelRect? WindowOutline, WindowEdges WindowEdges, double CloseProgress);
 
 /// <summary>Holds what the session shows, and tells when it changed. Written on the input thread, read on any.</summary>
 internal sealed class ViewBoard(Action changed)
 {
     private LabView _view = LabView.Initial;
     private LabView? _published;
+    private ViewUpdate _update;
     private long _noticeId;
     private double _noticeAt;
 
@@ -20,6 +33,26 @@ internal sealed class ViewBoard(Action changed)
         _noticeAt = now;
         View = View with { Notice = new Notice(++_noticeId, text, kind) };
         changed();
+    }
+
+    /// <summary>For every reading while PadShift runs.</summary>
+    public void Publish(in ViewUpdate update, double now)
+    {
+        if (update == _update && _view.State == SessionState.Running && ReferenceEquals(_published, _view)) return;
+        _update = update;
+        Publish(_view with
+        {
+            State = SessionState.Running,
+            Abilities = update.Abilities,
+            Layer = update.Layer,
+            Keyboard = update.Keyboard,
+            Menu = update.Menu,
+            Highlight = update.Highlight,
+            HighlightState = update.HighlightState,
+            WindowOutline = update.WindowOutline,
+            WindowEdges = update.WindowEdges,
+            CloseProgress = update.CloseProgress,
+        }, now);
     }
 
     public void Publish(LabView view, double now)

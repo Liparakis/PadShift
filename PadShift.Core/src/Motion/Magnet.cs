@@ -30,8 +30,8 @@ public sealed class Magnet
     public Vector2 Adjust(Abilities abilities, double strength, Vector2 velocity, Vector2 stick, Vector2 pointer, Target? target, Target? next, double now, double seconds, LabSettings settings)
     {
         var tilt = stick.Length();
-        var pull = abilities.HasFlag(Abilities.Magnet) ? settings.MagnetPull * strength : 0;
-        var slowdown = abilities.HasFlag(Abilities.Slowdown) ? Math.Clamp(1 - (1 - settings.MagnetSlowdown) * strength, SlowestShare, 1) : 1;
+        var pull = (abilities & Abilities.Magnet) != 0 ? settings.MagnetPull * strength : 0;
+        var slowdown = (abilities & Abilities.Slowdown) != 0 ? Math.Clamp(1 - (1 - settings.MagnetSlowdown) * strength, SlowestShare, 1) : 1;
         var moving = tilt > 0;
         if (!moving)
         {

@@ -30,7 +30,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Tilt aiming is tried (2026-12-27): it feels nice, the owner prefers the stick, so it stays an option that is off. Not tried: battery, vibration in the clicking trigger | None |
 | Adapting | Calibration in one minute, habit learning in small steps, both can be undone or turned off, going back to an earlier calibration | None |
-| Speed | Reading in small steps, cost memory, pauses when idle or in games | Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
+| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | Less memory, and memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
 | Reliability | Releases on unplugging, locking and crashes, one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, and an administrator window. Two controllers were only tried with virtual ones |
 
 ## Not now

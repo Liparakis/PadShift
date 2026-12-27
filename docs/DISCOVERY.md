@@ -120,6 +120,26 @@ Controller connected, nobody using it, 20 seconds each, three runs. Debug build.
 
 The open panel costs most, because it redraws its numbers twice a second. Memory was about 145 to 165 MB.
 
+### One controller reading
+
+A reading comes up to 250 times a second. Measured on 2026-12-27 with a made-up desktop, 20,000 readings, median of five runs, release build. It covers PadShift's own decisions, without Windows calls or drawing.
+
+| Use | Memory created before | After | Time before | After | 99 of 100 within, before | After |
+|---|---|---|---|---|---|---|
+| Moving, 300 items in the window | 8771 bytes | 27 bytes | 11.8 us | 6.4 us | 19 us | 10 us |
+| Moving, 2000 items | 33429 bytes | 70 bytes | 68.9 us | 40.4 us | 120 us | 63 us |
+| Keyboard open | 216 bytes | 0 | 0.5 us | 0.8 us | 1.0 us | 1.0 us |
+| D-pad held | 1116 bytes | 728 bytes | 0.4 us | 0.6 us | 73 us | 110 us |
+
+- What is left while moving is the new view for the screen, made only when something shown changes. The D-pad still makes lists for each jump, a few times a second.
+- The D-pad is not slower. Five more runs of each version in turns gave 83 to 129 us before and 84 to 137 us after for 99 of 100. The times below 1 us are too small to compare.
+- `AllocationTests` fails when a reading that changes nothing creates anything.
+- Without a controller, the input loop costs a third of before: 6.7 instead of 19 million cycles a second, three runs each, taken in turns. SDL's own wait woke up about a thousand times a second.
+- With a controller it reads every 4 ms in use, 8 ms after 2 seconds of rest, and about 16 ms after a minute. The first press after that can come up to 8 ms later than before.
+- The 1 ms Windows timer is only on while reading every 4 or 8 ms, so never during a game.
+- Not measured yet: the whole app with a controller after these changes.
+- The installed app holds 213 MB of private memory, of which 50 MB is in use while it is in the tray. This is not reduced yet.
+
 ## Design
 
 ### When discovery runs

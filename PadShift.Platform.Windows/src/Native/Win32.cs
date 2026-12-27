@@ -94,12 +94,12 @@ internal static class Win32
     [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "FindWindowExW")] public static extern nint FindWindowEx(nint parent, nint after, string type, string? title);
     [DllImport("user32")] public static extern nint WindowFromPoint(Point point);
     [DllImport("user32")] public static extern uint GetWindowThreadProcessId(nint window, out uint process);
-    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "GetClassNameW")] public static extern int GetClassName(nint window, char[] text, int capacity);
+    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "GetClassNameW")] public static extern unsafe int GetClassName(nint window, char* text, int capacity);
     // Reads the title Windows stores for another process's window. It does not send that window a message.
-    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")] public static extern int GetWindowText(nint window, char[] text, int capacity);
+    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "GetWindowTextW")] public static extern unsafe int GetWindowText(nint window, char* text, int capacity);
     [DllImport("user32")] public static extern bool GetCursorPos(out Point point);
     [DllImport("user32")] public static extern int GetSystemMetrics(int index);
-    [DllImport("user32", SetLastError = true)] public static extern uint SendInput(uint count, Input[] inputs, int size);
+    [DllImport("user32", SetLastError = true)] public static extern uint SendInput(uint count, in Input inputs, int size);
     [DllImport("user32")] public static extern short GetAsyncKeyState(int key);
     [DllImport("user32")] public static extern nint GetKeyboardLayout(uint thread);
     [DllImport("user32", EntryPoint = "MapVirtualKeyExW")] public static extern uint MapVirtualKeyEx(uint code, uint type, nint layout);
@@ -131,16 +131,26 @@ internal static class Win32
         return GetWindowRect(window, out frame) ? frame.ToPixelRect() : default;
     }
 
-    public static string ClassName(nint window)
+    private const int LongestTitle = 256;
+
+    public static unsafe string ClassName(nint window)
     {
-        var text = new char[128];
-        return new string(text, 0, GetClassName(window, text, text.Length));
+        const int longest = 128;
+        var text = stackalloc char[longest];
+        return new string(text, 0, GetClassName(window, text, longest));
     }
 
-    public static string Title(nint window)
+    public static unsafe string Title(nint window)
     {
-        var text = new char[256];
-        return new string(text, 0, GetWindowText(window, text, text.Length));
+        var text = stackalloc char[LongestTitle];
+        return new string(text, 0, GetWindowText(window, text, LongestTitle));
+    }
+
+    /// <summary>Tells titles apart without keeping them. Another number each time PadShift starts.</summary>
+    public static unsafe int TitleHash(nint window)
+    {
+        var text = stackalloc char[LongestTitle];
+        return string.GetHashCode(new ReadOnlySpan<char>(text, GetWindowText(window, text, LongestTitle)));
     }
 
     public static string ProcessName(uint process)

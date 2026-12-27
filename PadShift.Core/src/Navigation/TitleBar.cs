@@ -18,8 +18,9 @@ public static class TitleBar
 
     /// <param name="targets">The elements that may lie on the title bar.</param>
     /// <param name="height">How much of the window counts as its title bar, in pixels.</param>
+    /// <param name="last">What was found before. The same part gives the same answer again.</param>
     /// <returns>The free part around the point, or null when the point is not on one.</returns>
-    public static Target? At(SceneWindow window, IReadOnlyCollection<Target> targets, Vector2 point, double height)
+    public static Target? At(SceneWindow window, List<Target> targets, Vector2 point, double height, Target? last = null)
     {
         var bounds = window.Bounds;
         var bar = new PixelRect(bounds.Left, bounds.Top, bounds.Right, Math.Min(bounds.Bottom, bounds.Top + (int)height));
@@ -45,6 +46,7 @@ public static class TitleBar
         }
 
         var part = new PixelRect(left, bar.Top, right, bar.Bottom);
+        if (last is not null && last.WindowId == window.Id && last.Visible == part && Is(last)) return last;
         return part.Width < NarrowestPart ? null : new Target($"{Prefix}{window.Id}:{left}", window.Id, part, part, "Title bar", "");
     }
 }

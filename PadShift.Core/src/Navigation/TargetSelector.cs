@@ -78,7 +78,7 @@ public static class TargetSelector
 
     /// <summary>The target under or nearest a point, within a radius. The smallest wins when several contain it.</summary>
     /// <param name="heading">Which way the point is moving, if known. What it has just left counts as farther away.</param>
-    public static Target? Nearest(IEnumerable<Target> targets, Vector2 point, double radius, Vector2 heading = default)
+    public static Target? Nearest(List<Target> targets, Vector2 point, double radius, Vector2 heading = default)
     {
         Target? best = null;
         var bestDistance = radius;
@@ -96,7 +96,7 @@ public static class TargetSelector
     }
 
     /// <summary>The nearest target in a free direction, within a radius.</summary>
-    public static Target? Ahead(IEnumerable<Target> targets, Vector2 point, Vector2 direction, double radius, string currentId)
+    public static Target? Ahead(List<Target> targets, Vector2 point, Vector2 direction, double radius, string currentId)
     {
         Target? best = null;
         var lowest = double.PositiveInfinity;

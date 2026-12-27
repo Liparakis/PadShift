@@ -15,7 +15,7 @@ namespace PadShift.Platform.Windows.Controllers;
 /// </summary>
 /// <remarks>
 /// SDL gives one layout for all controllers. Sticks need regular updates while held, so this polls
-/// while in use, slower at rest, and only waits for events when no controller is connected. One
+/// while in use, slower at rest, and only looks for a new controller a few times a second when there is none. One
 /// controller is active at a time. Another takes over when it presses a button while the active one
 /// is at rest.
 /// </remarks>
@@ -23,9 +23,12 @@ public sealed unsafe class ControllerInput : IDisposable
 {
     private const int ActiveIntervalMs = 4;
     private const int RestIntervalMs = 8;
-    private const int SilentIntervalMs = 16;
-    private const int DisconnectedWaitMs = 250;
+    // Just below the 15.6 ms of the usual Windows timer, so it is one step of it and not two.
+    private const int SlowIntervalMs = 15;
+    // SDL_WaitEventTimeout is no choice. Without a window it wakes up a thousand times a second.
+    private const int DisconnectedIntervalMs = 250;
     private const double RestAfterSeconds = 2;
+    private const double AwayAfterSeconds = 60;
     private const uint RumbleMs = 45;
     private const float RestingStick = 0.25f;
 
@@ -87,6 +90,7 @@ public sealed unsafe class ControllerInput : IDisposable
     private readonly ControllerChoice _choice = new();
     private SDL_JoystickID _active;
     private volatile bool _stopping;
+    private bool _isTimerFine;
 
     public ControllerInput(LabSession session, WindowsDesktop desktop)
     {
@@ -120,7 +124,6 @@ public sealed unsafe class ControllerInput : IDisposable
             // PadShift is never the focused app, so it needs input while in the background.
             SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
             if (!SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD)) throw new InvalidOperationException($"SDL: {SDL_GetError()}");
-            Win32.timeBeginPeriod(1);
             Loop();
         }
         catch (Exception e)
@@ -132,7 +135,7 @@ public sealed unsafe class ControllerInput : IDisposable
             _session.Shutdown();
             _hardware.Release();
             foreach (var pad in _pads.Values) SDL_CloseGamepad((SDL_Gamepad*)pad);
-            Win32.timeEndPeriod(1);
+            UseFineTimer(false);
             SDL_QuitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD);
         }
     }
@@ -142,20 +145,32 @@ public sealed unsafe class ControllerInput : IDisposable
         var lastInput = 0.0;
         while (!_stopping)
         {
-            if (_pads.Count == 0) SDL_WaitEventTimeout(null, DisconnectedWaitMs);
             var received = HandleEvents();
             var reading = Read() is { } read ? _hardware.Read(read) : (PadState?)null;
             var now = MonotonicClock.Now;
-            if (reading is { } state && !IsAtRest(state)) lastInput = now;
+            if (reading is { } state && IsInUse(state)) lastInput = now;
             Monitor.Latest = reading ?? default;
             _session.Update(_desktop.IsAvailable ? reading : null, now);
             _hardware.Update(now);
             if (received > 0) _session.Timings.Processing.Add((SDL_GetTicksNS() - received) / 1e6);
-            if (_pads.Count == 0) continue;
-            Thread.Sleep(
-                _session.View.State != SessionState.Running ? SilentIntervalMs
-                : now - lastInput > RestAfterSeconds ? RestIntervalMs : ActiveIntervalMs);
+            var interval = IntervalFor(now - lastInput);
+            UseFineTimer(interval < SlowIntervalMs);
+            Thread.Sleep(interval);
         }
+    }
+
+    private int IntervalFor(double rested) =>
+        _pads.Count == 0 ? DisconnectedIntervalMs
+        : _session.View.State != SessionState.Running || rested > AwayAfterSeconds ? SlowIntervalMs
+        : rested > RestAfterSeconds ? RestIntervalMs : ActiveIntervalMs;
+
+    // It makes Windows wake the processor more often, so it is only on while the controller is in use, and never during a game.
+    private void UseFineTimer(bool isFine)
+    {
+        if (isFine == _isTimerFine) return;
+        _isTimerFine = isFine;
+        if (isFine) Win32.timeBeginPeriod(1);
+        else Win32.timeEndPeriod(1);
     }
 
     /// <summary>Returns when the oldest input of this round arrived, on SDL's clock, or zero.</summary>
@@ -278,6 +293,13 @@ public sealed unsafe class ControllerInput : IDisposable
             Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) { Extras = extras };
 
         float Axis(SDL_GamepadAxis axis) => Math.Max(-1, SDL_GetGamepadAxis(pad, axis) / 32767f);
+    }
+
+    // A gentle push already moves the pointer, so it gets the full rate too.
+    private bool IsInUse(in PadState state)
+    {
+        var settings = _session.Settings;
+        return !IsAtRest(state) || state.LeftStick.Length() > settings.LeftInnerDeadzone || state.RightStick.Length() > settings.RightInnerDeadzone;
     }
 
     private static bool IsAtRest(PadState state) =>

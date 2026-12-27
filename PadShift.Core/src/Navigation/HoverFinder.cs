@@ -18,7 +18,8 @@ public sealed class HoverFinder
 
     private (SceneSnapshot Scene, Vector2 Pointer, double Radius, double BarHeight)? _asked;
     private Target? _found;
-    private List<Target> _targets = [];
+    // Used again for every search, since a new list for each step of the pointer would be megabytes a second.
+    private readonly List<Target> _targets = [];
     private double _reach;
     private Vector2? _anchor;
     private Vector2 _heading;
@@ -30,10 +31,12 @@ public sealed class HoverFinder
         if (_asked is { } asked && ReferenceEquals(asked.Scene, scene) && (asked.Pointer, asked.Radius, asked.BarHeight) == (pointer, radius, barHeight)) return _found;
         _asked = (scene, pointer, radius, barHeight);
         Follow(pointer);
-        (_found, _targets) = (null, []);
+        var before = _found;
+        _found = null;
+        _targets.Clear();
         if (scene.WindowAt(pointer) is not { } window) return null;
-        _targets = JumpNavigator.GroupTargets(scene, window.GroupId, pointer, out var isRead);
-        var bar = isRead ? TitleBar.At(window, _targets, pointer, barHeight) : null;
+        var isRead = JumpNavigator.GroupTargets(scene, window.GroupId, pointer, _targets);
+        var bar = isRead ? TitleBar.At(window, _targets, pointer, barHeight, before) : null;
         _reach = bar is null ? radius : Math.Min(radius, TitleBarRadius);
         return _found = TargetSelector.Nearest(_targets, pointer, _reach, _heading) ?? bar;
     }

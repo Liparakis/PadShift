@@ -17,10 +17,13 @@ internal sealed class WindowCatalog
 {
     private const int CloakedAttribute = 14;
     private readonly Dictionary<nint, (uint Process, string App, nint Content)> _apps = [];
+    private readonly Dictionary<nint, (int Title, string Page)> _pages = [];
+    private readonly List<nint> _handles = [];
 
     public List<CatalogWindow> Read()
     {
-        var handles = new List<nint>();
+        var handles = _handles;
+        handles.Clear();
         Win32.EnumWindows((window, _) =>
         {
             if (IsSeen(window)) handles.Add(window);
@@ -38,13 +41,31 @@ internal sealed class WindowCatalog
             var (app, content) = Identify(handle);
             var group = Win32.GetAncestor(handle, Win32.GaRootOwner);
 
-            // The title only tells pages apart. It is hashed at once and never stored or shown.
-            var page = $"{handle:x}:{Win32.Title(handle).GetHashCode():x8}";
-            result.Add(new CatalogWindow(handle, content, group, app, page, bounds[i], visible[i], group == active, HasTitleBar(handle)));
+            result.Add(new CatalogWindow(handle, content, group, app, PageOf(handle), bounds[i], visible[i], group == active, HasTitleBar(handle)));
         }
 
-        foreach (var gone in _apps.Keys.Except(handles).ToList()) _apps.Remove(gone);
+        // Removing is allowed while going through a dictionary.
+        foreach (var known in _apps.Keys)
+        {
+            if (!handles.Contains(known)) _apps.Remove(known);
+        }
+
+        foreach (var known in _pages.Keys)
+        {
+            if (!handles.Contains(known)) _pages.Remove(known);
+        }
+
         return result;
+    }
+
+    // The title only tells pages apart. It is hashed at once and never stored or shown.
+    private string PageOf(nint window)
+    {
+        var title = Win32.TitleHash(window);
+        if (_pages.TryGetValue(window, out var known) && known.Title == title) return known.Page;
+        var page = $"{window:x}:{title:x8}";
+        _pages[window] = (title, page);
+        return page;
     }
 
     // Apps that draw their own title bar keep this style too, since Windows needs it to move and snap them.

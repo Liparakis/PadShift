@@ -61,7 +61,8 @@ internal sealed class InputSender : IDisposable
     /// <summary>Presses keys together and lets go of them again, all in one call.</summary>
     public void PressKeys(ushort[] keys)
     {
-        var inputs = keys.Select(k => Key(k, 0)).Concat(keys.AsEnumerable().Reverse().Select(k => Key(k, KeyUp))).ToArray();
+        var inputs = new Win32.Input[keys.Length * 2];
+        for (var i = 0; i < keys.Length; i++) (inputs[i], inputs[^(i + 1)]) = (Key(keys[i], 0), Key(keys[i], KeyUp));
         Send(inputs);
     }
 
@@ -129,8 +130,9 @@ internal sealed class InputSender : IDisposable
 
     public void Dispose() => _heldFlag.Dispose();
 
-    private static bool Send(params Win32.Input[] inputs) =>
-        Win32.SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Win32.Input>()) == inputs.Length;
+    // A span, so moving and scrolling many times a second create nothing.
+    private static bool Send(params ReadOnlySpan<Win32.Input> inputs) =>
+        Win32.SendInput((uint)inputs.Length, in MemoryMarshal.GetReference(inputs), Marshal.SizeOf<Win32.Input>()) == inputs.Length;
 
     private static Win32.Input Mouse(uint flags, int data = 0, int x = 0, int y = 0) => new()
     {

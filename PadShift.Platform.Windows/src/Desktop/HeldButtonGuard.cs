@@ -55,6 +55,6 @@ public static class HeldButtonGuard
         const uint rightUp = 0x0010;
         var flags = Win32.GetSystemMetrics(23) != 0 ? rightUp : leftUp;
         var input = new Win32.Input { Data = new Win32.InputData { Mouse = new Win32.MouseInput { Flags = flags } } };
-        Win32.SendInput(1, [input], Marshal.SizeOf<Win32.Input>());
+        Win32.SendInput(1, in input, Marshal.SizeOf<Win32.Input>());
     }
 }

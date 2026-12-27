@@ -15,6 +15,11 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
 {
     private enum Shift { Off, Once, Locked }
 
+    // All that a view is made of. Compared on every reading, so a view is only made when something in it changed.
+    private readonly record struct Shown(
+        (int, int) At, bool IsShifted, Shift Shift, string[] Words, double PressedAt, KeyboardChoice Choice, Vector2 Place, KeyboardOption? Option, int Tool,
+        (int, int) Left, (int, int) Right, int? Group, bool IsNumbers, bool IsGreek);
+
     private const double StickThreshold = 0.5;
     private const double ShiftDepth = 0.5;
     private const int LongestWord = 32;
@@ -48,6 +53,8 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     // An accent key was typed. It belongs to the next letter.
     private bool _hasAccent;
     private bool _hasPressed;
+
+    private Shown _shown;
 
     public bool IsOpen => View is not null;
     public KeyboardView? View { get; private set; }
@@ -334,11 +341,13 @@ internal sealed class OnScreenKeyboard(IDesktop desktop)
     private void Show()
     {
         FindPlace();
-        var view = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt)
+        var shown = new Shown(_at, IsShifted, _shift, _words, _pressedAt, _choice, _place, _options.Chosen, _options.Tool, _left.At, _right.At, _group, _isNumbers, IsGreek());
+        if (View is not null && shown == _shown) return;
+        _shown = shown;
+        View = new KeyboardView(_at.Row, _at.Index, IsShifted, _shift == Shift.Locked, _words, _pressedAt)
         {
             Style = Style, StickSpeed = _choice.StickSpeed, Place = _place, Option = _options.Chosen, Left = _left.At, Right = _right.At, Group = _group, IsNumbers = _isNumbers,
-            IsGreek = IsGreek(), Tool = _options.Tool, Size = _choice.Size, Opacity = _choice.Opacity,
+            IsGreek = shown.IsGreek, Tool = _options.Tool, Size = _choice.Size, Opacity = _choice.Opacity,
         };
-        if (view != View) View = view;
     }
 }

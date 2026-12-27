@@ -100,15 +100,27 @@ public sealed class JumpNavigator
     public static List<Target> GroupTargets(SceneSnapshot scene, long groupId, Vector2 pointer, out bool isRead)
     {
         var targets = new List<Target>();
-        isRead = false;
+        isRead = GroupTargets(scene, groupId, pointer, targets);
+        return targets;
+    }
+
+    /// <summary>The same into a list that is used again, for what looks on every reading.</summary>
+    /// <returns>Whether any of these windows was read.</returns>
+    internal static bool GroupTargets(SceneSnapshot scene, long groupId, Vector2 pointer, List<Target> targets)
+    {
+        targets.Clear();
+        var isRead = false;
         foreach (var window in scene.Windows)
         {
             if (window.GroupId != groupId) continue;
             isRead |= window.IsRead;
-            targets.AddRange(window.Targets.Where(t => t.IsShownAt(pointer)));
+            foreach (var target in window.Targets)
+            {
+                if (target.IsShownAt(pointer)) targets.Add(target);
+            }
         }
 
-        return targets;
+        return isRead;
     }
 
     private Jump Accept(Selection selection, Target? from, Direction direction)

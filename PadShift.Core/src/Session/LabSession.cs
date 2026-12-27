@@ -187,7 +187,7 @@ public sealed class LabSession
         {
             _sequence.Cancel();
             if (View.State != state) Release(reading);
-            Publish(View with { State = state, Abilities = Abilities });
+            if (View.State != state || View.Abilities != Abilities) _board.Publish(View with { State = state, Abilities = Abilities }, now);
             return;
         }
 
@@ -306,7 +306,7 @@ public sealed class LabSession
 
     private void UpdateDirections(bool isPrecise, LabSettings settings)
     {
-        var mayJump = !_inApp && !_buttons.IsSelecting && Abilities.HasFlag(Abilities.Jumps);
+        var mayJump = !_inApp && !_buttons.IsSelecting && (Abilities & Abilities.Jumps) != 0;
         var step = _directions.Update(_input.HeldButtons(InputLayer.Base), mayJump, _pointer, _focus ?? _assist.Item, _now, settings);
         if (step.HasLooked) _lastTargetUse = _now;
         if (step.Selection is { } selection) _board.View = _board.View with { LastSelection = selection, DecidedAt = _now };
@@ -480,20 +480,7 @@ public sealed class LabSession
     private void PublishView()
     {
         var (highlight, suspect) = _highlight.Choose(_focus, _windows.IsActive || _keyboard.IsOpen ? null : _assist.Nearby, _discovery.Current, _now);
-        Publish(_board.View with
-        {
-            State = SessionState.Running,
-            Abilities = Abilities,
-            Layer = _input.Modifier,
-            Keyboard = _keyboard.View,
-            Menu = _menu.View,
-            Highlight = highlight,
-            HighlightState = _clicks.IsWaiting ? HighlightState.Checking : suspect ? HighlightState.Suspect : HighlightState.Current,
-            WindowOutline = _windows.Outline,
-            WindowEdges = _windows.Edges,
-            CloseProgress = _windows.CloseProgress,
-        });
+        var state = _clicks.IsWaiting ? HighlightState.Checking : suspect ? HighlightState.Suspect : HighlightState.Current;
+        _board.Publish(new ViewUpdate(Abilities, _input.Modifier, _keyboard.View, _menu.View, highlight, state, _windows.Outline, _windows.Edges, _windows.CloseProgress), _now);
     }
-
-    private void Publish(LabView view) => _board.Publish(view, _now);
 }
