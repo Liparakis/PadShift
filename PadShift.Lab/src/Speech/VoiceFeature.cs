@@ -13,6 +13,7 @@ internal sealed class VoiceFeature : IDisposable
     private readonly VoiceProcess _process;
     private readonly Timer _timer;
     private int _isUpdating;
+    private volatile string? _card;
 
     /// <param name="models">Owned from here on.</param>
     public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, VoiceModels models)
@@ -23,6 +24,8 @@ internal sealed class VoiceFeature : IDisposable
         _process.Received += Control.Receive;
         // It only runs from the press of the button until the answer.
         _timer = new Timer(_ => Update());
+        _card = Models.Card;
+        Models.Changed += StartAgainOnTheOther;
         if (Models.NeedsOnlyProgram) Models.Download();
     }
 
@@ -42,6 +45,24 @@ internal sealed class VoiceFeature : IDisposable
     {
         _process.Stop();
         Models.Remove();
+    }
+
+    /// <param name="card">A graphics card, or null for the processor.</param>
+    /// <exception cref="IOException">The model is in use.</exception>
+    public void RunOn(string? card)
+    {
+        if (card == Models.Card) return;
+        _process.Stop();
+        if (card is null) Models.UseProcessor();
+        else Models.UseCard(card);
+    }
+
+    // The process decides once, when it opens the model.
+    private void StartAgainOnTheOther()
+    {
+        if (_card == Models.Card) return;
+        _card = Models.Card;
+        _process.Stop();
     }
 
     public void Dispose()

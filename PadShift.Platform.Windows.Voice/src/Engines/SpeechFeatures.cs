@@ -26,7 +26,8 @@ internal sealed class SpeechFeatures
     public static int FramesOf(int samples) => samples / Step;
 
     /// <param name="features">All frames of the first band, then all of the second, and so on.</param>
-    public void Compute(ReadOnlySpan<float> sound, Span<float> features)
+    /// <param name="width">How much room each band has. What is not needed stays as it is.</param>
+    public void Compute(ReadOnlySpan<float> sound, Span<float> features, int width)
     {
         var frames = FramesOf(sound.Length);
         for (var frame = 0; frame < frames; frame++)
@@ -39,11 +40,11 @@ internal sealed class SpeechFeatures
                 var (from, weights) = _bands[band];
                 var sum = 0f;
                 for (var i = 0; i < weights.Length; i++) sum += weights[i] * _power[from + i];
-                features[band * frames + frame] = MathF.Log(sum + Smallest);
+                features[band * width + frame] = MathF.Log(sum + Smallest);
             }
         }
 
-        for (var band = 0; band < Bands; band++) Normalize(features.Slice(band * frames, frames));
+        for (var band = 0; band < Bands; band++) Normalize(features.Slice(band * width, frames));
         foreach (var buffer in (ReadOnlySpan<float[]>)[_real, _imaginary, _power]) Array.Clear(buffer);
     }
 

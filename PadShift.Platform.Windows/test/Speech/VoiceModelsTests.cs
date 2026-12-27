@@ -9,7 +9,7 @@ public sealed class VoiceModelsTests : IDisposable
     private readonly string _folder = Directory.CreateTempSubdirectory("padshift-voice-").FullName;
     private readonly Dictionary<string, byte[]> _online = [];
     private readonly List<string> _asked = [];
-    private bool _canPrepare = true;
+    private bool _canPrepare = true, _leavesBroken;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
@@ -24,15 +24,17 @@ public sealed class VoiceModelsTests : IDisposable
     {
         _asked.Add(file.Name);
         return Task.FromResult<Stream>(new MemoryStream(_online[file.Name]));
-    }, Prepare, archive, Path.Combine(_folder, "nothing"));
+    }, Run, archive, Path.Combine(_folder, "nothing"));
 
-    private Task Prepare(string program, string folder, CancellationToken stop)
+    private Task<string> Run(string program, string[] arguments, CancellationToken stop)
     {
         Assert.True(File.Exists(program));
-        if (_canPrepare) Directory.Move(Path.Combine(folder, "download"), Path.Combine(folder, "prepared"));
-        else Directory.CreateDirectory(Path.Combine(folder, "prepared.part"));
-        Directory.CreateDirectory(Path.Combine(folder, "download"));
-        return Task.CompletedTask;
+        if (arguments[0] == "cards") return Task.FromResult("a-1 Fast Card 9\nb-2 Built in\n");
+        var target = Path.Combine(_folder, arguments[0] == "graphics" ? "graphics" : "prepared");
+        Directory.CreateDirectory(_canPrepare ? target : target + ".part");
+        if (_leavesBroken) Directory.CreateDirectory(target);
+        if (arguments is ["graphics", _, var card] && Directory.Exists(target)) File.WriteAllText(Path.Combine(target, "card.txt"), card);
+        return _canPrepare ? Task.FromResult("") : throw new InvalidDataException();
     }
 
     private ModelFile Archive(byte version = 1)
@@ -110,5 +112,34 @@ public sealed class VoiceModelsTests : IDisposable
         await models.DownloadAsync();
         Assert.Null(models.Program);
         Assert.Empty(_asked);
+    }
+
+    [Fact]
+    public async Task TheGraphicsCardIsUsedOnlyWhenItWorks()
+    {
+        var (model, archive) = (Offer("model.bin", new byte[1000]), Archive());
+        var models = Make(model, archive);
+        await models.UseCardAsync("b-2");
+        Assert.Null(models.Card); // Nothing to use yet.
+        await models.DownloadAsync();
+
+        // As when the program that was stopped is not quite gone.
+        Directory.CreateDirectory(Path.Combine(_folder, "graphics.part"));
+        var held = File.Create(Path.Combine(_folder, "graphics.part", "encoder.weights"));
+        _ = Task.Delay(300).ContinueWith(_ => held.Dispose());
+        (_canPrepare, _leavesBroken) = (false, true);
+        await models.UseCardAsync("b-2");
+        Assert.True(models.State is { IsReady: true, Card: null, HasCardFailed: true, HasFailed: false, IsPreparing: false });
+        Assert.False(Directory.Exists(Path.Combine(_folder, "graphics")));
+        Assert.False(Directory.Exists(Path.Combine(_folder, "graphics.part")));
+
+        (_canPrepare, _leavesBroken) = (true, false);
+        await models.UseCardAsync("b-2");
+        Assert.True(models.State is { Card: "b-2", HasCardFailed: false });
+        Assert.Equal("b-2", Make(model, archive).Card);
+        await models.FindCardsAsync();
+        Assert.Equal([new VoiceCard("a-1", "Fast Card 9"), new VoiceCard("b-2", "Built in")], models.Cards);
+        models.UseProcessor();
+        Assert.True(models is { IsReady: true, Card: null });
     }
 }

@@ -1,3 +1,4 @@
+using System.Text;
 using PadShift.Platform.Windows.Voice.Engines;
 using PadShift.Voice.Messages;
 
@@ -7,6 +8,7 @@ namespace PadShift.Platform.Windows.Voice.Listening;
 /// <remarks>
 /// One thread only. The engine is opened on another one while the user talks, so that is not waited for. It is kept until the
 /// process ends. All sound is in one buffer, made once and cleared after every use.
+/// While the user talks, it already works out what was said before each pause. So at the end only the last bit is left to do.
 /// </remarks>
 internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEngine> openEngine, Action<VoiceEvent> send) : IDisposable
 {
@@ -14,10 +16,16 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEng
 
     /// <summary>In tenths of a second. The microphone never stays on longer, whatever PadShift does.</summary>
     internal const int LongestParts = 600;
-    internal const int SilentParts = 14, UnheardParts = 60;
+    internal const int SilentParts = 14, UnheardParts = 60, PauseParts = 4;
+    // Shorter ones are worked out again with what follows, since the engine understands more with more of the context.
+    private const int ShortestPhrase = 5 * Rate;
 
     private readonly float[] _sound = new float[LongestParts * PartSamples];
-    private int _samples, _id;
+    private readonly StringBuilder _text = new();
+    // Up to _from it is in _text. The last word so far ended before _spoken.
+    private int _samples, _from, _spoken, _id;
+    // What was said up to End, worked out on another thread. Only one at a time, since the engine cannot do more.
+    private (Task<string> Text, int End)? _ahead;
     private IMicrophone? _microphone;
     private SpeechMeter _meter = new();
     private bool _stopsBySilence;
@@ -41,13 +49,19 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEng
         {
             var isOver = _stopsBySilence && _meter.QuietParts >= (_meter.HasHeard ? SilentParts : UnheardParts);
             if (isOver || IsFull) Finish();
+            else WorkAhead();
         }
     }
 
     public void Dispose()
     {
         Forget();
-        // Not waited for, since a model takes a second to open.
+        CloseEngine();
+    }
+
+    // Not waited for, since a model takes a second to open.
+    private void CloseEngine()
+    {
         _engine?.ContinueWith(o => o.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
         _engine = null;
     }
@@ -80,7 +94,43 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEng
         if (part.IsEmpty) return false;
         _samples += part.Length;
         _meter.Add(part);
+        if (_meter.QuietParts == 0) _spoken = _samples;
         return true;
+    }
+
+    private void WorkAhead()
+    {
+        if (_ahead is { } ahead)
+        {
+            if (!ahead.Text.IsCompleted || _spoken <= ahead.End) return;
+            _ahead = null;
+            if (ahead.Text.IsCompletedSuccessfully) Keep(ahead.Text.Result, ahead.End);
+        }
+
+        if (!_meter.HasHeard || _meter.QuietParts < PauseParts || _spoken <= _from || _engine is not { IsCompletedSuccessfully: true }) return;
+        var (engine, from, end) = (_engine.Result, _from, _samples);
+        _ahead = (Task.Run(() => engine.Transcribe(_sound.AsSpan(from, end - from))), end);
+    }
+
+    // The user went on after a pause. A finished sentence stays as it is, anything else is worked out again as a whole.
+    private void Keep(string text, int end)
+    {
+        if (end - _from < ShortestPhrase || text is not [.., '.' or '!' or '?']) return;
+        _text.Append(text).Append(' ');
+        _from = end;
+    }
+
+    private string Transcribe()
+    {
+        var engine = _engine!.GetAwaiter().GetResult();
+        if (_ahead is { } ahead)
+        {
+            var text = ahead.Text.GetAwaiter().GetResult();
+            if (_spoken <= ahead.End) return _text.Append(text).ToString();
+            Keep(text, ahead.End);
+        }
+
+        return _text.Append(engine.Transcribe(_sound.AsSpan(_from, _samples - _from))).ToString().Trim();
     }
 
     private void Finish()
@@ -108,7 +158,7 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEng
         send(new VoiceEvent(_id, VoiceEventKind.Thinking));
         try
         {
-            var text = _engine!.GetAwaiter().GetResult().Transcribe(_sound.AsSpan(0, _samples));
+            var text = Transcribe();
             if (text.Length == 0) Fail(VoiceProblem.NothingHeard);
             else send(new VoiceEvent(_id, VoiceEventKind.Final, text));
         }
@@ -118,8 +168,9 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEng
         }
         catch (Exception e) when (e is not IOException)
         {
-            // An engine can fail in any way. PadShift only needs to know that it did.
-            Fail(VoiceProblem.EngineFailed);
+            // An engine can fail in any way. PadShift only needs to know that it did. The next time starts with a new one.
+            CloseEngine();
+            Fail(e is GraphicsCardException ? VoiceProblem.GraphicsCardFailed : VoiceProblem.EngineFailed);
         }
     }
 
@@ -138,8 +189,12 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEng
 
     private void ClearSound()
     {
+        // It still reads the sound.
+        if (_ahead is { } ahead) Task.WaitAny(ahead.Text);
+        _ahead = null;
         _sound.AsSpan(0, _samples).Clear();
-        _samples = 0;
+        _text.Clear();
+        (_samples, _from, _spoken) = (0, 0, 0);
     }
 
     private void Fail(VoiceProblem problem) => send(new VoiceEvent(_id, VoiceEventKind.Failed, Problem: problem));

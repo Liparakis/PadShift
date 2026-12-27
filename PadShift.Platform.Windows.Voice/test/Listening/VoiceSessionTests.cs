@@ -27,7 +27,7 @@ public sealed class VoiceSessionTests : IDisposable
         Finish();
         Assert.Equal([VoiceEventKind.Listening, VoiceEventKind.Thinking, VoiceEventKind.Final], _events.Select(e => e.Kind));
         Assert.Equal("hello", _events[^1].Text);
-        Assert.Equal(60 * VoiceSession.PartSamples, _engine.Heard);
+        Assert.True(_engine.Heard >= 20 * VoiceSession.PartSamples);
         Assert.False(_microphone.IsOn);
     }
 
@@ -101,6 +101,72 @@ public sealed class VoiceSessionTests : IDisposable
         Assert.Equal(5 * VoiceSession.PartSamples + 700, _engine.Heard);
     }
 
+    [Fact]
+    public void AfterAPauseTheTextIsReadyBeforeTheEnd()
+    {
+        Listen();
+        HearUntilWorkedAhead(talking: 20, times: 1);
+        Finish();
+        Assert.Equal("hello", _events[^1].Text);
+        Assert.Equal(1, _engine.Times);
+    }
+
+    [Fact]
+    public void AFinishedSentenceIsNotWorkedOutAgain()
+    {
+        _engine.Answer = time => time == 1 ? "One." : "Two";
+        Listen();
+        HearUntilWorkedAhead(talking: 60, times: 1);
+        Hear(talking: 30, silent: 0);
+        Finish();
+        Assert.Equal("One. Two", _events[^1].Text);
+        Assert.True(_engine.Heard < 60 * VoiceSession.PartSamples);
+    }
+
+    [Theory]
+    [InlineData(60, "I would")]
+    [InlineData(20, "Yes.")]
+    public void AnUnfinishedOrShortOneIsWorkedOutAgainAsAWhole(int talking, string first)
+    {
+        _engine.Answer = time => time == 1 ? first : "All of it.";
+        Listen();
+        HearUntilWorkedAhead(talking, times: 1);
+        Hear(talking: 30, silent: 0);
+        Finish();
+        Assert.Equal("All of it.", _events[^1].Text);
+        Assert.True(_engine.Heard >= (talking + 30) * VoiceSession.PartSamples);
+    }
+
+    [Fact]
+    public void WhatWasWorkedOutBeforeACancelIsForgotten()
+    {
+        _engine.Answer = time => time == 1 ? "Secret." : "New";
+        Listen();
+        HearUntilWorkedAhead(talking: 60, times: 1);
+        _session.Handle(new VoiceRequest(1, VoiceRequestKind.Cancel));
+        Listen(2);
+        Hear(talking: 5, silent: 0);
+        Finish(2);
+        Assert.Equal("New", _events[^1].Text);
+        Assert.Equal(5 * VoiceSession.PartSamples, _engine.Heard);
+    }
+
+    [Fact]
+    public void AfterAFailureTheNextTimeStartsWithANewEngine()
+    {
+        _engine.Answer = _ => throw new GraphicsCardException(new InvalidOperationException());
+        Listen();
+        Hear(talking: 5, silent: 0);
+        Finish();
+        Assert.Equal(VoiceProblem.GraphicsCardFailed, _events[^1].Problem);
+        _engine.Answer = _ => "hello";
+        Listen(2);
+        Hear(talking: 5, silent: 0);
+        Finish(2);
+        Assert.Equal("hello", _events[^1].Text);
+        Assert.Equal(2, _opened);
+    }
+
     [Theory]
     [InlineData(typeof(InvalidOperationException), VoiceProblem.NoMicrophone)]
     [InlineData(typeof(FileNotFoundException), VoiceProblem.NoModel)]
@@ -133,6 +199,19 @@ public sealed class VoiceSessionTests : IDisposable
     {
         for (var i = 0; i < talking + silent; i++) _microphone.Waiting.Enqueue(Enumerable.Repeat(i < talking ? 0.1f : 0.001f, VoiceSession.PartSamples).ToArray());
         _session.Update();
+    }
+
+    // The engine opens on another thread, so how much silence that takes differs.
+    private void HearUntilWorkedAhead(int talking, int times)
+    {
+        Hear(talking, 0);
+        for (var i = 0; i < 400 && _engine.Times < times; i++)
+        {
+            Hear(0, 1);
+            Thread.Sleep(5);
+        }
+
+        Assert.Equal(times, _engine.Times);
     }
 
     private ISpeechEngine Open()
@@ -174,12 +253,14 @@ public sealed class VoiceSessionTests : IDisposable
 
     private sealed class FakeEngine : ISpeechEngine
     {
+        public Func<int, string> Answer { get; set; } = _ => "hello";
         public int Heard { get; private set; }
+        public int Times { get; private set; }
 
         public string Transcribe(ReadOnlySpan<float> sound)
         {
             Heard = sound.Length;
-            return "hello";
+            return Answer(++Times);
         }
 
         public void Dispose()

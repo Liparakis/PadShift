@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
+using System.Text;
 using PadShift.Platform.Windows.Voice.Engines;
 using PadShift.Platform.Windows.Voice.Listening;
 using PadShift.Voice.Messages;
@@ -11,16 +12,25 @@ namespace PadShift.Platform.Windows.Voice.App;
 internal static class Program
 {
     private const int ListeningIntervalMs = 20;
-    private static readonly TimeSpan UntilRest = TimeSpan.FromSeconds(5), Unused = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan UntilRest = TimeSpan.FromSeconds(5), Unused = TimeSpan.FromMinutes(10), UnusedOnGraphicsCard = TimeSpan.FromMinutes(1);
 
     /// <param name="arguments">
     /// The two pipes, which only the process that started this one can use, and the folder of the models. Or "prepare", the folder of
-    /// what was downloaded, and that of the models.
+    /// what was downloaded, and that of the models. Or "graphics", the folder of the models and
+    /// a graphics card. Or "cards", which writes one graphics card on each line: what it is called here, a space, and its name.
     /// </param>
     public static int Main(string[] arguments)
     {
+        if (arguments is ["cards"])
+        {
+            using var output = Console.OpenStandardOutput();
+            foreach (var found in GraphicsCard.All()) output.Write(Encoding.UTF8.GetBytes($"{found.Id} {found.Name}\n"));
+            return 0;
+        }
+
+        if (arguments is ["graphics", var folder, var card]) return Try(() => ParakeetEngine.PrepareGraphicsCard(folder, card));
         if (arguments is not [var incoming, var outgoing, var models]) return 2;
-        if (incoming == "prepare") return Prepare(outgoing, models);
+        if (incoming == "prepare") return Try(() => ParakeetEngine.Prepare(outgoing, models));
         using var requests = new AnonymousPipeClientStream(PipeDirection.In, incoming);
         using var events = new AnonymousPipeClientStream(PipeDirection.Out, outgoing);
         using var waiting = new BlockingCollection<VoiceRequest>(boundedCapacity: 16);
@@ -29,10 +39,12 @@ internal static class Program
         try
         {
             using var session = new VoiceSession(() => new WaveMicrophone(), () => new ParakeetEngine(models), e => VoiceWire.Write(events, e));
+            // Its memory is what games need, so that is given back soon.
+            var unused = ParakeetEngine.UsesGraphicsCard(models) ? UnusedOnGraphicsCard : Unused;
             var isResting = false;
             while (!waiting.IsCompleted)
             {
-                var patience = session.IsListening ? TimeSpan.FromMilliseconds(ListeningIntervalMs) : isResting ? Unused : UntilRest;
+                var patience = session.IsListening ? TimeSpan.FromMilliseconds(ListeningIntervalMs) : isResting ? unused : UntilRest;
                 if (waiting.TryTake(out var request, patience))
                 {
                     isResting = false;
@@ -57,14 +69,14 @@ internal static class Program
         }
     }
 
-    private static int Prepare(string downloaded, string models)
+    private static int Try(Action prepare)
     {
         try
         {
-            ParakeetEngine.Prepare(downloaded, models);
+            prepare();
             return 0;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or InvalidDataException or GraphicsCardException)
         {
             return 1;
         }

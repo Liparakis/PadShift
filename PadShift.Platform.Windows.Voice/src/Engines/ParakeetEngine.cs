@@ -2,7 +2,7 @@ using System.Text;
 
 namespace PadShift.Platform.Windows.Voice.Engines;
 
-/// <summary>NVIDIA Parakeet TDT 0.6b v3, on the processor. The encoder listens to everything at once, then the words are read off step by step.</summary>
+/// <summary>NVIDIA Parakeet TDT 0.6b v3, on the processor. Its encoder, which does nearly all the work, can also use the graphics card. The encoder listens to everything at once, then the words are read off step by step.</summary>
 /// <remarks>Chosen by comparison, see <c>docs/VOICE.md</c>. Its buffers are made once and cleared after use, since they hold speech.</remarks>
 internal sealed unsafe class ParakeetEngine : ISpeechEngine
 {
@@ -10,10 +10,18 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
     // As in the training of the model. Without it the same moment could be read forever.
     private const int MostTokensAtOnce = 5;
     private const int WarmUpSamples = Listening.VoiceSession.Rate / 4;
-    private const string Prepared = "prepared", Tokens = "tokens.txt";
+    private const string Prepared = "prepared", Graphics = "graphics", Tokens = "tokens.txt", Card = "card.txt";
     private static readonly string[] Parts = ["encoder", "decoder", "joiner"];
 
-    private readonly OnnxModel _encoder, _decoder, _joiner;
+    // A graphics card has to set itself up again for each new length, which takes longer than the work. So there are only these, in frames.
+    private static readonly int[] LengthsOnGraphicsCard = [1000, 2000, SpeechFeatures.FramesOf(Listening.VoiceSession.LongestParts * Listening.VoiceSession.PartSamples)];
+
+    private readonly bool _usesGraphicsCard;
+    // The rest always uses the one of the processor.
+    private readonly OnnxRuntime _runtime = OnnxRuntime.Processor, _encoderRuntime;
+    // Null only when opening it failed.
+    private readonly OnnxModel? _encoder;
+    private readonly OnnxModel _decoder, _joiner;
     private readonly string[] _tokens;
     private readonly SpeechFeatures _features = new();
     private readonly float[] _heard = new float[SpeechFeatures.Bands * SpeechFeatures.FramesOf(Listening.VoiceSession.LongestParts * Listening.VoiceSession.PartSamples)];
@@ -22,19 +30,63 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
 
     /// <param name="models">Where <see cref="Prepare"/> put its files.</param>
     /// <exception cref="FileNotFoundException">There are none.</exception>
+    /// <exception cref="GraphicsCardException">It should be used, but cannot.</exception>
     public ParakeetEngine(string models)
     {
         var folder = Path.Combine(models, Prepared);
         if (!File.Exists(Path.Combine(folder, Tokens))) throw new FileNotFoundException("The speech model is missing.");
         // Each line is a piece of a word and its number. The last one stands for "nothing new".
         _tokens = [.. File.ReadLines(Path.Combine(folder, Tokens)).Select(line => line[..line.LastIndexOf(' ')]).Select(token => token is ['<', _, .., '>'] ? "" : token.Replace('▁', ' '))];
-        var reading = Task.Run(() => ReadAhead(Path.Combine(folder, Parts[0] + ".weights")));
-        _encoder = new OnnxModel(PathOf(folder, 0), 0, ["audio_signal", "length"], ["outputs", "encoded_lengths"]);
-        _decoder = new OnnxModel(PathOf(folder, 1), 1, ["targets", "target_length", "states.1", "onnx::Slice_3"], ["outputs", "prednet_lengths", "states", "162"]);
-        _joiner = new OnnxModel(PathOf(folder, 2), 1, ["encoder_outputs", "decoder_outputs"], ["outputs"]);
-        // Whether it could read ahead only matters for speed. The first real sentence is then as fast as all others.
-        Task.WaitAny(reading);
-        Transcribe(new float[WarmUpSamples]);
+        _decoder = new OnnxModel(_runtime, PathOf(folder, 1), 1, ["targets", "target_length", "states.1", "onnx::Slice_3"], ["outputs", "prednet_lengths", "states", "162"]);
+        _joiner = new OnnxModel(_runtime, PathOf(folder, 2), 1, ["encoder_outputs", "decoder_outputs"], ["outputs"]);
+        _usesGraphicsCard = UsesGraphicsCard(models);
+        var encoder = PathOf(_usesGraphicsCard ? Path.Combine(models, Graphics) : folder, 0);
+        var reading = Task.Run(() => ReadAhead(Path.ChangeExtension(encoder, ".weights")));
+        try
+        {
+            _encoderRuntime = _usesGraphicsCard ? OnnxRuntime.Graphics : _runtime;
+            var card = _usesGraphicsCard ? FindCard(models) : 0;
+            _encoder = new OnnxModel(_encoderRuntime, encoder, 0, ["audio_signal", "length"], ["outputs", "encoded_lengths"], card);
+            // Whether it could read ahead only matters for speed. The first real sentence is then as fast as all others.
+            Task.WaitAny(reading);
+            Transcribe(new float[WarmUpSamples]);
+        }
+        catch (Exception e) when (_usesGraphicsCard && e is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException or GraphicsCardException)
+        {
+            // Its files can then be deleted.
+            Task.WaitAny(reading);
+            Dispose();
+            throw e as GraphicsCardException ?? new GraphicsCardException(e);
+        }
+    }
+
+    public static bool UsesGraphicsCard(string models) => File.Exists(Path.Combine(models, Graphics, Card));
+
+    /// <summary>Makes a second encoder, for graphics cards, unless there is one, and tries it on this card. From then on it is used. Deleting its folder ends that.</summary>
+    /// <param name="card">See <see cref="GraphicsCard.Id"/>.</param>
+    /// <exception cref="GraphicsCardException">It does not work here. Nothing is left behind.</exception>
+    public static void PrepareGraphicsCard(string models, string card)
+    {
+        var (unfinished, finished) = (Path.Combine(models, Graphics + ".part"), Path.Combine(models, Graphics));
+        if (Directory.Exists(unfinished)) Directory.Delete(unfinished, recursive: true);
+        if (!UsesGraphicsCard(models))
+        {
+            Directory.CreateDirectory(unfinished);
+            GraphicsModel.Convert(PathOf(Path.Combine(models, Prepared), 0), PathOf(unfinished, 0));
+            if (Directory.Exists(finished)) Directory.Delete(finished, recursive: true);
+            Directory.Move(unfinished, finished);
+        }
+
+        File.WriteAllText(Path.Combine(finished, Card), card);
+        try
+        {
+            new ParakeetEngine(models).Dispose();
+        }
+        catch (GraphicsCardException)
+        {
+            Directory.Delete(finished, recursive: true);
+            throw;
+        }
     }
 
     /// <summary>Makes what was downloaded ready for this processor. Needed once. A folder that is complete appears at the end, or none.</summary>
@@ -52,19 +104,20 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
     {
         var frames = SpeechFeatures.FramesOf(sound.Length);
         if (frames == 0) return "";
-        var heard = _heard.AsSpan(0, frames * SpeechFeatures.Bands);
+        var width = _usesGraphicsCard ? LengthsOnGraphicsCard.First(length => length >= frames) : frames;
+        var heard = _heard.AsSpan(0, width * SpeechFeatures.Bands);
         Span<nint> encoded = [0, 0];
         try
         {
-            _features.Compute(sound, heard);
-            Encode(frames, encoded);
-            var moments = (int)*(long*)OnnxRuntime.DataOf(encoded[1]);
-            Read(new ReadOnlySpan<float>(OnnxRuntime.DataOf(encoded[0]), OnnxRuntime.CountOf(encoded[0])), moments);
+            _features.Compute(sound, heard, width);
+            Encode(frames, width, encoded);
+            var moments = (int)*(long*)_encoderRuntime.DataOf(encoded[1]);
+            Read(new ReadOnlySpan<float>(_encoderRuntime.DataOf(encoded[0]), _encoderRuntime.CountOf(encoded[0])), moments);
             return _text.ToString().Trim();
         }
         finally
         {
-            Free(encoded);
+            Free(_encoderRuntime, encoded);
             heard.Clear();
             Array.Clear(_moment);
             _text.Clear();
@@ -73,9 +126,15 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
 
     public void Dispose()
     {
-        _encoder.Dispose();
+        _encoder?.Dispose();
         _decoder.Dispose();
         _joiner.Dispose();
+    }
+
+    private static int FindCard(string models)
+    {
+        var id = File.ReadAllText(Path.Combine(models, Graphics, Card));
+        return GraphicsCard.All().Find(c => c.Id == id)?.Place ?? throw new InvalidOperationException("The graphics card is not in this computer any more.");
     }
 
     // Opening the model uses the processor and hardly the disk, so both can go on at once.
@@ -90,7 +149,7 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
 
     private static string PathOf(string folder, int part) => Path.Combine(folder, Parts[part] + ".onnx");
 
-    private void Encode(int frames, Span<nint> outputs)
+    private void Encode(int frames, int width, Span<nint> outputs)
     {
         long length = frames;
         Span<nint> inputs = [0, 0];
@@ -98,13 +157,17 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
         {
             try
             {
-                inputs[0] = OnnxRuntime.MakeTensor(heard, 1, SpeechFeatures.Bands, frames);
-                inputs[1] = OnnxRuntime.MakeTensor(&length, 1);
-                _encoder.Run(inputs, outputs);
+                inputs[0] = _encoderRuntime.MakeTensor(heard, 1, SpeechFeatures.Bands, width);
+                inputs[1] = _encoderRuntime.MakeTensor(&length, 1);
+                _encoder!.Run(inputs, outputs);
+            }
+            catch (InvalidOperationException e) when (_usesGraphicsCard)
+            {
+                throw new GraphicsCardException(e);
             }
             finally
             {
-                Free(inputs);
+                Free(_encoderRuntime, inputs);
             }
         }
     }
@@ -121,20 +184,20 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
         {
             try
             {
-                into[0] = OnnxRuntime.MakeTensor(&token, 1, 1);
-                into[1] = OnnxRuntime.MakeTensor(&one, 1);
-                into[2] = OnnxRuntime.MakeTensor(start, StateLayers, 1, StateSize);
-                into[3] = OnnxRuntime.MakeTensor(start, StateLayers, 1, StateSize);
-                join[0] = OnnxRuntime.MakeTensor(moment, 1, EncoderSize, 1);
+                into[0] = _runtime.MakeTensor(&token, 1, 1);
+                into[1] = _runtime.MakeTensor(&one, 1);
+                into[2] = _runtime.MakeTensor(start, StateLayers, 1, StateSize);
+                into[3] = _runtime.MakeTensor(start, StateLayers, 1, StateSize);
+                join[0] = _runtime.MakeTensor(moment, 1, EncoderSize, 1);
                 Decode(into, from, join);
                 for (var at = 0; at < moments;)
                 {
                     for (var i = 0; i < EncoderSize; i++) _moment[i] = encoded[i * width + at];
                     _joiner.Run(join, joined);
-                    var scores = new ReadOnlySpan<float>(OnnxRuntime.DataOf(joined[0]), nothing + 1 + Jumps);
+                    var scores = new ReadOnlySpan<float>(_runtime.DataOf(joined[0]), nothing + 1 + Jumps);
                     var next = LargestOf(scores[..(nothing + 1)]);
                     var jump = LargestOf(scores[(nothing + 1)..]);
-                    OnnxRuntime.Free(ref joined[0]);
+                    _runtime.Free(ref joined[0]);
                     if (next != nothing)
                     {
                         _text.Append(_tokens[next]);
@@ -150,10 +213,10 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
             }
             finally
             {
-                Free(into);
-                Free(from);
-                Free(join);
-                Free(joined);
+                Free(_runtime, into);
+                Free(_runtime, from);
+                Free(_runtime, join);
+                Free(_runtime, joined);
             }
         }
     }
@@ -162,15 +225,15 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
     private void Decode(Span<nint> into, Span<nint> from, Span<nint> join)
     {
         _decoder.Run(into, from);
-        OnnxRuntime.Free(ref from[1]);
+        _runtime.Free(ref from[1]);
         Take(ref join[1], ref from[0]);
         Take(ref into[2], ref from[2]);
         Take(ref into[3], ref from[3]);
     }
 
-    private static void Take(ref nint old, ref nint replacement)
+    private void Take(ref nint old, ref nint replacement)
     {
-        OnnxRuntime.Free(ref old);
+        _runtime.Free(ref old);
         (old, replacement) = (replacement, 0);
     }
 
@@ -181,8 +244,8 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
         return largest;
     }
 
-    private static void Free(Span<nint> tensors)
+    private static void Free(OnnxRuntime runtime, Span<nint> tensors)
     {
-        foreach (ref var tensor in tensors) OnnxRuntime.Free(ref tensor);
+        foreach (ref var tensor in tensors) runtime.Free(ref tensor);
     }
 }

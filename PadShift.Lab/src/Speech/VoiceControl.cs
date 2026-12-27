@@ -115,6 +115,7 @@ internal sealed class VoiceControl(LabSession session, IDesktop desktop, Action<
             VoiceProblem.NoMicrophone => "voice.no_microphone",
             VoiceProblem.NothingHeard => "voice.nothing_heard",
             VoiceProblem.NoModel => "voice.not_downloaded",
+            VoiceProblem.GraphicsCardFailed => "voice.the_graphics_card_stopped",
             _ => "voice.it_did_not_work",
         }));
     }

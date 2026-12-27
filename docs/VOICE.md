@@ -39,7 +39,7 @@ They go through two anonymous pipes that the process inherits, which no other pr
 - PadShift decides when to listen. Letting go of the button sends Finish. Pausing, a lost controller and a full-screen game send Cancel.
 - The voice process turns the microphone off by itself after 60 seconds, and ends when PadShift does.
 - PadShift ends a process that does not answer within 30 seconds. The next press starts a new one.
-- The process and its model start with the first press and end after 10 minutes without use. Five seconds after a sentence it rests: Windows gets nearly all of its physical memory back.
+- The process and its model start with the first press and end after 10 minutes without use, or after 1 when it uses the graphics card, whose memory games need. Five seconds after a sentence it rests: Windows gets nearly all of its physical memory back.
 - `OutsideRequests` in Core tells whether the buttons that started an action are still held. Core does not know what for.
 
 ## Engine
@@ -72,7 +72,32 @@ Measured on 2026-12-27 on a Ryzen 7 5700X, median of three runs in turns, with s
 
 **The language makes no difference.** The same benchmark in C++, in C# and in C# compiled ahead of time took the same time, since ONNX Runtime does nearly all the work (medians 183, 186 and 169 ms, less than the difference between runs of one). C++ saved 8 MB of memory and 20 ms at the start, which passes while the user talks.
 
-Not done: a model with 4-bit weights would halve the download and the file. It has to be made from the original and put online by us, and its accuracy checked.
+**Working ahead.** At each pause of 0.4 seconds, `VoiceSession` works out what was said so far while the user goes on. If that was at least 5 seconds and ends with a full stop, question or exclamation mark, it is kept. Otherwise it is worked out again together with what follows, since the engine understands more with more context. At the end only the last bit is left. A dictation of 32 seconds with pauses made the user wait 1.7 seconds before, and none afterwards, since it was ready already. The words were the same, one comma became a full stop.
+
+### On the graphics card
+
+Voice runs on the processor unless the user picks a graphics card in Settings, Voice. Every card Windows knows is offered by name, built in or not. Measured on a Radeon RX 6700 XT, with the same six sentences:
+
+| | Processor | Graphics card |
+|---|---|---|
+| Time for a sentence, usual and slowest 5% | 146 and 193 ms | 72 and 78 ms |
+| Processor time for a sentence | 684 ms | 23 ms |
+| Opening the model | 2.4 s | 3.0 s |
+| Reserved memory of the process | 53 MB | 1.4 GB |
+| Memory of the graphics card | none | 1.3 GB |
+| More on the disk | | 1.2 GB |
+| Wrong words, 40 sentences without and with noise | 0 and 1 of 273 | 0 and 1 of 273 |
+
+- Only the encoder runs there. The rest takes a few milliseconds on the processor.
+- The 8-bit model is slower on a graphics card than on the processor (341 ms). `GraphicsModel` writes its weights as 16-bit floating point numbers, out of the prepared model, so nothing more is downloaded. It takes about 6 seconds.
+- A graphics card sets itself up again for each new length of sound, which took 200 ms. So sound is filled up to 10, 20 or 60 seconds.
+- **It uses the ONNX Runtime and DirectML of Windows**, which work with every maker of graphics cards and add nothing to the download. Windows has them for its own API for models and does not promise that apps can call them directly. So it is tried before it is switched on, and when it stops working later, the user is told to choose another. It is never replaced by the processor silently. If an update of Windows breaks it, the package `Microsoft.ML.OnnxRuntime.DirectML` does the same for a larger download.
+- The chosen card is remembered by its maker and model (`graphics/card.txt`), since its place in the list of Windows changes with the main screen. Two cards of the same model count as one. A card that is gone counts as one that stopped working.
+- Not tried: graphics cards of Intel and NVIDIA, built-in ones, computers with two, and the effect on a running game.
+
+### Not done
+
+A model with 4-bit weights would halve the download and the file. It has to be made from the original and put online by us, and its accuracy checked.
 
 ## Downloads
 

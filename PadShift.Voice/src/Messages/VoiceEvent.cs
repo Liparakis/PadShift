@@ -10,7 +10,7 @@ public enum VoiceEventKind
     Failed,
 }
 
-public enum VoiceProblem { None, NoMicrophone, NothingHeard, NoModel, EngineFailed }
+public enum VoiceProblem { None, NoMicrophone, NothingHeard, NoModel, EngineFailed, GraphicsCardFailed }
 
 /// <summary>What the voice process says. Sound never leaves it.</summary>
 /// <param name="Id">The one of the <see cref="VoiceRequest"/>.</param>

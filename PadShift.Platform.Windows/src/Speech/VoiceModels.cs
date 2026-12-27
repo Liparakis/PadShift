@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace PadShift.Platform.Windows.Speech;
 
@@ -10,8 +11,13 @@ namespace PadShift.Platform.Windows.Speech;
 internal sealed record ModelFile(string Name, string Address, long Size, string Sha256);
 
 /// <param name="Progress">In percent while downloading.</param>
-/// <param name="IsPreparing">Everything is downloaded, and is being made ready for this processor.</param>
-public sealed record ModelState(bool IsReady, int? Progress, bool IsPreparing, bool HasFailed);
+/// <param name="IsPreparing">Everything is downloaded, and is being made ready for this processor or graphics card.</param>
+/// <param name="Card">The <see cref="VoiceCard.Id"/> of the graphics card in use, or null for the processor.</param>
+/// <param name="HasCardFailed">A graphics card was tried and cannot do it, so the processor is used.</param>
+public sealed record ModelState(bool IsReady, int? Progress, bool IsPreparing, bool HasFailed, string? Card, bool HasCardFailed);
+
+/// <param name="Id">Stays the same for this kind of card.</param>
+public sealed record VoiceCard(string Id, string Name);
 
 /// <summary>The speech model and the voice program on this computer, which are not part of PadShift's own download. Nothing is downloaded until the user asks for it, and nothing is ever sent.</summary>
 /// <remarks>
@@ -32,29 +38,31 @@ public sealed class VoiceModels : IDisposable
     ];
 
     private readonly Func<ModelFile, CancellationToken, Task<Stream>> _open;
-    private readonly Func<string, string, CancellationToken, Task> _prepare;
+    private readonly Func<string, string[], CancellationToken, Task<string>> _run;
     private readonly ModelFile[] _files;
     private readonly ModelFile? _archive;
     private readonly Lock _gate = new();
     private volatile bool _isReady;
+    private volatile string? _card;
+    private volatile IReadOnlyList<VoiceCard> _cards = [];
     // Guarded by _gate.
     private CancellationTokenSource? _download;
     private int _progress;
-    private bool _isPreparing, _hasFailed;
+    private bool _isPreparing, _hasFailed, _hasCardFailed;
 
     /// <param name="folder">Made when it is needed.</param>
     /// <param name="besideApp">Where the voice program is when PadShift was built here, in which case it is not downloaded.</param>
-    public VoiceModels(string folder, string besideApp) : this(folder, Files, OpenOnline, PrepareWith, ArchiveOfThisVersion(), besideApp)
+    public VoiceModels(string folder, string besideApp) : this(folder, Files, OpenOnline, Run, ArchiveOfThisVersion(), besideApp)
     {
     }
 
-    /// <param name="prepare">Gets the program and the folder. Makes the folder <c>prepared</c> out of <c>download</c>, and until then uses <c>prepared.part</c>.</param>
-    internal VoiceModels(string folder, ModelFile[] files, Func<ModelFile, CancellationToken, Task<Stream>> open, Func<string, string, CancellationToken, Task> prepare, ModelFile? archive, string besideApp)
+    /// <param name="run">Runs the voice program with arguments, returns what it wrote, and throws when it fails. With "prepare" it makes the folder <c>prepared</c> out of <c>download</c>, with "graphics" the folder <c>graphics</c>. Until then it uses the same name with <c>.part</c>. With "cards" it lists the graphics cards.</param>
+    internal VoiceModels(string folder, ModelFile[] files, Func<ModelFile, CancellationToken, Task<Stream>> open, Func<string, string[], CancellationToken, Task<string>> run, ModelFile? archive, string besideApp)
     {
-        (Folder, _files, _open, _prepare) = (folder, files, open, prepare);
+        (Folder, _files, _open, _run) = (folder, files, open, run);
         if (File.Exists(Path.Combine(besideApp, ProgramName))) Program = Path.Combine(besideApp, ProgramName);
         else if ((_archive = archive) is not null) Program = Path.Combine(ProgramFolder, ProgramName);
-        _isReady = HasProgram && HasModel;
+        LookUp();
     }
 
     /// <summary>Where installed copies of PadShift keep the voice program and the model.</summary>
@@ -70,6 +78,12 @@ public sealed class VoiceModels : IDisposable
     /// <summary>Whether everything is here. It was looked up before, so this never reads the disk.</summary>
     public bool IsReady => _isReady;
 
+    /// <summary>The graphics card in use, or null for the processor. Like <see cref="IsReady"/>, it was looked up before.</summary>
+    public string? Card => _card;
+
+    /// <summary>What <see cref="FindCards"/> found last.</summary>
+    public IReadOnlyList<VoiceCard> Cards => _cards;
+
     /// <summary>True after an update of PadShift, whose voice program is a new one. The user already chose to have voice.</summary>
     public bool NeedsOnlyProgram => _archive is not null && HasModel && !HasProgram;
 
@@ -77,7 +91,7 @@ public sealed class VoiceModels : IDisposable
     {
         get
         {
-            lock (_gate) return new(_isReady, _download is null || _isPreparing ? null : _progress, _isPreparing, _hasFailed);
+            lock (_gate) return new(_isReady, _download is null || _isPreparing ? null : _progress, _isPreparing, _hasFailed, _card, _hasCardFailed);
         }
     }
 
@@ -89,6 +103,9 @@ public sealed class VoiceModels : IDisposable
     private string Downloads => Path.Combine(Folder, "download");
     private string Model => Path.Combine(Folder, "prepared");
     private string Unfinished => Model + ".part";
+    private string Graphics => Path.Combine(Folder, "graphics");
+    private string UnfinishedGraphics => Graphics + ".part";
+    private string CardFile => Path.Combine(Graphics, "card.txt");
     private bool HasProgram => Program is not null && File.Exists(Program);
     // The voice program moves it into place when it is complete.
     private bool HasModel => Directory.Exists(Model);
@@ -96,20 +113,45 @@ public sealed class VoiceModels : IDisposable
     /// <summary>Starts a download, unless one is going on.</summary>
     public void Download() => _ = DownloadAsync();
 
-    internal async Task DownloadAsync()
+    /// <summary>Makes a second model, for graphics cards, and tries it on this one. Used from then on, if it works.</summary>
+    public void UseCard(string id) => _ = UseCardAsync(id);
+
+    /// <summary>Looks up which graphics cards there are now. They can change, for example with one that is plugged in.</summary>
+    public void FindCards() => _ = FindCardsAsync();
+
+    internal Task DownloadAsync() => Work(FetchAll, isForCard: false);
+    internal Task UseCardAsync(string id) => _isReady ? Work(stop => PrepareGraphics(id, stop), isForCard: true) : Task.CompletedTask;
+
+    internal async Task FindCardsAsync()
+    {
+        if (!_isReady) return;
+        try
+        {
+            var lines = await Task.Run(() => _run(Program!, ["cards"], CancellationToken.None)).ConfigureAwait(false);
+            _cards = [.. lines.Split('\n', StringSplitOptions.TrimEntries).Select(line => line.Split(' ', 2)).Where(parts => parts.Length == 2).Select(parts => new VoiceCard(parts[0], parts[1]))];
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or Win32Exception)
+        {
+            // Then only the processor is offered.
+        }
+
+        Changed?.Invoke();
+    }
+
+    private async Task Work(Func<CancellationToken, Task> work, bool isForCard)
     {
         CancellationTokenSource stop;
         lock (_gate)
         {
             if (_download is not null || Program is null) return;
-            (_download, _progress, _hasFailed) = (stop = new CancellationTokenSource(), 0, false);
+            (_download, _progress, _hasFailed, _hasCardFailed) = (stop = new CancellationTokenSource(), 0, false, false);
         }
 
         Changed?.Invoke();
         var isComplete = false;
         try
         {
-            await Task.Run(() => FetchAll(stop.Token)).ConfigureAwait(false);
+            await Task.Run(() => work(stop.Token)).ConfigureAwait(false);
             isComplete = true;
         }
         catch (Exception e) when (e is IOException or HttpRequestException or InvalidDataException or UnauthorizedAccessException or OperationCanceledException or Win32Exception)
@@ -117,10 +159,11 @@ public sealed class VoiceModels : IDisposable
             // Said on screen. The next try starts again with the file that is missing.
         }
 
-        _isReady = HasProgram && HasModel;
+        LookUp();
         lock (_gate)
         {
-            (_download, _isPreparing, _hasFailed) = (null, false, !isComplete && !stop.IsCancellationRequested);
+            var hasFailed = !isComplete && !stop.IsCancellationRequested;
+            (_download, _isPreparing, _hasFailed, _hasCardFailed) = (null, false, hasFailed && !isForCard, hasFailed && isForCard);
             stop.Dispose();
         }
 
@@ -134,17 +177,52 @@ public sealed class VoiceModels : IDisposable
 
     /// <summary>Deletes the model. The program is small and stays.</summary>
     /// <exception cref="IOException">It is in use.</exception>
-    public void Remove()
+    public void Remove() => Remove(Downloads, Unfinished, UnfinishedGraphics, Graphics, Model);
+
+    /// <summary>Deletes the model for graphics cards, so the processor is used again.</summary>
+    /// <exception cref="IOException">It is in use.</exception>
+    public void UseProcessor() => Remove(Graphics);
+
+    private void Remove(params string[] folders)
     {
         try
         {
-            foreach (var folder in (string[])[Downloads, Unfinished, Model]) if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            Delete(folders);
         }
         finally
         {
-            _isReady = HasProgram && HasModel;
+            LookUp();
             Changed?.Invoke();
         }
+    }
+
+    private static void Delete(params string[] folders)
+    {
+        foreach (var folder in folders) if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+    }
+
+    // Windows lets go of the files of a program a moment after it has ended.
+    private static async Task DeleteWhenFree(string folder)
+    {
+        const int tries = 30, intervalMs = 100;
+        for (var i = 1; ; i++)
+        {
+            try
+            {
+                Delete(folder);
+                return;
+            }
+            catch (Exception e) when (i < tries && e is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(intervalMs).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private void LookUp()
+    {
+        _isReady = HasProgram && HasModel;
+        _card = File.Exists(CardFile) ? File.ReadAllText(CardFile) : null;
     }
 
     public void Dispose() => Stop();
@@ -161,20 +239,39 @@ public sealed class VoiceModels : IDisposable
         }
 
         if (HasModel) return;
+        await Prepare(Unfinished, stop, "prepare", Downloads, Folder).ConfigureAwait(false);
+        if (!HasModel) throw new InvalidDataException("The model could not be prepared.");
+        Delete(Downloads);
+    }
+
+    private async Task PrepareGraphics(string card, CancellationToken stop)
+    {
+        try
+        {
+            await Prepare(UnfinishedGraphics, stop, "graphics", Folder, card).ConfigureAwait(false);
+        }
+        catch
+        {
+            // It is put into place before it is tried, and a driver can end the whole program.
+            File.Delete(CardFile);
+            await DeleteWhenFree(Graphics).ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task Prepare(string unfinished, CancellationToken stop, params string[] arguments)
+    {
         lock (_gate) _isPreparing = true;
         Changed?.Invoke();
         try
         {
-            await _prepare(Program!, Folder, stop).ConfigureAwait(false);
+            await _run(Program!, arguments, stop).ConfigureAwait(false);
         }
         finally
         {
             // More than a gigabyte, when it did not get to the end.
-            if (Directory.Exists(Unfinished)) Directory.Delete(Unfinished, recursive: true);
+            await DeleteWhenFree(unfinished).ConfigureAwait(false);
         }
-
-        if (!HasModel) throw new InvalidDataException("The model could not be prepared.");
-        Directory.Delete(Downloads, recursive: true);
     }
 
     private async Task Fetch(ModelFile file, Action<long> report, CancellationToken stop)
@@ -254,12 +351,15 @@ public sealed class VoiceModels : IDisposable
         Changed?.Invoke();
     }
 
-    private static async Task PrepareWith(string program, string folder, CancellationToken stop)
+    private static async Task<string> Run(string program, string[] arguments, CancellationToken stop)
     {
-        using var process = Process.Start(new ProcessStartInfo(program) { ArgumentList = { "prepare", Path.Combine(folder, "download"), folder }, UseShellExecute = false, CreateNoWindow = true })!;
+        using var process = Process.Start(new ProcessStartInfo(program, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 })!;
         try
         {
+            var written = await process.StandardOutput.ReadToEndAsync(stop).ConfigureAwait(false);
             await process.WaitForExitAsync(stop).ConfigureAwait(false);
+            if (process.ExitCode != 0) throw new InvalidDataException("The voice program could not do it.");
+            return written;
         }
         catch (OperationCanceledException)
         {

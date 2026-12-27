@@ -36,9 +36,9 @@ public class SpeechFeaturesTests
         var sound = Enumerable.Range(0, 4000).Select(i => MathF.Sin(i * 0.1f)).ToArray();
         var first = Compute(sound);
         var again = new float[first.Length];
-        _features.Compute(sound, again);
+        _features.Compute(sound, again, 25);
         var before = GC.GetAllocatedBytesForCurrentThread();
-        _features.Compute(sound, again);
+        _features.Compute(sound, again, 25);
         Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
         Assert.Equal(first, again);
     }
@@ -54,7 +54,7 @@ public class SpeechFeaturesTests
     private float[] Compute(float[] sound)
     {
         var features = new float[SpeechFeatures.FramesOf(sound.Length) * SpeechFeatures.Bands];
-        _features.Compute(sound, features);
+        _features.Compute(sound, features, SpeechFeatures.FramesOf(sound.Length));
         return features;
     }
 }
