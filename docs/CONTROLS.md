@@ -168,7 +168,7 @@ In a password field nothing is kept or suggested. PadShift asks the focused app 
 
 ## Voice
 
-Two actions that any button can have. No button has them from the start, and a language has to be downloaded first in **Settings > Voice**.
+Two actions that any button can have. No button has them from the start, and voice has to be downloaded first in **Settings > Voice**. English only for now.
 
 - **Type by voice** types what is said where the text cursor is. Never in a password field, and never Enter.
 - **Voice command** does the action whose name is said, such as "copy" or "close this window". It has to be the whole phrase. Closing a window, scripts and sequences ask: press the same button again within 8 seconds.

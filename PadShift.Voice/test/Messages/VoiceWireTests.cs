@@ -9,7 +9,7 @@ public class VoiceWireTests
     public void MessagesArriveInOrderAsTheyWereSent()
     {
         var stream = new MemoryStream();
-        VoiceRequest[] sent = [new(1, VoiceRequestKind.Listen, "el", "Κλείσε το παράθυρο"), new(1, VoiceRequestKind.Finish)];
+        VoiceRequest[] sent = [new(1, VoiceRequestKind.Listen), new(1, VoiceRequestKind.Finish)];
         foreach (var request in sent) VoiceWire.Write(stream, request);
         stream.Position = 0;
         Assert.Equal(sent[0], VoiceWire.Read<VoiceRequest>(stream));

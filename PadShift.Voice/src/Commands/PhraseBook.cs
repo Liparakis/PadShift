@@ -9,8 +9,6 @@ namespace PadShift.Voice.Commands;
 /// </remarks>
 public sealed class PhraseBook
 {
-    private const string Accented = "άέήίόύώϊϋΐΰς", Plain = "αεηιουωιυιυσ";
-
     // Null for a phrase that stands for more than one thing.
     private readonly Dictionary<string, string?> _ids = [];
 
@@ -28,20 +26,14 @@ public sealed class PhraseBook
     /// <summary>The ID, or null when nothing or more than one thing fits.</summary>
     public string? Find(string spoken) => _ids.GetValueOrDefault(Simplify(spoken));
 
-    /// <summary>Lower case letters and digits with single spaces. Greek accents and the final sigma do not count.</summary>
+    /// <summary>Lower case letters and digits with single spaces.</summary>
     internal static string Simplify(string text)
     {
         var simple = new StringBuilder(text.Length);
         foreach (var c in text)
         {
             if (c is '\'' or '’') continue;
-            if (char.IsLetterOrDigit(c))
-            {
-                var low = char.ToLowerInvariant(c);
-                // Not by Unicode normalization, which PadShift is built without.
-                var at = Accented.IndexOf(low, StringComparison.Ordinal);
-                simple.Append(at < 0 ? low : Plain[at]);
-            }
+            if (char.IsLetterOrDigit(c)) simple.Append(char.ToLowerInvariant(c));
             else if (simple.Length > 0 && simple[^1] != ' ') simple.Append(' ');
         }
 

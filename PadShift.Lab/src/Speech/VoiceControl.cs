@@ -14,13 +14,13 @@ namespace PadShift.Lab.Speech;
 /// </remarks>
 /// <param name="send">Passes a request to the voice process. Must return at once.</param>
 /// <param name="now">In seconds, on a clock that only moves forward.</param>
-internal sealed class VoiceControl(LabSession session, IDesktop desktop, Action<VoiceRequest> send, Func<string> language, Func<string?> whyNot, Func<IReadOnlyList<CustomAction>> custom, Func<double> now)
+internal sealed class VoiceControl(LabSession session, IDesktop desktop, Action<VoiceRequest> send, Func<string?> whyNot, Func<IReadOnlyList<CustomAction>> custom, Func<double> now)
 {
     // A shorter press counts as a tap, after which silence ends it instead of letting go.
     internal const double TapSeconds = 0.35, SecondsToConfirm = 8;
-    private const int LongestShown = 40, MostHints = 60;
+    private const int LongestShown = 40;
 
-    private sealed record Turn(int Id, bool IsDictation, long? Window, double From, PhraseBook? Phrases);
+    private sealed record Turn(int Id, bool IsDictation, long? Window, double From);
 
     private readonly Lock _gate = new();
     private Turn? _turn;
@@ -104,7 +104,12 @@ internal sealed class VoiceControl(LabSession session, IDesktop desktop, Action<
         }
 
         Changed?.Invoke();
-        if (answer.Kind == VoiceEventKind.Final) session.Requests.Post(() => Deliver(turn, answer.Text, isPrivate));
+        if (answer.Kind == VoiceEventKind.Final)
+        {
+            // Looked up here, so the input thread does not have to.
+            var action = turn.IsDictation ? null : ActionFor(answer.Text);
+            session.Requests.Post(() => Deliver(turn, answer.Text, action, isPrivate));
+        }
         else if (answer.Kind == VoiceEventKind.Failed) session.Announce(Texts.Of(answer.Problem switch
         {
             VoiceProblem.NoMicrophone => "voice.no_microphone",
@@ -116,34 +121,30 @@ internal sealed class VoiceControl(LabSession session, IDesktop desktop, Action<
 
     private void Listen(bool isDictation)
     {
-        var spoken = language();
-        var phrases = isDictation ? [] : PhrasesOf(spoken);
         Turn turn;
         lock (_gate)
         {
             _isHeld = true;
-            _turn = turn = new Turn(++_lastId, isDictation, desktop.GetActiveWindow()?.Id, now(), isDictation ? null : new PhraseBook(phrases));
+            _turn = turn = new Turn(++_lastId, isDictation, desktop.GetActiveWindow()?.Id, now());
         }
 
         // The answer needs a moment, so it is asked for now.
         if (isDictation && session.View.Keyboard is null) desktop.WatchTextField(true);
-        var hints = isDictation ? null : string.Join(". ", phrases.Take(MostHints).Select(p => p.Phrase));
-        send(new VoiceRequest(turn.Id, VoiceRequestKind.Listen, spoken, hints));
+        send(new VoiceRequest(turn.Id, VoiceRequestKind.Listen));
     }
 
-    // What the user made goes first, since the hints are cut.
-    private List<(string Phrase, string Id)> PhrasesOf(string spoken) =>
+    private string? ActionFor(string said) => new PhraseBook(
     [
         .. custom().Select(a => (a.Name, a.Id)),
-        .. SpokenPhrases.Of(spoken),
+        .. SpokenPhrases.All,
         .. BuiltInActions.All.Where(a => a.Id is not (BuiltInActions.Nothing or BuiltInActions.Dictate or BuiltInActions.VoiceCommand)).Select(a => (a.Name, a.Id)),
-    ];
+    ]).Find(said);
 
     // On the input thread.
-    private void Deliver(Turn turn, string text, bool isPrivate)
+    private void Deliver(Turn turn, string text, string? action, bool isPrivate)
     {
         if (turn.IsDictation) Type(turn, text, isPrivate);
-        else if (turn.Phrases!.Find(text) is not { } action) session.Announce(Texts.Of("voice.no_action_for", Shorten(text)));
+        else if (action is null) session.Announce(Texts.Of("voice.no_action_for", Shorten(text)));
         else if (!NeedsConfirming(action)) session.Do(action);
         else
         {

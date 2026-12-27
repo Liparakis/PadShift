@@ -11,6 +11,4 @@ public enum VoiceRequestKind
 
 /// <summary>What PadShift asks of the voice process.</summary>
 /// <param name="Id">Counts the times the user speaks. Every answer carries it, so a late one is never taken for the next.</param>
-/// <param name="Language">Two letters, such as "en". Only for <see cref="VoiceRequestKind.Listen"/>.</param>
-/// <param name="Hints">Phrases the user is likely to say.</param>
-public sealed record VoiceRequest(int Id, VoiceRequestKind Kind, string Language = "en", string? Hints = null);
+public sealed record VoiceRequest(int Id, VoiceRequestKind Kind);

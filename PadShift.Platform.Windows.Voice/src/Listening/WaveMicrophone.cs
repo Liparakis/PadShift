@@ -11,7 +11,7 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
     private readonly nint _device;
     private readonly Header*[] _headers = new Header*[Buffers];
     private int _next;
-    private bool _isClosed;
+    private bool _isStopped, _isClosed;
 
     /// <exception cref="InvalidOperationException">There is no microphone, or Windows does not allow it.</exception>
     public WaveMicrophone()
@@ -32,19 +32,25 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
         throw new InvalidOperationException("The microphone cannot be started.");
     }
 
-    public float[]? Take()
+    public int Take(Span<float> target)
     {
         var header = _headers[_next];
-        if ((Volatile.Read(ref header->Flags) & Done) == 0) return null;
+        if ((Volatile.Read(ref header->Flags) & Done) == 0) return 0;
         var recorded = new Span<short>((void*)header->Data, (int)header->Used / 2);
-        var part = new float[recorded.Length];
-        for (var i = 0; i < part.Length; i++) part[i] = recorded[i] / 32768f;
+        for (var i = 0; i < recorded.Length; i++) target[i] = recorded[i] / 32768f;
         recorded.Clear();
         header->Used = 0;
         header->Flags &= ~Done;
-        waveInAddBuffer(_device, header, sizeof(Header));
+        if (!_isStopped) waveInAddBuffer(_device, header, sizeof(Header));
         _next = (_next + 1) % Buffers;
-        return part;
+        return recorded.Length;
+    }
+
+    // Windows then hands back every buffer, the one it was filling with what is in it.
+    public void Stop()
+    {
+        _isStopped = true;
+        waveInReset(_device);
     }
 
     public void Dispose()

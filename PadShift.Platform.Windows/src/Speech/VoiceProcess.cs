@@ -14,7 +14,7 @@ namespace PadShift.Platform.Windows.Speech;
 /// <param name="program">The voice program. See <c>docs/VOICE.md</c>.</param>
 public sealed class VoiceProcess(string? program, string models) : IDisposable
 {
-    // Listening ends by itself after a minute. A slow graphics card can take many seconds for one sentence.
+    // Listening ends by itself after a minute. A slow processor can take many seconds for a long one.
     private static readonly TimeSpan LongestListening = TimeSpan.FromSeconds(75), LongestThinking = TimeSpan.FromSeconds(30);
     private readonly Channel<VoiceRequest> _requests = Channel.CreateBounded<VoiceRequest>(16);
     private readonly Lock _gate = new();
@@ -49,6 +49,17 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable
             _deadline?.Dispose();
             _connection?.Dispose();
             _connection = null;
+        }
+    }
+
+    /// <summary>Ends the process, so that its files can be deleted. The next request starts a new one. Waits for a moment.</summary>
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            var process = _connection?.Process;
+            _connection?.Kill();
+            process?.WaitForExit(1000);
         }
     }
 

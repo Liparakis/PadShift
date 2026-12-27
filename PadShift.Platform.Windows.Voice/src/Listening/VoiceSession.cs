@@ -5,10 +5,10 @@ namespace PadShift.Platform.Windows.Voice.Listening;
 
 /// <summary>Listens when asked, and answers with the text. Knows neither the microphone nor the engine it uses.</summary>
 /// <remarks>
-/// One thread only. The engine is opened on another one while the user talks, so that is not waited for. It is kept for the next
-/// time, until another language is asked for or the process ends.
+/// One thread only. The engine is opened on another one while the user talks, so that is not waited for. It is kept until the
+/// process ends. All sound is in one buffer, made once and cleared after every use.
 /// </remarks>
-internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<string, ISpeechEngine> engineOf, Action<VoiceEvent> send) : IDisposable
+internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<ISpeechEngine> openEngine, Action<VoiceEvent> send) : IDisposable
 {
     public const int Rate = 16000, PartSamples = Rate / 10;
 
@@ -16,19 +16,19 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<string, IS
     internal const int LongestParts = 600;
     internal const int SilentParts = 14, UnheardParts = 60;
 
-    private readonly List<float[]> _parts = [];
+    private readonly float[] _sound = new float[LongestParts * PartSamples];
+    private int _samples, _id;
     private IMicrophone? _microphone;
-    private VoiceRequest _request = new(0, VoiceRequestKind.Cancel);
     private SpeechMeter _meter = new();
     private bool _stopsBySilence;
-    private (string Language, Task<ISpeechEngine> Opening)? _engine;
+    private Task<ISpeechEngine>? _engine;
 
     public bool IsListening => _microphone is not null;
 
     public void Handle(VoiceRequest request)
     {
-        if (request.Kind == VoiceRequestKind.Listen) Listen(request);
-        else if (!IsListening || request.Id != _request.Id) return;
+        if (request.Kind == VoiceRequestKind.Listen) Listen(request.Id);
+        else if (!IsListening || request.Id != _id) return;
         else if (request.Kind == VoiceRequestKind.FinishAfterSilence) _stopsBySilence = true;
         else if (request.Kind == VoiceRequestKind.Finish) Finish();
         else Forget();
@@ -37,25 +37,27 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<string, IS
     /// <summary>Takes what was recorded since the last time. Call it often while <see cref="IsListening"/>.</summary>
     public void Update()
     {
-        while (_microphone?.Take() is { } part)
+        while (IsListening && TakePart())
         {
-            _parts.Add(part);
-            _meter.Add(part);
             var isOver = _stopsBySilence && _meter.QuietParts >= (_meter.HasHeard ? SilentParts : UnheardParts);
-            if (isOver || _parts.Count >= LongestParts) Finish();
+            if (isOver || IsFull) Finish();
         }
     }
 
     public void Dispose()
     {
         Forget();
-        CloseEngine();
+        // Not waited for, since a model takes a second to open.
+        _engine?.ContinueWith(o => o.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        _engine = null;
     }
 
-    private void Listen(VoiceRequest request)
+    private bool IsFull => _samples + PartSamples > _sound.Length;
+
+    private void Listen(int id)
     {
         Forget();
-        (_request, _meter, _stopsBySilence) = (request, new SpeechMeter(), false);
+        (_id, _meter, _stopsBySilence) = (id, new SpeechMeter(), false);
         try
         {
             _microphone = microphone();
@@ -66,36 +68,49 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<string, IS
             return;
         }
 
-        send(new VoiceEvent(request.Id, VoiceEventKind.Listening));
-        if (_engine?.Language == request.Language && !_engine.Value.Opening.IsFaulted) return;
-        CloseEngine();
-        _engine = (request.Language, Task.Run(() => engineOf(request.Language)));
+        send(new VoiceEvent(id, VoiceEventKind.Listening));
+        if (_engine is null or { IsFaulted: true }) _engine = Task.Run(openEngine);
+    }
+
+    private bool TakePart()
+    {
+        if (IsFull) return false;
+        var part = _sound.AsSpan(_samples, PartSamples);
+        part = part[.._microphone!.Take(part)];
+        if (part.IsEmpty) return false;
+        _samples += part.Length;
+        _meter.Add(part);
+        return true;
     }
 
     private void Finish()
     {
-        // The last word may still be in the microphone.
-        for (var part = _microphone!.Take(); part is not null && _parts.Count < LongestParts; part = _microphone.Take())
+        // The end of the last word is still on its way.
+        _microphone!.Stop();
+        while (TakePart())
         {
-            _parts.Add(part);
-            _meter.Add(part);
         }
 
-        var hasHeard = _meter.HasHeard;
-        var sound = hasHeard ? _parts.SelectMany(p => p).ToArray() : [];
-        Forget();
-        if (!hasHeard)
-        {
-            Fail(VoiceProblem.NothingHeard);
-            return;
-        }
-
-        send(new VoiceEvent(_request.Id, VoiceEventKind.Thinking));
+        CloseMicrophone();
         try
         {
-            var text = _engine!.Value.Opening.GetAwaiter().GetResult().Transcribe(sound, _request.Hints);
+            if (_meter.HasHeard) Answer();
+            else Fail(VoiceProblem.NothingHeard);
+        }
+        finally
+        {
+            ClearSound();
+        }
+    }
+
+    private void Answer()
+    {
+        send(new VoiceEvent(_id, VoiceEventKind.Thinking));
+        try
+        {
+            var text = _engine!.GetAwaiter().GetResult().Transcribe(_sound.AsSpan(0, _samples));
             if (text.Length == 0) Fail(VoiceProblem.NothingHeard);
-            else send(new VoiceEvent(_request.Id, VoiceEventKind.Final, text));
+            else send(new VoiceEvent(_id, VoiceEventKind.Final, text));
         }
         catch (FileNotFoundException)
         {
@@ -106,28 +121,26 @@ internal sealed class VoiceSession(Func<IMicrophone> microphone, Func<string, IS
             // An engine can fail in any way. PadShift only needs to know that it did.
             Fail(VoiceProblem.EngineFailed);
         }
-        finally
-        {
-            Array.Clear(sound);
-        }
     }
 
     // Turns the microphone off and clears what it heard.
     private void Forget()
     {
+        CloseMicrophone();
+        ClearSound();
+    }
+
+    private void CloseMicrophone()
+    {
         _microphone?.Dispose();
         _microphone = null;
-        foreach (var part in _parts) Array.Clear(part);
-        _parts.Clear();
     }
 
-    private void Fail(VoiceProblem problem) => send(new VoiceEvent(_request.Id, VoiceEventKind.Failed, Problem: problem));
-
-    private void CloseEngine()
+    private void ClearSound()
     {
-        var opening = _engine?.Opening;
-        _engine = null;
-        // Not waited for, since a model takes seconds to open.
-        opening?.ContinueWith(o => o.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        _sound.AsSpan(0, _samples).Clear();
+        _samples = 0;
     }
+
+    private void Fail(VoiceProblem problem) => send(new VoiceEvent(_id, VoiceEventKind.Failed, Problem: problem));
 }

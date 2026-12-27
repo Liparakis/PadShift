@@ -18,7 +18,7 @@ public class VoiceControlTests
 
     public VoiceControlTests()
     {
-        _voice = new VoiceControl(_lab.Lab, _lab.Desktop, _sent.Add, () => "en", () => null, () => _custom, () => _now);
+        _voice = new VoiceControl(_lab.Lab, _lab.Desktop, _sent.Add, () => null, () => _custom, () => _now);
         _lab.Lab.ActionRequested += id =>
         {
             if (id is BuiltInActions.Dictate or BuiltInActions.VoiceCommand) _voice.Start(id == BuiltInActions.Dictate);

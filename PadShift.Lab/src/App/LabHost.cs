@@ -35,7 +35,7 @@ internal sealed class LabHost : IDisposable
         folder.LoadHabits(Session.Habits, Problems);
         Actions = new UserActions(folder, Problems);
         Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);
-        Voice = new VoiceFeature(Session, _desktop, Actions, folder, Problems,
+        Voice = new VoiceFeature(Session, _desktop, Actions,
             new VoiceModels(VoiceModels.UsualFolder, Path.Combine(AppContext.BaseDirectory, "voice")));
         Session.ActionRequested += Run;
         _shortcut = new StopShortcut(Session.ToggleStopped);

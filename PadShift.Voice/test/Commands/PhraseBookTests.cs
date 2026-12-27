@@ -4,12 +4,11 @@ namespace PadShift.Voice.Tests.Commands;
 
 public class PhraseBookTests
 {
-    private static readonly PhraseBook Book = new([("Close this window", "close"), ("Κλείσε το παράθυρο", "close"), ("Next tab", "next"), ("Go", "one"), ("go!", "two"), ("...", "nothing")]);
+    private static readonly PhraseBook Book = new([("Close this window", "close"), ("Next tab", "next"), ("Go", "one"), ("go!", "two"), ("...", "nothing")]);
 
     [Theory]
     [InlineData("Close this window.", "close")]
     [InlineData("  close  THIS window!", "close")]
-    [InlineData("κλεισε το παραθυρο", "close")]
     [InlineData("Don't close this window", null)]
     [InlineData("Close this window now", null)]
     [InlineData("Close", null)]

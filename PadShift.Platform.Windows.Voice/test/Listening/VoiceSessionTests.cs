@@ -8,7 +8,7 @@ namespace PadShift.Platform.Windows.Voice.Tests.Listening;
 public sealed class VoiceSessionTests : IDisposable
 {
     private readonly List<VoiceEvent> _events = [];
-    private readonly List<string> _opened = [];
+    private int _opened;
     private readonly FakeEngine _engine = new();
     private readonly VoiceSession _session;
     private FakeMicrophone _microphone = new();
@@ -67,7 +67,6 @@ public sealed class VoiceSessionTests : IDisposable
         Finish();
         Assert.False(_microphone.IsOn);
         Assert.Equal([VoiceEventKind.Listening], _events.Select(e => e.Kind));
-        Assert.All(_microphone.Given, part => Assert.All(part, sample => Assert.Equal(0, sample)));
     }
 
     [Fact]
@@ -79,16 +78,27 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void TheEngineIsKeptUntilTheLanguageChanges()
+    public void TheEngineIsOpenedOnceAndNothingIsHeardTwice()
     {
-        foreach (var language in (string[])["en", "en", "el"])
+        for (var i = 0; i < 3; i++)
         {
-            Listen(language: language);
+            Listen();
             Hear(talking: 5, silent: 0);
             Finish();
+            Assert.Equal(5 * VoiceSession.PartSamples, _engine.Heard);
         }
 
-        Assert.Equal(["en", "el"], _opened);
+        Assert.Equal(1, _opened);
+    }
+
+    [Fact]
+    public void TheEndOfTheLastWordIsHeardToo()
+    {
+        Listen();
+        Hear(talking: 5, silent: 0);
+        _microphone.Rest = Enumerable.Repeat(0.1f, 700).ToArray();
+        Finish();
+        Assert.Equal(5 * VoiceSession.PartSamples + 700, _engine.Heard);
     }
 
     [Theory]
@@ -111,9 +121,9 @@ public sealed class VoiceSessionTests : IDisposable
         Assert.Equal(new VoiceEvent(2, VoiceEventKind.Final, "hello"), _events[^1]);
     }
 
-    private void Listen(int id = 1, bool stopsBySilence = false, string language = "en")
+    private void Listen(int id = 1, bool stopsBySilence = false)
     {
-        _session.Handle(new VoiceRequest(id, VoiceRequestKind.Listen, language));
+        _session.Handle(new VoiceRequest(id, VoiceRequestKind.Listen));
         if (stopsBySilence) _session.Handle(new VoiceRequest(id, VoiceRequestKind.FinishAfterSilence));
     }
 
@@ -125,17 +135,17 @@ public sealed class VoiceSessionTests : IDisposable
         _session.Update();
     }
 
-    private ISpeechEngine Open(string language)
+    private ISpeechEngine Open()
     {
         if (_problem is not null) throw _problem;
-        lock (_opened) _opened.Add(language);
+        Interlocked.Increment(ref _opened);
         return _engine;
     }
 
     private sealed class FakeMicrophone : IMicrophone
     {
         public Queue<float[]> Waiting { get; } = [];
-        public List<float[]> Given { get; } = [];
+        public float[]? Rest { get; set; }
         public bool IsMissing { get; init; }
         public bool IsOn { get; private set; }
 
@@ -146,12 +156,17 @@ public sealed class VoiceSessionTests : IDisposable
             return this;
         }
 
-        public float[]? Take()
+        public int Take(Span<float> target)
         {
             Assert.True(IsOn);
-            if (!Waiting.TryDequeue(out var part)) return null;
-            Given.Add(part);
-            return part;
+            if (!Waiting.TryDequeue(out var part)) return 0;
+            part.CopyTo(target);
+            return part.Length;
+        }
+
+        public void Stop()
+        {
+            if (Rest is not null) Waiting.Enqueue(Rest);
         }
 
         public void Dispose() => IsOn = false;
@@ -161,7 +176,7 @@ public sealed class VoiceSessionTests : IDisposable
     {
         public int Heard { get; private set; }
 
-        public string Transcribe(float[] sound, string? hints)
+        public string Transcribe(ReadOnlySpan<float> sound)
         {
             Heard = sound.Length;
             return "hello";

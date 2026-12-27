@@ -1,6 +1,5 @@
 using PadShift.Core.Session;
 using PadShift.Lab.Actions;
-using PadShift.Lab.Storage;
 using PadShift.Platform.Windows.Native;
 using PadShift.Platform.Windows.Speech;
 
@@ -9,33 +8,27 @@ namespace PadShift.Lab.Speech;
 /// <summary>Joins PadShift and the voice process. Everything about voice in the app goes through here.</summary>
 internal sealed class VoiceFeature : IDisposable
 {
-    /// <summary>What can be spoken, with the name of the language in itself.</summary>
-    public static readonly (string Id, string Name)[] Languages = [("en", "English"), ("el", "Ελληνικά")];
     private const int IntervalMs = 15;
 
     private readonly VoiceProcess _process;
-    private readonly LabFolder _folder;
     private readonly Timer _timer;
-    private volatile string _language;
     private int _isUpdating;
 
     /// <param name="models">Owned from here on.</param>
-    public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, LabFolder folder, List<string> problems, VoiceModels models)
+    public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, VoiceModels models)
     {
-        _folder = folder;
-        _language = folder.LoadVoice(problems) is { } saved && Languages.Any(l => l.Id == saved) ? saved : Languages[0].Id;
         Models = models;
         _process = new VoiceProcess(Models.Program, Models.Folder);
-        Control = new VoiceControl(session, desktop, _process.Send, () => _language, WhyNot, () => actions.All, () => MonotonicClock.Now);
+        Control = new VoiceControl(session, desktop, _process.Send, WhyNot, () => actions.All, () => MonotonicClock.Now);
         _process.Received += Control.Receive;
         // It only runs from the press of the button until the answer.
         _timer = new Timer(_ => Update());
+        if (Models.NeedsOnlyProgram) Models.Download();
     }
 
     public VoiceControl Control { get; }
     public VoiceModels Models { get; }
     public bool IsInstalled => Models.Program is not null;
-    public string Language => _language;
 
     /// <summary>Input thread only.</summary>
     public void Start(bool isDictation)
@@ -44,11 +37,11 @@ internal sealed class VoiceFeature : IDisposable
         _timer.Change(IntervalMs, IntervalMs);
     }
 
-    /// <exception cref="IOException">It is used, but could not be saved.</exception>
-    public void Use(string language)
+    /// <exception cref="IOException">The model is in use.</exception>
+    public void Remove()
     {
-        _language = language;
-        _folder.SaveVoice(language);
+        _process.Stop();
+        Models.Remove();
     }
 
     public void Dispose()
@@ -59,7 +52,7 @@ internal sealed class VoiceFeature : IDisposable
     }
 
     private string? WhyNot() =>
-        !IsInstalled ? Texts.Of("voice.not_in_this_version") : Models.IsReady(_language) ? null : Texts.Of("voice.not_downloaded");
+        !IsInstalled ? Texts.Of("voice.not_in_this_version") : Models.IsReady ? null : Texts.Of("voice.not_downloaded");
 
     private void Update()
     {

@@ -33,7 +33,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | Less memory, and memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
 | Reliability | Releases on unplugging, locking and crashes, one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, and an administrator window. Two controllers were only tried with virtual ones |
 
-Voice is built, see [VOICE.md](VOICE.md): typing by voice and voice commands, in English and Greek. Still to do: try it with a real button and microphone, and download it from a published version.
+Voice is built, see [VOICE.md](VOICE.md): typing by voice and voice commands, in English. Still to do: try it with a real button and microphone, and download it from a published version.
 
 ## Not now
 
