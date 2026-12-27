@@ -11,8 +11,7 @@ public readonly record struct AppImpact(double CpuMs, double LongestStallMs, dou
 /// Measures how an app fares over a period. The stall check sends the window an empty message every
 /// few milliseconds, which is a small load itself, so it only exists while a measurement runs.
 /// </summary>
-public sealed class AppImpactProbe : IDisposable
-{
+public sealed class AppImpactProbe : IDisposable {
     private const int CheckIntervalMs = 5;
     private readonly nint _window;
     private readonly string _process;
@@ -21,8 +20,7 @@ public sealed class AppImpactProbe : IDisposable
     private volatile bool _stopping;
     private double _longest;
 
-    private AppImpactProbe(nint window, string process)
-    {
+    private AppImpactProbe(nint window, string process) {
         _window = window;
         _process = process;
         _cpuAtStart = Totals().Cpu;
@@ -32,15 +30,13 @@ public sealed class AppImpactProbe : IDisposable
 
     public string AppName => _process;
 
-    public static AppImpactProbe? Start(long window)
-    {
-        if (!Win32.IsWindow((nint)window)) return null;
-        Win32.GetWindowThreadProcessId((nint)window, out var process);
-        return new AppImpactProbe((nint)window, Win32.ProcessName(process));
+    public static AppImpactProbe? Start(long window) {
+        if (!Win32.IsWindow((nint) window)) return null;
+        Win32.GetWindowThreadProcessId((nint) window, out var process);
+        return new AppImpactProbe((nint) window, Win32.ProcessName(process));
     }
 
-    public AppImpact Finish()
-    {
+    public AppImpact Finish() {
         _stopping = true;
         _thread.Join();
         var (cpu, memory) = Totals();
@@ -49,11 +45,9 @@ public sealed class AppImpactProbe : IDisposable
 
     public void Dispose() => _stopping = true;
 
-    private void CheckAnswers()
-    {
+    private void CheckAnswers() {
         const uint abortIfHung = 0x0002;
-        while (!_stopping)
-        {
+        while (!_stopping) {
             var started = Stopwatch.GetTimestamp();
             Win32.SendMessageTimeoutW(_window, 0, 0, 0, abortIfHung, 2000, out _);
             _longest = Math.Max(_longest, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
@@ -61,20 +55,14 @@ public sealed class AppImpactProbe : IDisposable
         }
     }
 
-    private (double Cpu, double Memory) Totals()
-    {
+    private (double Cpu, double Memory) Totals() {
         var (cpu, memory) = (0.0, 0.0);
-        foreach (var process in Process.GetProcessesByName(_process))
-        {
-            using (process)
-            {
-                try
-                {
+        foreach (var process in Process.GetProcessesByName(_process)) {
+            using (process) {
+                try {
                     cpu += process.TotalProcessorTime.TotalMilliseconds;
                     memory += process.PrivateMemorySize64 / 1048576.0;
-                }
-                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception)
-                {
+                } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) {
                     // It ended, or belongs to another user.
                 }
             }

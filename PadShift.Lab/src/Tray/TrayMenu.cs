@@ -14,10 +14,10 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Tray;
 
 /// <summary>The menu of the tray icon, in the look of PadShift's window. It closes when anything else is used.</summary>
-internal sealed class TrayMenu : Window
-{
+internal sealed class TrayMenu : Window {
     /// <summary>Room around the panel for its shadow.</summary>
     private const double Shade = 18;
+
     private static readonly TimeSpan Opening = TimeSpan.FromMilliseconds(140);
     private readonly ActionButton[] _choices;
     private readonly Border _panel;
@@ -26,8 +26,16 @@ internal sealed class TrayMenu : Window
 
     /// <param name="corner">The place on the screen that was clicked.</param>
     /// <param name="controller">The name of the controller, above its status.</param>
-    public TrayMenu(Theme theme, PixelPoint corner, string controller, string status, bool isAwake, bool isStill, Action show, Action quit)
-    {
+    public TrayMenu(
+        Theme theme,
+        PixelPoint corner,
+        string controller,
+        string status,
+        bool isAwake,
+        bool isStill,
+        Action show,
+        Action quit
+    ) {
         _corner = corner;
         Title = Texts.Of("tray_menu.padshift_menu");
         WindowDecorations = WindowDecorations.None;
@@ -39,29 +47,34 @@ internal sealed class TrayMenu : Window
         FontFamily = new FontFamily("Bahnschrift, Segoe UI");
         RequestedThemeVariant = theme.Variant;
 
-        _choices = [Choice(theme, "show", Icons.Window, Texts.Of("tray_menu.show_app"), show), Choice(theme, "quit", Icons.Power, Texts.Of("common.close"), quit)];
-        var texts = new StackPanel
-        {
+        _choices = [
+            Choice(theme, "show", Icons.Window, Texts.Of("tray_menu.show_app"), show),
+            Choice(theme, "quit", Icons.Power, Texts.Of("common.close"), quit)
+        ];
+        var texts = new StackPanel {
             Spacing = 1,
             VerticalAlignment = VerticalAlignment.Center,
-            Children =
-            {
+            Children = {
                 new TextBlock { Text = controller, FontSize = 16, FontWeight = FontWeight.SemiBold },
-                new TextBlock { Text = status, FontSize = 13, Opacity = Shell.Theme.Quiet, TextWrapping = TextWrapping.Wrap, MaxWidth = 156 },
+                new TextBlock {
+                    Text = status, FontSize = 13, Opacity = Shell.Theme.Quiet, TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 156
+                },
             },
         };
-        var face = new Border
-        {
+        var face = new Border {
             Width = 44,
             Height = 44,
             CornerRadius = new CornerRadius(13),
             Background = new ImmutableSolidColorBrush(theme.Mix(0.13)),
             Child = new EyesView(5) { IsOpen = isAwake },
         };
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(8, 6, 8, 12), Children = { face, texts } };
+        var head = new StackPanel {
+            Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(8, 6, 8, 12),
+            Children = { face, texts }
+        };
         var line = new Border { Height = 1, Background = theme.Line, Margin = new Thickness(8, 0, 8, 6) };
-        _panel = new Border
-        {
+        _panel = new Border {
             Margin = new Thickness(Shade),
             Padding = new Thickness(8),
             MinWidth = 236,
@@ -74,12 +87,14 @@ internal sealed class TrayMenu : Window
         };
         TextElement.SetForeground(_panel, theme.Ink);
         Content = _panel;
-        if (!isStill)
-        {
+        if (!isStill) {
             _panel.Opacity = 0;
             _panel.RenderTransform = new TranslateTransform(0, 8);
             _panel.Transitions = [new DoubleTransition { Property = OpacityProperty, Duration = Opening }];
-            ((TranslateTransform)_panel.RenderTransform).Transitions = [new DoubleTransition { Property = TranslateTransform.YProperty, Duration = Opening, Easing = new CubicEaseOut() }];
+            ((TranslateTransform) _panel.RenderTransform).Transitions = [
+                new DoubleTransition
+                    { Property = TranslateTransform.YProperty, Duration = Opening, Easing = new CubicEaseOut() }
+            ];
         }
 
         AddHandler(KeyDownEvent, OnKeyPressed, RoutingStrategies.Tunnel);
@@ -90,8 +105,7 @@ internal sealed class TrayMenu : Window
 
     /// <summary>Where the menu goes: over the clicked place, and always whole on the screen.</summary>
     /// <param name="shade">The empty part around the menu, which may leave the screen.</param>
-    public static PixelPoint PlaceFor(PixelPoint corner, PixelSize size, PixelRect area, int shade)
-    {
+    public static PixelPoint PlaceFor(PixelPoint corner, PixelSize size, PixelRect area, int shade) {
         var x = corner.X - size.Width / 2;
         var y = corner.Y - size.Height + shade;
         return new PixelPoint(Fit(x, area.X, area.Right - size.Width), Fit(y, area.Y, area.Bottom - size.Height));
@@ -99,8 +113,7 @@ internal sealed class TrayMenu : Window
         int Fit(int value, int first, int last) => Math.Max(first - shade, Math.Min(value, last + shade));
     }
 
-    private void Appear()
-    {
+    private void Appear() {
         Place();
         Activate();
         _choices[0].Focus();
@@ -108,28 +121,34 @@ internal sealed class TrayMenu : Window
         if (_panel.RenderTransform is TranslateTransform shift) shift.Y = 0;
     }
 
-    private void Place()
-    {
+    private void Place() {
         var screen = Screens.ScreenFromPoint(_corner) ?? Screens.Primary;
         if (screen is null) return;
-        Position = PlaceFor(_corner, PixelSize.FromSize(Bounds.Size, screen.Scaling), screen.WorkingArea, (int)(Shade * screen.Scaling));
+        Position = PlaceFor(
+            _corner, PixelSize.FromSize(Bounds.Size, screen.Scaling), screen.WorkingArea, (int) (Shade * screen.Scaling)
+        );
     }
 
-    private ActionButton Choice(Theme theme, string id, string icon, string text, Action choose)
-    {
-        var content = new StackPanel
-        {
+    private ActionButton Choice(Theme theme, string id, string icon, string text, Action choose) {
+        var content = new StackPanel {
             Orientation = Orientation.Horizontal,
             Spacing = 12,
-            Children = { new IconView(icon, 20), new TextBlock { Text = text, FontSize = 16, VerticalAlignment = VerticalAlignment.Center } },
+            Children = {
+                new IconView(icon, 20),
+                new TextBlock { Text = text, FontSize = 16, VerticalAlignment = VerticalAlignment.Center }
+            },
         };
-        var button = new ActionButton(id, ButtonLook.Item, theme, content, () => { Finish(); choose(); }, text);
+        var button = new ActionButton(
+            id, ButtonLook.Item, theme, content, () => {
+                Finish();
+                choose();
+            }, text
+        );
         button.PointerEntered += (_, _) => button.Focus();
         return button;
     }
 
-    private void OnKeyPressed(object? sender, KeyEventArgs e)
-    {
+    private void OnKeyPressed(object? sender, KeyEventArgs e) {
         if (e.Key == Key.Escape) Finish();
         else if (e.Key is Key.Up or Key.Down) _choices[_choices[0].IsFocused ? 1 : 0].Focus();
         else return;
@@ -137,8 +156,7 @@ internal sealed class TrayMenu : Window
     }
 
     // Closing takes the focus away, which would close it a second time.
-    private void Finish()
-    {
+    private void Finish() {
         if (_isDone) return;
         _isDone = true;
         Dispatcher.UIThread.Post(Close);

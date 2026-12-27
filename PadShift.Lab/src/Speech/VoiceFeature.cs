@@ -6,8 +6,7 @@ using PadShift.Platform.Windows.Speech;
 namespace PadShift.Lab.Speech;
 
 /// <summary>Joins PadShift and the voice process. Everything about voice in the app goes through here.</summary>
-internal sealed class VoiceFeature : IDisposable
-{
+internal sealed class VoiceFeature : IDisposable {
     private const int IntervalMs = 15;
 
     private readonly VoiceProcess _process;
@@ -16,11 +15,12 @@ internal sealed class VoiceFeature : IDisposable
     private volatile string? _card;
 
     /// <param name="models">Owned from here on.</param>
-    public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, VoiceModels models)
-    {
+    public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, VoiceModels models) {
         Models = models;
         _process = new VoiceProcess(Models.Program, Models.Folder);
-        Control = new VoiceControl(session, desktop, _process.Send, WhyNot, () => actions.All, () => MonotonicClock.Now);
+        Control = new VoiceControl(
+            session, desktop, _process.Send, WhyNot, () => actions.All, () => MonotonicClock.Now
+        );
         _process.Received += Control.Receive;
         // It only runs from the press of the button until the answer.
         _timer = new Timer(_ => Update());
@@ -34,23 +34,20 @@ internal sealed class VoiceFeature : IDisposable
     public bool IsInstalled => Models.Program is not null;
 
     /// <summary>Input thread only.</summary>
-    public void Start(bool isDictation)
-    {
+    public void Start(bool isDictation) {
         Control.Start(isDictation);
         _timer.Change(IntervalMs, IntervalMs);
     }
 
     /// <exception cref="IOException">The model is in use.</exception>
-    public void Remove()
-    {
+    public void Remove() {
         _process.Stop();
         Models.Remove();
     }
 
     /// <param name="card">A graphics card, or null for the processor.</param>
     /// <exception cref="IOException">The model is in use.</exception>
-    public void RunOn(string? card)
-    {
+    public void RunOn(string? card) {
         if (card == Models.Card) return;
         _process.Stop();
         if (card is null) Models.UseProcessor();
@@ -58,15 +55,13 @@ internal sealed class VoiceFeature : IDisposable
     }
 
     // The process decides once, when it opens the model.
-    private void StartAgainOnTheOther()
-    {
+    private void StartAgainOnTheOther() {
         if (_card == Models.Card) return;
         _card = Models.Card;
         _process.Stop();
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         _timer.Dispose();
         _process.Dispose();
         Models.Dispose();
@@ -75,8 +70,7 @@ internal sealed class VoiceFeature : IDisposable
     private string? WhyNot() =>
         !IsInstalled ? Texts.Of("voice.not_in_this_version") : Models.IsReady ? null : Texts.Of("voice.not_downloaded");
 
-    private void Update()
-    {
+    private void Update() {
         if (Interlocked.Exchange(ref _isUpdating, 1) != 0) return;
         Control.Update();
         if (!Control.IsBusy) _timer.Change(Timeout.Infinite, Timeout.Infinite);

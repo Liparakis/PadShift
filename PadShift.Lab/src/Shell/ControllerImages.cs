@@ -12,18 +12,20 @@ namespace PadShift.Lab.Shell;
 /// The rendered pieces of a controller, from back to front. Each file covers the whole sheet with its headroom,
 /// so the pieces fit together. In memory only the part that shows something is kept. Made by <c>design/controllers</c>.
 /// </summary>
-internal sealed record ControllerImages(ControllerImages.Piece Triggers, ControllerImages.Piece Bumpers, ControllerImages.Piece Body, ControllerImages.Piece Parts)
-{
+internal sealed record ControllerImages(
+    ControllerImages.Piece Triggers,
+    ControllerImages.Piece Bumpers,
+    ControllerImages.Piece Body,
+    ControllerImages.Piece Parts
+) {
     /// <param name="Area">Where the image lies on the sheet, from 0 to 1 in both directions.</param>
     /// <param name="Lit">The same shape filled with the theme's ink, for what is pressed. A mask instead would be worked out again for every frame.</param>
     internal sealed record Piece(Bitmap Image, Bitmap Lit, Rect Area);
 
     private const int SmallWidth = 240;
 
-    private void Free()
-    {
-        foreach (var piece in new[] { Triggers, Bumpers, Body, Parts })
-        {
+    private void Free() {
+        foreach (var piece in new[] { Triggers, Bumpers, Body, Parts }) {
             piece.Image.Dispose();
             piece.Lit.Dispose();
         }
@@ -35,13 +37,13 @@ internal sealed record ControllerImages(ControllerImages.Piece Triggers, Control
     /// Used on the UI thread only.
     /// </summary>
     private static readonly Dictionary<string, ControllerImages> Small = [];
+
     private static (string Name, ControllerImages Images)? _large;
 
-    public static ControllerImages Of(ControllerType type, Theme theme, bool isSmall)
-    {
-        var name = $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]}-{(theme.Variant == ThemeVariant.Dark ? "dark" : "light")}";
-        if (isSmall)
-        {
+    public static ControllerImages Of(ControllerType type, Theme theme, bool isSmall) {
+        var name =
+            $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]}-{(theme.Variant == ThemeVariant.Dark ? "dark" : "light")}";
+        if (isSmall) {
             if (!Small.TryGetValue(name, out var small)) Small[name] = small = Load(name, theme, true);
             return small;
         }
@@ -50,13 +52,11 @@ internal sealed record ControllerImages(ControllerImages.Piece Triggers, Control
         return _large.Value.Images;
     }
 
-    private static ControllerImages Load(string name, Theme theme, bool isSmall)
-    {
+    private static ControllerImages Load(string name, Theme theme, bool isSmall) {
         return new(Open("triggers"), Open("bumpers"), Open("body", false), Open("parts"));
 
         // A small controller only shows the type. Nothing on it is ever pressed, like the body of a large one.
-        Piece Open(string piece, bool canBePressed = true)
-        {
+        Piece Open(string piece, bool canBePressed = true) {
             using var file = AssetLoader.Open(new Uri($"avares://PadShift.Lab/assets/controllers/{name}-{piece}.webp"));
             using var whole = isSmall ? Bitmap.DecodeToWidth(file, SmallWidth) : new Bitmap(file);
             return Crop(whole, canBePressed && !isSmall ? theme.Foreground : null);
@@ -64,62 +64,66 @@ internal sealed record ControllerImages(ControllerImages.Piece Triggers, Control
     }
 
     /// <summary>Frees all images. Only for when no window shows a controller, and each has to be built again after it.</summary>
-    public static void Release()
-    {
+    public static void Release() {
         foreach (var images in Small.Values.Append(_large?.Images)) images?.Free();
         Small.Clear();
         _large = null;
     }
 
     // Most of a sheet is empty, and every pixel takes four bytes here and again on the graphics card.
-    private static Piece Crop(Bitmap whole, Color? ink)
-    {
+    private static Piece Crop(Bitmap whole, Color? ink) {
         var (width, height) = (whole.PixelSize.Width, whole.PixelSize.Height);
         var stride = width * 4;
         var pixels = new byte[stride * height];
         var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try
-        {
+        try {
             whole.CopyPixels(new PixelRect(whole.PixelSize), pin.AddrOfPinnedObject(), pixels.Length, stride);
-        }
-        finally
-        {
+        } finally {
             pin.Free();
         }
 
         var (left, top, right, bottom) = (width, height, 0, 0);
-        for (var y = 0; y < height; y++)
-        {
-            for (var x = 0; x < width; x++)
-            {
+        for (var y = 0; y < height; y++) {
+            for (var x = 0; x < width; x++) {
                 // The opacity is the fourth byte in every format that images decode to.
                 if (pixels[y * stride + x * 4 + 3] == 0) continue;
-                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x + 1), Math.Min(top, y), Math.Max(bottom, y + 1));
+                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x + 1), Math.Min(top, y),
+                    Math.Max(bottom, y + 1));
             }
         }
 
         // One empty pixel around it, so that its edges are smoothed as before.
-        (left, top, right, bottom) = (Math.Max(left - 1, 0), Math.Max(top - 1, 0), Math.Min(right + 1, width), Math.Min(bottom + 1, height));
+        (left, top, right, bottom) = (Math.Max(left - 1, 0), Math.Max(top - 1, 0), Math.Min(right + 1, width),
+            Math.Min(bottom + 1, height));
         var image = Cut(whole.Format);
         var lit = image;
-        if (ink is { } color)
-        {
-            for (var i = 0; i < pixels.Length; i += 4)
-            {
+        if (ink is { } color) {
+            for (var i = 0; i < pixels.Length; i += 4) {
                 var alpha = pixels[i + 3];
-                (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte)(color.B * alpha / 255), (byte)(color.G * alpha / 255), (byte)(color.R * alpha / 255));
+                (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte) (color.B * alpha / 255),
+                    (byte) (color.G * alpha / 255), (byte) (color.R * alpha / 255));
             }
 
             lit = Cut(PixelFormat.Bgra8888);
         }
 
-        return new Piece(image, lit, new Rect((double)left / width, (double)top / height, (double)(right - left) / width, (double)(bottom - top) / height));
+        return new Piece(
+            image, lit,
+            new Rect(
+                (double) left / width, (double) top / height, (double) (right - left) / width,
+                (double) (bottom - top) / height
+            )
+        );
 
-        WriteableBitmap Cut(PixelFormat? format)
-        {
-            var part = new WriteableBitmap(new PixelSize(right - left, bottom - top), whole.Dpi, format, AlphaFormat.Premul);
+        WriteableBitmap Cut(PixelFormat? format) {
+            var part = new WriteableBitmap(
+                new PixelSize(right - left, bottom - top), whole.Dpi, format, AlphaFormat.Premul
+            );
             using var target = part.Lock();
-            for (var y = top; y < bottom; y++) Marshal.Copy(pixels, y * stride + left * 4, target.Address + (y - top) * target.RowBytes, (right - left) * 4);
+            for (var y = top; y < bottom; y++)
+                Marshal.Copy(
+                    pixels, y * stride + left * 4, target.Address + (y - top) * target.RowBytes, (right - left) * 4
+                );
             return part;
         }
     }

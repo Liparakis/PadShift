@@ -3,8 +3,7 @@ using PadShift.Core.Input;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Tells which real buttons went down or up between two readings. What is held at the start counts for nothing until it was let go.</summary>
-internal sealed class PressReader
-{
+internal sealed class PressReader {
     private const float Pull = 0.5f;
     private static readonly PadControl[] Buttons = [.. PadControls.All.Where(ControlMap.CanRun)];
 
@@ -17,13 +16,14 @@ internal sealed class PressReader
     /// <summary>Whether a button is down. A trigger counts from half way.</summary>
     public bool IsDown(PadControl button) => _isReady && _down.Contains(button);
 
-    public void Read(in PadState reading)
-    {
+    public void Read(in PadState reading) {
         Pressed.Clear();
         Released.Clear();
-        foreach (var button in Buttons)
-        {
-            var isDown = button switch { PadControl.LeftTrigger => reading.LeftTrigger >= Pull, PadControl.RightTrigger => reading.RightTrigger >= Pull, _ => reading.IsDown(button) };
+        foreach (var button in Buttons) {
+            var isDown = button switch {
+                PadControl.LeftTrigger => reading.LeftTrigger >= Pull,
+                PadControl.RightTrigger => reading.RightTrigger >= Pull, _ => reading.IsDown(button)
+            };
             if (isDown && _down.Add(button)) Pressed.Add(button);
             else if (!isDown && _down.Remove(button)) Released.Add(button);
         }

@@ -6,8 +6,7 @@ using PadShift.Voice.Messages;
 
 namespace PadShift.Lab.Tests.Speech;
 
-public class VoiceControlTests
-{
+public class VoiceControlTests {
     private readonly SessionHarness _lab = new();
     private readonly List<VoiceRequest> _sent = [];
     private readonly List<string> _ran = [];
@@ -15,11 +14,9 @@ public class VoiceControlTests
     private readonly VoiceControl _voice;
     private double _now;
 
-    public VoiceControlTests()
-    {
+    public VoiceControlTests() {
         _voice = new VoiceControl(_lab.Lab, _lab.Desktop, _sent.Add, () => null, () => _custom, () => _now);
-        _lab.Lab.ActionRequested += id =>
-        {
+        _lab.Lab.ActionRequested += id => {
             if (id is BuiltInActions.Dictate or BuiltInActions.VoiceCommand) _voice.Start(id == BuiltInActions.Dictate);
             else _ran.Add(id);
         };
@@ -28,8 +25,7 @@ public class VoiceControlTests
     private string? Notice => _lab.Lab.View.Notice?.Text;
     private IEnumerable<VoiceRequestKind> Kinds => _sent.Select(r => r.Kind);
 
-    private void Press(bool isDictation, double seconds = 1)
-    {
+    private void Press(bool isDictation, double seconds = 1) {
         _lab.Hold(new PadState { Extras = 1 }, 0.01);
         _lab.Lab.Do(isDictation ? BuiltInActions.Dictate : BuiltInActions.VoiceCommand);
         _voice.Update();
@@ -38,8 +34,7 @@ public class VoiceControlTests
         _voice.Update();
     }
 
-    private void Say(string text, bool isDictation)
-    {
+    private void Say(string text, bool isDictation) {
         _lab.Log.Clear();
         Press(isDictation);
         Answer(VoiceEventKind.Final, text);
@@ -50,8 +45,7 @@ public class VoiceControlTests
         _voice.Receive(new VoiceEvent(_sent[^1].Id, kind, text, problem));
 
     [Fact]
-    public void LettingGoFinishesAndATapWaitsForSilence()
-    {
+    public void LettingGoFinishesAndATapWaitsForSilence() {
         Press(true);
         Assert.Equal([VoiceRequestKind.Listen, VoiceRequestKind.Finish], Kinds);
         Answer(VoiceEventKind.Final, "x");
@@ -61,15 +55,13 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void DictationIsTypedWithoutEnterOrTab()
-    {
+    public void DictationIsTypedWithoutEnterOrTab() {
         Say("Hello\r\nyou\t!", true);
         Assert.Equal(["text Hello  you ! "], _lab.Log);
     }
 
     [Fact]
-    public void APasswordFieldGetsNothing()
-    {
+    public void APasswordFieldGetsNothing() {
         _lab.Desktop.IsTextFieldPrivate = true;
         Say("secret", true);
         Assert.Empty(_lab.Log);
@@ -77,8 +69,7 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void AnotherWindowGetsNothing()
-    {
+    public void AnotherWindowGetsNothing() {
         Press(true);
         _lab.Desktop.Window = _lab.Desktop.Window!.Value with { Id = 2 };
         Answer(VoiceEventKind.Final, "for the first window");
@@ -87,8 +78,7 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void PausingCancelsAndALateAnswerDoesNothing()
-    {
+    public void PausingCancelsAndALateAnswerDoesNothing() {
         Press(true);
         Answer(VoiceEventKind.Listening);
         Assert.NotNull(_voice.Standing);
@@ -106,8 +96,7 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void OnlyAWholePhraseRunsAnAction()
-    {
+    public void OnlyAWholePhraseRunsAnAction() {
         Say("Copy this.", false);
         Assert.Equal(["Copy"], _lab.Log);
         Say("don't copy this", false);
@@ -117,8 +106,7 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void ClosingAWindowAsksAndTheSecondPressDoesIt()
-    {
+    public void ClosingAWindowAsksAndTheSecondPressDoesIt() {
         Say("close this window", false);
         Assert.Empty(_lab.Log);
         _sent.Clear();
@@ -134,8 +122,7 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void ScriptsAskAndOtherActionsOfTheUserDoNot()
-    {
+    public void ScriptsAskAndOtherActionsOfTheUserDoNot() {
         _custom.Add(new CustomAction("user:action/1", "Clean up", ActionKind.Cmd, "1.cmd"));
         _custom.Add(new CustomAction("user:action/2", "Open mail", ActionKind.Keys, "ctrl+m"));
         Say("clean up", false);
@@ -147,8 +134,7 @@ public class VoiceControlTests
     }
 
     [Fact]
-    public void AFailureIsSaidAndTheNextPressWorks()
-    {
+    public void AFailureIsSaidAndTheNextPressWorks() {
         Press(true);
         Answer(VoiceEventKind.Failed, problem: VoiceProblem.NoMicrophone);
         _lab.Idle();

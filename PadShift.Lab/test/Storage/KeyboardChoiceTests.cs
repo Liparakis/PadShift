@@ -4,8 +4,7 @@ using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Storage;
 
-public sealed class KeyboardChoiceTests : IDisposable
-{
+public sealed class KeyboardChoiceTests : IDisposable {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "padshift-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _problems = [];
     private string AppFile => Path.Combine(_root, "app.json");
@@ -13,12 +12,10 @@ public sealed class KeyboardChoiceTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void TheChoiceAndTheThemeAreKeptTogether()
-    {
+    public void TheChoiceAndTheThemeAreKeptTogether() {
         var folder = new LabFolder(_root);
         folder.SaveTheme("Light", 120, false);
-        foreach (var style in Enum.GetValues<KeyboardStyle>())
-        {
+        foreach (var style in Enum.GetValues<KeyboardStyle>()) {
             var choice = new KeyboardChoice(style, 7, style == KeyboardStyle.Radial ? null : new Vector2(0.123f, 1));
             folder.KeepKeyboard(choice, _problems);
             var reopened = new LabFolder(_root);
@@ -32,8 +29,7 @@ public sealed class KeyboardChoiceTests : IDisposable
     }
 
     [Fact]
-    public void AFileFromBeforeStillWorksAndIsNotRewrittenForNothing()
-    {
+    public void AFileFromBeforeStillWorksAndIsNotRewrittenForNothing() {
         var folder = new LabFolder(_root);
         folder.KeepKeyboard(folder.LoadKeyboard(_problems), _problems);
         Assert.False(File.Exists(AppFile));
@@ -43,10 +39,12 @@ public sealed class KeyboardChoiceTests : IDisposable
     }
 
     [Fact]
-    public void ValuesThatMakeNoSenseAreReportedAndNotUsed()
-    {
+    public void ValuesThatMakeNoSenseAreReportedAndNotUsed() {
         var folder = new LabFolder(_root);
-        File.WriteAllText(AppFile, """{ "version": 1, "theme": "Void", "keyboard": "seven_sticks", "stickSpeed": 900, "keyboardX": 4, "keyboardY": 0.5, "accent": 400 }""");
+        File.WriteAllText(
+            AppFile,
+            """{ "version": 1, "theme": "Void", "keyboard": "seven_sticks", "stickSpeed": 900, "keyboardX": 4, "keyboardY": 0.5, "accent": 400 }"""
+        );
         Assert.Equal(KeyboardChoice.Default, folder.LoadKeyboard(_problems));
         Assert.Equal(3, _problems.Count);
         Assert.Equal(("Void", null, null), folder.LoadTheme(_problems));

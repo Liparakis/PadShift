@@ -6,9 +6,11 @@ using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Profiles;
 
-public sealed class CustomControllersTests : IDisposable
-{
-    private static readonly ControllerDevice Scuf = new("00ab", "Scuf", ControllerType.Xbox, [PadControl.LeftPaddle1, PadControl.RightPaddle1]);
+public sealed class CustomControllersTests : IDisposable {
+    private static readonly ControllerDevice Scuf = new(
+        "00ab", "Scuf", ControllerType.Xbox, [PadControl.LeftPaddle1, PadControl.RightPaddle1]
+    );
+
     private static readonly ControllerType Mine = ControllerType.Custom(Scuf.Key, "Mine", Scuf.Kind, Scuf.Extras);
     private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
@@ -21,14 +23,20 @@ public sealed class CustomControllersTests : IDisposable
     private ProfileLibrary Open(ControllerType type) => new(new LabFolder(_root), _session, type, _problems);
 
     [Fact]
-    public void SetUpControllerIsRecognizedAgainWithItsOwnProfiles()
-    {
+    public void SetUpControllerIsRecognizedAgainWithItsOwnProfiles() {
         var library = Open(ControllerType.Xbox);
         library.Change("Speed", p => p with { Settings = p.Settings with { PointerSpeed = 2000 } });
         library.SetUp(Mine);
         library.Connect(Mine);
         Assert.Equal(2000, library.Current.Settings.PointerSpeed);
-        library.Change("Paddle", p => p with { Settings = p.Settings with { Controls = p.Settings.Controls.Assign(PadControl.LeftPaddle1, PadControl.A) } });
+        library.Change(
+            "Paddle",
+            p => p with {
+                Settings = p.Settings with {
+                    Controls = p.Settings.Controls.Assign(PadControl.LeftPaddle1, PadControl.A)
+                }
+            }
+        );
         library.Flush();
 
         var reopened = Open(ControllerType.Xbox);
@@ -43,8 +51,7 @@ public sealed class CustomControllersTests : IDisposable
     }
 
     [Fact]
-    public void RemovedControllerFallsBackAndFindsItsProfilesLater()
-    {
+    public void RemovedControllerFallsBackAndFindsItsProfilesLater() {
         var library = Open(ControllerType.Xbox);
         library.SetUp(Mine);
         library.Connect(Mine);
@@ -64,8 +71,7 @@ public sealed class CustomControllersTests : IDisposable
     [InlineData("""{"version":1,"controllers":[{"device":"../../x","name":"a","look":"padshift:controller/xbox"}]}""")]
     [InlineData("""{"version":1,"controllers":[{"device":"ab","name":"a","look":"nothing"}]}""")]
     [InlineData("""{"version":1,"controllers":[null]}""")]
-    public void UnusableFileIsReportedAndNeverReplaced(string content)
-    {
+    public void UnusableFileIsReportedAndNeverReplaced(string content) {
         File.WriteAllText(FilePath, content);
         var library = Open(ControllerType.Xbox);
         Assert.Single(_problems);
@@ -75,14 +81,13 @@ public sealed class CustomControllersTests : IDisposable
     }
 
     [Fact]
-    public void SuggestedNamesFitAndAreFree()
-    {
+    public void SuggestedNamesFitAndAreFree() {
         var controllers = new CustomControllers(new LabFolder(_root), _problems);
         var first = controllers.SuggestName("A controller with a very long name");
         controllers.Put(ControllerType.Custom("01", first, ControllerType.Xbox360, []));
         var second = controllers.SuggestName("A controller with a very long name");
         Assert.NotEqual(first, second);
-        Assert.All((string[])[first, second], n => Assert.InRange(n.Length, 1, ProfileLibrary.LongestName));
+        Assert.All((string[]) [first, second], n => Assert.InRange(n.Length, 1, ProfileLibrary.LongestName));
         Assert.NotNull(controllers.NameProblem(first, Mine));
         Assert.Null(controllers.NameProblem(second, Mine));
     }

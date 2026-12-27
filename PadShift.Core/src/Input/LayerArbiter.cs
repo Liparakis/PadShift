@@ -1,8 +1,8 @@
 namespace PadShift.Core.Input;
 
-public enum InputLayer
-{
+public enum InputLayer {
     Base,
+
     /// <summary>LB held: window manipulation.</summary>
     Window,
 }
@@ -16,8 +16,7 @@ public enum InputLayer
 /// layer in the same update. LB released soon with nothing else engaged reports a tap.
 /// Released later it does nothing, since a hold is not a tap.
 /// </remarks>
-public sealed class LayerArbiter
-{
+public sealed class LayerArbiter {
     // A stick must fall well below the claim threshold to count as released. Otherwise it could
     // flicker between owners while held near the threshold.
     private const double ReleaseRatio = 0.6;
@@ -39,24 +38,31 @@ public sealed class LayerArbiter
 
     public bool LeftBumperTapped { get; private set; }
 
-    public bool Pressed(InputLayer layer, PadButtons button) => (_pressed[(int)layer] & button) != 0;
-    public bool Released(InputLayer layer, PadButtons button) => (_released[(int)layer] & button) != 0;
-    public bool Held(InputLayer layer, PadButtons button) => (_held[(int)layer] & button) != 0;
-    public PadButtons HeldButtons(InputLayer layer) => _held[(int)layer];
+    public bool Pressed(InputLayer layer, PadButtons button) => (_pressed[(int) layer] & button) != 0;
+    public bool Released(InputLayer layer, PadButtons button) => (_released[(int) layer] & button) != 0;
+    public bool Held(InputLayer layer, PadButtons button) => (_held[(int) layer] & button) != 0;
+    public PadButtons HeldButtons(InputLayer layer) => _held[(int) layer];
     public bool OwnsLeftStick(InputLayer layer) => _leftOwner == layer;
     public bool OwnsRightStick(InputLayer layer) => _rightOwner == layer;
 
     /// <param name="tapSeconds">How long LB can be held and still be a tap.</param>
     /// <param name="hasWindowLayer">False while LB is an ordinary button, such as during typing.</param>
-    public void Update(in PadState state, bool triggerPressed, double chordThreshold, double now, double tapSeconds, bool hasWindowLayer = true)
-    {
+    public void Update(
+        in PadState state,
+        bool triggerPressed,
+        double chordThreshold,
+        double now,
+        double tapSeconds,
+        bool hasWindowLayer = true
+    ) {
         var pressed = state.Buttons & ~_previous;
         var released = _previous & ~state.Buttons;
         _previous = state.Buttons;
         LeftBumperTapped = false;
 
         // The modifier starts first so another input arriving in the same update counts as a chord.
-        if (Modifier == InputLayer.Base && hasWindowLayer && (pressed & PadButtons.LeftBumper) != 0) Begin(state, chordThreshold, now);
+        if (Modifier == InputLayer.Base && hasWindowLayer && (pressed & PadButtons.LeftBumper) != 0)
+            Begin(state, chordThreshold, now);
         var ordinary = hasWindowLayer || Modifier == InputLayer.Window ? ~PadButtons.LeftBumper : ~PadButtons.None;
         AssignButtons(pressed & ordinary, released & ordinary);
         _leftOwner = Claim(_leftOwner, state.LeftStick.Length(), chordThreshold);
@@ -69,8 +75,7 @@ public sealed class LayerArbiter
     }
 
     /// <summary>Forgets all ownership. Buttons still held are ignored until pressed again.</summary>
-    public void Reset(in PadState current)
-    {
+    public void Reset(in PadState current) {
         Array.Clear(_held);
         Array.Clear(_pressed);
         Array.Clear(_released);
@@ -80,8 +85,7 @@ public sealed class LayerArbiter
         _modifierUsed = LeftBumperTapped = false;
     }
 
-    private void Begin(in PadState state, double threshold, double now)
-    {
+    private void Begin(in PadState state, double threshold, double now) {
         Modifier = InputLayer.Window;
         (_modifierUsed, _modifierSince) = (false, now);
 
@@ -93,24 +97,20 @@ public sealed class LayerArbiter
         else _rightOwner ??= InputLayer.Base;
     }
 
-    private void AssignButtons(PadButtons pressed, PadButtons released)
-    {
-        for (var i = 0; i < _held.Length; i++)
-        {
+    private void AssignButtons(PadButtons pressed, PadButtons released) {
+        for (var i = 0; i < _held.Length; i++) {
             _released[i] = _held[i] & released;
             _held[i] &= ~released;
-            _pressed[i] = i == (int)Modifier ? pressed : PadButtons.None;
+            _pressed[i] = i == (int) Modifier ? pressed : PadButtons.None;
             _held[i] |= _pressed[i];
         }
 
         if (pressed != PadButtons.None) _modifierUsed = true;
     }
 
-    private InputLayer? Claim(InputLayer? owner, double magnitude, double threshold)
-    {
+    private InputLayer? Claim(InputLayer? owner, double magnitude, double threshold) {
         var releaseLevel = threshold * ReleaseRatio;
-        if (Modifier == InputLayer.Base)
-        {
+        if (Modifier == InputLayer.Base) {
             // Outside a modifier the base layer sees everything, including small movements, except a
             // stick still held from a layer that just ended.
             return owner is null or InputLayer.Base || magnitude < releaseLevel ? InputLayer.Base : owner;
@@ -118,8 +118,7 @@ public sealed class LayerArbiter
 
         if (owner is not null && owner != Modifier && magnitude < releaseLevel) owner = null;
         if (owner == Modifier && magnitude < releaseLevel) return null;
-        if (owner is null && magnitude >= threshold)
-        {
+        if (owner is null && magnitude >= threshold) {
             _modifierUsed = true;
             return Modifier;
         }

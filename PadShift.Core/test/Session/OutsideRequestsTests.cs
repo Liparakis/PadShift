@@ -3,13 +3,11 @@ using PadShift.Core.Session;
 
 namespace PadShift.Core.Tests.Session;
 
-public class OutsideRequestsTests
-{
+public class OutsideRequestsTests {
     private readonly OutsideRequests _requests = new();
 
     [Fact]
-    public void ItIsHeldUntilTheFirstButtonIsLetGo()
-    {
+    public void ItIsHeldUntilTheFirstButtonIsLetGo() {
         _requests.Update(new PadState { Buttons = PadButtons.Y | PadButtons.LeftBumper });
         _requests.Start();
         _requests.Update(new PadState { Buttons = PadButtons.Y | PadButtons.LeftBumper | PadButtons.A });
@@ -21,8 +19,7 @@ public class OutsideRequestsTests
     }
 
     [Fact]
-    public void ATriggerCountsAsAButtonAndNothingIsNotHeld()
-    {
+    public void ATriggerCountsAsAButtonAndNothingIsNotHeld() {
         _requests.Start();
         Assert.False(_requests.IsHeld);
         _requests.Update(new PadState { RightTrigger = 1 });
@@ -33,8 +30,7 @@ public class OutsideRequestsTests
     }
 
     [Fact]
-    public void WhatWasPostedIsDoneOnceOrForgotten()
-    {
+    public void WhatWasPostedIsDoneOnceOrForgotten() {
         var done = 0;
         _requests.Post(() => done++);
         _requests.Update(default);

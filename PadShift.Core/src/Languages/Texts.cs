@@ -8,8 +8,7 @@ namespace PadShift.Core.Languages;
 /// what is shown depends on it. Safe from any thread, since a language never changes and is replaced as a whole.
 /// Texts must be asked for when they are shown, never kept in a static field.
 /// </remarks>
-public static class Texts
-{
+public static class Texts {
     public const string EnglishId = "english";
     private const string Folder = "languages.";
 
@@ -22,7 +21,9 @@ public static class Texts
 
     /// <summary>The names of the languages that come with PadShift, without English.</summary>
     public static IEnumerable<string> BuiltIn => typeof(Texts).Assembly.GetManifestResourceNames()
-        .Where(n => n.StartsWith(Folder, StringComparison.Ordinal)).Select(n => n[Folder.Length..^".json".Length]).Where(n => n != EnglishId).Order(StringComparer.Ordinal);
+                                                              .Where(n => n.StartsWith(Folder, StringComparison.Ordinal)
+                                                              ).Select(n => n[Folder.Length..^".json".Length])
+                                                              .Where(n => n != EnglishId).Order(StringComparer.Ordinal);
 
     public static void Use(Language language) => _current = language;
 
@@ -32,9 +33,9 @@ public static class Texts
     /// <summary>The text with this key, with its numbered gaps filled.</summary>
     public static string Of(string key, params ReadOnlySpan<object?> values) => Language.Fill(Of(key), values);
 
-    public static string ReadBuiltIn(string id)
-    {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Folder + id + ".json") ?? throw new InvalidOperationException($"The language {id} is missing.");
+    public static string ReadBuiltIn(string id) {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Folder + id + ".json") ??
+                           throw new InvalidOperationException($"The language {id} is missing.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }

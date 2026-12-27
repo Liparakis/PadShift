@@ -7,8 +7,7 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Session;
 
-public class WheelsTests
-{
+public class WheelsTests {
     private readonly FakeDesktop _desktop = new();
     private readonly QuickMenu _menu = new();
     private readonly List<string> _said = [];
@@ -19,8 +18,7 @@ public class WheelsTests
     private void Show() => _menu.Update(new LayerArbiter(), Vector2.Zero, Vector2.Zero, false, true, null, 1, 0.2);
 
     [Fact]
-    public void TheWheelNamesOpenWindowsAndGoesToTheChosenOne()
-    {
+    public void TheWheelNamesOpenWindowsAndGoesToTheChosenOne() {
         _desktop.Others.AddRange([new OpenWindow(7, "Mail"), new OpenWindow(9, "Music")]);
         Assert.True(_wheels.Do(BuiltInActions.OpenWindows, LabSettings.Default, 0));
         Show();
@@ -31,8 +29,7 @@ public class WheelsTests
     }
 
     [Fact]
-    public void ATapOnViewOpensTheWheelAndOnceMoreClosesIt()
-    {
+    public void ATapOnViewOpensTheWheelAndOnceMoreClosesIt() {
         var lab = new SessionHarness();
         lab.Desktop.Others.AddRange([new OpenWindow(7, "Mail"), new OpenWindow(9, "Music")]);
         lab.Tap(PadButtons.View);
@@ -48,8 +45,7 @@ public class WheelsTests
     }
 
     [Fact]
-    public void WithoutOtherWindowsItSaysSo()
-    {
+    public void WithoutOtherWindowsItSaysSo() {
         _wheels.Do(BuiltInActions.OpenWindows, LabSettings.Default, 0);
         Assert.False(_menu.IsOpen);
         Assert.Single(_said);

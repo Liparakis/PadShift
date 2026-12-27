@@ -7,12 +7,10 @@ using PadShift.Core.Tests.Fixtures;
 namespace PadShift.Core.Tests.Session;
 
 /// <summary>Remapped controls, and handing the controller to PadShift's own window and back.</summary>
-public class OwnershipTests
-{
+public class OwnershipTests {
     private static readonly ControlMap SwappedFace = ControlMap.Default.Assign(PadControl.A, PadControl.B);
 
-    private static SessionHarness InApp(List<AppCommand> commands, Abilities abilities = Abilities.Jumps)
-    {
+    private static SessionHarness InApp(List<AppCommand> commands, Abilities abilities = Abilities.Jumps) {
         var harness = new SessionHarness(abilities);
         harness.Lab.AppCommandRequested += commands.Add;
         harness.Lab.IsAppInFront = true;
@@ -24,8 +22,7 @@ public class OwnershipTests
         harness.Lab.Settings = harness.Lab.Settings with { Controls = map };
 
     [Fact]
-    public void RemappedButtonsSwapWhatTheyDo()
-    {
+    public void RemappedButtonsSwapWhatTheyDo() {
         var harness = new SessionHarness();
         Remap(harness, SwappedFace);
         harness.Idle();
@@ -37,8 +34,7 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void StopGestureUsesTheRealButtonsUnderAnyMap()
-    {
+    public void StopGestureUsesTheRealButtonsUnderAnyMap() {
         var harness = new SessionHarness();
         Remap(harness, ControlMap.Default.Assign(PadControl.View, PadControl.Menu));
         harness.Hold(new PadState { Buttons = PadButtons.View | PadButtons.Menu }, 1.2);
@@ -49,8 +45,7 @@ public class OwnershipTests
     [InlineData(PadButtons.A, 0)]
     [InlineData(PadButtons.B, 0)]
     [InlineData(PadButtons.None, 1)]
-    public void RemappingWhileSomethingIsHeldWaitsForItAndPressesNothingNew(PadButtons held, float trigger)
-    {
+    public void RemappingWhileSomethingIsHeldWaitsForItAndPressesNothingNew(PadButtons held, float trigger) {
         var harness = new SessionHarness();
         var pad = new PadState { Buttons = held, RightTrigger = trigger, LeftTrigger = trigger };
         harness.Hold(pad, 0.1);
@@ -64,8 +59,7 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void AStickCanPlayTheDPadWithoutRepeatingNearItsLimit()
-    {
+    public void AStickCanPlayTheDPadWithoutRepeatingNearItsLimit() {
         var remapper = new ControlRemapper();
         var map = ControlMap.Default.Assign(PadControl.LeftStick, PadControl.DPad);
         PadState Tilt(float x) => remapper.Apply(new PadState { LeftStick = new Vector2(x, 0) }, map);
@@ -78,22 +72,27 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void ButtonsBecomeCommandsInTheOwnWindowAndNeverReachTheDesktop()
-    {
+    public void ButtonsBecomeCommandsInTheOwnWindowAndNeverReachTheDesktop() {
         var commands = new List<AppCommand>();
         var harness = InApp(commands);
-        foreach (var button in (PadButtons[])[PadButtons.A, PadButtons.B, PadButtons.X, PadButtons.Y, PadButtons.Down,
-            PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu, PadButtons.LeftStick, PadButtons.RightStick]) harness.Tap(button);
-        Assert.Equal([AppCommand.Accept, AppCommand.Back, AppCommand.Reset, AppCommand.New, AppCommand.Down,
-            AppCommand.PreviousWidget, AppCommand.NextWidget, AppCommand.Controllers, AppCommand.Undo], commands);
+        foreach (var button in (PadButtons[]) [
+                     PadButtons.A, PadButtons.B, PadButtons.X, PadButtons.Y, PadButtons.Down,
+                     PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu, PadButtons.LeftStick,
+                     PadButtons.RightStick
+                 ]) harness.Tap(button);
+        Assert.Equal(
+            [
+                AppCommand.Accept, AppCommand.Back, AppCommand.Reset, AppCommand.New, AppCommand.Down,
+                AppCommand.PreviousWidget, AppCommand.NextWidget, AppCommand.Controllers, AppCommand.Undo
+            ], commands
+        );
         Assert.Empty(harness.Log);
     }
 
     [Theory]
     [InlineData(Abilities.Magnet)]
     [InlineData(Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps)]
-    public void ThePointerAndTriggerStillWorkInTheOwnWindow(Abilities abilities)
-    {
+    public void ThePointerAndTriggerStillWorkInTheOwnWindow(Abilities abilities) {
         var harness = InApp([], abilities);
         var start = harness.Desktop.PointerPosition;
         harness.Hold(new PadState { LeftStick = new Vector2(1, 0), LeftTrigger = 1 }, 0.3);
@@ -105,8 +104,7 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void AClickHeldWithAEndsWhenTheOwnWindowComesToTheFront()
-    {
+    public void AClickHeldWithAEndsWhenTheOwnWindowComesToTheFront() {
         var commands = new List<AppCommand>();
         var harness = new SessionHarness();
         harness.Lab.AppCommandRequested += commands.Add;
@@ -120,8 +118,7 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void ADragWithTheTriggerSurvivesTheWindowItBringsToTheFront()
-    {
+    public void ADragWithTheTriggerSurvivesTheWindowItBringsToTheFront() {
         var harness = new SessionHarness();
         var pull = new PadState { RightTrigger = 1 };
         harness.Hold(pull, 0.1);
@@ -133,14 +130,16 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void MovingThePointerOffTheOwnWindowHandsOverTheControllerAndBack()
-    {
+    public void MovingThePointerOffTheOwnWindowHandsOverTheControllerAndBack() {
         var commands = new List<AppCommand>();
         var harness = InApp(commands);
-        harness.Discovery.Current = SessionHarness.MakeScene(SessionHarness.MakeTarget("icon", 1000, 490), SessionHarness.MakeTarget("next", 1200, 490));
+        harness.Discovery.Current = SessionHarness.MakeScene(
+            SessionHarness.MakeTarget("icon", 1000, 490), SessionHarness.MakeTarget("next", 1200, 490)
+        );
 
         // The harness window ends at 900. The stick stays pushed across its edge.
-        while (harness.Desktop.PointerPosition.X < 950) harness.Hold(new PadState { LeftStick = new Vector2(1, 0) }, 0.02);
+        while (harness.Desktop.PointerPosition.X < 950)
+            harness.Hold(new PadState { LeftStick = new Vector2(1, 0) }, 0.02);
         harness.Tap(PadButtons.Right);
         Assert.Equal("icon", harness.Lab.View.Highlight?.Id);
         harness.Tap(PadButtons.A);
@@ -154,8 +153,7 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void TheOwnWindowKeepsTheControllerWhenItOpensAwayFromThePointer()
-    {
+    public void TheOwnWindowKeepsTheControllerWhenItOpensAwayFromThePointer() {
         var commands = new List<AppCommand>();
         var harness = new SessionHarness();
         harness.Lab.AppCommandRequested += commands.Add;
@@ -170,8 +168,7 @@ public class OwnershipTests
     [Theory]
     [InlineData(PadButtons.None, 1)]
     [InlineData(PadButtons.LeftBumper, 0)]
-    public void TheOwnerNeverChangesDuringADragOrUnderAModifier(PadButtons held, float trigger)
-    {
+    public void TheOwnerNeverChangesDuringADragOrUnderAModifier(PadButtons held, float trigger) {
         var commands = new List<AppCommand>();
         var harness = InApp(commands);
         var pad = new PadState { Buttons = held, RightTrigger = trigger };
@@ -187,8 +184,7 @@ public class OwnershipTests
     }
 
     [Fact]
-    public void AButtonHeldWhileLeavingTheOwnWindowDoesNothingElsewhere()
-    {
+    public void AButtonHeldWhileLeavingTheOwnWindowDoesNothingElsewhere() {
         var harness = InApp([]);
         var held = new PadState { Buttons = PadButtons.B | PadButtons.Down };
         harness.Hold(held, 0.1);

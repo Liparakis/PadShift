@@ -17,14 +17,12 @@ using PadShift.Platform.Windows.Updates;
 namespace PadShift.Lab.App;
 
 /// <summary>Creates and owns everything that runs without a window. Disposing it releases all input.</summary>
-internal sealed class LabHost : IDisposable
-{
+internal sealed class LabHost : IDisposable {
     private const float AppVolumeStep = 0.05f;
     private readonly WindowsDesktop _desktop = new();
     private readonly StopShortcut _shortcut;
 
-    public LabHost(LabFolder folder)
-    {
+    public LabHost(LabFolder folder) {
         Folder = folder;
         folder.LoadCosts(Ledger, Problems);
         var timings = new LabTimings();
@@ -35,8 +33,10 @@ internal sealed class LabHost : IDisposable
         folder.LoadHabits(Session.Habits, Problems);
         Actions = new UserActions(folder, Problems);
         Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);
-        Voice = new VoiceFeature(Session, _desktop, Actions,
-            new VoiceModels(VoiceModels.UsualFolder, Path.Combine(AppContext.BaseDirectory, "voice")));
+        Voice = new VoiceFeature(
+            Session, _desktop, Actions,
+            new VoiceModels(VoiceModels.UsualFolder, Path.Combine(AppContext.BaseDirectory, "voice"))
+        );
         Session.ActionRequested += Run;
         _shortcut = new StopShortcut(Session.ToggleStopped);
         if (!_shortcut.IsRegistered) Problems.Add(Texts.Of("lab_host.ctrl_alt_f12_is_used"));
@@ -56,8 +56,7 @@ internal sealed class LabHost : IDisposable
     public VoiceFeature Voice { get; }
 
     /// <summary>See <see cref="WindowsDesktop.AppInFrontChanged"/>.</summary>
-    public event Action<string?>? AppInFrontChanged
-    {
+    public event Action<string?>? AppInFrontChanged {
         add => _desktop.AppInFrontChanged += value;
         remove => _desktop.AppInFrontChanged -= value;
     }
@@ -69,24 +68,22 @@ internal sealed class LabHost : IDisposable
     public List<string> Problems { get; } = [];
 
     // On the input thread.
-    private void Run(string id)
-    {
+    private void Run(string id) {
         if (id == BuiltInActions.MuteMicrophone) Runner.ToggleMicrophone();
-        else if (id is BuiltInActions.AppVolumeUp or BuiltInActions.AppVolumeDown) Runner.ChangeAppVolume(id == BuiltInActions.AppVolumeUp ? AppVolumeStep : -AppVolumeStep);
+        else if (id is BuiltInActions.AppVolumeUp or BuiltInActions.AppVolumeDown)
+            Runner.ChangeAppVolume(id == BuiltInActions.AppVolumeUp ? AppVolumeStep : -AppVolumeStep);
         else if (id is BuiltInActions.Dictate or BuiltInActions.VoiceCommand) Voice.Start(id == BuiltInActions.Dictate);
         else if (id == BuiltInActions.NextSoundOutput) Runner.ChangeSoundOutput();
         else if (id == BuiltInActions.AppMute) Runner.ChangeAppVolume(0);
-        else if (Actions.Find(id) is not { } action)
-        {
+        else if (Actions.Find(id) is not { } action) {
             Session.StopSequence();
             Session.Announce(Texts.Of("lab_host.this_action_is_not_on"));
-        }
-        else if (action.Kind != ActionKind.Sequence) Runner.Run(action);
-        else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence)) Session.Announce(Texts.Of("lab_host.a_sequence_cannot_run_another"));
+        } else if (action.Kind != ActionKind.Sequence) Runner.Run(action);
+        else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence))
+            Session.Announce(Texts.Of("lab_host.a_sequence_cannot_run_another"));
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         // Input first, since stopping it releases whatever is held.
         Input.Dispose();
         Voice.Dispose();

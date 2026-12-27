@@ -30,12 +30,14 @@ namespace PadShift.Lab.Shell;
 /// UI thread only, except <see cref="RequestCommand"/>. The screen is laid out on a 1280 by 720 sheet that
 /// is scaled to the window, so it is as readable from a couch as it is on a desk.
 /// </remarks>
-internal sealed class AppWindow : Window
-{
+internal sealed class AppWindow : Window {
     private const double MistStrength = 0.55;
+
     public const double TitleBarHeight = 32;
+
     // Often enough that a crash loses at most this much of a change.
     private static readonly TimeSpan SaveInterval = TimeSpan.FromMilliseconds(500);
+
     // As smooth as most displays. It only runs while the window can be seen, and only draws what changed.
     private static readonly TimeSpan LiveInterval = TimeSpan.FromMilliseconds(16);
 
@@ -44,7 +46,12 @@ internal sealed class AppWindow : Window
     private readonly ControllerWidget _controller;
     private readonly Desk _desk;
     private readonly WindowButtons _windowButtons;
-    private readonly Panel _windowButtonLayer = new() { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
+
+    private readonly Panel _windowButtonLayer = new() {
+        HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+        Background = Brushes.Transparent
+    };
+
     private bool _isClearing;
     private readonly Panel _body = new();
     private readonly DialogStage _stage = new();
@@ -65,9 +72,18 @@ internal sealed class AppWindow : Window
     public CalibrationHistory Calibrations { get; }
     private volatile Tuple<SessionState, Abilities>? _shownState;
 
-    public AppWindow(LabSession session, ProfileLibrary library, LabFolder folder, List<string> problems, PadMonitor monitor, UserActions actions, Action<CustomAction> tryAction, Action openTools)
-    {
-        (Session, Library, _folder, Problems, Monitor, Actions, TryAction, _openTools) = (session, library, folder, problems, monitor, actions, tryAction, openTools);
+    public AppWindow(
+        LabSession session,
+        ProfileLibrary library,
+        LabFolder folder,
+        List<string> problems,
+        PadMonitor monitor,
+        UserActions actions,
+        Action<CustomAction> tryAction,
+        Action openTools
+    ) {
+        (Session, Library, _folder, Problems, Monitor, Actions, TryAction, _openTools) = (session, library, folder,
+            problems, monitor, actions, tryAction, openTools);
         _habits = new HabitKeeper(session.Habits, folder, problems);
         Calibrations = new CalibrationHistory(folder.Root);
         var (name, accent, isGlass) = folder.LoadTheme(problems);
@@ -84,25 +100,44 @@ internal sealed class AppWindow : Window
         _current = _controller = new ControllerWidget(this);
         _focus = _controller.FirstFocus;
         // From the back to the front.
-        _desk = new Desk(this, folder,
-        [
-            new Piece("controller", _controller, ControllerWidget.Size, new Place(140, 22), HasFrame: false, Inset: ControllerWidget.Surroundings),
-            new Piece("movement", new MovementWidget(this), new Size(322, 186), new Place(40, 506)),
-            new Piece("pointer", new FeelWidget(this), new Size(518, 186), new Place(381, 506)),
-            new Piece("profiles", new ProfilesWidget(this), new Size(322, 186), new Place(918, 506)),
-            // Arranging starts here, so it always stays.
-            new Piece("tools", new ToolsWidget(this), new Size(330, 44), new Place(930, 14), HasFrame: false, CanHide: false),
-        ]);
+        _desk = new Desk(
+            this, folder,
+            [
+                new Piece(
+                    "controller", _controller, ControllerWidget.Size, new Place(140, 22), HasFrame: false,
+                    Inset: ControllerWidget.Surroundings
+                ),
+                new Piece("movement", new MovementWidget(this), new Size(322, 186), new Place(40, 506)),
+                new Piece("pointer", new FeelWidget(this), new Size(518, 186), new Place(381, 506)),
+                new Piece("profiles", new ProfilesWidget(this), new Size(322, 186), new Place(918, 506)),
+                // Arranging starts here, so it always stays.
+                new Piece(
+                    "tools", new ToolsWidget(this), new Size(330, 44), new Place(930, 14), HasFrame: false,
+                    CanHide: false
+                ),
+            ]
+        );
         _windowButtons = new WindowButtons(this);
         _windowButtonLayer.PointerExited += (_, _) => LeaveWindowButtons();
         _ = new DeskPointer(this, _desk, _controller);
-        var sheet = new Panel { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Children = { _desk.Sheet, _desk.Drag, _stage, _toast } };
-        var handle = new Border { Height = TitleBarHeight, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
+        var sheet = new Panel {
+            Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height,
+            Children = { _desk.Sheet, _desk.Drag, _stage, _toast }
+        };
+        var handle = new Border
+            { Height = TitleBarHeight, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(handle, WindowDecorationsElementRole.TitleBar);
-        var edge = new Border { Height = 5, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
+        var edge = new Border
+            { Height = 5, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(edge, WindowDecorationsElementRole.ResizeN);
         _mist = new Mist(problems);
-        _body.Children.AddRange([new WallpaperView(this), _mist, handle, edge, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
+        _body.Children.AddRange(
+            [
+                new WallpaperView(this), _mist, handle, edge,
+                new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer,
+                _light
+            ]
+        );
         Content = _body;
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
         _saveTimer.Tick += (_, _) => Save();
@@ -116,18 +151,15 @@ internal sealed class AppWindow : Window
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(GotFocusEvent, OnFocused);
         Activated += (_, _) => session.IsAppInFront = true;
-        Deactivated += (_, _) =>
-        {
+        Deactivated += (_, _) => {
             session.IsAppInFront = false;
             _heldKeys.Clear();
         };
-        Opened += (_, _) =>
-        {
+        Opened += (_, _) => {
             Draw();
             _liveTimer.Start();
         };
-        Closing += (_, e) =>
-        {
+        Closing += (_, e) => {
             Save();
             SaveHabits();
             if (!StaysInTray() || e.CloseReason != WindowCloseReason.WindowClosing) return;
@@ -158,8 +190,7 @@ internal sealed class AppWindow : Window
     /// <summary>Safe from any thread.</summary>
     public void RequestCommand(AppCommand command) => Dispatcher.UIThread.Post(() => Execute(command));
 
-    public void ToggleShown()
-    {
+    public void ToggleShown() {
         if (IsActive) PutAway();
         else Reveal();
     }
@@ -171,10 +202,8 @@ internal sealed class AppWindow : Window
     public event Action? PutAwayInTray;
 
     /// <summary>Hides the window in the tray, or minimizes it when there is no icon.</summary>
-    public void PutAway()
-    {
-        if (!StaysInTray())
-        {
+    public void PutAway() {
+        if (!StaysInTray()) {
             WindowState = WindowState.Minimized;
             return;
         }
@@ -186,8 +215,7 @@ internal sealed class AppWindow : Window
         PutAwayInTray?.Invoke();
     }
 
-    public void Reveal()
-    {
+    public void Reveal() {
         Content ??= _body;
         if (!IsVisible) Draw();
         Show();
@@ -208,20 +236,17 @@ internal sealed class AppWindow : Window
     /// <summary>Lets the widgets be moved, resized, and hidden without a pointer.</summary>
     public void Arrange() => _desk.StartArranging(_current);
 
-    public void Undo()
-    {
+    public void Undo() {
         if (Library.Undo() is { } what) Toast(Texts.Of("app_window.undone", what));
     }
 
-    public void UseTheme(Theme theme)
-    {
+    public void UseTheme(Theme theme) {
         Skin = theme;
         _folder.KeepTheme(theme, Problems);
         Draw();
     }
 
-    public void Open(Screen dialog)
-    {
+    public void Open(Screen dialog) {
         if (_dialog is null) _focusBeforeDialog = _focus;
         _dialog?.Closed();
         _dialog = dialog;
@@ -229,8 +254,7 @@ internal sealed class AppWindow : Window
         Draw(dialog.FirstFocus);
     }
 
-    public void CloseDialog(string? focus = null)
-    {
+    public void CloseDialog(string? focus = null) {
         var closed = _dialog;
         _dialog = null;
         closed?.Closed();
@@ -238,8 +262,7 @@ internal sealed class AppWindow : Window
     }
 
     /// <summary>Picks up what a control does, to put it on another one.</summary>
-    public void PickUp(PadControl control)
-    {
+    public void PickUp(PadControl control) {
         CloseDialog();
         _controller.PickUp(control);
     }
@@ -249,8 +272,7 @@ internal sealed class AppWindow : Window
     public void Draw() => Draw(_focus);
 
     /// <summary>Builds everything again and focuses the control with this ID, or the screen's first one.</summary>
-    public void Draw(string focus)
-    {
+    public void Draw(string focus) {
         if (Content is null) return;
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         TextElement.SetForeground(_body, Skin.Ink);
@@ -273,13 +295,13 @@ internal sealed class AppWindow : Window
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();
-        if (!Focus(focus) && !Focus((_dialog ?? _current).FirstFocus) && Reachable().FirstOrDefault() is { } first) Focus(first.Id);
+        if (!Focus(focus) && !Focus((_dialog ?? _current).FirstFocus) && Reachable().FirstOrDefault() is { } first)
+            Focus(first.Id);
         if (_dialog is null) ShowCurrent();
         ShowNewProblems();
     }
 
-    public bool Focus(string id)
-    {
+    public bool Focus(string id) {
         if (Reachable(WindowButtons.Owns(id)).FirstOrDefault(b => b.Id == id) is not { } button) return false;
         var before = _focus;
         button.Focus();
@@ -288,29 +310,25 @@ internal sealed class AppWindow : Window
     }
 
     /// <summary>Selects what was selected before the pointer went to a window button. Nobody should close the window by pressing A elsewhere.</summary>
-    public void LeaveWindowButtons()
-    {
+    public void LeaveWindowButtons() {
         if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? _controller).FirstFocus);
     }
 
     // The widget in use stands out, and the eyes look at it.
-    private void ShowCurrent()
-    {
+    private void ShowCurrent() {
         _desk.ShowCurrent(_current);
         if (_current == _controller || _current == _windowButtons) return;
         Vector way = _desk.BoundsOf(_current).Center - _desk.BoundsOf(_controller).Center;
         _controller.LookAway(way / Math.Max(1, way.Length));
     }
 
-    private void Cycle(int direction)
-    {
+    private void Cycle(int direction) {
         var order = _desk.Order;
         var index = order.ToList().IndexOf(_current);
         Focus(order[(index + direction + order.Count) % order.Count].FirstFocus);
     }
 
-    private void ShowLive()
-    {
+    private void ShowLive() {
         var reading = Library.Shown == Library.Connected ? Monitor.Latest : default;
         foreach (var piece in _desk.Shown) piece.Screen.Live(reading);
         _light.Follow(PrefersStillness);
@@ -319,12 +337,11 @@ internal sealed class AppWindow : Window
         Session.IsRecording = _dialog?.IsRecording == true;
     }
 
-    private void Execute(AppCommand command)
-    {
+    private void Execute(AppCommand command) {
         var screen = _dialog ?? _current;
-        if (_dialog is null && _desk.Handle(command, _focus) || !_desk.IsArranging && !WindowButtons.Owns(_focus) && screen.Handle(command, _focus)) return;
-        switch (command)
-        {
+        if (_dialog is null && _desk.Handle(command, _focus) ||
+            !_desk.IsArranging && !WindowButtons.Owns(_focus) && screen.Handle(command, _focus)) return;
+        switch (command) {
             case AppCommand.Up:
                 Move(0, -1);
                 break;
@@ -362,38 +379,36 @@ internal sealed class AppWindow : Window
         }
     }
 
-    private void Move(int right, int down)
-    {
+    private void Move(int right, int down) {
         // The D-pad leaves the window buttons and the X of a screen, but only the pointer goes to them.
-        var buttons = Reachable(WindowButtons.Owns(_focus)).Where(b => b.Id != DialogCard.CloseId || b.Id == _focus).ToList();
+        var buttons = Reachable(WindowButtons.Owns(_focus)).Where(b => b.Id != DialogCard.CloseId || b.Id == _focus)
+                                                           .ToList();
         var from = buttons.FindIndex(b => b.Id == _focus);
-        if (from < 0)
-        {
+        if (from < 0) {
             Focus((_dialog ?? _current).FirstFocus);
             return;
         }
 
-        var boxes = buttons.ConvertAll(b => b.TransformToVisual(this) is { } place ? new Rect(b.Bounds.Size).TransformToAABB(place) : default);
+        var boxes = buttons.ConvertAll(b =>
+            b.TransformToVisual(this) is { } place ? new Rect(b.Bounds.Size).TransformToAABB(place) : default
+        );
         if (FocusNavigator.Next(boxes, from, right, down) is { } next) Focus(buttons[next].Id);
     }
 
-    private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false)
-    {
+    private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false) {
         Visual layer = _dialog is null ? _desk.Sheet : _stage.Front;
         var visuals = layer.GetVisualDescendants();
         if (withWindowButtons) visuals = visuals.Concat(_windowButtonLayer.GetVisualDescendants());
         return visuals.OfType<ActionButton>().Where(b => b.Focusable && b.IsEffectivelyEnabled);
     }
 
-    private void OnFocused(object? sender, RoutedEventArgs e)
-    {
+    private void OnFocused(object? sender, RoutedEventArgs e) {
         if (_isClearing || e.Source is not ActionButton button) return;
         var isWindowButton = WindowButtons.Owns(button.Id);
         if (isWindowButton && !WindowButtons.Owns(_focus)) _focusBeforeWindowButtons = _focus;
         _focus = button.Id;
         _light.Show(button, _dialog is null ? _body : _stage, PrefersStillness);
-        if (_dialog is not null)
-        {
+        if (_dialog is not null) {
             _dialog.Focused(button.Id);
             return;
         }
@@ -401,14 +416,12 @@ internal sealed class AppWindow : Window
         // The bar for arranging belongs to no widget.
         if (isWindowButton) _current = _windowButtons;
         else if (_desk.PieceOf(button) is { } piece) _current = piece.Screen;
-        if (_desk.IsArranging)
-        {
+        if (_desk.IsArranging) {
             ShowCurrent();
             return;
         }
 
-        if (_current != _controller && _controller.Drop())
-        {
+        if (_current != _controller && _controller.Drop()) {
             Draw(button.Id);
             return;
         }
@@ -418,19 +431,19 @@ internal sealed class AppWindow : Window
     }
 
     // Only a pointer that really moved takes the focus. A page that is built again below a resting one does not.
-    private void OnPointerMoved(object? sender, PointerEventArgs e)
-    {
+    private void OnPointerMoved(object? sender, PointerEventArgs e) {
         var position = e.GetPosition(this);
         var isFirst = _pointer is null;
         if (_pointer == position) return;
         _pointer = position;
-        if (!isFirst && (e.Source as Visual)?.FindAncestorOfType<ActionButton>(true) is { IsFocused: false, IsEffectivelyEnabled: true } button && (button.Focusable || button.StandsFor is not null)) Focus(button.StandsFor ?? button.Id);
+        if (!isFirst &&
+            (e.Source as Visual)?.FindAncestorOfType<ActionButton>(true) is
+            { IsFocused: false, IsEffectivelyEnabled: true } button &&
+            (button.Focusable || button.StandsFor is not null)) Focus(button.StandsFor ?? button.Id);
     }
 
-    private void OnKeyPressed(object? sender, KeyEventArgs e)
-    {
-        if (_dialog?.KeyPressed(e.Key, e.KeyModifiers) == true)
-        {
+    private void OnKeyPressed(object? sender, KeyEventArgs e) {
+        if (_dialog?.KeyPressed(e.Key, e.KeyModifiers) == true) {
             e.Handled = true;
             return;
         }
@@ -443,35 +456,37 @@ internal sealed class AppWindow : Window
         Execute(command);
     }
 
-    private void OnTyped(object? sender, TextInputEventArgs e)
-    {
+    private void OnTyped(object? sender, TextInputEventArgs e) {
         if (e.Text is { Length: > 0 } text && _dialog?.Typed(text) == true) e.Handled = true;
     }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
         base.OnPropertyChanged(change);
-        if (change.Property != WindowStateProperty && change.Property != IsVisibleProperty || _liveTimer is null) return;
+        if (change.Property != WindowStateProperty && change.Property != IsVisibleProperty ||
+            _liveTimer is null) return;
         _liveTimer.IsEnabled = IsVisible && WindowState != WindowState.Minimized;
-        // Minimized from outside, such as by its taskbar button. It is asked again later, since showing it passes through here too.
-        if (!_liveTimer.IsEnabled && StaysInTray()) Dispatcher.UIThread.Post(() => { if (IsVisible && WindowState == WindowState.Minimized) PutAway(); });
+        // Minimized from outside, such as by its taskbar button. It is asked again later, since showing it passes
+        // through here too.
+        if (!_liveTimer.IsEnabled && StaysInTray())
+            Dispatcher.UIThread.Post(() => {
+                    if (IsVisible && WindowState == WindowState.Minimized) PutAway();
+                }
+            );
         Draw();
     }
 
     // Raised on the input thread, often many times a second.
-    private void OnSessionChanged()
-    {
+    private void OnSessionChanged() {
         if (_shownState is { } shown && shown.Item1 == Session.View.State && shown.Item2 == Session.Abilities) return;
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
-        Dispatcher.UIThread.Post(() =>
-        {
-            Library.Sync();
-            Draw();
-        });
+        Dispatcher.UIThread.Post(() => {
+                Library.Sync();
+                Draw();
+            }
+        );
     }
 
-    private void Save()
-    {
+    private void Save() {
         Library.Sync();
         Library.Flush();
         _habits.SaveIfDue();
@@ -482,14 +497,12 @@ internal sealed class AppWindow : Window
     public void SaveHabits() => _habits.Save();
 
     /// <summary>Shows how PadShift can fit itself to the user.</summary>
-    public void OpenTuning()
-    {
+    public void OpenTuning() {
         if (!IsActive) ToggleShown();
         Open(new TuneDialog(this));
     }
 
-    private void ShowNewProblems()
-    {
+    private void ShowNewProblems() {
         if (Problems.Count == _shownProblems) return;
         _shownProblems = Problems.Count;
         Toast(Problems[^1]);

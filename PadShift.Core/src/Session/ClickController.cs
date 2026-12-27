@@ -4,14 +4,17 @@ using PadShift.Core.Scene;
 
 namespace PadShift.Core.Session;
 
-public enum ClickResult { None, Pressed, Refused }
+public enum ClickResult {
+    None,
+    Pressed,
+    Refused
+}
 
 /// <summary>
 /// Sends clicks. A click on a target the user jumped to is checked with the app first, because the
 /// target may have moved since it was read. A click placed by hand is sent at once.
 /// </summary>
-public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabTimings timings)
-{
+public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabTimings timings) {
     private PointerButton _waitingButton;
     private bool _waiting;
     private bool _releaseWhenPressed;
@@ -19,10 +22,10 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
 
     /// <summary>True while the primary button is held on the desktop.</summary>
     public bool IsHeld { get; private set; }
+
     public bool IsWaiting => _waiting;
 
-    public ClickResult Press(PointerButton button, Target? jumpedTo, double now)
-    {
+    public ClickResult Press(PointerButton button, Target? jumpedTo, double now) {
         if (_waiting) return ClickResult.None;
         if (jumpedTo is null) return Send(button);
         discovery.BeginCheck(jumpedTo);
@@ -33,15 +36,13 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
         return ClickResult.None;
     }
 
-    public void Release()
-    {
+    public void Release() {
         // A quick pull can end before the check does. The click still completes.
         if (_waiting && _waitingButton == PointerButton.Primary) _releaseWhenPressed = true;
         else ReleaseHeld();
     }
 
-    public ClickResult Update(double now, double timeoutSeconds)
-    {
+    public ClickResult Update(double now, double timeoutSeconds) {
         if (!_waiting) return ClickResult.None;
         var result = discovery.PollCheck();
         var expired = now - _waitingSince >= timeoutSeconds;
@@ -56,14 +57,12 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
     }
 
     /// <summary>Drops any waiting click and releases the button. Safe to call at any time.</summary>
-    public void Cancel()
-    {
+    public void Cancel() {
         _waiting = false;
         ReleaseHeld();
     }
 
-    private ClickResult Send(PointerButton button)
-    {
+    private ClickResult Send(PointerButton button) {
         // A and RT can overlap. The button is already down.
         if (button == PointerButton.Primary && IsHeld) return ClickResult.None;
         desktop.SetButton(button, true);
@@ -72,8 +71,7 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
         return ClickResult.Pressed;
     }
 
-    private void ReleaseHeld()
-    {
+    private void ReleaseHeld() {
         if (!IsHeld) return;
         IsHeld = false;
         desktop.SetButton(PointerButton.Primary, false);

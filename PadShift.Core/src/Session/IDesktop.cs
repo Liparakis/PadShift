@@ -3,23 +3,65 @@ using PadShift.Core.Geometry;
 
 namespace PadShift.Core.Session;
 
-public enum PointerButton { Primary, Secondary, Middle, Back }
+public enum PointerButton {
+    Primary,
+    Secondary,
+    Middle,
+    Back
+}
 
 /// <summary>Keyboard actions the session can ask for. The platform decides the actual keys.</summary>
-public enum DesktopKey
-{
-    Escape, Up, Down, Left, Right, PreviousTab, NextTab, StartMenu, SwitchWindows, LastWindow, Backspace, Delete, Enter, Space, NextLanguage, SelectLeft, SelectRight,
-    SelectUp, SelectDown, SelectWordLeft, SelectWordRight,
-    VolumeUp, VolumeDown, Mute, PlayPause, NextTrack, PreviousTrack, ShowDesktop, Screenshot,
-    Copy, Cut, Paste, Undo, Redo, SelectAll, Find, NewTab, CloseTab, ReopenTab, Refresh, ZoomIn, ZoomOut, FullScreen,
+public enum DesktopKey {
+    Escape,
+    Up,
+    Down,
+    Left,
+    Right,
+    PreviousTab,
+    NextTab,
+    StartMenu,
+    SwitchWindows,
+    LastWindow,
+    Backspace,
+    Delete,
+    Enter,
+    Space,
+    NextLanguage,
+    SelectLeft,
+    SelectRight,
+    SelectUp,
+    SelectDown,
+    SelectWordLeft,
+    SelectWordRight,
+    VolumeUp,
+    VolumeDown,
+    Mute,
+    PlayPause,
+    NextTrack,
+    PreviousTrack,
+    ShowDesktop,
+    Screenshot,
+    Copy,
+    Cut,
+    Paste,
+    Undo,
+    Redo,
+    SelectAll,
+    Find,
+    NewTab,
+    CloseTab,
+    ReopenTab,
+    Refresh,
+    ZoomIn,
+    ZoomOut,
+    FullScreen,
 }
 
 /// <summary>
 /// Everything the session does to the desktop. Called only from the input thread. Implementations
 /// must return quickly and never wait for another application.
 /// </summary>
-public interface IDesktop
-{
+public interface IDesktop {
     Vector2 PointerPosition { get; }
 
     /// <summary>True while a full-screen app, such as a game, has focus.</summary>

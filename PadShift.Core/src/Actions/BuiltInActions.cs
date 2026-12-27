@@ -8,15 +8,13 @@ namespace PadShift.Core.Actions;
 /// <param name="Group">Where it is in lists.</param>
 /// <param name="Key">The key it presses, or null when the session or the app carries it out.</param>
 /// <param name="Repeats">Whether it goes on while it stays chosen, such as the volume.</param>
-public sealed record BuiltInAction(string Id, ActionGroup Group, DesktopKey? Key = null, bool Repeats = false)
-{
+public sealed record BuiltInAction(string Id, ActionGroup Group, DesktopKey? Key = null, bool Repeats = false) {
     public string Name => Texts.Of("action." + Id[(Id.IndexOf(':') + 1)..]);
 }
 
 /// <summary>Every action PadShift comes with. A shared profile can use all of them, so none may harm or start anything.</summary>
 /// <remarks>An unknown ID is kept, since it may come from a newer version. Pressing it only shows a message.</remarks>
-public static class BuiltInActions
-{
+public static class BuiltInActions {
     public const string QuickMenu = "padshift:quick_menu";
     public const string SecondMenu = "padshift:second_menu";
     public const string Keyboard = "padshift:keyboard";
@@ -31,8 +29,10 @@ public static class BuiltInActions
     public const string ToggleApp = "padshift:toggle_padshift";
     public const string DeveloperView = "padshift:developer_view";
     public const string MarkMoment = "padshift:mark_moment";
+
     /// <summary>Turns a button off, so an accidental press does no harm.</summary>
     public const string Nothing = "padshift:nothing";
+
     public const string Click = "padshift:click";
     public const string RightClick = "padshift:right_click";
     public const string MiddleClick = "padshift:middle_click";
@@ -56,8 +56,7 @@ public static class BuiltInActions
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
-    public static IReadOnlyList<BuiltInAction> All { get; } =
-    [
+    public static IReadOnlyList<BuiltInAction> All { get; } = [
         new(Click, ActionGroup.Basics),
         new(RightClick, ActionGroup.Basics),
         new(MiddleClick, ActionGroup.Basics),
@@ -125,6 +124,9 @@ public static class BuiltInActions
 
     /// <summary>Whether a profile may hold this ID: an action of PadShift, known or not, or a custom one.</summary>
     public static bool IsActionId(string? id) => CustomAction.IsId(id) ||
-        id is { Length: <= LongestId } && id.Length > Prefix.Length && id.StartsWith(Prefix, StringComparison.Ordinal)
-        && id.AsSpan(Prefix.Length).IndexOfAnyExcept("abcdefghijklmnopqrstuvwxyz0123456789_") < 0;
+                                                 id is { Length: <= LongestId } && id.Length > Prefix.Length &&
+                                                 id.StartsWith(Prefix, StringComparison.Ordinal)
+                                                 && id.AsSpan(Prefix.Length).IndexOfAnyExcept(
+                                                     "abcdefghijklmnopqrstuvwxyz0123456789_"
+                                                 ) < 0;
 }

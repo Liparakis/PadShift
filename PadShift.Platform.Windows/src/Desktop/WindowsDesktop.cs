@@ -7,8 +7,7 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>The real desktop. Used only from the input thread.</summary>
-public sealed class WindowsDesktop : IDesktop, IDisposable
-{
+public sealed class WindowsDesktop : IDesktop, IDisposable {
     private const double SlowCheckInterval = 0.2;
     private const uint AsyncMoveFlags = 0x4000 | 0x0004 | 0x0010;
     private const int CommandMaximize = 3, CommandMinimize = 6, CommandRestore = 9;
@@ -19,10 +18,12 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
 
     // Full-screen video and browsing are couch use and not games, so PadShift stays on in these.
     // A profile for another app can turn the silence off, so the list only has to cover the usual ones.
-    private static readonly HashSet<string> NotGames =
-        ["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "vlc", "mpc-hc64", "mpv", "explorer", "applicationframehost", "spotify",
+    private static readonly HashSet<string> NotGames = [
+        "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "vlc", "mpc-hc64", "mpv", "explorer",
+        "applicationframehost", "spotify",
         // Covers the whole screen while a part of it is chosen for a screenshot.
-        "snippingtool", "screenclippinghost"];
+        "snippingtool", "screenclippinghost"
+    ];
 
     private readonly InputSender _sender = new();
     private readonly PrivateFieldWatch _field = new();
@@ -46,10 +47,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     /// <summary>The app in front, see <see cref="AppWindows.NameOf"/>, or null for PadShift. Input thread only.</summary>
     internal string? AppInFront => _frontApp;
 
-    public Vector2 PointerPosition
-    {
-        get
-        {
+    public Vector2 PointerPosition {
+        get {
             Win32.GetCursorPos(out var point);
 
             // Windows only knows whole pixels. The fraction is kept while nothing else moved the
@@ -58,27 +57,22 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         }
     }
 
-    public bool IsFullscreenAppActive
-    {
-        get
-        {
+    public bool IsFullscreenAppActive {
+        get {
             RunSlowChecks();
             return _fullscreen;
         }
     }
 
     /// <summary>False on the lock screen and on elevation prompts, where PadShift must not act.</summary>
-    public bool IsAvailable
-    {
-        get
-        {
+    public bool IsAvailable {
+        get {
             RunSlowChecks();
             return _available;
         }
     }
 
-    public void MovePointer(Vector2 position)
-    {
+    public void MovePointer(Vector2 position) {
         _sender.MovePointer(position);
         Win32.GetCursorPos(out var actual);
         _sent = (actual.X, actual.Y);
@@ -96,102 +90,95 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     public void TypeText(string text) => _sender.TypeText(text);
 
     /// <summary>Presses a combination such as <c>ctrl+shift+s</c> once. Returns false when it is not one.</summary>
-    public bool PressKeys(string combination)
-    {
+    public bool PressKeys(string combination) {
         if (KeyNames.Parse(combination) is not { } keys) return false;
         _sender.PressKeys(keys);
         return true;
     }
 
-    public ActiveWindow? GetActiveWindow()
-    {
+    public ActiveWindow? GetActiveWindow() {
         var window = Win32.GetAncestor(Win32.GetForegroundWindow(), Win32.GaRoot);
         if (window == 0 || IsShell(window)) return null;
         if (_access.Window != window) _access = (window, ProcessAccess.CanControl(window));
         if (!_access.Allowed) return null;
-        var maximized = ((long)Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
+        var maximized = ((long) Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
         return new ActiveWindow(window, Win32.FrameBounds(window), maximized);
     }
 
-    public bool IsWindowBusy(long windowId)
-    {
+    public bool IsWindowBusy(long windowId) {
         // An app may refuse a size, so an unchanged window only counts as busy for a moment.
-        var window = (nint)windowId;
-        return _request.Window == window && _request.From != _request.To && MonotonicClock.Now - _request.At < LongestWaitForApp &&
-            Win32.GetWindowRect(window, out var outer) && outer.ToPixelRect() == _request.From;
+        var window = (nint) windowId;
+        return _request.Window == window && _request.From != _request.To &&
+               MonotonicClock.Now - _request.At < LongestWaitForApp &&
+               Win32.GetWindowRect(window, out var outer) && outer.ToPixelRect() == _request.From;
     }
 
     // The request is only posted, since waiting would hand the input thread to the app.
-    public void SetWindowBounds(long windowId, PixelRect bounds)
-    {
-        var window = (nint)windowId;
+    public void SetWindowBounds(long windowId, PixelRect bounds) {
+        var window = (nint) windowId;
         if (!Win32.GetWindowRect(window, out var outer)) return;
 
         // Windows positions the outer rectangle, which has an invisible border around the frame.
         var frame = Win32.FrameBounds(window);
         var target = new PixelRect(
             bounds.Left - (frame.Left - outer.Left), bounds.Top - (frame.Top - outer.Top),
-            bounds.Right + (outer.Right - frame.Right), bounds.Bottom + (outer.Bottom - frame.Bottom));
+            bounds.Right + (outer.Right - frame.Right), bounds.Bottom + (outer.Bottom - frame.Bottom)
+        );
         _request = (window, outer.ToPixelRect(), target, MonotonicClock.Now);
         Win32.SetWindowPos(window, 0, target.Left, target.Top, target.Width, target.Height, AsyncMoveFlags);
     }
 
-    public PixelRect WorkAreaAt(Vector2 point)
-    {
+    public PixelRect WorkAreaAt(Vector2 point) {
         const uint nearest = 2;
-        var monitor = Win32.MonitorFromPoint(new Win32.Point { X = (int)point.X, Y = (int)point.Y }, nearest);
+        var monitor = Win32.MonitorFromPoint(new Win32.Point { X = (int) point.X, Y = (int) point.Y }, nearest);
         var info = new Win32.MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32.MonitorInfo>() };
         return Win32.GetMonitorInfo(monitor, ref info) ? info.Work.ToPixelRect() : default;
     }
 
     public IReadOnlyList<OpenWindow> OtherWindows(int most) => AppWindows.Others(most);
 
-    public void ShowWindow(long windowId)
-    {
-        var window = (nint)windowId;
+    public void ShowWindow(long windowId) {
+        var window = (nint) windowId;
         if (!Win32.IsWindow(window)) return;
         if (Win32.IsIconic(window)) Win32.ShowWindowAsync(window, CommandRestore);
         _wanted = (window, MostFrontTries);
         BringToFront();
     }
 
-    // Windows only lets a program change what is in front around a press of Alt. The second key keeps Alt from opening a menu.
+    // Windows only lets a program change what is in front around a press of Alt. The second key keeps Alt from opening
+    // a menu.
     // It still refuses now and then, so this asks again shortly after.
-    private void BringToFront()
-    {
+    private void BringToFront() {
         if (_wanted.Tries == 0) return;
-        if (Win32.GetForegroundWindow() == _wanted.Window)
-        {
+        if (Win32.GetForegroundWindow() == _wanted.Window) {
             _wanted = default;
             return;
         }
 
         _wanted.Tries--;
         // The Start menu keeps the front until it is closed.
-        if (AppWindows.NameOf(Win32.GetForegroundWindow()) is "startmenuexperiencehost" or "searchhost") _sender.PressKeys([EscapeKey]);
+        if (AppWindows.NameOf(Win32.GetForegroundWindow()) is "startmenuexperiencehost" or "searchhost")
+            _sender.PressKeys([EscapeKey]);
         _sender.PressKeys([AltKey, UnassignedKey]);
         Win32.SetForegroundWindow(_wanted.Window);
     }
 
-    public void ToggleMaximized(long windowId)
-    {
-        var maximized = ((long)Win32.GetWindowLongPtr((nint)windowId, Win32.GwlStyle) & Win32.WsMaximize) != 0;
-        Win32.ShowWindowAsync((nint)windowId, maximized ? CommandRestore : CommandMaximize);
+    public void ToggleMaximized(long windowId) {
+        var maximized = ((long) Win32.GetWindowLongPtr((nint) windowId, Win32.GwlStyle) & Win32.WsMaximize) != 0;
+        Win32.ShowWindowAsync((nint) windowId, maximized ? CommandRestore : CommandMaximize);
     }
 
-    public void Minimize(long windowId) => Win32.ShowWindowAsync((nint)windowId, CommandMinimize);
+    public void Minimize(long windowId) => Win32.ShowWindowAsync((nint) windowId, CommandMinimize);
 
     // A request, so the app can still ask about unsaved work.
-    public void Close(long windowId) => Win32.PostMessageW((nint)windowId, CloseMessage, 0, 0);
+    public void Close(long windowId) => Win32.PostMessageW((nint) windowId, CloseMessage, 0, 0);
 
-    public void Dispose()
-    {
+    public void Dispose() {
         _field.Dispose();
         _sender.Dispose();
     }
 
-    private void RunSlowChecks()
-    {
+    private void RunSlowChecks() {
         var now = MonotonicClock.Now;
         if (now - _checkedAt < SlowCheckInterval) return;
         _checkedAt = now;
@@ -203,8 +190,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         FollowFront();
     }
 
-    private void FollowFront()
-    {
+    private void FollowFront() {
         // Nothing is in front for a moment while Windows switches, so the last app still counts.
         var window = Win32.GetForegroundWindow();
         if (window == 0 || window == _front) return;
@@ -213,25 +199,27 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         if (app == _frontApp) return;
         _frontApp = app;
         AppInFrontChanged?.Invoke(app);
-        if (app is not null && _available && !_fullscreen && !ProcessAccess.CanControl(window)) ProtectedAppInFront?.Invoke();
+        if (app is not null && _available && !_fullscreen && !ProcessAccess.CanControl(window))
+            ProtectedAppInFront?.Invoke();
     }
 
-    private static bool IsGameInFront()
-    {
+    private static bool IsGameInFront() {
         const int exclusiveFullscreen = 3;
         if (Win32.SHQueryUserNotificationState(out var state) == 0 && state == exclusiveFullscreen) return true;
         var window = Win32.GetForegroundWindow();
         if (window == 0 || IsShell(window)) return false;
-        var monitor = new Win32.MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32.MonitorInfo>() };
+        var monitor = new Win32.MonitorInfo
+            { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32.MonitorInfo>() };
         if (!Win32.GetMonitorInfo(Win32.MonitorFromWindow(window, 2), ref monitor)) return false;
         if (!Win32.GetWindowRect(window, out var bounds)) return false;
         var covers = bounds.ToPixelRect().Intersect(monitor.Monitor.ToPixelRect()) == monitor.Monitor.ToPixelRect();
-        var maximized = ((long)Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
+        var maximized = ((long) Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
         if (!covers || maximized) return false;
         Win32.GetWindowThreadProcessId(window, out var process);
         return !NotGames.Contains(Win32.ProcessName(process));
     }
 
     private static bool IsShell(nint window) =>
-        window == Win32.GetShellWindow() || Win32.ClassName(window) is "WorkerW" or "Progman" or "Shell_TrayWnd" or "XamlExplorerHostIslandWindow";
+        window == Win32.GetShellWindow() ||
+        Win32.ClassName(window) is "WorkerW" or "Progman" or "Shell_TrayWnd" or "XamlExplorerHostIslandWindow";
 }

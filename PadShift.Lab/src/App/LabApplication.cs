@@ -17,16 +17,13 @@ using PadShift.Lab.Updates;
 namespace PadShift.Lab.App;
 
 /// <summary>Connects the running parts to the overlay, the app window, and the lab tools. The app window hides in the tray, where PadShift is ended.</summary>
-internal sealed class LabApplication(string dataFolder, SingleInstance instance, bool startsHidden) : Application
-{
-    public override void Initialize()
-    {
+internal sealed class LabApplication(string dataFolder, SingleInstance instance, bool startsHidden) : Application {
+    public override void Initialize() {
         Styles.Add(new FluentTheme());
         RequestedThemeVariant = ThemeVariant.Dark;
     }
 
-    public override void OnFrameworkInitializationCompleted()
-    {
+    public override void OnFrameworkInitializationCompleted() {
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
         var folder = new LabFolder(dataFolder);
         // First, since everything after it can already say something.
@@ -34,18 +31,24 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         var host = new LabHost(folder);
         host.Problems.AddRange(languages.Problems);
         var library = new ProfileLibrary(host.Folder, host.Session, ControllerType.DualSense, host.Problems);
-        var state = new OverlayState(host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected, host.Actions.NameOf);
+        var state = new OverlayState(
+            host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected,
+            host.Actions.NameOf
+        );
         var overlay = new OverlayController(state);
         var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
-        var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
+        var app = new AppWindow(
+            host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try,
+            tools.Show
+        ) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
 
         app.Voice = host.Voice;
         host.Voice.Models.Changed += () => Dispatcher.UIThread.Post(app.Draw);
-        host.Voice.Control.Changed += () => Dispatcher.UIThread.Post(() =>
-        {
-            state.Standing = host.Voice.Control.Standing;
-            overlay.RequestRefresh();
-        });
+        host.Voice.Control.Changed += () => Dispatcher.UIThread.Post(() => {
+                state.Standing = host.Voice.Control.Standing;
+                overlay.RequestRefresh();
+            }
+        );
         host.Updates.Changed += () => Dispatcher.UIThread.Post(app.Draw);
         host.Updates.Restarting += () => Dispatcher.UIThread.Post(() => desktop.Shutdown());
         host.Input.DeviceChanged += () => Dispatcher.UIThread.Post(Connect);
@@ -53,16 +56,16 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         host.AppInFrontChanged += name => Dispatcher.UIThread.Post(() => library.Follow(name));
         host.Session.ViewChanged += overlay.RequestRefresh;
         host.Session.AppCommandRequested += app.RequestCommand;
-        host.Session.CommandRequested += command => Dispatcher.UIThread.Post(() => Execute(command, host, library, app, tools));
-        host.Discovery.SceneChanged += () =>
-        {
+        host.Session.CommandRequested +=
+            command => Dispatcher.UIThread.Post(() => Execute(command, host, library, app, tools));
+        host.Discovery.SceneChanged += () => {
             if (state.IsDeveloperViewOn) overlay.RequestRefresh();
         };
-        host.Input.Failed += e => Dispatcher.UIThread.Post(() =>
-        {
-            host.Problems.Add(Texts.Of("lab_application.the_controller_stopped_working", e.Message));
-            app.Draw();
-        });
+        host.Input.Failed += e => Dispatcher.UIThread.Post(() => {
+                host.Problems.Add(Texts.Of("lab_application.the_controller_stopped_working", e.Message));
+                app.Draw();
+            }
+        );
 
         overlay.Rebuild(app.Screens.All);
         app.PutAwayInTray += overlay.RestSoon;
@@ -74,31 +77,34 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         TrayPresence? tray = null;
         app.Icon = new WindowIcon(new MemoryStream(TrayPicture.Draw(64, isAwake: true)));
         // Opened comes again each time the window returns from the tray.
-        app.Opened += (_, _) =>
-        {
+        app.Opened += (_, _) => {
             if (tray is not null) return;
             tray = new TrayPresence(app, () => desktop.Shutdown());
             if (startsHidden) app.PutAway();
         };
-        instance.Listen(() => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
-        desktop.Exit += (_, _) =>
-        {
+        instance.Listen(
+            () => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown())
+        );
+        desktop.Exit += (_, _) => {
             tray?.Dispose();
             host.Dispose();
         };
         base.OnFrameworkInitializationCompleted();
 
         // Reads the device again, since several changes can arrive before the first one is handled.
-        void Connect()
-        {
+        void Connect() {
             if (host.Input.Monitor.Device is { } device) library.Connect(library.Controllers.Of(device));
         }
     }
 
-    private static void Execute(LabCommand command, LabHost host, ProfileLibrary library, AppWindow app, LabPanel tools)
-    {
-        switch (command)
-        {
+    private static void Execute(
+        LabCommand command,
+        LabHost host,
+        ProfileLibrary library,
+        AppWindow app,
+        LabPanel tools
+    ) {
+        switch (command) {
             case LabCommand.NextConfiguration:
                 library.Step(1);
                 break;
@@ -119,13 +125,10 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
                 app.OpenTuning();
                 break;
             case LabCommand.MarkMoment:
-                try
-                {
+                try {
                     host.Folder.Mark(library.Connected, library.Active.Name, host.Session, DateTimeOffset.Now);
                     host.Session.Announce(Texts.Of("lab_application.moment_marked"));
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
+                } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
                     host.Problems.Add(Texts.Of("lab_application.could_not_write_to", host.Folder.Root, e.Message));
                     app.Draw();
                 }

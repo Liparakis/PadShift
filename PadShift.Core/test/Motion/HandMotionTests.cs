@@ -6,17 +6,18 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Motion;
 
-public class HandMotionTests
-{
+public class HandMotionTests {
     private static readonly LabSettings On = LabSettings.Default with { TouchpadSpeed = 1, GyroSpeed = 1 };
 
     [Fact]
     public void BothAreOffUntilChosen() =>
-        Assert.Equal(Vector2.Zero, HandMotion.Step(new PadState { Touch = Vector2.One, Turn = Vector2.One }, 1, 0.01, LabSettings.Default));
+        Assert.Equal(
+            Vector2.Zero,
+            HandMotion.Step(new PadState { Touch = Vector2.One, Turn = Vector2.One }, 1, 0.01, LabSettings.Default)
+        );
 
     [Fact]
-    public void TurningOnlyAimsWhileTheTriggerIsHeldAndDriftDoesNothing()
-    {
+    public void TurningOnlyAimsWhileTheTriggerIsHeldAndDriftDoesNothing() {
         var turning = new PadState { Turn = new Vector2(1, 0) };
         Assert.Equal(Vector2.Zero, HandMotion.Step(turning, 0, 0.01, On));
         Assert.True(HandMotion.Step(turning, 1, 0.01, On).X > 5);
@@ -24,8 +25,7 @@ public class HandMotionTests
     }
 
     [Fact]
-    public void AFingerMovesThePointerButNotWhileTyping()
-    {
+    public void AFingerMovesThePointerButNotWhileTyping() {
         var lab = new SessionHarness(Abilities.None);
         lab.Lab.Settings = On;
         lab.Idle(0.05);

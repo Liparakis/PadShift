@@ -7,8 +7,7 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Session;
 
-public class QuickMenuTests
-{
+public class QuickMenuTests {
     private readonly SessionHarness _lab = new();
 
     private static PadState Menu(float x = 0, float y = 0, PadButtons more = PadButtons.None) =>
@@ -17,8 +16,7 @@ public class QuickMenuTests
     private static PadState Stick(float x, float y) => new() { LeftStick = new Vector2(x, y) };
 
     [Fact]
-    public void ATapStillOpensStartAndAnEmptyHoldLeavesItOpen()
-    {
+    public void ATapStillOpensStartAndAnEmptyHoldLeavesItOpen() {
         _lab.Tap(PadButtons.Menu);
         Assert.Equal(["StartMenu"], _lab.Log);
         _lab.Hold(Menu(), 0.5);
@@ -34,16 +32,18 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void OneThumbCanUseTheMovementMenuSinceNothingHasToBeHeld()
-    {
+    public void OneThumbCanUseTheMovementMenuSinceNothingHasToBeHeld() {
         _lab.Lab.Abilities = Abilities.Jumps;
         _lab.Hold(new PadState { Buttons = PadButtons.View }, 0.6);
         _lab.Idle(0.3);
         Assert.True(_lab.Lab.View.Menu is { IsMovement: true, StaysOpen: true });
 
         // Turning something on or off leaves it open for the next one.
-        foreach (var (way, after) in new[] { (PadButtons.Up, Abilities.Jumps | Abilities.Magnet), (PadButtons.Right, Abilities.Jumps | Abilities.Magnet | Abilities.Slowdown), (PadButtons.Down, Abilities.Magnet | Abilities.Slowdown) })
-        {
+        foreach (var (way, after) in new[] {
+                     (PadButtons.Up, Abilities.Jumps | Abilities.Magnet),
+                     (PadButtons.Right, Abilities.Jumps | Abilities.Magnet | Abilities.Slowdown),
+                     (PadButtons.Down, Abilities.Magnet | Abilities.Slowdown)
+                 }) {
             _lab.Tap(way);
             _lab.Tap(PadButtons.A);
             Assert.Equal(after, _lab.Lab.Abilities);
@@ -60,26 +60,29 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void TheOtherThumbCanPointWhileViewIsHeldAndNothingScrolls()
-    {
+    public void TheOtherThumbCanPointWhileViewIsHeldAndNothingScrolls() {
         var commands = new List<LabCommand>();
         _lab.Lab.CommandRequested += commands.Add;
-        foreach (var (x, y) in new[] { (-1f, 0f), (0.7f, -0.7f), (-0.7f, -0.7f), (0.7f, 0.7f), (-0.7f, 0.7f) })
-        {
+        foreach (var (x, y) in new[] { (-1f, 0f), (0.7f, -0.7f), (-0.7f, -0.7f), (0.7f, 0.7f), (-0.7f, 0.7f) }) {
             _lab.Hold(new PadState { Buttons = PadButtons.View }, 0.05);
             _lab.Hold(new PadState { Buttons = PadButtons.View, RightStick = new Vector2(x, y) }, 0.1);
             _lab.Hold(new PadState { RightStick = new Vector2(x, y) }, 0.1);
             _lab.Idle(0.1);
         }
 
-        Assert.Equal([LabCommand.Calibrate, LabCommand.NextConfiguration, LabCommand.PreviousConfiguration, LabCommand.ToggleApp, LabCommand.ToggleDeveloperView], commands);
+        Assert.Equal(
+            [
+                LabCommand.Calibrate, LabCommand.NextConfiguration, LabCommand.PreviousConfiguration,
+                LabCommand.ToggleApp,
+                LabCommand.ToggleDeveloperView
+            ], commands
+        );
         Assert.Empty(_lab.Log);
         Assert.Null(_lab.Lab.View.Menu);
     }
 
     [Fact]
-    public void TheMovementMenuAlsoOpensInPadShiftsOwnWindowAndTheQuickMenuDoesNot()
-    {
+    public void TheMovementMenuAlsoOpensInPadShiftsOwnWindowAndTheQuickMenuDoesNot() {
         var commands = new List<AppCommand>();
         _lab.Lab.AppCommandRequested += commands.Add;
         _lab.Lab.IsAppInFront = true;
@@ -97,10 +100,8 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void TheStopGestureOpensNothing()
-    {
-        foreach (var first in new[] { PadButtons.View, PadButtons.Menu })
-        {
+    public void TheStopGestureOpensNothing() {
+        foreach (var first in new[] { PadButtons.View, PadButtons.Menu }) {
             _lab.Hold(new PadState { Buttons = first }, 0.05);
             _lab.Hold(new PadState { Buttons = PadButtons.View | PadButtons.Menu }, 0.7);
             Assert.Null(_lab.Lab.View.Menu);
@@ -111,13 +112,13 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void ViewCanHaveItsOwnHoldAndDoubleTap()
-    {
+    public void ViewCanHaveItsOwnHoldAndDoubleTap() {
         var ran = new List<string>();
         _lab.Lab.ActionRequested += ran.Add;
-        _lab.Lab.Settings = LabSettings.Default with
-        {
-            Controls = ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.View), "user:action/01").WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.View), "user:action/02"),
+        _lab.Lab.Settings = LabSettings.Default with {
+            Controls = ControlMap.Default
+                                 .WithGesture(new PadGesture(GestureKind.Hold, PadControl.View), "user:action/01")
+                                 .WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.View), "user:action/02"),
         };
         _lab.Desktop.Others.Add(new OpenWindow(7, "Mail"));
         _lab.Idle(0.05);
@@ -142,8 +143,7 @@ public class QuickMenuTests
     [InlineData(0, 1, "VolumeDown")]
     [InlineData(-0.7f, 0.7f, "ShowDesktop")]
     [InlineData(-1, 0, "PreviousTrack")]
-    public void AFlickRunsOnceBeforeTheMenuIsDrawnAndNeverMovesThePointer(float x, float y, string key)
-    {
+    public void AFlickRunsOnceBeforeTheMenuIsDrawnAndNeverMovesThePointer(float x, float y, string key) {
         var start = _lab.Desktop.PointerPosition;
         _lab.Hold(Menu(), 0.03);
         _lab.Hold(Menu(x, y), 0.06);
@@ -159,8 +159,7 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void AStickThatSpringsBackFirstStillCountsButTheMiddleCancels()
-    {
+    public void AStickThatSpringsBackFirstStillCountsButTheMiddleCancels() {
         _lab.Hold(Menu(1), 0.1);
         _lab.Hold(Menu(), 0.1);
         _lab.Idle(0.05);
@@ -175,8 +174,7 @@ public class QuickMenuTests
     [InlineData(PadButtons.B)]
     [InlineData(PadButtons.LeftBumper)]
     [InlineData(PadButtons.View)]
-    public void AnotherButtonCancelsAndDoesNothingElse(PadButtons cancel)
-    {
+    public void AnotherButtonCancelsAndDoesNothingElse(PadButtons cancel) {
         _lab.Hold(Menu(1), 0.3);
         _lab.Hold(Menu(1, 0, cancel), 0.1);
         _lab.Hold(Stick(1, 0), 0.05);
@@ -185,8 +183,7 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void ADPadChoiceStaysAndDiagonalsWork()
-    {
+    public void ADPadChoiceStaysAndDiagonalsWork() {
         _lab.Hold(Menu(0, 0, PadButtons.Up), 0.05);
         _lab.Hold(Menu(0, 0, PadButtons.Up | PadButtons.Right), 0.05);
         _lab.Hold(Menu(0, 0, PadButtons.Right), 0.03);
@@ -196,8 +193,7 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void VolumeGoesOnWhileItStaysChosen()
-    {
+    public void VolumeGoesOnWhileItStaysChosen() {
         _lab.Hold(Menu(0, -1), 1);
         var count = _lab.Log.Count;
         Assert.InRange(count, 5, 8);
@@ -206,9 +202,10 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void ItCanStayOpenSoNothingHasToBeHeld()
-    {
-        _lab.Lab.Settings = LabSettings.Default with { Controls = ControlMap.Default.WithAction(PadControl.LeftPaddle1, BuiltInActions.QuickMenu) };
+    public void ItCanStayOpenSoNothingHasToBeHeld() {
+        _lab.Lab.Settings = LabSettings.Default with {
+            Controls = ControlMap.Default.WithAction(PadControl.LeftPaddle1, BuiltInActions.QuickMenu)
+        };
         Open();
         _lab.Hold(Stick(1, 0), 0.1);
         _lab.Idle(1);
@@ -224,16 +221,14 @@ public class QuickMenuTests
         Assert.Null(_lab.Lab.View.Menu);
         Assert.Equal(["NextTrack"], _lab.Log);
 
-        void Open()
-        {
+        void Open() {
             _lab.Hold(new PadState { Extras = PadControls.BitOf(PadControl.LeftPaddle1) }, 0.05);
             _lab.Idle(0.05);
         }
     }
 
     [Fact]
-    public void AStickInUseKeepsMovingThePointer()
-    {
+    public void AStickInUseKeepsMovingThePointer() {
         _lab.Hold(Stick(1, 0), 0.1);
         var before = _lab.Desktop.PointerPosition.X;
         _lab.Hold(Menu(1), 0.1);
@@ -243,11 +238,12 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void ActionsOfTheMenuReachTheAppOrTheSession()
-    {
+    public void ActionsOfTheMenuReachTheAppOrTheSession() {
         var asked = new List<string>();
         _lab.Lab.ActionRequested += asked.Add;
-        _lab.Lab.Settings = LabSettings.Default with { Menu = QuickMenuLayout.Default.With(0, "user:action/00ff").With(2, BuiltInActions.Keyboard).With(4, null) };
+        _lab.Lab.Settings = LabSettings.Default with {
+            Menu = QuickMenuLayout.Default.With(0, "user:action/00ff").With(2, BuiltInActions.Keyboard).With(4, null)
+        };
         Flick(0, -1);
         Flick(0, 1);
         Flick(-0.7f, -0.7f);
@@ -256,17 +252,17 @@ public class QuickMenuTests
         Assert.NotNull(_lab.Lab.View.Keyboard);
         Assert.Empty(_lab.Log);
 
-        void Flick(float x, float y)
-        {
+        void Flick(float x, float y) {
             _lab.Hold(Menu(x, y), 0.1);
             _lab.Idle(0.05);
         }
     }
 
     [Fact]
-    public void AFlickToASliceOpensTheSecondWheelWhichRunsItsOwnActions()
-    {
-        _lab.Lab.Settings = LabSettings.Default with { Menu = QuickMenuLayout.Default.With(0, BuiltInActions.SecondMenu) };
+    public void AFlickToASliceOpensTheSecondWheelWhichRunsItsOwnActions() {
+        _lab.Lab.Settings = LabSettings.Default with {
+            Menu = QuickMenuLayout.Default.With(0, BuiltInActions.SecondMenu)
+        };
         var up = new PadState { Buttons = PadButtons.Menu, LeftStick = -Vector2.UnitY };
         _lab.Hold(new PadState { Buttons = PadButtons.Menu }, 0.05);
         _lab.Hold(up, 0.1);
@@ -281,8 +277,7 @@ public class QuickMenuTests
     }
 
     [Fact]
-    public void UnpluggingClosesItWithoutRunningAnything()
-    {
+    public void UnpluggingClosesItWithoutRunningAnything() {
         _lab.Hold(Menu(1), 0.3);
         _lab.Hold(null, 0.1);
         _lab.Idle(0.1);

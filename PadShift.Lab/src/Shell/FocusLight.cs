@@ -6,8 +6,7 @@ namespace PadShift.Lab.Shell;
 
 /// <summary>One outline for the whole window, which slides to whatever is focused. The eye can follow it, instead of searching for it.</summary>
 /// <remarks>UI thread only. It lies over everything and follows its button when that moves, for example in a list that scrolls.</remarks>
-internal sealed class FocusLight : Control
-{
+internal sealed class FocusLight : Control {
     private const double Gap = 4;
     private const double Weight = 2.5;
     private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(48);
@@ -18,14 +17,15 @@ internal sealed class FocusLight : Control
     private Visual? _layer;
     private (Rect Box, double Round, double Scale) _from, _goal, _shown;
 
-    public FocusLight()
-    {
+    public FocusLight() {
         IsHitTestVisible = false;
-        _way = new Glide(this, 1, () =>
-        {
-            _shown = (Between(_from.Box, _goal.Box, _way!.Value), double.Lerp(_from.Round, _goal.Round, _way.Value), _goal.Scale);
-            InvalidateVisual();
-        }, Pace);
+        _way = new Glide(
+            this, 1, () => {
+                _shown = (Between(_from.Box, _goal.Box, _way!.Value), double.Lerp(_from.Round, _goal.Round, _way.Value),
+                    _goal.Scale);
+                InvalidateVisual();
+            }, Pace
+        );
         _strength = new Glide(this, 0, InvalidateVisual, Pace);
     }
 
@@ -34,8 +34,7 @@ internal sealed class FocusLight : Control
 
     /// <param name="layer">What the button lies on. The outline never slides from one layer to another.</param>
     /// <param name="isStill">Goes there at once.</param>
-    public void Show(ActionButton? button, Visual layer, bool isStill)
-    {
+    public void Show(ActionButton? button, Visual layer, bool isStill) {
         var isJump = isStill || _layer != layer || _strength.Value < 0.05;
         (_button, _layer) = (button, layer);
         if (Goal() is { } goal) Aim(goal, isJump);
@@ -44,20 +43,19 @@ internal sealed class FocusLight : Control
     }
 
     /// <summary>Catches up with a button that was moved.</summary>
-    public void Follow(bool isStill)
-    {
+    public void Follow(bool isStill) {
         if (Goal() is { } goal && goal != _goal) Aim(goal, isStill);
     }
 
-    public override void Render(DrawingContext context)
-    {
+    public override void Render(DrawingContext context) {
         if (_strength.Value <= 0 || _shown.Box.Width <= 0) return;
         using var _ = context.PushOpacity(_strength.Value);
-        context.DrawRectangle(null, new Pen(Tint.Of(this), Weight * _shown.Scale), new RoundedRect(_shown.Box, _shown.Round));
+        context.DrawRectangle(
+            null, new Pen(Tint.Of(this), Weight * _shown.Scale), new RoundedRect(_shown.Box, _shown.Round)
+        );
     }
 
-    private void Aim((Rect Box, double Round, double Scale) goal, bool isJump)
-    {
+    private void Aim((Rect Box, double Round, double Scale) goal, bool isJump) {
         (_from, _goal) = (isJump ? goal : _shown, goal);
         _shown = _from with { Scale = goal.Scale };
         _way.To(0, true);
@@ -65,9 +63,9 @@ internal sealed class FocusLight : Control
         InvalidateVisual();
     }
 
-    private (Rect Box, double Round, double Scale)? Goal()
-    {
-        if (_button is not { IsEffectivelyVisible: true } button || button.TransformToVisual(this) is not { } place) return null;
+    private (Rect Box, double Round, double Scale)? Goal() {
+        if (_button is not { IsEffectivelyVisible: true } button ||
+            button.TransformToVisual(this) is not { } place) return null;
         var scale = place.M11;
         var size = button.Bounds.Size;
         var round = Math.Min(button.CornerRadius.TopLeft, Math.Min(size.Width, size.Height) / 2);
@@ -75,5 +73,7 @@ internal sealed class FocusLight : Control
     }
 
     private static Rect Between(Rect from, Rect to, double part) => new(
-        double.Lerp(from.X, to.X, part), double.Lerp(from.Y, to.Y, part), double.Lerp(from.Width, to.Width, part), double.Lerp(from.Height, to.Height, part));
+        double.Lerp(from.X, to.X, part), double.Lerp(from.Y, to.Y, part), double.Lerp(from.Width, to.Width, part),
+        double.Lerp(from.Height, to.Height, part)
+    );
 }

@@ -10,8 +10,7 @@ namespace PadShift.Lab.Shell;
 /// <c>design/controllers/outline.py</c>, so the two have to be made together.
 /// </summary>
 /// <remarks>For the UI thread only.</remarks>
-internal sealed class ButtonOutline(Rect box, Func<Geometry> make)
-{
+internal sealed class ButtonOutline(Rect box, Func<Geometry> make) {
     private const string FaceName = "face";
     private static readonly Lazy<Dictionary<string, ButtonOutline>> Traced = new(Load);
 
@@ -23,15 +22,18 @@ internal sealed class ButtonOutline(Rect box, Func<Geometry> make)
 
     /// <summary>The outline of a button. An extra button has no picture and so no outline.</summary>
     public static ButtonOutline Of(PadControl control, ControllerType type) =>
-        PadControls.IsTouchpadHalf(control) ? HalfOf(OfFace(type), control == PadControls.TouchpadLeft) : Traced.Value[Key(type, PadControls.IdOf(control))];
+        PadControls.IsTouchpadHalf(control)
+            ? HalfOf(OfFace(type), control == PadControls.TouchpadLeft)
+            : Traced.Value[Key(type, PadControls.IdOf(control))];
 
-    private static ButtonOutline HalfOf(ButtonOutline face, bool isLeft)
-    {
+    private static ButtonOutline HalfOf(ButtonOutline face, bool isLeft) {
         // A small gap, so the two outlines never lie on each other.
         const double gap = 2;
         var width = face.Box.Width / 2 - gap;
         var box = new Rect(isLeft ? face.Box.X : face.Box.Right - width, face.Box.Y, width, face.Box.Height);
-        return new ButtonOutline(box, () => new CombinedGeometry(GeometryCombineMode.Intersect, face.Shape, new RectangleGeometry(box)));
+        return new ButtonOutline(
+            box, () => new CombinedGeometry(GeometryCombineMode.Intersect, face.Shape, new RectangleGeometry(box))
+        );
     }
 
     /// <summary>The touchpad or middle button that PadShift's eyes are on. Some controllers have neither there.</summary>
@@ -39,28 +41,30 @@ internal sealed class ButtonOutline(Rect box, Func<Geometry> make)
         Traced.Value.GetValueOrDefault(Key(type, FaceName)) ?? Rounded(ControllerArt.Of(type).Face, 16);
 
     /// <summary>Where a level line that comes from one side meets the edge.</summary>
-    public Point EdgeAt(double y, bool fromLeft)
-    {
+    public Point EdgeAt(double y, bool fromLeft) {
         var bounds = Shape.Bounds;
         var x = fromLeft ? bounds.Left : bounds.Right;
         while (bounds.Left <= x && x <= bounds.Right && !Shape.FillContains(new Point(x, y))) x += fromLeft ? 1 : -1;
         return new Point(x, y);
     }
 
-    private static ButtonOutline Rounded(Rect box, double radius) => new(box, () => new RectangleGeometry(box, radius, radius));
+    private static ButtonOutline Rounded(Rect box, double radius) =>
+        new(box, () => new RectangleGeometry(box, radius, radius));
 
-    private static string Key(ControllerType type, string button) => $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]} {button}";
+    private static string Key(ControllerType type, string button) =>
+        $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]} {button}";
 
-    private static Dictionary<string, ButtonOutline> Load()
-    {
-        using var file = typeof(ButtonOutline).Assembly.GetManifestResourceStream("outlines.txt") ?? throw new InvalidOperationException("The outlines are missing from the app.");
+    private static Dictionary<string, ButtonOutline> Load() {
+        using var file = typeof(ButtonOutline).Assembly.GetManifestResourceStream("outlines.txt") ??
+                         throw new InvalidOperationException("The outlines are missing from the app.");
         using var reader = new StreamReader(file);
         var outlines = new Dictionary<string, ButtonOutline>();
-        while (reader.ReadLine() is { } line)
-        {
+        while (reader.ReadLine() is { } line) {
             var parts = line.Split(' ', 7);
             var path = parts[6];
-            outlines[$"{parts[0]} {parts[1]}"] = new ButtonOutline(new Rect(Number(2), Number(3), Number(4), Number(5)), () => Geometry.Parse(path));
+            outlines[$"{parts[0]} {parts[1]}"] = new ButtonOutline(
+                new Rect(Number(2), Number(3), Number(4), Number(5)), () => Geometry.Parse(path)
+            );
 
             double Number(int i) => double.Parse(parts[i], CultureInfo.InvariantCulture);
         }

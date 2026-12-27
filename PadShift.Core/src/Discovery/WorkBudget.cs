@@ -8,16 +8,14 @@ namespace PadShift.Core.Discovery;
 /// The budget controls when the next call starts. It cannot shorten a call already sent to the app,
 /// so a slow call leaves the allowance in debt and delays whatever follows.
 /// </remarks>
-public sealed class WorkBudget
-{
+public sealed class WorkBudget {
     private double _allowanceMs;
     private double _updated = double.NaN;
 
     public void Spend(double milliseconds) => _allowanceMs -= milliseconds;
 
     /// <summary>Milliseconds to wait before the next call. Zero when work may continue.</summary>
-    public double Delay(double now, double dutyPercent, double burstMs)
-    {
+    public double Delay(double now, double dutyPercent, double burstMs) {
         var rate = Math.Max(0.001, dutyPercent / 100);
         _allowanceMs = double.IsNaN(_updated)
             ? _allowanceMs + burstMs

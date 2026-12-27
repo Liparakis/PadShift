@@ -4,29 +4,36 @@ using PadShift.Core.Settings;
 namespace PadShift.Core.Session;
 
 /// <summary>Requests from the controller that the app shell carries out.</summary>
-public enum LabCommand { PreviousConfiguration, NextConfiguration, ToggleDeveloperView, ToggleApp, MarkMoment, Calibrate, ResetControls }
+public enum LabCommand {
+    PreviousConfiguration,
+    NextConfiguration,
+    ToggleDeveloperView,
+    ToggleApp,
+    MarkMoment,
+    Calibrate,
+    ResetControls
+}
 
 /// <summary>The actions that change PadShift itself, and the wheel they lie on.</summary>
-public static class LabCommands
-{
+public static class LabCommands {
     /// <summary>The wheel that holding View opens. The abilities lie up, right, and down.</summary>
     public static QuickMenuLayout Movement { get; } = QuickMenuLayout.From(
-    [
-        BuiltInActions.Magnet, BuiltInActions.NextProfile, BuiltInActions.Slowdown, BuiltInActions.ToggleApp,
-        BuiltInActions.Jumps, BuiltInActions.DeveloperView, BuiltInActions.Calibrate, BuiltInActions.PreviousProfile,
-    ])!;
+        [
+            BuiltInActions.Magnet, BuiltInActions.NextProfile, BuiltInActions.Slowdown, BuiltInActions.ToggleApp,
+            BuiltInActions.Jumps, BuiltInActions.DeveloperView, BuiltInActions.Calibrate,
+            BuiltInActions.PreviousProfile,
+        ]
+    )!;
 
     /// <summary>The ability an action turns on or off, or none.</summary>
-    public static Abilities AbilityOf(string action) => action switch
-    {
+    public static Abilities AbilityOf(string action) => action switch {
         BuiltInActions.Magnet => Abilities.Magnet,
         BuiltInActions.Slowdown => Abilities.Slowdown,
         BuiltInActions.Jumps => Abilities.Jumps,
         _ => Abilities.None,
     };
 
-    public static LabCommand? Of(string action) => action switch
-    {
+    public static LabCommand? Of(string action) => action switch {
         BuiltInActions.PreviousProfile => LabCommand.PreviousConfiguration,
         BuiltInActions.NextProfile => LabCommand.NextConfiguration,
         BuiltInActions.DeveloperView => LabCommand.ToggleDeveloperView,

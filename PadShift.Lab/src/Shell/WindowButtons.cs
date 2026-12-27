@@ -7,8 +7,7 @@ namespace PadShift.Lab.Shell;
 /// The window frame could draw these, but then they are outside PadShift's focus: the pointer would be on one of them
 /// while another control still looks selected, and A would press that one.
 /// </remarks>
-internal sealed class WindowButtons(AppWindow app) : Screen(app)
-{
+internal sealed class WindowButtons(AppWindow app) : Screen(app) {
     private const string Prefix = "window:";
 
     public override string Title => Texts.Of("window_buttons.window");
@@ -16,16 +15,26 @@ internal sealed class WindowButtons(AppWindow app) : Screen(app)
 
     public static bool Owns(string id) => id.StartsWith(Prefix, StringComparison.Ordinal);
 
-    public override Control Build()
-    {
+    public override Control Build() {
         var isMaximized = App.WindowState == WindowState.Maximized;
-        return Row(0,
+        return Row(
+            0,
             WindowButton("minimize", Icons.Minimize, App.PutAway, Texts.Of("window_buttons.minimize")),
-            WindowButton("maximize", isMaximized ? Icons.Restore : Icons.Maximize, () => App.WindowState = isMaximized ? WindowState.Normal : WindowState.Maximized, isMaximized ? Texts.Of("window_buttons.restore") : Texts.Of("window_buttons.maximize")),
-            WindowButton("close", Icons.CloseWindow, App.Close, Texts.Of("common.close")));
+            WindowButton(
+                "maximize", isMaximized ? Icons.Restore : Icons.Maximize,
+                () => App.WindowState = isMaximized ? WindowState.Normal : WindowState.Maximized,
+                isMaximized ? Texts.Of("window_buttons.restore") : Texts.Of("window_buttons.maximize")
+            ),
+            WindowButton("close", Icons.CloseWindow, App.Close, Texts.Of("common.close"))
+        );
     }
 
     // Leaves the button first, so it is not still selected when the window is shown again.
     private ActionButton WindowButton(string id, string icon, Action press, string label) =>
-        new(Prefix + id, ButtonLook.Part, Theme, new IconView(icon, 18), () => { App.LeaveWindowButtons(); press(); }, label) { Width = 46, Height = AppWindow.TitleBarHeight };
+        new(
+            Prefix + id, ButtonLook.Part, Theme, new IconView(icon, 18), () => {
+                App.LeaveWindowButtons();
+                press();
+            }, label
+        ) { Width = 46, Height = AppWindow.TitleBarHeight };
 }

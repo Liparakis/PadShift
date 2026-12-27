@@ -3,23 +3,22 @@ using PadShift.Lab.Arrangement;
 
 namespace PadShift.Lab.Tests.Arrangement;
 
-public class DeskLayoutTests
-{
+public class DeskLayoutTests {
     private static readonly Piece Widget = new("a", null!, new Size(200, 100), new Place(40, 40));
     private static readonly Piece Fixed = Widget with { Id = "b", CanHide = false };
 
     [Fact]
-    public void NothingCanBeLostOffTheSheet()
-    {
-        var layout = new DeskLayout(new Dictionary<string, Place> { ["a"] = new(99999, -99999, 50), ["b"] = new(0, 0, 1, true) });
+    public void NothingCanBeLostOffTheSheet() {
+        var layout = new DeskLayout(
+            new Dictionary<string, Place> { ["a"] = new(99999, -99999, 50), ["b"] = new(0, 0, 1, true) }
+        );
         Assert.True(new Rect(DeskLayout.Sheet).Inflate(0.01).Contains(layout.BoundsOf(Widget).Center));
         Assert.InRange(layout.Of(Widget).Scale, 0.5, 1.6);
         Assert.False(layout.Of(Fixed).IsHidden);
     }
 
     [Fact]
-    public void KeepsOnlyChangesAndUnknownWidgets()
-    {
+    public void KeepsOnlyChangesAndUnknownWidgets() {
         var layout = new DeskLayout(new Dictionary<string, Place> { ["newer"] = new(1, 2) });
         Assert.Equal(Widget.Home, layout.Of(Widget));
         layout.Put(Widget, new Place(100, 200, 1.2, true));
@@ -30,8 +29,7 @@ public class DeskLayoutTests
     }
 
     [Fact]
-    public void LinesUpOnlyWithWhatIsNear()
-    {
+    public void LinesUpOnlyWithWhatIsNear() {
         Rect[] others = [new(400, 300, 100, 100)];
         Assert.Equal((new Point(400, 200), 400.0, 300.0), DeskLayout.Snap(new Rect(404, 197, 200, 100), others));
         Assert.Equal((new Point(130, 130), null, null), DeskLayout.Snap(new Rect(130, 130, 203, 47), others));

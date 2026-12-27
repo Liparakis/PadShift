@@ -6,21 +6,20 @@ using PadShift.Core.Tests.Fixtures;
 namespace PadShift.Core.Tests.Session;
 
 /// <summary>The calm ring and the magnet that ends in the middle.</summary>
-public class RingTests
-{
+public class RingTests {
     [Fact]
-    public void TheRingStaysCalmWhileAnAppRedrawsItself()
-    {
+    public void TheRingStaysCalmWhileAnAppRedrawsItself() {
         var lab = new SessionHarness(Abilities.Jumps);
         var scene = SessionHarness.MakeScene(SessionHarness.MakeTarget("a", 480, 490, 200));
         lab.Discovery.Current = scene;
         lab.Hold(new PadState { LeftStick = new Vector2(0.3f, 0) }, 0.05);
         var changed = scene with { Windows = [scene.Windows[0] with { IsSuspect = true }] };
-        for (var i = 0; i < 20; i++)
-        {
+        for (var i = 0; i < 20; i++) {
             lab.Discovery.Current = i % 2 == 0 ? changed : scene;
             lab.Idle(0.02);
-            Assert.Equal(("a", Core.Session.HighlightState.Current), (lab.Lab.View.Highlight?.Id, lab.Lab.View.HighlightState));
+            Assert.Equal(
+                ("a", Core.Session.HighlightState.Current), (lab.Lab.View.Highlight?.Id, lab.Lab.View.HighlightState)
+            );
         }
 
         // Scrolling moves what is under the pointer, so then it hides until the app was read again.
@@ -36,20 +35,21 @@ public class RingTests
     [Theory]
     [InlineData(540, 485)]
     [InlineData(450, 470)]
-    public void TheMagnetEndsExactlyInTheMiddle(int x, int y)
-    {
+    public void TheMagnetEndsExactlyInTheMiddle(int x, int y) {
         var lab = new SessionHarness(Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps);
         var target = SessionHarness.MakeTarget("a", x, y, 150, 90);
         lab.Discovery.Current = SessionHarness.MakeScene(target);
         lab.Hold(new PadState { LeftStick = new Vector2(0.4f, 0) }, 0.04);
         lab.Idle(0.4);
-        Assert.True(Vector2.Distance(target.Bounds.Center, lab.Desktop.PointerPosition) < 0.5f, lab.Desktop.PointerPosition.ToString());
+        Assert.True(
+            Vector2.Distance(target.Bounds.Center, lab.Desktop.PointerPosition) < 0.5f,
+            lab.Desktop.PointerPosition.ToString()
+        );
         Assert.Equal("a", lab.Lab.View.Highlight?.Id);
     }
 
     [Fact]
-    public void TheDPadJumpsInTheMagneticModel()
-    {
+    public void TheDPadJumpsInTheMagneticModel() {
         var lab = new SessionHarness(Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps);
         var target = SessionHarness.MakeTarget("a", 900, 480);
         lab.Discovery.Current = SessionHarness.MakeScene(target);
@@ -59,8 +59,7 @@ public class RingTests
     }
 
     [Fact]
-    public void AJumpRightAfterTheStickIsNotPulledBackByTheMagnet()
-    {
+    public void AJumpRightAfterTheStickIsNotPulledBackByTheMagnet() {
         var lab = new SessionHarness(Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps);
         var next = SessionHarness.MakeTarget("next", 900, 480);
         lab.Discovery.Current = SessionHarness.MakeScene(SessionHarness.MakeTarget("a", 480, 480, 100), next);

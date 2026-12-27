@@ -7,8 +7,7 @@ namespace PadShift.Core.Settings;
 /// consistent set while the panel replaces it. <see cref="ParameterCatalog"/> gives each value its
 /// stable ID, range, and label.
 /// </summary>
-public sealed record LabSettings
-{
+public sealed record LabSettings {
     public static LabSettings Default { get; } = new();
 
     /// <summary>Which control plays which role. Not a tunable number, so it is not in the catalog.</summary>
@@ -16,6 +15,7 @@ public sealed record LabSettings
 
     /// <summary>What the quick menu holds.</summary>
     public QuickMenuLayout Menu { get; init; } = QuickMenuLayout.Default;
+
     /// <summary>What the second wheel holds. It opens from a slice of the first, or from a button.</summary>
     public QuickMenuLayout SecondMenu { get; init; } = QuickMenuLayout.SecondDefault;
 
@@ -80,7 +80,9 @@ public sealed record LabSettings
     public double HighlightThickness { get; init; } = 3;
     public double HighlightAnimationMs { get; init; } = 80;
     public double GuideDelayMs { get; init; } = 250;
+
     public double RumbleStrength { get; init; } = 0.35;
+
     // 1 or 0 for each reason to vibrate. Warnings, and stopping PadShift, always do.
     public double RumbleOnClicks { get; init; } = 1;
     public double RumbleOnSteps { get; init; } = 1;
@@ -88,6 +90,7 @@ public sealed record LabSettings
 
     // Wheels
     public double WheelSize { get; init; } = 1;
+
     /// <summary>A <see cref="WheelPlace"/>.</summary>
     public double WheelPlace { get; init; }
 
@@ -111,5 +114,6 @@ public sealed record LabSettings
     public double SilentInFullscreen { get; init; } = 1;
 
     /// <summary>The same settings with other controls. Creates nothing when they are the same.</summary>
-    public LabSettings WithControls(ControlMap controls) => Controls.Equals(controls) ? this : this with { Controls = controls };
+    public LabSettings WithControls(ControlMap controls) =>
+        Controls.Equals(controls) ? this : this with { Controls = controls };
 }

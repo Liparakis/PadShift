@@ -5,8 +5,7 @@ namespace PadShift.Core.Typing;
 /// <summary>How the user likes to type. It belongs to the person, not to a profile, so it stays the same in every app.</summary>
 /// <param name="StickSpeed">How fast the sticks move over the keys in <see cref="KeyboardStyle.TwoSticks"/>, from <see cref="Slowest"/> to <see cref="Fastest"/>.</param>
 /// <param name="Place">Where the keyboard is in the free room of the display, from 0 at the left and top to 1. Null keeps it away from the pointer.</param>
-public sealed record KeyboardChoice(KeyboardStyle Style, int StickSpeed, Vector2? Place = null)
-{
+public sealed record KeyboardChoice(KeyboardStyle Style, int StickSpeed, Vector2? Place = null) {
     public const int Slowest = 1;
     public const int Fastest = 9;
 

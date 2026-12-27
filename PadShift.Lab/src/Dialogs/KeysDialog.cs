@@ -8,8 +8,7 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Records a key combination from the keyboard.</summary>
 /// <param name="use">Gets the combination.</param>
-internal sealed class KeysDialog(AppWindow app, ActionSlot slot, Action<string> use) : Shell.Screen(app)
-{
+internal sealed class KeysDialog(AppWindow app, ActionSlot slot, Action<string> use) : Shell.Screen(app) {
     private readonly TextBlock _shown = Text(Texts.Of("keys.waiting_for_your_keyboard"), 26);
     private string? _keys;
 
@@ -18,18 +17,18 @@ internal sealed class KeysDialog(AppWindow app, ActionSlot slot, Action<string> 
 
     public override void Back() => App.Open(new NewActionDialog(App, slot));
 
-    public override Control Build()
-    {
+    public override Control Build() {
         (_shown.Parent as Panel)?.Children.Remove(_shown);
         AutomationProperties.SetLiveSetting(_shown, AutomationLiveSetting.Polite);
-        return Column(22, BindingBoard.Header(slot, Title), _shown, Row(0, Button("use", ButtonLook.Action, Texts.Of("keys.use_this_shortcut"), Use)));
+        return Column(
+            22, BindingBoard.Header(slot, Title), _shown,
+            Row(0, Button("use", ButtonLook.Action, Texts.Of("keys.use_this_shortcut"), Use))
+        );
     }
 
     // Once something is recorded, Enter alone uses it and Escape alone leaves, so the keyboard is enough.
-    public override bool KeyPressed(Key key, KeyModifiers modifiers)
-    {
-        if (_keys is not null && modifiers == KeyModifiers.None && key is (Key.Enter or Key.Escape))
-        {
+    public override bool KeyPressed(Key key, KeyModifiers modifiers) {
+        if (_keys is not null && modifiers == KeyModifiers.None && key is (Key.Enter or Key.Escape)) {
             if (key == Key.Enter) Use();
             else Back();
             return true;
@@ -41,8 +40,7 @@ internal sealed class KeysDialog(AppWindow app, ActionSlot slot, Action<string> 
         return true;
     }
 
-    private void Use()
-    {
+    private void Use() {
         if (_keys is not null) use(_keys);
         else App.Toast(Texts.Of("keys.press_a_key_or_shortcut"));
     }

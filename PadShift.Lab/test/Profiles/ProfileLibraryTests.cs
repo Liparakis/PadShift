@@ -7,8 +7,7 @@ using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Profiles;
 
-public sealed class ProfileLibraryTests : IDisposable
-{
+public sealed class ProfileLibraryTests : IDisposable {
     private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
 
@@ -19,14 +18,15 @@ public sealed class ProfileLibraryTests : IDisposable
 
     private string FolderOf(string slug) => Path.Combine(_root, "configurations", slug);
 
-    private ProfileLibrary Open(ControllerType? type = null) => new(new LabFolder(_root), _session, type ?? ControllerType.DualSense, _problems);
+    private ProfileLibrary Open(ControllerType? type = null) => new(
+        new LabFolder(_root), _session, type ?? ControllerType.DualSense, _problems
+    );
 
     private static LabConfiguration Speed(LabConfiguration profile, double speed) =>
         profile with { Settings = profile.Settings with { PointerSpeed = speed } };
 
     [Fact]
-    public void AnAppUsesItsOwnProfileAndEverythingElseTheGeneralOne()
-    {
+    public void AnAppUsesItsOwnProfileAndEverythingElseTheGeneralOne() {
         var library = Open();
         library.Change("Speed", p => Speed(p, 1000));
         library.Create("Browsing", library.Current);
@@ -50,8 +50,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AKindOfAppsSharesAProfileUnlessAnAppHasItsOwn()
-    {
+    public void AKindOfAppsSharesAProfileUnlessAnAppHasItsOwn() {
         var library = Open();
         library.Create("Web", library.Current);
         library.ToggleApp("category:browsers");
@@ -59,42 +58,61 @@ public sealed class ProfileLibraryTests : IDisposable
         library.ToggleApp("chrome");
         library.Flush();
         library = Open();
-        foreach (var (app, profile) in new[] { ("firefox", "Web"), ("chrome", "Chrome only"), ("discord", "Default"), ("category", "Default") })
-        {
+        foreach (var (app, profile) in new[] {
+                     ("firefox", "Web"), ("chrome", "Chrome only"), ("discord", "Default"), ("category", "Default")
+                 }) {
             library.Follow(app);
             Assert.Equal(profile, library.Active.Name);
         }
 
         Assert.Empty(_problems);
-        Assert.Equal(AppCategories.All.Sum(c => c.Apps.Count), AppCategories.All.SelectMany(c => c.Apps).Distinct().Count());
+        Assert.Equal(
+            AppCategories.All.Sum(c => c.Apps.Count), AppCategories.All.SelectMany(c => c.Apps).Distinct().Count()
+        );
     }
 
     [Fact]
-    public void AFollowerTakesChangesToDefaultExceptWhereItHasItsOwn()
-    {
+    public void AFollowerTakesChangesToDefaultExceptWhereItHasItsOwn() {
         var library = Open();
         library.Create("Browsing", library.Current with { Follows = true });
         library.Create("Alone", library.Current with { Follows = false });
         library.Select("Browsing");
         library.Change("Speed", p => Speed(p, 2000));
         library.Select("Default");
-        library.Change("Two", p => Speed(p, 1000) with { Abilities = Abilities.Magnet, Settings = Speed(p, 1000).Settings with { MagnetRadius = 90, Controls = p.Settings.Controls.WithAction(PadControl.Y, "padshift:copy") } });
+        library.Change(
+            "Two",
+            p => Speed(p, 1000) with {
+                Abilities = Abilities.Magnet,
+                Settings = Speed(p, 1000).Settings with {
+                    MagnetRadius = 90, Controls = p.Settings.Controls.WithAction(PadControl.Y, "padshift:copy")
+                }
+            }
+        );
         LabConfiguration Named(ProfileLibrary from, string name) => from.Profiles.Single(p => p.Name == name);
         var browsing = Named(library, "Browsing");
-        Assert.Equal((2000, 90, Abilities.Magnet), (browsing.Settings.PointerSpeed, browsing.Settings.MagnetRadius, browsing.Abilities));
+        Assert.Equal(
+            (2000, 90, Abilities.Magnet),
+            (browsing.Settings.PointerSpeed, browsing.Settings.MagnetRadius, browsing.Abilities)
+        );
         Assert.Equal("padshift:copy", browsing.Settings.Controls.ActionOf(PadControl.Y));
         Assert.Equal(StarterProfile.Settings, Named(library, "Alone").Settings);
 
         library.Flush();
         Assert.True(Named(Open(), "Browsing").Follows);
         library.Undo();
-        Assert.Equal((2000, LabSettings.Default.MagnetRadius), (Named(library, "Browsing").Settings.PointerSpeed, Named(library, "Browsing").Settings.MagnetRadius));
-        Assert.False(ConfigurationFormat.Read(ShareCode.Read(ShareCode.Write(browsing)) is var shared ? ConfigurationFormat.Write(shared) : "").Follows);
+        Assert.Equal(
+            (2000, LabSettings.Default.MagnetRadius),
+            (Named(library, "Browsing").Settings.PointerSpeed, Named(library, "Browsing").Settings.MagnetRadius)
+        );
+        Assert.False(
+            ConfigurationFormat.Read(
+                ShareCode.Read(ShareCode.Write(browsing)) is var shared ? ConfigurationFormat.Write(shared) : ""
+            ).Follows
+        );
     }
 
     [Fact]
-    public void AnAbilityChangedInAnAppBelongsToThatAppsProfile()
-    {
+    public void AnAbilityChangedInAnAppBelongsToThatAppsProfile() {
         var library = Open();
         library.Create("Browsing", library.Current);
         library.ToggleApp("chrome");
@@ -107,8 +125,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void RenamingDeletingAndUndoKeepTheAppsRight()
-    {
+    public void RenamingDeletingAndUndoKeepTheAppsRight() {
         var library = Open();
         library.Create("Browsing", library.Current);
         library.ToggleApp("chrome");
@@ -124,8 +141,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void SwitchingWithTheControllerSkipsProfilesThatBelongToApps()
-    {
+    public void SwitchingWithTheControllerSkipsProfilesThatBelongToApps() {
         var library = Open();
         library.Create("Browsing", library.Current);
         library.ToggleApp("chrome");
@@ -141,16 +157,14 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void TheDefaultProfileNeverBelongsToAnApp()
-    {
+    public void TheDefaultProfileNeverBelongsToAnApp() {
         var library = Open();
         library.ToggleApp("chrome");
         Assert.Null(library.ProfileOf("chrome"));
     }
 
     [Fact]
-    public void AnAppsFileThatCannotBeReadIsKept()
-    {
+    public void AnAppsFileThatCannotBeReadIsKept() {
         var path = Path.Combine(_root, "apps.json");
         File.WriteAllText(path, """{"version":9}""");
         var library = Open();
@@ -162,8 +176,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ChangesReachTheSessionAtOnceAndTheDiskOnFlush()
-    {
+    public void ChangesReachTheSessionAtOnceAndTheDiskOnFlush() {
         var library = Open();
         library.Create("Couch", library.Current);
         library.Change("Speed", p => Speed(p, 2000));
@@ -178,8 +191,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void DefaultCanBeChangedButNeverDeleted()
-    {
+    public void DefaultCanBeChangedButNeverDeleted() {
         var library = Open();
         library.Flush();
         Assert.False(File.Exists(Path.Combine(FolderOf("dualsense"), "Default.json")));
@@ -192,8 +204,7 @@ public sealed class ProfileLibraryTests : IDisposable
     [Theory]
     [InlineData("Sofa")]
     [InlineData("COUCH")]
-    public void RenamingKeepsExactlyOneFile(string name)
-    {
+    public void RenamingKeepsExactlyOneFile(string name) {
         var library = Open();
         library.Create("Couch", library.Current);
         library.Flush();
@@ -205,8 +216,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void ADeletedProfileComesBackWithUndoEvenAfterItWasWritten()
-    {
+    public void ADeletedProfileComesBackWithUndoEvenAfterItWasWritten() {
         var library = Open();
         library.Create("Couch", Speed(library.Current, 700));
         library.Flush();
@@ -219,8 +229,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void EditingAnotherControllerLeavesTheConnectedOneAlone()
-    {
+    public void EditingAnotherControllerLeavesTheConnectedOneAlone() {
         var library = Open();
         library.Show(ControllerType.Xbox);
         library.Change("Speed", p => Speed(p, 800));
@@ -230,8 +239,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AModelChosenWithTheControllerIsKeptAndCanBeUndone()
-    {
+    public void AModelChosenWithTheControllerIsKeptAndCanBeUndone() {
         var library = Open();
         _session.Abilities = Abilities.Magnet;
         library.Change("Speed", p => Speed(p, 800));
@@ -242,15 +250,16 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AFileThatCannotBeReadIsNeverOverwritten()
-    {
+    public void AFileThatCannotBeReadIsNeverOverwritten() {
         Directory.CreateDirectory(FolderOf("dualsense"));
         File.WriteAllText(Path.Combine(FolderOf("dualsense"), "Default.json"), "broken");
         var library = Open();
         Assert.Single(_problems);
         library.Change("Speed", p => Speed(p, 800));
         library.Flush();
-        Assert.Equal("broken", File.ReadAllText(Assert.Single(Directory.GetFiles(FolderOf("dualsense"), "*.unreadable"))));
+        Assert.Equal(
+            "broken", File.ReadAllText(Assert.Single(Directory.GetFiles(FolderOf("dualsense"), "*.unreadable")))
+        );
         Assert.Equal(800, Open().Current.Settings.PointerSpeed);
     }
 
@@ -266,8 +275,7 @@ public sealed class ProfileLibraryTests : IDisposable
     public void NamesThatCannotBeFilesOrAreTakenAreRefused(string name) => Assert.NotNull(Open().NameProblem(name));
 
     [Fact]
-    public void AFailedWriteIsReportedOnceAndTriedAgain()
-    {
+    public void AFailedWriteIsReportedOnceAndTriedAgain() {
         var library = Open();
         File.WriteAllText(FolderOf("dualsense"), "a file where the folder should be");
         library.Change("Speed", p => Speed(p, 800));
@@ -280,8 +288,7 @@ public sealed class ProfileLibraryTests : IDisposable
     }
 
     [Fact]
-    public void AnImportedProfileIsAddedOnceAndUndoRemovesIt()
-    {
+    public void AnImportedProfileIsAddedOnceAndUndoRemovesIt() {
         var library = Open();
         var incoming = Speed(library.Current with { Name = "Couch" }, 2000);
         Assert.Equal(("Couch", true), library.Import(incoming));
@@ -300,8 +307,7 @@ public sealed class ProfileLibraryTests : IDisposable
     [InlineData("", "Profile 1")]
     [InlineData("default", "default 2")]
     [InlineData("A name that is much too long", "A name that is muc")]
-    public void AnImportedNameCannotLeaveTheFolder(string name, string used)
-    {
+    public void AnImportedNameCannotLeaveTheFolder(string name, string used) {
         var library = Open();
         Assert.Equal(used, library.Import(Speed(library.Current with { Name = name }, 2000)).Name);
         library.Flush();

@@ -1,10 +1,12 @@
 namespace PadShift.Core.Input;
 
-public enum GestureKind { Hold, DoubleTap }
+public enum GestureKind {
+    Hold,
+    DoubleTap
+}
 
 /// <summary>A way to press a button that runs an action besides what the button does when it is pressed once.</summary>
-public readonly record struct PadGesture(GestureKind Kind, PadControl Control)
-{
+public readonly record struct PadGesture(GestureKind Kind, PadControl Control) {
     // Saved in files, so these names must never change.
     private static readonly string[] Kinds = ["hold", "double"];
 
@@ -14,14 +16,15 @@ public readonly record struct PadGesture(GestureKind Kind, PadControl Control)
     public PadGesture Moved(Func<PadControl, PadControl> to) => this with { Control = to(Control) };
 
     /// <summary>Such as "hold:x".</summary>
-    public string Id => $"{Kinds[(int)Kind]}:{PadControls.IdOf(Control)}";
+    public string Id => $"{Kinds[(int) Kind]}:{PadControls.IdOf(Control)}";
 
     /// <summary>Reads an <see cref="Id"/>.</summary>
-    public static PadGesture? Find(string id)
-    {
+    public static PadGesture? Find(string id) {
         var parts = id.Split(':');
-        return parts.Length == 2 && Array.IndexOf(Kinds, parts[0]) is >= 0 and var kind && PadControls.Find(parts[1]) is { } control
-            ? new PadGesture((GestureKind)kind, control) : null;
+        return parts.Length == 2 && Array.IndexOf(Kinds, parts[0]) is >= 0 and var kind &&
+               PadControls.Find(parts[1]) is { } control
+            ? new PadGesture((GestureKind) kind, control)
+            : null;
     }
 }
 

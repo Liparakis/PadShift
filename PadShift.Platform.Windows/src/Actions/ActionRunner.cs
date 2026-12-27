@@ -10,123 +10,121 @@ namespace PadShift.Platform.Windows.Actions;
 /// <param name="scripts">The folder with the script files.</param>
 /// <param name="report">Tells the user what went wrong. Called from any thread.</param>
 /// <remarks>Nothing runs inside PadShift, so a script can neither block the controller nor crash it. See <c>docs/ACTIONS.md</c>.</remarks>
-public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<string> report)
-{
+public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<string> report) {
     private const int MostRunning = 8;
     private int _running;
 
     /// <summary>Returns at once. Input thread only, since keys must not mix with the session's own input.</summary>
-    public void Run(CustomAction action)
-    {
+    public void Run(CustomAction action) {
         if (action.Kind != ActionKind.Keys) ThreadPool.QueueUserWorkItem(_ => Start(action, isTrial: false));
-        else if (!desktop.PressKeys(action.Target)) report(Texts.Of("action_runner.these_keys_are_not_known", action.Name));
+        else if (!desktop.PressKeys(action.Target))
+            report(Texts.Of("action_runner.these_keys_are_not_known", action.Name));
     }
 
     /// <summary>Runs a script in a window that stays open, so its output and errors can be read.</summary>
     public void Try(CustomAction action) => ThreadPool.QueueUserWorkItem(_ => Start(action, isTrial: true));
 
     /// <summary>Mutes the microphone, or turns it on again, and says which. Returns at once.</summary>
-    public void ToggleMicrophone() => ThreadPool.QueueUserWorkItem(_ =>
-    {
-        try
-        {
-            report(Microphone.Toggle() ? Texts.Of("action_runner.all_microphones_muted") : Texts.Of("action_runner.microphone_on"));
+    public void ToggleMicrophone() => ThreadPool.QueueUserWorkItem(_ => {
+            try {
+                report(
+                    Microphone.Toggle()
+                        ? Texts.Of("action_runner.all_microphones_muted")
+                        : Texts.Of("action_runner.microphone_on")
+                );
+            } catch (Exception e) when (e is COMException or InvalidCastException) {
+                report(Texts.Of("action_runner.the_microphone_could_not_be"));
+            }
         }
-        catch (Exception e) when (e is COMException or InvalidCastException)
-        {
-            report(Texts.Of("action_runner.the_microphone_could_not_be"));
-        }
-    });
+    );
 
     /// <summary>Plays sound through the next speakers or headphones, and says which. Returns at once.</summary>
-    public void ChangeSoundOutput() => ThreadPool.QueueUserWorkItem(_ =>
-    {
-        try
-        {
-            report(SoundOutput.Next() is { } name ? Texts.Of("action_runner.sound", name) : Texts.Of("action_runner.there_is_no_other_sound"));
+    public void ChangeSoundOutput() => ThreadPool.QueueUserWorkItem(_ => {
+            try {
+                report(
+                    SoundOutput.Next() is { } name
+                        ? Texts.Of("action_runner.sound", name)
+                        : Texts.Of("action_runner.there_is_no_other_sound")
+                );
+            } catch (Exception e) when (e is COMException or InvalidCastException) {
+                report(Texts.Of("action_runner.the_sound_output_could_not"));
+            }
         }
-        catch (Exception e) when (e is COMException or InvalidCastException)
-        {
-            report(Texts.Of("action_runner.the_sound_output_could_not"));
-        }
-    });
+    );
 
     /// <summary>Makes the app in front louder or quieter, or mutes it, and says how loud it is. Returns at once.</summary>
     /// <param name="by">How much louder, or 0 to mute it or turn it on again. The full volume is 1.</param>
-    public void ChangeAppVolume(float by)
-    {
+    public void ChangeAppVolume(float by) {
         if (desktop.AppInFront is not { } app) return;
-        ThreadPool.QueueUserWorkItem(_ =>
-        {
-            try
-            {
-                var volume = by == 0 ? null : AppVolume.Change(app, by);
-                var isMuted = by == 0 ? AppVolume.ToggleMute(app) : null;
-                report(volume is { } loud ? Texts.Of("action_runner.this_app", Math.Round(loud * 100)) : isMuted is { } muted ? muted ? Texts.Of("action_runner.this_app_is_muted") : Texts.Of("action_runner.this_app_is_on") : Texts.Of("action_runner.this_app_plays_no_sound"));
+        ThreadPool.QueueUserWorkItem(_ => {
+                try {
+                    var volume = by == 0 ? null : AppVolume.Change(app, by);
+                    var isMuted = by == 0 ? AppVolume.ToggleMute(app) : null;
+                    report(
+                        volume is { } loud
+                            ? Texts.Of("action_runner.this_app", Math.Round(loud * 100))
+                            :
+                            isMuted is { } muted
+                                ?
+                                muted
+                                    ? Texts.Of("action_runner.this_app_is_muted")
+                                    : Texts.Of("action_runner.this_app_is_on")
+                                : Texts.Of("action_runner.this_app_plays_no_sound")
+                    );
+                } catch (Exception e) when (e is COMException or InvalidCastException) {
+                    report(Texts.Of("action_runner.the_volume_of_this_app"));
+                }
             }
-            catch (Exception e) when (e is COMException or InvalidCastException)
-            {
-                report(Texts.Of("action_runner.the_volume_of_this_app"));
-            }
-        });
+        );
     }
 
-    private void Start(CustomAction action, bool isTrial)
-    {
-        try
-        {
-            if (!action.IsScript)
-            {
+    private void Start(CustomAction action, bool isTrial) {
+        try {
+            if (!action.IsScript) {
                 using var opened = Process.Start(new ProcessStartInfo(action.Target) { UseShellExecute = true });
                 return;
             }
 
-            if (!File.Exists(Path.Combine(scripts, action.Target))) report(Texts.Of("action_runner.the_script_file_is_missing", action.Name));
-            else if (CommandFor(action) is not { } command)
-            {
-                report(action.Kind == ActionKind.Bash ? Texts.Of("action_runner.bash_scripts_need_git_for") : Texts.Of("action_runner.c_scripts_need_the_net"));
-            }
-            else StartScript(action, command, isTrial);
-        }
-        catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException)
-        {
+            if (!File.Exists(Path.Combine(scripts, action.Target)))
+                report(Texts.Of("action_runner.the_script_file_is_missing", action.Name));
+            else if (CommandFor(action) is not { } command) {
+                report(
+                    action.Kind == ActionKind.Bash
+                        ? Texts.Of("action_runner.bash_scripts_need_git_for")
+                        : Texts.Of("action_runner.c_scripts_need_the_net")
+                );
+            } else StartScript(action, command, isTrial);
+        } catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException) {
             report(Texts.Of("action_runner.could_not_start", action.Name));
         }
     }
 
-    private void StartScript(CustomAction action, string command, bool isTrial)
-    {
+    private void StartScript(CustomAction action, string command, bool isTrial) {
         // With /s, cmd removes only the outer quotes, so the inner ones survive.
-        var info = new ProcessStartInfo("cmd.exe", $"/d /s {(isTrial ? "/k" : "/c")} \"{command}\"")
-        {
+        var info = new ProcessStartInfo("cmd.exe", $"/d /s {(isTrial ? "/k" : "/c")} \"{command}\"") {
             WorkingDirectory = scripts, UseShellExecute = isTrial, CreateNoWindow = !isTrial,
         };
-        if (isTrial)
-        {
+        if (isTrial) {
             using var window = Process.Start(info);
             return;
         }
 
-        if (Interlocked.Increment(ref _running) > MostRunning)
-        {
+        if (Interlocked.Increment(ref _running) > MostRunning) {
             Interlocked.Decrement(ref _running);
             report(Texts.Of("action_runner.did_not_start_scripts_are", action.Name, MostRunning));
             return;
         }
 
         var process = new Process { StartInfo = info, EnableRaisingEvents = true };
-        process.Exited += (_, _) =>
-        {
+        process.Exited += (_, _) => {
             Interlocked.Decrement(ref _running);
-            if (process.ExitCode != 0) report(Texts.Of("action_runner.failed_with_code", action.Name, process.ExitCode));
+            if (process.ExitCode != 0)
+                report(Texts.Of("action_runner.failed_with_code", action.Name, process.ExitCode));
             process.Dispose();
         };
-        try
-        {
+        try {
             process.Start();
-        }
-        catch
-        {
+        } catch {
             Interlocked.Decrement(ref _running);
             process.Dispose();
             throw;
@@ -134,18 +132,15 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     }
 
     // The file name is made by PadShift from letters and digits, so it needs no escaping.
-    private static string? CommandFor(CustomAction action) => action.Kind switch
-    {
+    private static string? CommandFor(CustomAction action) => action.Kind switch {
         ActionKind.Cmd => $@".\{action.Target}",
         ActionKind.Bash => FindBash() is { } bash ? $"\"{bash}\" {action.Target}" : null,
         _ => FindOnPath("dotnet.exe") is null ? null : $"dotnet run {action.Target}",
     };
 
     // Not the bash.exe of Windows itself, which starts Linux and cannot open these files by the same path.
-    private static string? FindBash()
-    {
-        var folders = new List<string?>
-        {
+    private static string? FindBash() {
+        var folders = new List<string?> {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Git"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Git"),
             Path.GetDirectoryName(Path.GetDirectoryName(FindOnPath("git.exe"))),
@@ -154,6 +149,11 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     }
 
     private static string? FindOnPath(string program) => (Environment.GetEnvironmentVariable("PATH") ?? "")
-        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Select(folder => Path.Combine(folder.Trim('"'), program)).FirstOrDefault(File.Exists);
+                                                         .Split(
+                                                             Path.PathSeparator,
+                                                             StringSplitOptions.RemoveEmptyEntries |
+                                                             StringSplitOptions.TrimEntries
+                                                         )
+                                                         .Select(folder => Path.Combine(folder.Trim('"'), program))
+                                                         .FirstOrDefault(File.Exists);
 }

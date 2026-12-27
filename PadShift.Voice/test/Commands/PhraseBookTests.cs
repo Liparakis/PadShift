@@ -2,9 +2,10 @@ using PadShift.Voice.Commands;
 
 namespace PadShift.Voice.Tests.Commands;
 
-public class PhraseBookTests
-{
-    private static readonly PhraseBook Book = new([("Close this window", "close"), ("Next tab", "next"), ("Go", "one"), ("go!", "two"), ("...", "nothing")]);
+public class PhraseBookTests {
+    private static readonly PhraseBook Book = new(
+        [("Close this window", "close"), ("Next tab", "next"), ("Go", "one"), ("go!", "two"), ("...", "nothing")]
+    );
 
     [Theory]
     [InlineData("Close this window.", "close")]
@@ -15,8 +16,11 @@ public class PhraseBookTests
     [InlineData("Go", null)] // Stands for two things.
     [InlineData("", null)]
     [InlineData("...", null)]
-    public void OnlyAWholePhraseWithOneMeaningCounts(string spoken, string? expected) => Assert.Equal(expected, Book.Find(spoken));
+    public void OnlyAWholePhraseWithOneMeaningCounts(string spoken, string? expected) =>
+        Assert.Equal(expected, Book.Find(spoken));
 
     [Fact]
-    public void TheSameMeaningTwiceIsStillOneMeaning() => Assert.Equal("a", new PhraseBook([("Copy", "a"), ("copy", "a")]).Find("copy"));
+    public void TheSameMeaningTwiceIsStillOneMeaning() => Assert.Equal(
+        "a", new PhraseBook([("Copy", "a"), ("copy", "a")]).Find("copy")
+    );
 }

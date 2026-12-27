@@ -3,8 +3,7 @@ using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Storage;
 
-public sealed class CalibrationHistoryTests : IDisposable
-{
+public sealed class CalibrationHistoryTests : IDisposable {
     private static readonly DateTime Now = new(2026, 12, 26, 14, 5, 0);
     private readonly string _root = Directory.CreateTempSubdirectory("padshift-history-").FullName;
 
@@ -13,8 +12,7 @@ public sealed class CalibrationHistoryTests : IDisposable
     private static LabSettings Speed(double speed) => LabSettings.Default with { PointerSpeed = speed };
 
     [Fact]
-    public void GoesBackToAnEarlierTestAndToTheStart()
-    {
+    public void GoesBackToAnEarlierTestAndToTheStart() {
         new CalibrationHistory(_root).Add("a", Speed(1000), Speed(1200), Now);
         new CalibrationHistory(_root).Add("a", Speed(1200), Speed(1400), Now.AddDays(1));
         var current = Speed(1400) with { ScrollSpeed = 7 };
@@ -25,8 +23,7 @@ public sealed class CalibrationHistoryTests : IDisposable
     }
 
     [Fact]
-    public void KeepsTheStartAndTheLatestFew()
-    {
+    public void KeepsTheStartAndTheLatestFew() {
         var history = new CalibrationHistory(_root);
         for (var i = 0; i < 20; i++) history.Add("a", Speed(1000), Speed(1100 + i * 50), Now.AddDays(i));
         var past = history.For("a", Speed(500));
@@ -37,8 +34,7 @@ public sealed class CalibrationHistoryTests : IDisposable
     [Theory]
     [InlineData("{ broken")]
     [InlineData("""{"version":99,"entries":[]}""")]
-    public void LeavesAFileItCannotReadAlone(string text)
-    {
+    public void LeavesAFileItCannotReadAlone(string text) {
         var path = Path.Combine(_root, "calibrations.json");
         File.WriteAllText(path, text);
         var history = new CalibrationHistory(_root);
@@ -48,8 +44,7 @@ public sealed class CalibrationHistoryTests : IDisposable
     }
 
     [Fact]
-    public void ADamagedNumberStaysWithinTheLimits()
-    {
+    public void ADamagedNumberStaysWithinTheLimits() {
         var damaged = new PastCalibration(Now, "a", false, new() { ["pointer.speed"] = 1e9, ["scroll.speed"] = 1 });
         Assert.Equal(Speed(5000), damaged.ApplyTo(LabSettings.Default));
     }

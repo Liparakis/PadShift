@@ -12,18 +12,22 @@ using Path = Avalonia.Controls.Shapes.Path;
 
 namespace PadShift.Lab.Shell;
 
-internal enum ButtonLook
-{
+internal enum ButtonLook {
     /// <summary>Only its content.</summary>
     Quiet,
+
     /// <summary>A row in a list.</summary>
     Item,
+
     /// <summary>A softly filled pill.</summary>
     Action,
+
     /// <summary>A place that draws itself, such as a button on the controller drawing.</summary>
     Spot,
+
     /// <summary>A key or a tile.</summary>
     Part,
+
     /// <summary>An action wired to a button of the controller drawing. A soft pill, in the accent while lit.</summary>
     Label,
 }
@@ -33,19 +37,20 @@ internal enum ButtonLook
 /// Named by <see cref="Id"/>, so focus can return to it after a page was built again. The outline around the focused one is
 /// <see cref="FocusLight"/>; the button itself only gets a little lighter.
 /// </remarks>
-internal sealed class ActionButton : Button
-{
+internal sealed class ActionButton : Button {
     // Capitals of this font sit above the middle of their line.
     private const double FontRise = 1.5;
 
     private readonly ButtonLook _look;
     private readonly Theme _theme;
     private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(90);
-    private readonly Border _face = new() { Transitions = [new BrushTransition { Property = Border.BackgroundProperty, Duration = Fade }] };
+
+    private readonly Border _face = new()
+        { Transitions = [new BrushTransition { Property = Border.BackgroundProperty, Duration = Fade }] };
+
     private OutlineView? _outline;
 
-    public ActionButton(string id, ButtonLook look, Theme theme, object content, Action press, string? label = null)
-    {
+    public ActionButton(string id, ButtonLook look, Theme theme, object content, Action press, string? label = null) {
         (Id, _look, _theme) = (id, look, theme);
         Content = content;
         Cursor = new Cursor(StandardCursorType.Hand);
@@ -53,8 +58,7 @@ internal sealed class ActionButton : Button
         ClipToBounds = false; // An outline is drawn just outside.
         HorizontalContentAlignment = look == ButtonLook.Item ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
         VerticalContentAlignment = VerticalAlignment.Center;
-        Padding = look switch
-        {
+        Padding = look switch {
             ButtonLook.Item => new Thickness(14, 10),
             ButtonLook.Action => new Thickness(18, 9),
             ButtonLook.Quiet => new Thickness(10, 7),
@@ -76,11 +80,9 @@ internal sealed class ActionButton : Button
     public string? StandsFor { get; init; }
 
     /// <summary>Stands out as the one in use.</summary>
-    public bool IsLit
-    {
+    public bool IsLit {
         get;
-        set
-        {
+        set {
             if (field == value) return;
             field = value;
             ShowState();
@@ -88,33 +90,27 @@ internal sealed class ActionButton : Button
     }
 
     /// <summary>What the rest of the screen is about, while something else is focused. Stands out from the filled ones.</summary>
-    public bool IsOpen
-    {
+    public bool IsOpen {
         get;
-        init
-        {
+        init {
             field = value;
             ShowState();
         }
     }
 
     /// <summary>Gives a row or a tile the background that pills always have.</summary>
-    public bool IsFilled
-    {
+    public bool IsFilled {
         get;
-        init
-        {
+        init {
             field = value;
             ShowState();
         }
     }
 
     /// <summary>Marks what is on or in use. Read aloud by screen readers too.</summary>
-    public bool IsChosen
-    {
+    public bool IsChosen {
         get;
-        init
-        {
+        init {
             field = value;
             ShowState();
             if (value) AutomationProperties.SetItemStatus(this, Texts.Of("action_button.selected"));
@@ -123,26 +119,24 @@ internal sealed class ActionButton : Button
 
     public void Press() => OnClick();
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
         base.OnPropertyChanged(change);
         if (change.Property == IsFocusedProperty || change.Property == IsPointerOverProperty) ShowState();
     }
 
-    private Panel BuildFace()
-    {
-        var content = new ContentPresenter
-        {
+    private Panel BuildFace() {
+        var content = new ContentPresenter {
             Name = "PART_ContentPresenter",
             [!ContentPresenter.ContentProperty] = this[!ContentProperty],
             [!ContentPresenter.HorizontalContentAlignmentProperty] = this[!HorizontalContentAlignmentProperty],
             [!ContentPresenter.VerticalContentAlignmentProperty] = this[!VerticalContentAlignmentProperty],
-            Margin = _look == ButtonLook.Action ? new Thickness(Padding.Left, Padding.Top + FontRise, Padding.Right, Padding.Bottom - FontRise) : Padding,
+            Margin = _look == ButtonLook.Action
+                ? new Thickness(Padding.Left, Padding.Top + FontRise, Padding.Right, Padding.Bottom - FontRise)
+                : Padding,
             // A pill can be taller than its text, and the text belongs in the middle then.
             VerticalAlignment = _look == ButtonLook.Action ? VerticalAlignment.Center : VerticalAlignment.Stretch,
         };
-        if (Outline is { } outline)
-        {
+        if (Outline is { } outline) {
             var area = new Path { Data = outline.Shape, Fill = Brushes.Transparent };
             Canvas.SetLeft(area, -outline.Box.X);
             Canvas.SetTop(area, -outline.Box.Y);
@@ -155,16 +149,19 @@ internal sealed class ActionButton : Button
         return new Panel { Children = { _face } };
     }
 
-    private void ShowState()
-    {
+    private void ShowState() {
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
-        _face.Background = IsLit ? _theme.Accent
-            : IsOpen || IsChosen ? _theme.Open
-            // Focus shows the pointer everywhere else, but these never get it.
-            : _look != ButtonLook.Spot && IsFocused || _look == ButtonLook.Quiet && !Focusable && IsPointerOver ? _theme.Hover
-            : IsFilled || _look is ButtonLook.Action or ButtonLook.Label ? _theme.Raised
-            : _theme.Clear;
+        _face.Background = IsLit
+            ? _theme.Accent
+            : IsOpen || IsChosen
+                ? _theme.Open
+                // Focus shows the pointer everywhere else, but these never get it.
+                : _look != ButtonLook.Spot && IsFocused || _look == ButtonLook.Quiet && !Focusable && IsPointerOver
+                    ? _theme.Hover
+                    : IsFilled || _look is ButtonLook.Action or ButtonLook.Label
+                        ? _theme.Raised
+                        : _theme.Clear;
         if (_outline is not null) _outline.IsVisible = IsFocused;
         TextElement.SetForeground(this, IsLit ? _theme.OnAccent : _theme.Ink);
     }

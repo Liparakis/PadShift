@@ -1,8 +1,8 @@
 namespace PadShift.Voice.Messages;
 
-public enum VoiceRequestKind
-{
+public enum VoiceRequestKind {
     Listen,
+
     /// <summary>Goes on listening, but finishes by itself once the user stops talking. For when no button is held.</summary>
     FinishAfterSilence,
     Finish,

@@ -8,8 +8,7 @@ namespace PadShift.Core.Navigation;
 /// Keeps the last answer, since this is asked on every reading. Scenes are immutable, so the answer
 /// holds until the scene, the pointer or the radius changes. Also keeps which way the pointer is going.
 /// </remarks>
-public sealed class HoverFinder
-{
+public sealed class HoverFinder {
     // Pointer positions are whole pixels, so a shorter step says little about the direction.
     private const float HeadingStep = 6;
 
@@ -17,7 +16,9 @@ public sealed class HoverFinder
     private const double TitleBarRadius = 10;
 
     private (SceneSnapshot Scene, Vector2 Pointer, double Radius, double BarHeight)? _asked;
+
     private Target? _found;
+
     // Used again for every search, since a new list for each step of the pointer would be megabytes a second.
     private readonly List<Target> _targets = [];
     private double _reach;
@@ -26,9 +27,9 @@ public sealed class HoverFinder
 
     /// <param name="radius">How far from the pointer a target may be. With 0 the pointer must be on it.</param>
     /// <param name="barHeight">The height of title bars, see <see cref="TitleBar"/>. With 0 they are not found.</param>
-    public Target? Find(SceneSnapshot scene, Vector2 pointer, double radius, double barHeight)
-    {
-        if (_asked is { } asked && ReferenceEquals(asked.Scene, scene) && (asked.Pointer, asked.Radius, asked.BarHeight) == (pointer, radius, barHeight)) return _found;
+    public Target? Find(SceneSnapshot scene, Vector2 pointer, double radius, double barHeight) {
+        if (_asked is { } asked && ReferenceEquals(asked.Scene, scene) &&
+            (asked.Pointer, asked.Radius, asked.BarHeight) == (pointer, radius, barHeight)) return _found;
         _asked = (scene, pointer, radius, barHeight);
         Follow(pointer);
         var before = _found;
@@ -46,8 +47,7 @@ public sealed class HoverFinder
         ? null
         : TargetSelector.Ahead(_targets, _asked!.Value.Pointer, Vector2.Normalize(stick), _reach, _found.Id);
 
-    private void Follow(Vector2 pointer)
-    {
+    private void Follow(Vector2 pointer) {
         var way = pointer - (_anchor ??= pointer);
         if (way.Length() < HeadingStep) return;
         (_heading, _anchor) = (Vector2.Normalize(way), pointer);

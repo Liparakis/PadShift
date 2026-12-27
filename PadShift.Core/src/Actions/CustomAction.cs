@@ -1,12 +1,13 @@
 namespace PadShift.Core.Actions;
 
 /// <summary>What a custom action does. The names are saved in lower case, so they must never change.</summary>
-public enum ActionKind
-{
+public enum ActionKind {
     /// <summary>Presses a key combination once.</summary>
     Keys,
+
     /// <summary>Opens a program, file, folder or link.</summary>
     Open,
+
     /// <summary>Runs other actions one after the other. See <see cref="ActionSequence"/>.</summary>
     Sequence,
     Cmd,
@@ -18,8 +19,7 @@ public enum ActionKind
 /// <param name="Id">All that a profile stores, so a shared profile can never carry a program or a script.</param>
 /// <param name="Target">The keys, such as <c>ctrl+shift+s</c>, what to open, the steps, or the name of the script file.</param>
 /// <remarks>See <c>docs/ACTIONS.md</c>.</remarks>
-public sealed record CustomAction(string Id, string Name, ActionKind Kind, string Target)
-{
+public sealed record CustomAction(string Id, string Name, ActionKind Kind, string Target) {
     private const string Prefix = "user:action/";
     private const int LongestId = 64;
 

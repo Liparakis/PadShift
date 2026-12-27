@@ -6,13 +6,16 @@ namespace PadShift.Core.Discovery;
 /// <summary>What navigation needs right now. Discovery does nothing while <see cref="Wanted"/> is false.</summary>
 public readonly record struct DiscoveryDemand(bool Wanted, Vector2 Pointer);
 
-public enum CheckResult { Pending, Confirmed, Changed }
+public enum CheckResult {
+    Pending,
+    Confirmed,
+    Changed
+}
 
 /// <summary>
 /// Supplies the scene. No member waits for another application, so all are safe on the input thread.
 /// </summary>
-public interface IDiscovery
-{
+public interface IDiscovery {
     SceneSnapshot Current { get; }
 
     void SetDemand(DiscoveryDemand demand);

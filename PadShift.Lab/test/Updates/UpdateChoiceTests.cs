@@ -4,8 +4,7 @@ using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.Tests.Updates;
 
-public sealed class UpdateChoiceTests : IDisposable
-{
+public sealed class UpdateChoiceTests : IDisposable {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "padshift-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _problems = [];
 
@@ -14,15 +13,15 @@ public sealed class UpdateChoiceTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void NobodyIsUpdatedWithoutAskingForIt() => Assert.Equal(UpdateChannel.Off, new LabFolder(_root).LoadUpdates(_problems));
+    public void NobodyIsUpdatedWithoutAskingForIt() => Assert.Equal(
+        UpdateChannel.Off, new LabFolder(_root).LoadUpdates(_problems)
+    );
 
     [Fact]
-    public void TheChoiceIsKeptBesideTheTheme()
-    {
+    public void TheChoiceIsKeptBesideTheTheme() {
         var folder = new LabFolder(_root);
         folder.SaveTheme("Light", 120, false);
-        foreach (var channel in Enum.GetValues<UpdateChannel>())
-        {
+        foreach (var channel in Enum.GetValues<UpdateChannel>()) {
             folder.SaveUpdates(channel);
             Assert.Equal(channel, new LabFolder(_root).LoadUpdates(_problems));
         }
@@ -32,8 +31,7 @@ public sealed class UpdateChoiceTests : IDisposable
     }
 
     [Fact]
-    public void AnUnknownChoiceIsReportedAndMeansOff()
-    {
+    public void AnUnknownChoiceIsReportedAndMeansOff() {
         var folder = new LabFolder(_root);
         File.WriteAllText(Path.Combine(_root, "app.json"), """{ "version": 1, "updates": "nightly" }""");
         Assert.Equal(UpdateChannel.Off, folder.LoadUpdates(_problems));
@@ -41,13 +39,14 @@ public sealed class UpdateChoiceTests : IDisposable
     }
 
     [Fact]
-    public void ItSaysWhatIsGoingOn()
-    {
+    public void ItSaysWhatIsGoingOn() {
         var state = new UpdateState(UpdateChannel.Release, true, "1.0.0");
         Assert.Contains("installer", UpdateChoice.Describe(state with { CanUpdate = false }));
         Assert.Contains("Looking", UpdateChoice.Describe(state with { IsChecking = true, Ready = "1.1.0" }));
         Assert.Contains("40 %", UpdateChoice.Describe(state with { IsChecking = true, Progress = 40 }));
-        Assert.Contains("1.1.0 is ready", UpdateChoice.Describe(state with { Ready = "1.1.0", LastCheck = DateTimeOffset.UtcNow }));
+        Assert.Contains(
+            "1.1.0 is ready", UpdateChoice.Describe(state with { Ready = "1.1.0", LastCheck = DateTimeOffset.UtcNow })
+        );
         Assert.Contains("tries again", UpdateChoice.Describe(state with { HasFailed = true }));
         Assert.Contains("newest", UpdateChoice.Describe(state with { LastCheck = DateTimeOffset.UtcNow }));
     }

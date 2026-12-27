@@ -6,10 +6,8 @@ using PadShift.Core.Typing;
 
 namespace PadShift.Core.Tests.Typing;
 
-public class KeyboardStyleTests
-{
-    private static SessionHarness Typing(KeyboardStyle style)
-    {
+public class KeyboardStyleTests {
+    private static SessionHarness Typing(KeyboardStyle style) {
         var lab = new SessionHarness(Abilities.Jumps);
         lab.Lab.KeyboardChoice = KeyboardChoice.Default with { Style = style };
         lab.Tap(PadButtons.Y);
@@ -19,15 +17,15 @@ public class KeyboardStyleTests
     }
 
     private static Vector2 Way(int place, float length = 1) =>
-        new Vector2((float)Math.Sin(place * Math.PI / 4), -(float)Math.Cos(place * Math.PI / 4)) * length;
+        new Vector2((float) Math.Sin(place * Math.PI / 4), -(float) Math.Cos(place * Math.PI / 4)) * length;
 
     // Types letters the way a user would: point with the stick, press, let go.
-    private static void TypeRadial(SessionHarness lab, string text)
-    {
-        foreach (var letter in text)
-        {
-            var (group, place) = (from g in Enumerable.Range(0, 8) from p in Enumerable.Range(0, 4)
-                                  where RadialKeys.At(g, p, false) is { } code && FakeDesktop.Letter(code) == letter select (g, p)).First();
+    private static void TypeRadial(SessionHarness lab, string text) {
+        foreach (var letter in text) {
+            var (group, place) = (from g in Enumerable.Range(0, 8)
+                from p in Enumerable.Range(0, 4)
+                where RadialKeys.At(g, p, false) is { } code && FakeDesktop.Letter(code) == letter
+                select (g, p)).First();
             lab.Hold(new PadState { LeftStick = Way(group) }, 0.03);
             lab.Hold(new PadState { LeftStick = Way(group), Buttons = RadialKeys.Buttons[place] }, 0.03);
             lab.Idle(0.2);
@@ -35,8 +33,7 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void EachStickAndTriggerTypesItsOwnHalf()
-    {
+    public void EachStickAndTriggerTypesItsOwnHalf() {
         var lab = Typing(KeyboardStyle.TwoSticks);
         lab.Hold(new PadState { LeftTrigger = 1 }, 0.1);
         lab.Hold(new PadState { RightTrigger = 1 }, 0.1);
@@ -50,15 +47,12 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void TwoSticksReachEveryKeyWithLettersNumbersAndSigns()
-    {
+    public void TwoSticksReachEveryKeyWithLettersNumbersAndSigns() {
         var lab = Typing(KeyboardStyle.TwoSticks);
         var seen = new HashSet<(int, int)>();
-        for (var length = 0f; length <= 1; length += 0.1f)
-        {
-            for (var turn = 0.0; turn < 2 * Math.PI; turn += 0.1)
-            {
-                var stick = new Vector2((float)Math.Cos(turn), (float)Math.Sin(turn)) * length;
+        for (var length = 0f; length <= 1; length += 0.1f) {
+            for (var turn = 0.0; turn < 2 * Math.PI; turn += 0.1) {
+                var stick = new Vector2((float) Math.Cos(turn), (float) Math.Sin(turn)) * length;
                 lab.Hold(new PadState { LeftStick = stick, RightStick = stick }, 0.1);
                 seen.Add(lab.Lab.View.Keyboard!.Left);
                 seen.Add(lab.Lab.View.Keyboard!.Right);
@@ -70,8 +64,7 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void PullingATriggerHoldsTheKeyThatWasAimedAt()
-    {
+    public void PullingATriggerHoldsTheKeyThatWasAimedAt() {
         var lab = Typing(KeyboardStyle.TwoSticks);
         lab.Hold(new PadState(), 0.02);
         lab.Hold(new PadState { RightTrigger = 0.3f, RightStick = new Vector2(0.4f, 0) }, 0.02);
@@ -82,12 +75,16 @@ public class KeyboardStyleTests
     [Theory]
     [InlineData(KeyboardStyle.TwoSticks)]
     [InlineData(KeyboardStyle.Radial)]
-    public void FingersHaveSpaceAndDeleteAndNothingMovesOrScrolls(KeyboardStyle style)
-    {
+    public void FingersHaveSpaceAndDeleteAndNothingMovesOrScrolls(KeyboardStyle style) {
         var lab = Typing(style);
         var (pointer, window) = (lab.Desktop.PointerPosition, lab.Desktop.Window);
         lab.Tap(PadButtons.RightBumper);
-        lab.Hold(new PadState { Buttons = PadButtons.LeftBumper, LeftStick = new Vector2(1, 0), RightStick = style == KeyboardStyle.TwoSticks ? new Vector2(1, 0) : default }, 0.05);
+        lab.Hold(
+            new PadState {
+                Buttons = PadButtons.LeftBumper, LeftStick = new Vector2(1, 0),
+                RightStick = style == KeyboardStyle.TwoSticks ? new Vector2(1, 0) : default
+            }, 0.05
+        );
         lab.Idle(0.2);
         lab.Tap(PadButtons.Left);
         lab.Tap(PadButtons.Down);
@@ -96,8 +93,7 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void RadialTypesLettersNumbersAndCapitals()
-    {
+    public void RadialTypesLettersNumbersAndCapitals() {
         var lab = Typing(KeyboardStyle.Radial);
         TypeRadial(lab, "hey");
         lab.Hold(new PadState { LeftStick = Way(0), LeftTrigger = 1 }, 0.03);
@@ -109,8 +105,7 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void ALetterPressedJustAfterTheStickSpringsBackCountsAndDoesNotClose()
-    {
+    public void ALetterPressedJustAfterTheStickSpringsBackCountsAndDoesNotClose() {
         var lab = Typing(KeyboardStyle.Radial);
         lab.Hold(new PadState { LeftStick = Way(0) }, 0.05);
         lab.Idle(0.06);
@@ -123,20 +118,22 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void RadialHasEveryLetterOnceAndEveryCharacterKeySomewhere()
-    {
+    public void RadialHasEveryLetterOnceAndEveryCharacterKeySomewhere() {
         var letters = Enumerable.Range(0, 32).Select(i => RadialKeys.At(i / 4, i % 4, false)!.Value).ToList();
         Assert.Equal("abcdefghijklmnopqrstuvwxyz", string.Concat(letters.Take(26).Select(FakeDesktop.Letter)));
         Assert.Equal(letters.Count, letters.Distinct().Count());
-        var all = letters.Concat(Enumerable.Range(0, 32).Select(i => RadialKeys.At(i / 4, i % 4, true) ?? 0)).ToHashSet();
-        Assert.All(KeyboardLayout.Rows.SelectMany(r => r).Where(k => k.Kind == KeyKind.Character), k => Assert.Contains(k.ScanCode, all));
+        var all = letters.Concat(Enumerable.Range(0, 32).Select(i => RadialKeys.At(i / 4, i % 4, true) ?? 0))
+                         .ToHashSet();
+        Assert.All(
+            KeyboardLayout.Rows.SelectMany(r => r).Where(k => k.Kind == KeyKind.Character),
+            k => Assert.Contains(k.ScanCode, all)
+        );
     }
 
     [Theory]
     [InlineData(KeyboardStyle.TwoSticks)]
     [InlineData(KeyboardStyle.Radial)]
-    public void UpFinishesTheWord(KeyboardStyle style)
-    {
+    public void UpFinishesTheWord(KeyboardStyle style) {
         var lab = Typing(KeyboardStyle.Radial);
         TypeRadial(lab, "tomo");
         lab.Lab.KeyboardChoice = lab.Lab.KeyboardChoice with { Style = style };
@@ -148,15 +145,13 @@ public class KeyboardStyleTests
     }
 
     [Fact]
-    public void AFullPushGoesOverTheKeysOneByOneAndFasterAtAHigherSpeed()
-    {
+    public void AFullPushGoesOverTheKeysOneByOneAndFasterAtAHigherSpeed() {
         var lab = Typing(KeyboardStyle.TwoSticks);
         var push = new PadState { RightStick = new Vector2(1, 0) };
-        List<int> Cross()
-        {
+
+        List<int> Cross() {
             var passed = new List<int>();
-            for (var i = 0; i < 2000 && lab.Lab.View.Keyboard!.Right.Index < KeyboardLayout.Columns - 1; i++)
-            {
+            for (var i = 0; i < 2000 && lab.Lab.View.Keyboard!.Right.Index < KeyboardLayout.Columns - 1; i++) {
                 lab.Hold(push);
                 passed.Add(lab.Lab.View.Keyboard!.Right.Index);
             }

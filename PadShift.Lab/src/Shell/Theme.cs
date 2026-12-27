@@ -9,8 +9,15 @@ namespace PadShift.Lab.Shell;
 /// <param name="Variant">The matching look for the window buttons and scroll bars.</param>
 /// <param name="AccentHue">What the user picked. See <see cref="AccentColor"/>.</param>
 /// <param name="IsGlass">Whether what is behind shows through.</param>
-internal sealed record Theme(string Name, Color Background, Color Foreground, Color Highlight, ThemeVariant Variant, int AccentHue, bool IsGlass)
-{
+internal sealed record Theme(
+    string Name,
+    Color Background,
+    Color Foreground,
+    Color Highlight,
+    ThemeVariant Variant,
+    int AccentHue,
+    bool IsGlass
+) {
     /// <summary>Quieter text. An opacity instead of a color, so it also fits an inverted button.</summary>
     public const double Quiet = 0.74;
 
@@ -23,19 +30,28 @@ internal sealed record Theme(string Name, Color Background, Color Foreground, Co
     public IBrush Paper { get; } = new ImmutableSolidColorBrush(Background);
     public IBrush Ink { get; } = new ImmutableSolidColorBrush(Foreground);
     public IBrush Accent { get; } = new ImmutableSolidColorBrush(Highlight);
+
     /// <summary>Text and symbols on the accent.</summary>
     public IBrush OnAccent => IsDark ? new ImmutableSolidColorBrush(Dark) : Paper;
-    // Layers, so nothing that can be pressed is as black as the window: screens, buttons, and the button under the outline.
+
+    // Layers, so nothing that can be pressed is as black as the window: screens, buttons, and the button under the
+    // outline.
     /// <summary>Behind a screen that opens over the window.</summary>
-    public IBrush Panel => IsDark ? new ImmutableSolidColorBrush(Mix(0.07), IsGlass ? 0.8 : 1) : IsGlass ? new ImmutableSolidColorBrush(Background, 0.86) : Paper;
+    public IBrush Panel => IsDark ? new ImmutableSolidColorBrush(Mix(0.07), IsGlass ? 0.8 : 1) :
+        IsGlass ? new ImmutableSolidColorBrush(Background, 0.86) : Paper;
+
     /// <summary>Behind everything that can be pressed.</summary>
     public IBrush Raised => new ImmutableSolidColorBrush(Mix(IsDark ? 0.145 : 0.06));
+
     /// <summary>Behind what is focused.</summary>
     public IBrush Hover => new ImmutableSolidColorBrush(Mix(IsDark ? 0.23 : 0.12));
+
     /// <summary>Behind what is on, and behind the tab or row that the rest of the screen is about.</summary>
     public IBrush Open => new ImmutableSolidColorBrush(Lerp(Mix(IsDark ? 0.07 : 0), Highlight, IsDark ? 0.27 : 0.16));
+
     /// <summary>Nothing, but it fades to the other layers without a flash.</summary>
     public IBrush Clear => new ImmutableSolidColorBrush(Mix(0.145), 0);
+
     public IBrush Line { get; } = new ImmutableSolidColorBrush(Foreground, 0.16);
     public IBrush Edge { get; } = new ImmutableSolidColorBrush(Foreground, 0.6);
 
@@ -48,18 +64,16 @@ internal sealed record Theme(string Name, Color Background, Color Foreground, Co
     public IBrush Veil => new ImmutableSolidColorBrush(Background, IsDark ? 0.62 : 0.74);
 
     /// <summary>The theme with this name and look, or the usual value for what is missing or unknown.</summary>
-    public static Theme Of(string? name, int? accent, bool? isGlass)
-    {
+    public static Theme Of(string? name, int? accent, bool? isGlass) {
         var (hue, glass) = (accent is { } a && AccentColor.IsValid(a) ? a : AccentColor.Default, isGlass ?? true);
         return name == "Light"
             ? new("Light", Colors.White, Dark, AccentColor.Of(hue, false), ThemeVariant.Light, hue, glass)
             : new("Void", Colors.Black, Bright, AccentColor.Of(hue, true), ThemeVariant.Dark, hue, glass);
     }
 
-    private static Color Lerp(Color from, Color to, double part)
-    {
+    private static Color Lerp(Color from, Color to, double part) {
         return Color.FromRgb(Blend(from.R, to.R), Blend(from.G, to.G), Blend(from.B, to.B));
 
-        byte Blend(byte a, byte b) => (byte)Math.Round(double.Lerp(a, b, part));
+        byte Blend(byte a, byte b) => (byte) Math.Round(double.Lerp(a, b, part));
     }
 }

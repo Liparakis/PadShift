@@ -6,14 +6,12 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Input;
 
-public class LayerArbiterTests
-{
+public class LayerArbiterTests {
     private const PadButtons LB = PadButtons.LeftBumper;
     private readonly SessionHarness _lab = new();
 
     [Fact]
-    public void ReleasingLbAloneSwitchesTab()
-    {
+    public void ReleasingLbAloneSwitchesTab() {
         _lab.Hold(new PadState { Buttons = LB }, 0.3);
         Assert.Empty(_lab.Log);
         _lab.Idle();
@@ -21,8 +19,7 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void ChordActsInTheSameUpdateAndCancelsTheTab()
-    {
+    public void ChordActsInTheSameUpdateAndCancelsTheTab() {
         _lab.Hold(new PadState { Buttons = LB });
         _lab.Hold(new PadState { Buttons = LB | PadButtons.Left });
         Assert.Equal(new PixelRect(0, 0, 1000, 1000), _lab.Desktop.LastBounds);
@@ -31,16 +28,14 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void ChordWorksWhenBothArriveTogether()
-    {
+    public void ChordWorksWhenBothArriveTogether() {
         _lab.Hold(new PadState { Buttons = LB | PadButtons.Right });
         Assert.Equal(new PixelRect(1000, 0, 2000, 1000), _lab.Desktop.LastBounds);
         Assert.Empty(_lab.Log);
     }
 
     [Fact]
-    public void DriftingStickDoesNotTriggerTheChord()
-    {
+    public void DriftingStickDoesNotTriggerTheChord() {
         var drift = new Vector2(0.2f, 0.1f);
         _lab.Hold(new PadState { LeftStick = drift, RightStick = drift }, 0.1);
         _lab.Hold(new PadState { Buttons = LB, LeftStick = drift, RightStick = drift }, 0.3);
@@ -50,8 +45,7 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void DriftingStickCanStillMoveTheWindow()
-    {
+    public void DriftingStickCanStillMoveTheWindow() {
         _lab.Desktop.PointerPosition = new Vector2(500, 110);
         _lab.Hold(new PadState { LeftStick = new Vector2(0.2f, 0) }, 0.1);
         _lab.Hold(new PadState { Buttons = LB, LeftStick = new Vector2(0.2f, 0) }, 0.05);
@@ -60,8 +54,7 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void StickInUseBeforeLbKeepsMovingThePointer()
-    {
+    public void StickInUseBeforeLbKeepsMovingThePointer() {
         var stick = new Vector2(0.8f, 0);
         _lab.Hold(new PadState { LeftStick = stick }, 0.1);
         var before = _lab.Desktop.PointerPosition.X;
@@ -73,8 +66,7 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void StickHeldFromTheWindowLayerDoesNotMoveThePointerAfterward()
-    {
+    public void StickHeldFromTheWindowLayerDoesNotMoveThePointerAfterward() {
         var stick = new Vector2(0.9f, 0);
         _lab.Hold(new PadState { Buttons = LB }, 0.02);
         _lab.Hold(new PadState { Buttons = LB, LeftStick = stick }, 0.1);
@@ -87,8 +79,7 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void ButtonHeldBeforeLbIsNotAChord()
-    {
+    public void ButtonHeldBeforeLbIsNotAChord() {
         _lab.Hold(new PadState { Buttons = PadButtons.Up }, 0.02);
         _lab.Log.Clear();
         _lab.Hold(new PadState { Buttons = PadButtons.Up | LB }, 0.1);
@@ -97,8 +88,7 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void ClickingWithLbHeldCancelsTheTab()
-    {
+    public void ClickingWithLbHeldCancelsTheTab() {
         _lab.Hold(new PadState { Buttons = LB });
         _lab.Hold(new PadState { Buttons = LB, RightTrigger = 1 }, 0.02);
         _lab.Idle(0.1);
@@ -106,19 +96,21 @@ public class LayerArbiterTests
     }
 
     [Fact]
-    public void HoldingLbForLongIsNotATap()
-    {
+    public void HoldingLbForLongIsNotATap() {
         _lab.Hold(new PadState { Buttons = LB }, 0.8);
         _lab.Idle(0.5);
         Assert.Empty(_lab.Log);
     }
 
     [Fact]
-    public void LbCanHaveADoubleTapWithoutDelayingTheWindowControls()
-    {
+    public void LbCanHaveADoubleTapWithoutDelayingTheWindowControls() {
         var ran = new List<string>();
         _lab.Lab.ActionRequested += ran.Add;
-        _lab.Lab.Settings = LabSettings.Default with { Controls = ControlMap.Default.WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.LeftBumper), "user:action/00ff") };
+        _lab.Lab.Settings = LabSettings.Default with {
+            Controls = ControlMap.Default.WithGesture(
+                new PadGesture(GestureKind.DoubleTap, PadControl.LeftBumper), "user:action/00ff"
+            )
+        };
         _lab.Idle(0.05);
         _lab.Tap(LB);
         _lab.Tap(LB);

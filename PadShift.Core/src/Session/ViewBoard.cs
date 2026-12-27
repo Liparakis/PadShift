@@ -9,26 +9,31 @@ namespace PadShift.Core.Session;
 
 /// <summary>What each reading decides anew, as a value, so a reading that changes nothing creates nothing. See <see cref="LabView"/>.</summary>
 internal readonly record struct ViewUpdate(
-    Abilities Abilities, InputLayer Layer, KeyboardView? Keyboard, QuickMenuView? Menu, Target? Highlight, HighlightState HighlightState,
-    PixelRect? WindowOutline, WindowEdges WindowEdges, double CloseProgress);
+    Abilities Abilities,
+    InputLayer Layer,
+    KeyboardView? Keyboard,
+    QuickMenuView? Menu,
+    Target? Highlight,
+    HighlightState HighlightState,
+    PixelRect? WindowOutline,
+    WindowEdges WindowEdges,
+    double CloseProgress
+);
 
 /// <summary>Holds what the session shows, and tells when it changed. Written on the input thread, read on any.</summary>
-internal sealed class ViewBoard(Action changed)
-{
+internal sealed class ViewBoard(Action changed) {
     private LabView _view = LabView.Initial;
     private LabView? _published;
     private ViewUpdate _update;
     private long _noticeId;
     private double _noticeAt;
 
-    public LabView View
-    {
+    public LabView View {
         get => Volatile.Read(ref _view);
         set => Volatile.Write(ref _view, value);
     }
 
-    public void Notify(string text, NoticeKind kind, double now)
-    {
+    public void Notify(string text, NoticeKind kind, double now) {
         if (kind == NoticeKind.Warning && View.Notice?.Text == text && now - _noticeAt < 1) return;
         _noticeAt = now;
         View = View with { Notice = new Notice(++_noticeId, text, kind) };
@@ -36,27 +41,26 @@ internal sealed class ViewBoard(Action changed)
     }
 
     /// <summary>For every reading while PadShift runs.</summary>
-    public void Publish(in ViewUpdate update, double now)
-    {
+    public void Publish(in ViewUpdate update, double now) {
         if (update == _update && _view.State == SessionState.Running && ReferenceEquals(_published, _view)) return;
         _update = update;
-        Publish(_view with
-        {
-            State = SessionState.Running,
-            Abilities = update.Abilities,
-            Layer = update.Layer,
-            Keyboard = update.Keyboard,
-            Menu = update.Menu,
-            Highlight = update.Highlight,
-            HighlightState = update.HighlightState,
-            WindowOutline = update.WindowOutline,
-            WindowEdges = update.WindowEdges,
-            CloseProgress = update.CloseProgress,
-        }, now);
+        Publish(
+            _view with {
+                State = SessionState.Running,
+                Abilities = update.Abilities,
+                Layer = update.Layer,
+                Keyboard = update.Keyboard,
+                Menu = update.Menu,
+                Highlight = update.Highlight,
+                HighlightState = update.HighlightState,
+                WindowOutline = update.WindowOutline,
+                WindowEdges = update.WindowEdges,
+                CloseProgress = update.CloseProgress,
+            }, now
+        );
     }
 
-    public void Publish(LabView view, double now)
-    {
+    public void Publish(LabView view, double now) {
         if (view == _view && ReferenceEquals(_published, _view)) return;
         if (view.Highlight != _view.Highlight) view = view with { DecidedAt = now };
         View = view;

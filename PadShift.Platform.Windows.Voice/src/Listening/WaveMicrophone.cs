@@ -4,8 +4,7 @@ namespace PadShift.Platform.Windows.Voice.Listening;
 
 /// <summary>The default microphone of Windows, which also converts the sound. https://learn.microsoft.com/windows/win32/multimedia/waveform-audio</summary>
 /// <remarks>One thread only. What was recorded is cleared from its memory when it is taken and when it closes.</remarks>
-internal sealed unsafe class WaveMicrophone : IMicrophone
-{
+internal sealed unsafe class WaveMicrophone : IMicrophone {
     private const int Buffers = 20, BufferBytes = VoiceSession.PartSamples * 2;
     private const uint DefaultDevice = uint.MaxValue, Done = 1;
     private readonly nint _device;
@@ -14,14 +13,16 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
     private bool _isStopped, _isClosed;
 
     /// <exception cref="InvalidOperationException">There is no microphone, or Windows does not allow it.</exception>
-    public WaveMicrophone()
-    {
-        var format = new Format { Tag = 1, Channels = 1, Rate = VoiceSession.Rate, BytesPerSecond = VoiceSession.Rate * 2, Align = 2, Bits = 16 };
-        if (waveInOpen(out _device, DefaultDevice, format, 0, 0, 0) != 0) throw new InvalidOperationException("The microphone cannot be opened.");
-        for (var i = 0; i < Buffers; i++)
-        {
-            var header = _headers[i] = (Header*)NativeMemory.AllocZeroed((nuint)sizeof(Header));
-            header->Data = (nint)NativeMemory.AllocZeroed(BufferBytes);
+    public WaveMicrophone() {
+        var format = new Format {
+            Tag = 1, Channels = 1, Rate = VoiceSession.Rate, BytesPerSecond = VoiceSession.Rate * 2, Align = 2,
+            Bits = 16
+        };
+        if (waveInOpen(out _device, DefaultDevice, format, 0, 0, 0) != 0)
+            throw new InvalidOperationException("The microphone cannot be opened.");
+        for (var i = 0; i < Buffers; i++) {
+            var header = _headers[i] = (Header*) NativeMemory.AllocZeroed((nuint) sizeof(Header));
+            header->Data = (nint) NativeMemory.AllocZeroed(BufferBytes);
             header->Length = BufferBytes;
             waveInPrepareHeader(_device, header, sizeof(Header));
             waveInAddBuffer(_device, header, sizeof(Header));
@@ -32,11 +33,10 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
         throw new InvalidOperationException("The microphone cannot be started.");
     }
 
-    public int Take(Span<float> target)
-    {
+    public int Take(Span<float> target) {
         var header = _headers[_next];
         if ((Volatile.Read(ref header->Flags) & Done) == 0) return 0;
-        var recorded = new Span<short>((void*)header->Data, (int)header->Used / 2);
+        var recorded = new Span<short>((void*) header->Data, (int) header->Used / 2);
         for (var i = 0; i < recorded.Length; i++) target[i] = recorded[i] / 32768f;
         recorded.Clear();
         header->Used = 0;
@@ -47,22 +47,19 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
     }
 
     // Windows then hands back every buffer, the one it was filling with what is in it.
-    public void Stop()
-    {
+    public void Stop() {
         _isStopped = true;
         waveInReset(_device);
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         if (_isClosed) return;
         _isClosed = true;
         waveInReset(_device);
-        foreach (var header in _headers)
-        {
+        foreach (var header in _headers) {
             waveInUnprepareHeader(_device, header, sizeof(Header));
-            NativeMemory.Clear((void*)header->Data, BufferBytes);
-            NativeMemory.Free((void*)header->Data);
+            NativeMemory.Clear((void*) header->Data, BufferBytes);
+            NativeMemory.Free((void*) header->Data);
             NativeMemory.Free(header);
         }
 
@@ -70,16 +67,14 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
-    private struct Format
-    {
+    private struct Format {
         public ushort Tag, Channels;
         public uint Rate, BytesPerSecond;
         public ushort Align, Bits, Extra;
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct Header
-    {
+    private struct Header {
         public nint Data;
         public uint Length, Used;
         public nint User;
@@ -87,11 +82,31 @@ internal sealed unsafe class WaveMicrophone : IMicrophone
         public nint Next, Reserved;
     }
 
-    [DllImport("winmm")] private static extern int waveInOpen(out nint device, uint id, in Format format, nint callback, nint instance, int flags);
-    [DllImport("winmm")] private static extern int waveInPrepareHeader(nint device, Header* header, int size);
-    [DllImport("winmm")] private static extern int waveInUnprepareHeader(nint device, Header* header, int size);
-    [DllImport("winmm")] private static extern int waveInAddBuffer(nint device, Header* header, int size);
-    [DllImport("winmm")] private static extern int waveInStart(nint device);
-    [DllImport("winmm")] private static extern int waveInReset(nint device);
-    [DllImport("winmm")] private static extern int waveInClose(nint device);
+    [DllImport("winmm")]
+    private static extern int waveInOpen(
+        out nint device,
+        uint id,
+        in Format format,
+        nint callback,
+        nint instance,
+        int flags
+    );
+
+    [DllImport("winmm")]
+    private static extern int waveInPrepareHeader(nint device, Header* header, int size);
+
+    [DllImport("winmm")]
+    private static extern int waveInUnprepareHeader(nint device, Header* header, int size);
+
+    [DllImport("winmm")]
+    private static extern int waveInAddBuffer(nint device, Header* header, int size);
+
+    [DllImport("winmm")]
+    private static extern int waveInStart(nint device);
+
+    [DllImport("winmm")]
+    private static extern int waveInReset(nint device);
+
+    [DllImport("winmm")]
+    private static extern int waveInClose(nint device);
 }

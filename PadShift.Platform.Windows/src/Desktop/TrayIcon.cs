@@ -8,8 +8,7 @@ namespace PadShift.Platform.Windows.Desktop;
 /// It reports to a window of the program, which passes its messages to <see cref="Handle"/>.
 /// See https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw.
 /// </remarks>
-public sealed class TrayIcon(nint window) : IDisposable
-{
+public sealed class TrayIcon(nint window) : IDisposable {
     private const uint Message = 0x8000 + 77;
     private const uint Add = 0, Change = 1, Delete = 2, SetVersion = 4;
     private const uint HasMessage = 1, HasIcon = 2, HasTip = 4, ShowsTip = 0x80;
@@ -32,40 +31,35 @@ public sealed class TrayIcon(nint window) : IDisposable
 
     /// <param name="png">A square picture.</param>
     /// <param name="tip">Shown when the pointer rests on the icon.</param>
-    public void Show(byte[] png, string tip)
-    {
+    public void Show(byte[] png, string tip) {
         var old = _image;
-        _image = Win32.CreateIconFromResourceEx(png, (uint)png.Length, true, IconFormatVersion, 0, 0, 0);
+        _image = Win32.CreateIconFromResourceEx(png, (uint) png.Length, true, IconFormatVersion, 0, 0, 0);
         _tip = tip;
         if (!IsShown || !Send(Change)) Create();
         if (old != 0) Win32.DestroyIcon(old);
     }
 
     /// <summary>Looks at a message of the window. Returns true when it was for the icon.</summary>
-    public bool Handle(uint message, nint wParam, nint lParam)
-    {
-        if (message == TaskbarCreated)
-        {
+    public bool Handle(uint message, nint wParam, nint lParam) {
+        if (message == TaskbarCreated) {
             Create();
             return false;
         }
 
         if (message != Message) return false;
-        switch ((int)lParam & 0xFFFF)
-        {
+        switch ((int) lParam & 0xFFFF) {
             case Selected or SelectedByKey:
                 Chosen?.Invoke();
                 break;
             case ContextMenu:
-                MenuRequested?.Invoke((short)wParam, (short)(wParam >> 16));
+                MenuRequested?.Invoke((short) wParam, (short) (wParam >> 16));
                 break;
         }
 
         return true;
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         if (IsShown) Send(Delete);
         IsShown = false;
         if (_image != 0) Win32.DestroyIcon(_image);
@@ -74,11 +68,9 @@ public sealed class TrayIcon(nint window) : IDisposable
 
     private void Create() => IsShown = Send(Add) && Send(SetVersion);
 
-    private bool Send(uint action)
-    {
-        var data = new Win32.NotifyIconData
-        {
-            Size = (uint)Marshal.SizeOf<Win32.NotifyIconData>(),
+    private bool Send(uint action) {
+        var data = new Win32.NotifyIconData {
+            Size = (uint) Marshal.SizeOf<Win32.NotifyIconData>(),
             Window = window,
             Id = 1,
             Flags = HasMessage | HasIcon | HasTip | ShowsTip,

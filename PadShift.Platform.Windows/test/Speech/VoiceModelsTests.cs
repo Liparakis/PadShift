@@ -4,8 +4,7 @@ using PadShift.Platform.Windows.Speech;
 
 namespace PadShift.Platform.Windows.Tests.Speech;
 
-public sealed class VoiceModelsTests : IDisposable
-{
+public sealed class VoiceModelsTests : IDisposable {
     private readonly string _folder = Directory.CreateTempSubdirectory("padshift-voice-").FullName;
     private readonly Dictionary<string, byte[]> _online = [];
     private readonly List<string> _asked = [];
@@ -13,32 +12,31 @@ public sealed class VoiceModelsTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
-    private ModelFile Offer(string name, byte[] content)
-    {
+    private ModelFile Offer(string name, byte[] content) {
         _online[name] = content;
         return new ModelFile(name, "", content.Length, Convert.ToHexStringLower(SHA256.HashData(content)));
     }
 
     // With the other slash, since the clean-up of old programs once took such a folder for another one.
-    private VoiceModels Make(ModelFile model, ModelFile? archive) => new(_folder.Replace('\\', '/'), [model], (file, _) =>
-    {
-        _asked.Add(file.Name);
-        return Task.FromResult<Stream>(new MemoryStream(_online[file.Name]));
-    }, Run, archive, Path.Combine(_folder, "nothing"));
+    private VoiceModels Make(ModelFile model, ModelFile? archive) => new(
+        _folder.Replace('\\', '/'), [model], (file, _) => {
+            _asked.Add(file.Name);
+            return Task.FromResult<Stream>(new MemoryStream(_online[file.Name]));
+        }, Run, archive, Path.Combine(_folder, "nothing")
+    );
 
-    private Task<string> Run(string program, string[] arguments, CancellationToken stop)
-    {
+    private Task<string> Run(string program, string[] arguments, CancellationToken stop) {
         Assert.True(File.Exists(program));
         if (arguments[0] == "cards") return Task.FromResult("a-1 Fast Card 9\nb-2 Built in\n");
         var target = Path.Combine(_folder, arguments[0] == "graphics" ? "graphics" : "prepared");
         Directory.CreateDirectory(_canPrepare ? target : target + ".part");
         if (_leavesBroken) Directory.CreateDirectory(target);
-        if (arguments is ["graphics", _, var card] && Directory.Exists(target)) File.WriteAllText(Path.Combine(target, "card.txt"), card);
+        if (arguments is ["graphics", _, var card] && Directory.Exists(target))
+            File.WriteAllText(Path.Combine(target, "card.txt"), card);
         return _canPrepare ? Task.FromResult("") : throw new InvalidDataException();
     }
 
-    private ModelFile Archive(byte version = 1)
-    {
+    private ModelFile Archive(byte version = 1) {
         using var zip = new MemoryStream();
         using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
         using (var entry = archive.CreateEntry("PadShift.Platform.Windows.Voice.exe").Open())
@@ -47,8 +45,7 @@ public sealed class VoiceModelsTests : IDisposable
     }
 
     [Fact]
-    public async Task EverythingIsFetchedOnceAndCanBeDeleted()
-    {
+    public async Task EverythingIsFetchedOnceAndCanBeDeleted() {
         var (model, archive) = (Offer("model.bin", new byte[300_000]), Archive());
         var models = Make(model, archive);
         Assert.False(models.IsReady);
@@ -63,8 +60,7 @@ public sealed class VoiceModelsTests : IDisposable
     }
 
     [Fact]
-    public async Task ANewVersionOnlyNeedsItsProgram()
-    {
+    public async Task ANewVersionOnlyNeedsItsProgram() {
         var model = Offer("model.bin", new byte[1000]);
         await Make(model, Archive()).DownloadAsync();
         _asked.Clear();
@@ -77,11 +73,9 @@ public sealed class VoiceModelsTests : IDisposable
     }
 
     [Fact]
-    public async Task AFileThatWasChangedIsThrownAway()
-    {
+    public async Task AFileThatWasChangedIsThrownAway() {
         var model = Offer("model.bin", new byte[1000]);
-        foreach (var changed in (byte[][])[[.. Enumerable.Repeat((byte)7, 1000)], new byte[2000]])
-        {
+        foreach (var changed in (byte[][]) [[.. Enumerable.Repeat((byte) 7, 1000)], new byte[2000]]) {
             _online["model.bin"] = changed;
             var models = Make(model, Archive());
             await models.DownloadAsync();
@@ -92,8 +86,7 @@ public sealed class VoiceModelsTests : IDisposable
     }
 
     [Fact]
-    public async Task WhenPreparingFailsTheNextTryDoesNotDownloadAgain()
-    {
+    public async Task WhenPreparingFailsTheNextTryDoesNotDownloadAgain() {
         _canPrepare = false;
         var models = Make(Offer("model.bin", new byte[1000]), Archive());
         await models.DownloadAsync();
@@ -106,8 +99,7 @@ public sealed class VoiceModelsTests : IDisposable
     }
 
     [Fact]
-    public async Task AVersionWithoutAVoiceProgramDownloadsNothing()
-    {
+    public async Task AVersionWithoutAVoiceProgramDownloadsNothing() {
         var models = Make(Offer("model.bin", [1]), null);
         await models.DownloadAsync();
         Assert.Null(models.Program);
@@ -115,8 +107,7 @@ public sealed class VoiceModelsTests : IDisposable
     }
 
     [Fact]
-    public async Task TheGraphicsCardIsUsedOnlyWhenItWorks()
-    {
+    public async Task TheGraphicsCardIsUsedOnlyWhenItWorks() {
         var (model, archive) = (Offer("model.bin", new byte[1000]), Archive());
         var models = Make(model, archive);
         await models.UseCardAsync("b-2");

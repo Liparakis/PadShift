@@ -6,8 +6,7 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Windowing;
 
-public class WindowManipulationTests
-{
+public class WindowManipulationTests {
     private static readonly PadState Bumper = new() { Buttons = PadButtons.LeftBumper };
     private readonly SessionHarness _lab = new();
 
@@ -15,8 +14,7 @@ public class WindowManipulationTests
     public WindowManipulationTests() => _lab.Desktop.PointerPosition = new Vector2(500, 110);
 
     [Fact]
-    public void EveryPressSnapsTheSameWindowAgain()
-    {
+    public void EveryPressSnapsTheSameWindowAgain() {
         Assert.Equal(new PixelRect(0, 0, 1000, 1000), Snap(PadButtons.Left));
         Assert.Equal(new PixelRect(1000, 0, 2000, 1000), Snap(PadButtons.Right));
         Assert.Equal(new PixelRect(1000, 0, 2000, 500), Snap(PadButtons.Up));
@@ -28,8 +26,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void MaximizedWindowSnapsOnceItIsRestored()
-    {
+    public void MaximizedWindowSnapsOnceItIsRestored() {
         _lab.Desktop.Window = new ActiveWindow(1, new PixelRect(0, 0, 2000, 1000), true);
         Assert.Null(Snap(PadButtons.Right));
         Assert.Equal(["maximize"], _lab.Log);
@@ -39,8 +36,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void PushingPastAnEdgePreviewsAndLettingGoSnaps()
-    {
+    public void PushingPastAnEdgePreviewsAndLettingGoSnaps() {
         _lab.Hold(Bumper);
         _lab.Hold(Bumper with { LeftStick = -Vector2.UnitX }, 0.12);
         Assert.InRange(_lab.Desktop.LastBounds!.Value.Left, -500, -60);
@@ -50,8 +46,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void EdgeSnappingCanBeTurnedOff()
-    {
+    public void EdgeSnappingCanBeTurnedOff() {
         _lab.Lab.Settings = _lab.Lab.Settings with { WindowEdgeDistance = 0 };
         _lab.Hold(Bumper);
         _lab.Hold(Bumper with { LeftStick = -Vector2.UnitX }, 0.12);
@@ -60,8 +55,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void PointerTravelsWithTheWindow()
-    {
+    public void PointerTravelsWithTheWindow() {
         var offset = _lab.Desktop.PointerPosition - new Vector2(100, 100);
         _lab.Hold(Bumper);
         _lab.Hold(Bumper with { LeftStick = Vector2.UnitX }, 0.2);
@@ -72,8 +66,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void BusyAppGetsTheWholeDistanceLater()
-    {
+    public void BusyAppGetsTheWholeDistanceLater() {
         _lab.Desktop.IsWindowBusy = true;
         _lab.Hold(Bumper);
         _lab.Hold(Bumper with { LeftStick = Vector2.UnitX }, 0.1);
@@ -84,8 +77,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void WindowMovesOnlyByItsTitleBar()
-    {
+    public void WindowMovesOnlyByItsTitleBar() {
         _lab.Desktop.PointerPosition = new Vector2(500, 500);
         Push(new Vector2(1, 0), 0.2);
         Assert.Null(_lab.Desktop.LastBounds);
@@ -96,8 +88,7 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void RestoredWindowComesToThePointer()
-    {
+    public void RestoredWindowComesToThePointer() {
         _lab.Desktop.Window = new ActiveWindow(1, new PixelRect(0, 0, 2000, 1000), true);
         _lab.Desktop.PointerPosition = new Vector2(1500, 10);
         _lab.Hold(Bumper);
@@ -112,23 +103,20 @@ public class WindowManipulationTests
     }
 
     [Fact]
-    public void TitleBarCannotLeaveTheScreenAndPushingUpMaximizes()
-    {
+    public void TitleBarCannotLeaveTheScreenAndPushingUpMaximizes() {
         Push(-Vector2.UnitY, 0.5);
         Assert.Equal(-10, _lab.Desktop.LastBounds?.Top);
         Assert.Equal(0, _lab.Desktop.PointerPosition.Y);
         Assert.Equal(["maximize"], _lab.Log);
     }
 
-    private void Push(Vector2 stick, double seconds)
-    {
+    private void Push(Vector2 stick, double seconds) {
         _lab.Hold(Bumper);
         _lab.Hold(Bumper with { LeftStick = stick }, seconds);
         _lab.Idle(0.02);
     }
 
-    private PixelRect? Snap(PadButtons press)
-    {
+    private PixelRect? Snap(PadButtons press) {
         _lab.Hold(Bumper);
         _lab.Hold(Bumper with { Buttons = Bumper.Buttons | press }, 0.02);
         _lab.Idle();

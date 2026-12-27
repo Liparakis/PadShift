@@ -11,8 +11,7 @@ namespace PadShift.Platform.Windows.Discovery;
 /// what changed. The worker looks at the marks on its own schedule, so a flood of events cannot drive it.
 /// </summary>
 internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
-    : IUIAutomationStructureChangedEventHandler, IUIAutomationEventHandler, IUIAutomationPropertyChangedEventHandler
-{
+    : IUIAutomationStructureChangedEventHandler, IUIAutomationEventHandler, IUIAutomationPropertyChangedEventHandler {
     private const int MostSenders = 64;
 
     private readonly ConcurrentDictionary<string, IUIAutomationElement> _senders = [];
@@ -22,8 +21,11 @@ internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
     public IUIAutomationElement? TakeSender(string id) => _senders.TryRemove(id, out var sender) ? sender : null;
 
     public static ChangeListener? Attach(
-        IUIAutomation automation, IUIAutomationElement root, DirtyRegions dirty, EventRateGuard rate)
-    {
+        IUIAutomation automation,
+        IUIAutomationElement root,
+        DirtyRegions dirty,
+        EventRateGuard rate
+    ) {
         if (automation is not IUIAutomation6 modern) return null;
         var listener = new ChangeListener(dirty, rate);
         var request = automation.CreateCacheRequest();
@@ -31,7 +33,9 @@ internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
         modern.CoalesceEvents = CoalesceEventsOptions.CoalesceEventsOptions_Enabled;
         modern.CreateEventHandlerGroup(out var group);
         group.AddStructureChangedEventHandler(TreeScope.TreeScope_Subtree, request, listener);
-        group.AddAutomationEventHandler(UiaElements.LayoutInvalidatedEvent, TreeScope.TreeScope_Subtree, request, listener);
+        group.AddAutomationEventHandler(
+            UiaElements.LayoutInvalidatedEvent, TreeScope.TreeScope_Subtree, request, listener
+        );
         var scroll = UiaElements.VerticalScrollPercent;
         group.AddPropertyChangedEventHandler(TreeScope.TreeScope_Subtree, request, listener, ref scroll, 1);
         modern.AddEventHandlerGroup(root, group);
@@ -39,44 +43,41 @@ internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
         return listener;
     }
 
-    public void Detach(IUIAutomation automation, IUIAutomationElement root)
-    {
-        try
-        {
-            if (_group is not null) ((IUIAutomation6)automation).RemoveEventHandlerGroup(root, _group);
-        }
-        catch (COMException)
-        {
+    public void Detach(IUIAutomation automation, IUIAutomationElement root) {
+        try {
+            if (_group is not null) ((IUIAutomation6) automation).RemoveEventHandlerGroup(root, _group);
+        } catch (COMException) {
             // The window is gone, and its subscription went with it.
         }
 
         _group = null;
     }
 
-    public void HandleStructureChangedEvent(IUIAutomationElement sender, StructureChangeType changeType, int[] runtimeId) => Mark(sender);
+    public void HandleStructureChangedEvent(
+        IUIAutomationElement sender,
+        StructureChangeType changeType,
+        int[] runtimeId
+    ) => Mark(sender);
+
     public void HandleAutomationEvent(IUIAutomationElement sender, int eventId) => Mark(sender);
 
     // Scrolling moves everything inside, but the sender's subtree covers exactly that.
-    public void HandlePropertyChangedEvent(IUIAutomationElement sender, int propertyId, object newValue) => Mark(sender);
+    public void HandlePropertyChangedEvent(IUIAutomationElement sender, int propertyId, object newValue) =>
+        Mark(sender);
 
-    private void Mark(IUIAutomationElement sender)
-    {
+    private void Mark(IUIAutomationElement sender) {
         var now = MonotonicClock.Now;
         rate.Count(now);
-        try
-        {
+        try {
             var id = UiaElements.IdOf(sender);
-            if (id.Length == 0)
-            {
+            if (id.Length == 0) {
                 dirty.MarkAll(now);
                 return;
             }
 
             if (_senders.Count < MostSenders) _senders[id] = sender;
             dirty.Mark(id, now);
-        }
-        catch (COMException)
-        {
+        } catch (COMException) {
             dirty.MarkAll(now);
         }
     }

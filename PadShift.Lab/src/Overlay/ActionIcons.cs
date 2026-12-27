@@ -1,14 +1,14 @@
 using System.Collections.Concurrent;
 using Avalonia.Media;
-
 using PadShift.Core.Session;
 
 namespace PadShift.Lab.Overlay;
 
 /// <summary>A drawing for every action of PadShift, 24 by 24. The user's own actions share one.</summary>
-internal static class ActionIcons
-{
-    public const string Wheel = "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M14.5 9.5L18.4 5.6M9.5 9.5L5.6 5.6M14.5 14.5L18.4 18.4M9.5 14.5L5.6 18.4";
+internal static class ActionIcons {
+    public const string Wheel =
+        "M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12M14.5 9.5L18.4 5.6M9.5 9.5L5.6 5.6M14.5 14.5L18.4 18.4M9.5 14.5L5.6 18.4";
+
     public const string Apps = "M5 5H10V10H5ZM14 5H19V10H14ZM5 14H10V19H5ZM14 14H19V19H14Z";
     public const string Undo = "M9 5L4 10L9 15M4 10H14A5 5 0 0 1 14 20H9";
     public const string Slowdown = "M3 12H7M9.5 12H12.5M14.5 12H16M17.5 12H18.3M21 5V19";
@@ -18,14 +18,15 @@ internal static class ActionIcons
     private const string Lens = "M16 10.5A5.5 5.5 0 1 1 5 10.5A5.5 5.5 0 1 1 16 10.5M14.5 14.5L20 20";
     private const string Pointer = "M6 3L18.5 13H12.5L9.5 19.5Z";
     private const string Mouse = "M5.5 9.5A6.5 6.5 0 0 1 18.5 9.5V14.5A6.5 6.5 0 0 1 5.5 14.5Z";
+
     private const string Own = "M13 3L5 13.5H11L10 21L19 10H13Z";
+
     // One entry for each action at most, so it is bounded.
     private static readonly ConcurrentDictionary<string, Geometry> Parsed = new();
 
     public static Geometry Shape(string action) => Parsed.GetOrAdd(PathOf(action), Geometry.Parse);
 
-    public static string PathOf(string action) => action switch
-    {
+    public static string PathOf(string action) => action switch {
         "padshift:click" => Pointer,
         "padshift:right_click" => Mouse + "M12 3V10H18.5V9.5A6.5 6.5 0 0 0 12 3",
         "padshift:middle_click" => Mouse + "M12 6.5V10.5",
@@ -43,10 +44,14 @@ internal static class ActionIcons
         "padshift:app_volume_up" => Speaker + "M15 5H21V19H15M18 9.5V14.5M15.5 12H20.5",
         "padshift:app_volume_down" => Speaker + "M15 5H21V19H15M15.5 12H20.5",
         "padshift:app_mute" => Speaker + "M15 5H21V19H15M16 10L20 14M20 10L16 14",
-        "padshift:next_sound_output" => "M4 14V12A8 8 0 0 1 20 12V14M4 14H7V20H4ZM17 14H20V20H17ZM9 17H15M12.8 14.8L15 17L12.8 19.2",
-        "padshift:mute_microphone" => "M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21M4 4L20 20",
-        "padshift:dictate" => "M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21M8.5 21H15.5",
-        "padshift:voice_command" => "M6 7A2.5 2.5 0 0 1 11 7V11A2.5 2.5 0 0 1 6 11ZM3 11A5.5 5.5 0 0 0 14 11M8.5 16.5V20M17 8L21 12L17 16",
+        "padshift:next_sound_output" =>
+            "M4 14V12A8 8 0 0 1 20 12V14M4 14H7V20H4ZM17 14H20V20H17ZM9 17H15M12.8 14.8L15 17L12.8 19.2",
+        "padshift:mute_microphone" =>
+            "M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21M4 4L20 20",
+        "padshift:dictate" =>
+            "M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11ZM5.5 11A6.5 6.5 0 0 0 18.5 11M12 17.5V21M8.5 21H15.5",
+        "padshift:voice_command" =>
+            "M6 7A2.5 2.5 0 0 1 11 7V11A2.5 2.5 0 0 1 6 11ZM3 11A5.5 5.5 0 0 0 14 11M8.5 16.5V20M17 8L21 12L17 16",
         "padshift:play_pause" => "M4.5 6V18L13 12ZM16.5 6.5V17.5M20.5 6.5V17.5",
         "padshift:next_track" => "M6 6V18L15 12ZM18.5 6V18",
         "padshift:previous_track" => "M18 6V18L9 12ZM5.5 6V18",
@@ -57,9 +62,11 @@ internal static class ActionIcons
         "padshift:open_windows" => Wheel,
         "padshift:switch_windows" => "M3 8.5H15V19H3ZM8 8.5V4.5H21V15H15",
         "padshift:show_desktop" => "M3 5H21V16H3ZM9 20H15M12 16V20",
-        "padshift:screenshot" => "M4 8V4H8M16 4H20V8M20 16V20H16M8 20H4V16M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12",
+        "padshift:screenshot" =>
+            "M4 8V4H8M16 4H20V8M20 16V20H16M8 20H4V16M15.5 12A3.5 3.5 0 1 1 8.5 12A3.5 3.5 0 1 1 15.5 12",
         "padshift:copy" => "M9 9H20V20H9ZM15 9V4H4V15H9",
-        "padshift:cut" => "M8.5 17.5A2.5 2.5 0 1 1 3.5 17.5A2.5 2.5 0 1 1 8.5 17.5M20.5 17.5A2.5 2.5 0 1 1 15.5 17.5A2.5 2.5 0 1 1 20.5 17.5M7.5 15.5L16 3.5M16.5 15.5L8 3.5",
+        "padshift:cut" =>
+            "M8.5 17.5A2.5 2.5 0 1 1 3.5 17.5A2.5 2.5 0 1 1 8.5 17.5M20.5 17.5A2.5 2.5 0 1 1 15.5 17.5A2.5 2.5 0 1 1 20.5 17.5M7.5 15.5L16 3.5M16.5 15.5L8 3.5",
         "padshift:paste" => "M8 5H5V21H19V5H16M8 3H16V7H8Z",
         "padshift:undo" => Undo,
         "padshift:redo" => "M15 5L20 10L15 15M20 10H10A5 5 0 0 0 10 20H15",
@@ -74,9 +81,11 @@ internal static class ActionIcons
         "padshift:zoom_in" => Lens + "M10.5 8V13M8 10.5H13",
         "padshift:zoom_out" => Lens + "M8 10.5H13",
         "padshift:full_screen" => "M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15",
-        "padshift:movement_menu" => "M12 3V21M3 12H21M9.5 5.5L12 3L14.5 5.5M9.5 18.5L12 21L14.5 18.5M5.5 9.5L3 12L5.5 14.5M18.5 9.5L21 12L18.5 14.5",
+        "padshift:movement_menu" =>
+            "M12 3V21M3 12H21M9.5 5.5L12 3L14.5 5.5M9.5 18.5L12 21L14.5 18.5M5.5 9.5L3 12L5.5 14.5M18.5 9.5L21 12L18.5 14.5",
         "padshift:nothing" => "M12 4A8 8 0 1 1 12 20A8 8 0 1 1 12 4M6.5 6.5L17.5 17.5",
-        "padshift:magnet" => "M4.5 4H9.5V12.5A2.5 2.5 0 0 0 14.5 12.5V4H19.5V12.5A7.5 7.5 0 0 1 4.5 12.5ZM4.5 8H9.5M14.5 8H19.5",
+        "padshift:magnet" =>
+            "M4.5 4H9.5V12.5A2.5 2.5 0 0 0 14.5 12.5V4H19.5V12.5A7.5 7.5 0 0 1 4.5 12.5ZM4.5 8H9.5M14.5 8H19.5",
         "padshift:slow_near_items" => Slowdown,
         "padshift:dpad_jumps" => "M9 3H15V9H21V15H15V21H9V15H3V9H9Z",
         "padshift:make_it_yours" => Tune,

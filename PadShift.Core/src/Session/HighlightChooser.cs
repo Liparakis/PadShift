@@ -7,8 +7,7 @@ namespace PadShift.Core.Session;
 /// Resting on an item often makes its app change something, which marks the whole window as suspect for a moment.
 /// Only scrolling moves what is under the pointer, so only scrolling hides the ring.
 /// </remarks>
-internal sealed class HighlightChooser
-{
+internal sealed class HighlightChooser {
     private const double Linger = 0.15;
     private const double ScrollSettle = 0.2;
     private const double LongestScrollDoubt = 2;
@@ -25,8 +24,7 @@ internal sealed class HighlightChooser
 
     /// <param name="chosen">What a jump chose.</param>
     /// <param name="nearby">What the pointer merely rests on.</param>
-    public (Target? Target, bool IsDoubtful) Choose(Target? chosen, Target? nearby, SceneSnapshot scene, double now)
-    {
+    public (Target? Target, bool IsDoubtful) Choose(Target? chosen, Target? nearby, SceneSnapshot scene, double now) {
         var sinceScroll = now - _scrolledAt;
         if (sinceScroll < ScrollSettle || sinceScroll < LongestScrollDoubt && IsSuspect(nearby)) nearby = null;
         var target = chosen ?? nearby;

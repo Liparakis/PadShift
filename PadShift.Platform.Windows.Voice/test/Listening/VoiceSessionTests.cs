@@ -5,8 +5,7 @@ using PadShift.Voice.Messages;
 namespace PadShift.Platform.Windows.Voice.Tests.Listening;
 
 /// <summary>With a made-up microphone and engine. Nothing is recorded.</summary>
-public sealed class VoiceSessionTests : IDisposable
-{
+public sealed class VoiceSessionTests : IDisposable {
     private readonly List<VoiceEvent> _events = [];
     private int _opened;
     private readonly FakeEngine _engine = new();
@@ -14,26 +13,29 @@ public sealed class VoiceSessionTests : IDisposable
     private FakeMicrophone _microphone = new();
     private Exception? _problem;
 
-    public VoiceSessionTests() => _session = new VoiceSession(() => _microphone = new FakeMicrophone { IsMissing = _problem is InvalidOperationException }.Open(), Open, _events.Add);
+    public VoiceSessionTests() => _session = new VoiceSession(
+        () => _microphone = new FakeMicrophone { IsMissing = _problem is InvalidOperationException }.Open(), Open,
+        _events.Add
+    );
 
     public void Dispose() => _session.Dispose();
 
     [Fact]
-    public void WhatWasSaidWhileTheButtonWasHeldComesBackAsText()
-    {
+    public void WhatWasSaidWhileTheButtonWasHeldComesBackAsText() {
         Listen();
         Hear(talking: 20, silent: 40);
         Assert.True(_session.IsListening); // A pause does not end it while the button is held.
         Finish();
-        Assert.Equal([VoiceEventKind.Listening, VoiceEventKind.Thinking, VoiceEventKind.Final], _events.Select(e => e.Kind));
+        Assert.Equal(
+            [VoiceEventKind.Listening, VoiceEventKind.Thinking, VoiceEventKind.Final], _events.Select(e => e.Kind)
+        );
         Assert.Equal("hello", _events[^1].Text);
         Assert.True(_engine.Heard >= 20 * VoiceSession.PartSamples);
         Assert.False(_microphone.IsOn);
     }
 
     [Fact]
-    public void WithoutAButtonSilenceEndsIt()
-    {
+    public void WithoutAButtonSilenceEndsIt() {
         Listen(stopsBySilence: true);
         Hear(talking: 10, silent: VoiceSession.SilentParts);
         Assert.Equal(VoiceEventKind.Final, _events[^1].Kind);
@@ -41,8 +43,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void SilenceNeverReachesTheEngine()
-    {
+    public void SilenceNeverReachesTheEngine() {
         Listen(stopsBySilence: true);
         Hear(talking: 1, silent: VoiceSession.UnheardParts);
         Assert.Equal(VoiceProblem.NothingHeard, _events[^1].Problem);
@@ -50,8 +51,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void TheMicrophoneTurnsOffByItselfWhenNobodyEndsIt()
-    {
+    public void TheMicrophoneTurnsOffByItselfWhenNobodyEndsIt() {
         Listen();
         Hear(talking: VoiceSession.LongestParts + 50, silent: 0);
         Assert.False(_microphone.IsOn);
@@ -59,8 +59,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void CancelForgetsEverything()
-    {
+    public void CancelForgetsEverything() {
         Listen();
         Hear(talking: 20, silent: 0);
         _session.Handle(new VoiceRequest(1, VoiceRequestKind.Cancel));
@@ -70,18 +69,15 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void AnEndThatBelongsToTheTimeBeforeIsIgnored()
-    {
+    public void AnEndThatBelongsToTheTimeBeforeIsIgnored() {
         Listen(2);
         _session.Handle(new VoiceRequest(1, VoiceRequestKind.Finish));
         Assert.True(_session.IsListening);
     }
 
     [Fact]
-    public void TheEngineIsOpenedOnceAndNothingIsHeardTwice()
-    {
-        for (var i = 0; i < 3; i++)
-        {
+    public void TheEngineIsOpenedOnceAndNothingIsHeardTwice() {
+        for (var i = 0; i < 3; i++) {
             Listen();
             Hear(talking: 5, silent: 0);
             Finish();
@@ -92,8 +88,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void TheEndOfTheLastWordIsHeardToo()
-    {
+    public void TheEndOfTheLastWordIsHeardToo() {
         Listen();
         Hear(talking: 5, silent: 0);
         _microphone.Rest = Enumerable.Repeat(0.1f, 700).ToArray();
@@ -102,8 +97,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void AfterAPauseTheTextIsReadyBeforeTheEnd()
-    {
+    public void AfterAPauseTheTextIsReadyBeforeTheEnd() {
         Listen();
         HearUntilWorkedAhead(talking: 20, times: 1);
         Finish();
@@ -112,8 +106,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void AFinishedSentenceIsNotWorkedOutAgain()
-    {
+    public void AFinishedSentenceIsNotWorkedOutAgain() {
         _engine.Answer = time => time == 1 ? "One." : "Two";
         Listen();
         HearUntilWorkedAhead(talking: 60, times: 1);
@@ -126,8 +119,7 @@ public sealed class VoiceSessionTests : IDisposable
     [Theory]
     [InlineData(60, "I would")]
     [InlineData(20, "Yes.")]
-    public void AnUnfinishedOrShortOneIsWorkedOutAgainAsAWhole(int talking, string first)
-    {
+    public void AnUnfinishedOrShortOneIsWorkedOutAgainAsAWhole(int talking, string first) {
         _engine.Answer = time => time == 1 ? first : "All of it.";
         Listen();
         HearUntilWorkedAhead(talking, times: 1);
@@ -138,8 +130,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void WhatWasWorkedOutBeforeACancelIsForgotten()
-    {
+    public void WhatWasWorkedOutBeforeACancelIsForgotten() {
         _engine.Answer = time => time == 1 ? "Secret." : "New";
         Listen();
         HearUntilWorkedAhead(talking: 60, times: 1);
@@ -152,8 +143,7 @@ public sealed class VoiceSessionTests : IDisposable
     }
 
     [Fact]
-    public void AfterAFailureTheNextTimeStartsWithANewEngine()
-    {
+    public void AfterAFailureTheNextTimeStartsWithANewEngine() {
         _engine.Answer = _ => throw new GraphicsCardException(new InvalidOperationException());
         Listen();
         Hear(talking: 5, silent: 0);
@@ -171,9 +161,8 @@ public sealed class VoiceSessionTests : IDisposable
     [InlineData(typeof(InvalidOperationException), VoiceProblem.NoMicrophone)]
     [InlineData(typeof(FileNotFoundException), VoiceProblem.NoModel)]
     [InlineData(typeof(DllNotFoundException), VoiceProblem.EngineFailed)]
-    public void SaysWhatWentWrongAndWorksAgainAfterwards(Type problem, VoiceProblem expected)
-    {
-        _problem = (Exception)Activator.CreateInstance(problem)!;
+    public void SaysWhatWentWrongAndWorksAgainAfterwards(Type problem, VoiceProblem expected) {
+        _problem = (Exception) Activator.CreateInstance(problem)!;
         Listen();
         Hear(talking: 5, silent: 0);
         Finish();
@@ -187,26 +176,25 @@ public sealed class VoiceSessionTests : IDisposable
         Assert.Equal(new VoiceEvent(2, VoiceEventKind.Final, "hello"), _events[^1]);
     }
 
-    private void Listen(int id = 1, bool stopsBySilence = false)
-    {
+    private void Listen(int id = 1, bool stopsBySilence = false) {
         _session.Handle(new VoiceRequest(id, VoiceRequestKind.Listen));
         if (stopsBySilence) _session.Handle(new VoiceRequest(id, VoiceRequestKind.FinishAfterSilence));
     }
 
     private void Finish(int id = 1) => _session.Handle(new VoiceRequest(id, VoiceRequestKind.Finish));
 
-    private void Hear(int talking, int silent)
-    {
-        for (var i = 0; i < talking + silent; i++) _microphone.Waiting.Enqueue(Enumerable.Repeat(i < talking ? 0.1f : 0.001f, VoiceSession.PartSamples).ToArray());
+    private void Hear(int talking, int silent) {
+        for (var i = 0; i < talking + silent; i++)
+            _microphone.Waiting.Enqueue(
+                Enumerable.Repeat(i < talking ? 0.1f : 0.001f, VoiceSession.PartSamples).ToArray()
+            );
         _session.Update();
     }
 
     // The engine opens on another thread, so how much silence that takes differs.
-    private void HearUntilWorkedAhead(int talking, int times)
-    {
+    private void HearUntilWorkedAhead(int talking, int times) {
         Hear(talking, 0);
-        for (var i = 0; i < 400 && _engine.Times < times; i++)
-        {
+        for (var i = 0; i < 400 && _engine.Times < times; i++) {
             Hear(0, 1);
             Thread.Sleep(5);
         }
@@ -214,57 +202,49 @@ public sealed class VoiceSessionTests : IDisposable
         Assert.Equal(times, _engine.Times);
     }
 
-    private ISpeechEngine Open()
-    {
+    private ISpeechEngine Open() {
         if (_problem is not null) throw _problem;
         Interlocked.Increment(ref _opened);
         return _engine;
     }
 
-    private sealed class FakeMicrophone : IMicrophone
-    {
+    private sealed class FakeMicrophone : IMicrophone {
         public Queue<float[]> Waiting { get; } = [];
         public float[]? Rest { get; set; }
         public bool IsMissing { get; init; }
         public bool IsOn { get; private set; }
 
-        public FakeMicrophone Open()
-        {
+        public FakeMicrophone Open() {
             if (IsMissing) throw new InvalidOperationException();
             IsOn = true;
             return this;
         }
 
-        public int Take(Span<float> target)
-        {
+        public int Take(Span<float> target) {
             Assert.True(IsOn);
             if (!Waiting.TryDequeue(out var part)) return 0;
             part.CopyTo(target);
             return part.Length;
         }
 
-        public void Stop()
-        {
+        public void Stop() {
             if (Rest is not null) Waiting.Enqueue(Rest);
         }
 
         public void Dispose() => IsOn = false;
     }
 
-    private sealed class FakeEngine : ISpeechEngine
-    {
+    private sealed class FakeEngine : ISpeechEngine {
         public Func<int, string> Answer { get; set; } = _ => "hello";
         public int Heard { get; private set; }
         public int Times { get; private set; }
 
-        public string Transcribe(ReadOnlySpan<float> sound)
-        {
+        public string Transcribe(ReadOnlySpan<float> sound) {
             Heard = sound.Length;
             return Answer(++Times);
         }
 
-        public void Dispose()
-        {
+        public void Dispose() {
         }
     }
 }

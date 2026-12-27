@@ -8,13 +8,15 @@ using PadShift.Lab.Overlay;
 
 namespace PadShift.Lab.Tests.Overlay;
 
-public class OverlayCanvasTests
-{
+public class OverlayCanvasTests {
     [Fact]
-    public void AskedToRedrawItCountsAsMovingUntilItHasDrawn()
-    {
-        // The window asks before the first frame of a glide is drawn. A "no" here would leave the ring on the old target.
-        var state = new OverlayState(new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero, () => ControllerType.DualSense, id => id);
+    public void AskedToRedrawItCountsAsMovingUntilItHasDrawn() {
+        // The window asks before the first frame of a glide is drawn. A "no" here would leave the ring on the old
+        // target.
+        var state = new OverlayState(
+            new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero,
+            () => ControllerType.DualSense, id => id
+        );
         var canvas = new OverlayCanvas(state, new PixelRect(0, 0, 100, 100));
         Assert.False(canvas.IsMoving);
         canvas.Redraw();
@@ -22,9 +24,11 @@ public class OverlayCanvasTests
     }
 
     [Fact]
-    public void TheMicrophoneSignStaysUntilItIsTakenAway()
-    {
-        var state = new OverlayState(new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero, () => ControllerType.DualSense, id => id);
+    public void TheMicrophoneSignStaysUntilItIsTakenAway() {
+        var state = new OverlayState(
+            new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero,
+            () => ControllerType.DualSense, id => id
+        );
         Assert.False(state.HasContent);
         state.Standing = "Listening";
         state.Refresh();

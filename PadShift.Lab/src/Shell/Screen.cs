@@ -10,8 +10,7 @@ using PadShift.Lab.Overlay;
 namespace PadShift.Lab.Shell;
 
 /// <summary>A widget or a dialog. Built again after every change, so it keeps no control for long.</summary>
-internal abstract class Screen(AppWindow app)
-{
+internal abstract class Screen(AppWindow app) {
     // Kept between builds, so a knob slides instead of jumping.
     private readonly Dictionary<string, SwitchView> _switches = [];
 
@@ -29,11 +28,11 @@ internal abstract class Screen(AppWindow app)
     public virtual double Width => 620;
 
     /// <summary>Called when a dialog is closed or replaced by another.</summary>
-    public virtual void Closed() { }
+    public virtual void Closed() {
+    }
 
     /// <summary>What stands in for the widget while the desk is arranged. Only its name, so nothing competes with the layout.</summary>
-    public virtual Control BuildCard()
-    {
+    public virtual Control BuildCard() {
         var name = Text(Title, 20, 0.6);
         name.HorizontalAlignment = HorizontalAlignment.Center;
         return name;
@@ -46,13 +45,15 @@ internal abstract class Screen(AppWindow app)
     public virtual bool Handle(AppCommand command, string focus) => false;
 
     /// <summary>Called when one of this screen's controls is focused, to show its details.</summary>
-    public virtual void Focused(string id) { }
+    public virtual void Focused(string id) {
+    }
 
     /// <summary>Whether it only listens to the controller, so that the buttons do nothing else.</summary>
     public virtual bool IsRecording => false;
 
     /// <summary>Called with the controller's state while the window is visible.</summary>
-    public virtual void Live(in PadState reading) { }
+    public virtual void Live(in PadState reading) {
+    }
 
     /// <summary>A key of a keyboard, before it is taken as a command. Returns true when it was used.</summary>
     public virtual bool KeyPressed(Key key, KeyModifiers modifiers) => false;
@@ -64,49 +65,57 @@ internal abstract class Screen(AppWindow app)
         new(id, look, Theme, content, press, label) { FontSize = 17 };
 
     /// <summary>A round button with only a drawing. Its name is its tooltip.</summary>
-    protected ActionButton Tool(string id, string icon, Action press, string label)
-    {
-        var button = new ActionButton(id, ButtonLook.Part, Theme, new IconView(icon, 21), press, label) { Width = 44, Height = 44 };
+    protected ActionButton Tool(string id, string icon, Action press, string label) {
+        var button = new ActionButton(id, ButtonLook.Part, Theme, new IconView(icon, 21), press, label)
+            { Width = 44, Height = 44 };
         ToolTip.SetTip(button, label);
         return button;
     }
 
     /// <summary>A list row with a check mark when it is the choice in use.</summary>
-    protected ActionButton Choice(string id, object content, bool isChosen, Action press, string label, bool isFilled = true)
-    {
+    protected ActionButton Choice(
+        string id,
+        object content,
+        bool isChosen,
+        Action press,
+        string label,
+        bool isFilled = true
+    ) {
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 24 };
-        row.Children.Add(content as Control ?? Text((string)content, 18));
-        if (isChosen)
-        {
+        row.Children.Add(content as Control ?? Text((string) content, 18));
+        if (isChosen) {
             var tick = new IconView(Icons.Tick, 20, weight: 2.4);
             Grid.SetColumn(tick, 1);
             row.Children.Add(tick);
         }
 
-        return new ActionButton(id, ButtonLook.Item, Theme, row, press, label) { IsChosen = isChosen, IsFilled = isFilled };
+        return new ActionButton(id, ButtonLook.Item, Theme, row, press, label)
+            { IsChosen = isChosen, IsFilled = isFilled };
     }
 
     /// <summary>A list row that turns something on or off.</summary>
-    protected ActionButton Switch(string id, string name, bool isOn, Action press)
-    {
+    protected ActionButton Switch(string id, string name, bool isOn, Action press) {
         var view = Knob(id, isOn);
         Grid.SetColumn(view, 1);
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 28, Children = { Text(name, 18), view } };
+        var row = new Grid {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 28, Children = { Text(name, 18), view }
+        };
 
-        return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name))
-        {
-            IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+        return new ActionButton(
+            id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name)
+        ) {
+            IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12),
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
     }
 
     /// <summary>A row of settings: its name, and on the right what it is set to. The space around it keeps the outline off the next one.</summary>
-    protected Border SettingRow(string id, string name, Control value, Action press, string label)
-    {
+    protected Border SettingRow(string id, string name, Control value, Action press, string label) {
         value.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(value, 1);
-        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
-        var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label)
-        {
+        var row = new Grid
+            { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
+        var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
             IsFilled = true, Height = 39, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(16),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };
@@ -114,9 +123,9 @@ internal abstract class Screen(AppWindow app)
     }
 
     /// <summary>The switch of a row, free to be placed in what is being built.</summary>
-    protected SwitchView Knob(string id, bool isOn)
-    {
-        if (!_switches.TryGetValue(id, out var view)) _switches[id] = view = new SwitchView(isOn) { VerticalAlignment = VerticalAlignment.Center };
+    protected SwitchView Knob(string id, bool isOn) {
+        if (!_switches.TryGetValue(id, out var view))
+            _switches[id] = view = new SwitchView(isOn) { VerticalAlignment = VerticalAlignment.Center };
         (view.Parent as Panel)?.Children.Remove(view);
         view.Set(isOn, App.PrefersStillness);
         return view;
@@ -128,8 +137,7 @@ internal abstract class Screen(AppWindow app)
 
     protected GlyphView Glyph(PadControl role, double height = 22) => App.Glyph(role, height);
 
-    protected static TextBlock Text(string text, double size, double opacity = 1) => new()
-    {
+    protected static TextBlock Text(string text, double size, double opacity = 1) => new() {
         Text = text,
         FontSize = size,
         Opacity = opacity,
@@ -137,22 +145,22 @@ internal abstract class Screen(AppWindow app)
         VerticalAlignment = VerticalAlignment.Center,
     };
 
-    protected static TextBlock Heading(string text, double size) => new()
-    {
+    protected static TextBlock Heading(string text, double size) => new() {
         Text = text,
         FontSize = size,
         FontWeight = FontWeight.SemiBold,
         TextTrimming = TextTrimming.CharacterEllipsis,
     };
 
-    protected static StackPanel Row(double spacing, params Control[] children) => Stack(Orientation.Horizontal, spacing, children);
-    protected static StackPanel Column(double spacing, params Control[] children) => Stack(Orientation.Vertical, spacing, children);
+    protected static StackPanel Row(double spacing, params Control[] children) =>
+        Stack(Orientation.Horizontal, spacing, children);
 
-    private static StackPanel Stack(Orientation orientation, double spacing, Control[] children)
-    {
+    protected static StackPanel Column(double spacing, params Control[] children) =>
+        Stack(Orientation.Vertical, spacing, children);
+
+    private static StackPanel Stack(Orientation orientation, double spacing, Control[] children) {
         var stack = new StackPanel { Orientation = orientation, Spacing = spacing };
-        if (orientation == Orientation.Horizontal)
-        {
+        if (orientation == Orientation.Horizontal) {
             foreach (var child in children) child.VerticalAlignment = VerticalAlignment.Center;
         }
 

@@ -5,11 +5,9 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Session;
 
-public class RumbleTests
-{
+public class RumbleTests {
     [Fact]
-    public void EachReasonCanBeTurnedOffButStoppingAlwaysVibrates()
-    {
+    public void EachReasonCanBeTurnedOffButStoppingAlwaysVibrates() {
         var lab = new SessionHarness();
         var felt = new List<double>();
         lab.Lab.RumbleRequested += felt.Add;

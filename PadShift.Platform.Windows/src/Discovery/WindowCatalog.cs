@@ -7,51 +7,61 @@ namespace PadShift.Platform.Windows.Discovery;
 
 /// <param name="Content">The window whose interface is read. Only the desktop has another one than itself.</param>
 internal sealed record CatalogWindow(
-    nint Handle, nint Content, nint Group, string App, string Page, PixelRect Bounds, ImmutableArray<PixelRect> Visible, bool IsActive, bool HasTitleBar);
+    nint Handle,
+    nint Content,
+    nint Group,
+    string App,
+    string Page,
+    PixelRect Bounds,
+    ImmutableArray<PixelRect> Visible,
+    bool IsActive,
+    bool HasTitleBar
+);
 
 /// <summary>
 /// Lists the windows a user can see, front first. Uses only information Windows already holds, so
 /// it costs other apps nothing.
 /// </summary>
-internal sealed class WindowCatalog
-{
+internal sealed class WindowCatalog {
     private const int CloakedAttribute = 14;
     private readonly Dictionary<nint, (uint Process, string App, nint Content)> _apps = [];
     private readonly Dictionary<nint, (int Title, string Page)> _pages = [];
     private readonly List<nint> _handles = [];
 
-    public List<CatalogWindow> Read()
-    {
+    public List<CatalogWindow> Read() {
         var handles = _handles;
         handles.Clear();
-        Win32.EnumWindows((window, _) =>
-        {
-            if (IsSeen(window)) handles.Add(window);
-            return true;
-        }, 0);
+        Win32.EnumWindows(
+            (window, _) => {
+                if (IsSeen(window)) handles.Add(window);
+                return true;
+            }, 0
+        );
 
         var bounds = handles.ConvertAll(Win32.FrameBounds);
         var visible = VisibilityMap.Compute(bounds);
         var active = Win32.GetAncestor(Win32.GetForegroundWindow(), Win32.GaRootOwner);
         var result = new List<CatalogWindow>(handles.Count);
-        for (var i = 0; i < handles.Count; i++)
-        {
+        for (var i = 0; i < handles.Count; i++) {
             if (visible[i].IsEmpty) continue;
             var handle = handles[i];
             var (app, content) = Identify(handle);
             var group = Win32.GetAncestor(handle, Win32.GaRootOwner);
 
-            result.Add(new CatalogWindow(handle, content, group, app, PageOf(handle), bounds[i], visible[i], group == active, HasTitleBar(handle)));
+            result.Add(
+                new CatalogWindow(
+                    handle, content, group, app, PageOf(handle), bounds[i], visible[i], group == active,
+                    HasTitleBar(handle)
+                )
+            );
         }
 
         // Removing is allowed while going through a dictionary.
-        foreach (var known in _apps.Keys)
-        {
+        foreach (var known in _apps.Keys) {
             if (!handles.Contains(known)) _apps.Remove(known);
         }
 
-        foreach (var known in _pages.Keys)
-        {
+        foreach (var known in _pages.Keys) {
             if (!handles.Contains(known)) _pages.Remove(known);
         }
 
@@ -59,8 +69,7 @@ internal sealed class WindowCatalog
     }
 
     // The title only tells pages apart. It is hashed at once and never stored or shown.
-    private string PageOf(nint window)
-    {
+    private string PageOf(nint window) {
         var title = Win32.TitleHash(window);
         if (_pages.TryGetValue(window, out var known) && known.Title == title) return known.Page;
         var page = $"{window:x}:{title:x8}";
@@ -69,20 +78,20 @@ internal sealed class WindowCatalog
     }
 
     // Apps that draw their own title bar keep this style too, since Windows needs it to move and snap them.
-    private static bool HasTitleBar(nint window) => ((long)Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsCaption) == Win32.WsCaption;
+    private static bool HasTitleBar(nint window) =>
+        ((long) Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsCaption) == Win32.WsCaption;
 
-    public static bool IsSeen(nint window)
-    {
+    public static bool IsSeen(nint window) {
         if (!Win32.IsWindowVisible(window) || Win32.IsIconic(window)) return false;
-        var style = (long)Win32.GetWindowLongPtr(window, Win32.GwlExStyle);
+        var style = (long) Win32.GetWindowLongPtr(window, Win32.GwlExStyle);
         if ((style & Win32.WsExTransparent) != 0) return false;
         if ((style & Win32.WsExLayered) != 0 &&
-            Win32.GetLayeredWindowAttributes(window, out _, out var alpha, out var flags) && (flags & 2) != 0 && alpha == 0) return false;
+            Win32.GetLayeredWindowAttributes(window, out _, out var alpha, out var flags) && (flags & 2) != 0 &&
+            alpha == 0) return false;
         return Win32.DwmGetWindowAttribute(window, CloakedAttribute, out int cloaked, sizeof(int)) != 0 || cloaked == 0;
     }
 
-    private (string App, nint Content) Identify(nint window)
-    {
+    private (string App, nint Content) Identify(nint window) {
         Win32.GetWindowThreadProcessId(window, out var process);
         if (_apps.TryGetValue(window, out var known) && known.Process == process) return (known.App, known.Content);
         var type = Win32.ClassName(window);
@@ -94,8 +103,7 @@ internal sealed class WindowCatalog
 
     // Wallpaper programs put their own window into the desktop, and asking one of those can take half a
     // second. So only the list of icons is read.
-    private static nint DesktopIcons(nint desktop)
-    {
+    private static nint DesktopIcons(nint desktop) {
         var view = Win32.FindWindowEx(desktop, 0, "SHELLDLL_DefView", null);
         var icons = view == 0 ? 0 : Win32.FindWindowEx(view, 0, "SysListView32", null);
         return icons == 0 ? desktop : icons;

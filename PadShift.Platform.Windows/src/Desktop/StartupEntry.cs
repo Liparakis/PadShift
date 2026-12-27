@@ -4,25 +4,22 @@ namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>Whether this copy of PadShift starts when the user signs in. Needs no administrator rights.</summary>
 /// <remarks>https://learn.microsoft.com/windows/win32/setupapi/run-and-runonce-registry-keys. The user can also turn it off in the Task Manager, which this does not see.</remarks>
-public static class StartupEntry
-{
+public static class StartupEntry {
     /// <summary>Starts PadShift without showing its window.</summary>
     public const string HiddenArgument = "--hidden";
+
     private const string Key = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string Name = "PadShift";
 
     private static string Command => $"\"{Environment.ProcessPath}\" {HiddenArgument}";
 
     /// <exception cref="UnauthorizedAccessException">Windows does not allow it.</exception>
-    public static bool IsOn
-    {
-        get
-        {
+    public static bool IsOn {
+        get {
             using var key = Registry.CurrentUser.OpenSubKey(Key);
             return key?.GetValue(Name) as string == Command;
         }
-        set
-        {
+        set {
             using var key = Registry.CurrentUser.CreateSubKey(Key);
             if (value) key.SetValue(Name, Command);
             else key.DeleteValue(Name, throwOnMissingValue: false);

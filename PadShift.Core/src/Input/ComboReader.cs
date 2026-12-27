@@ -7,12 +7,13 @@ namespace PadShift.Core.Input;
 /// let go. The first button stays ready for the next combo while it is held. Input thread only.
 /// </remarks>
 /// <param name="gestures">Keeps most first buttons back until it is clear that no combo follows.</param>
-internal sealed class ComboReader(GestureReader gestures)
-{
+internal sealed class ComboReader(GestureReader gestures) {
     private static readonly PadControl[] Pressable = [.. PadControls.All.Where(ControlMap.CanRun)];
 
     private readonly bool[] _isDown = new bool[PadControls.All.Count];
+
     private readonly bool[] _isTaken = new bool[PadControls.All.Count];
+
     // Both bounded by the number of controls.
     private readonly List<PadControl> _pressed = [];
     private readonly List<PadControl> _starters = [];
@@ -26,8 +27,14 @@ internal sealed class ComboReader(GestureReader gestures)
 
     /// <param name="may">Whether combos count now.</param>
     /// <param name="started">Gets the actions to run.</param>
-    public PadState Apply(in PadState reading, ControlMap map, double pause, double now, bool may, List<string> started)
-    {
+    public PadState Apply(
+        in PadState reading,
+        ControlMap map,
+        double pause,
+        double now,
+        bool may,
+        List<string> started
+    ) {
         TookOver = false;
         var isNew = !ReferenceEquals(map, _map) && !map.Equals(_map);
         _map = map;
@@ -35,24 +42,19 @@ internal sealed class ComboReader(GestureReader gestures)
         if (map.ComboStarts.Count == 0) return reading;
 
         _pressed.Clear();
-        foreach (var control in Pressable)
-        {
-            var wasDown = _isDown[(int)control];
+        foreach (var control in Pressable) {
+            var wasDown = _isDown[(int) control];
             var isDown = GestureReader.IsDown(reading, control, wasDown);
-            _isDown[(int)control] = isDown;
+            _isDown[(int) control] = isDown;
             if (isDown && !wasDown && !isNew) _pressed.Add(control);
             if (!isDown && wasDown) LetGo(control);
         }
 
-        if (!may)
-        {
+        if (!may) {
             _starters.Clear();
             _node = null;
-        }
-        else
-        {
-            foreach (var control in _pressed)
-            {
+        } else {
+            foreach (var control in _pressed) {
                 if (_held is null && map.ComboStarts.ContainsKey(control)) _starters.Add(control);
             }
 
@@ -62,28 +64,25 @@ internal sealed class ComboReader(GestureReader gestures)
 
         return Hide(reading);
 
-        void LetGo(PadControl control)
-        {
-            _isTaken[(int)control] = false;
+        void LetGo(PadControl control) {
+            _isTaken[(int) control] = false;
             _starters.Remove(control);
             if (control != _held) return;
             if (may) Finish();
             (_held, _node) = (null, null);
         }
 
-        void Press(PadControl control)
-        {
-            if (_held is null && FindStarter(control) is { } starter)
-            {
+        void Press(PadControl control) {
+            if (_held is null && FindStarter(control) is { } starter) {
                 TookOver |= IsLate(starter);
                 gestures.Spend(starter, now);
-                _isTaken[(int)starter] = true;
+                _isTaken[(int) starter] = true;
                 (_held, _node) = (starter, map.ComboStarts[starter]);
                 _starters.Clear();
             }
 
             if (_held is null || control == _held || _node is null) return;
-            _isTaken[(int)control] = true;
+            _isTaken[(int) control] = true;
             if (!_node.Next.ContainsKey(control)) Finish();
             if (!_node.Next.TryGetValue(control, out var next)) return;
             (_node, _since) = (next, now);
@@ -91,8 +90,7 @@ internal sealed class ComboReader(GestureReader gestures)
         }
 
         // Runs what was pressed so far, if that is a combo, and starts over.
-        void Finish()
-        {
+        void Finish() {
             if (_node is { Action: { } action }) started.Add(action);
             if (_node is not null) _node = Root;
         }
@@ -100,20 +98,18 @@ internal sealed class ComboReader(GestureReader gestures)
 
     private ComboNode? Root => _held is { } held ? _map!.ComboStarts.GetValueOrDefault(held) : null;
 
-    private void Forget()
-    {
+    private void Forget() {
         Array.Clear(_isTaken);
         _starters.Clear();
         (_held, _node) = (null, null);
     }
 
     // The button that was pressed last counts, when several are held.
-    private PadControl? FindStarter(PadControl next)
-    {
-        for (var i = _starters.Count - 1; i >= 0; i--)
-        {
+    private PadControl? FindStarter(PadControl next) {
+        for (var i = _starters.Count - 1; i >= 0; i--) {
             var starter = _starters[i];
-            if (starter != next && _map!.ComboStarts[starter].Next.ContainsKey(next) && gestures.CanStartCombo(starter, IsLate(starter))) return starter;
+            if (starter != next && _map!.ComboStarts[starter].Next.ContainsKey(next) &&
+                gestures.CanStartCombo(starter, IsLate(starter))) return starter;
         }
 
         return null;
@@ -122,14 +118,13 @@ internal sealed class ComboReader(GestureReader gestures)
     // These do nothing yet when they are pressed, so they are not kept back.
     private bool IsLate(PadControl control) => _map!.IsLate(control);
 
-    private PadState Hide(in PadState reading)
-    {
+    private PadState Hide(in PadState reading) {
         var state = reading;
-        foreach (var control in Pressable)
-        {
+        foreach (var control in Pressable) {
             // The start of a pull must not click or slow the pointer when it is about to be part of a combo.
-            var isStarting = control is PadControl.LeftTrigger or PadControl.RightTrigger && !_isDown[(int)control] && (_held is not null || FindStarter(control) is not null);
-            if (_isTaken[(int)control] || isStarting) state = GestureReader.Give(state, control, false);
+            var isStarting = control is PadControl.LeftTrigger or PadControl.RightTrigger && !_isDown[(int) control] &&
+                             (_held is not null || FindStarter(control) is not null);
+            if (_isTaken[(int) control] || isStarting) state = GestureReader.Give(state, control, false);
         }
 
         return state;

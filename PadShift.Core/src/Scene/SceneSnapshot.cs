@@ -8,13 +8,13 @@ namespace PadShift.Core.Scene;
 /// <summary>An interactive element. The ID is only stable while its window is open.</summary>
 /// <param name="Visible">The largest part not covered by other windows.</param>
 /// <param name="Name">Shown in the developer view. Never written to disk.</param>
-public sealed record Target(string Id, long WindowId, PixelRect Bounds, PixelRect Visible, string Kind, string Name)
-{
+public sealed record Target(string Id, long WindowId, PixelRect Bounds, PixelRect Visible, string Kind, string Name) {
     /// <summary>The list row whose hover bar this belongs to. Apps report such a bar all the time but show it only over its row.</summary>
     public PixelRect? HoverRow { get; init; }
 
     /// <summary>False for a part of a hover bar that is hidden while the pointer is here.</summary>
-    public bool IsShownAt(Vector2 pointer) => HoverRow is not { } row || row.Contains(pointer) || Visible.Contains(pointer);
+    public bool IsShownAt(Vector2 pointer) =>
+        HoverRow is not { } row || row.Contains(pointer) || Visible.Contains(pointer);
 }
 
 /// <summary>
@@ -28,12 +28,13 @@ public sealed record SceneWindow(
     string AppKey,
     PixelRect Bounds,
     ImmutableArray<PixelRect> VisibleRegions,
-    bool IsActive)
-{
+    bool IsActive
+) {
     public ImmutableArray<Target> Targets { get; init; } = [];
     public DiscoveryLevel Level { get; init; } = DiscoveryLevel.Full;
     public bool IsRead { get; init; }
     public bool IsSuspect { get; init; }
+
     /// <summary>False for windows that cannot be moved, such as the taskbar, the desktop, and menus.</summary>
     public bool HasTitleBar { get; init; }
 }
@@ -43,14 +44,11 @@ public sealed record SceneWindow(
 /// never waits for a newer one.
 /// </summary>
 /// <param name="CapturedAt">Session clock, in seconds.</param>
-public sealed record SceneSnapshot(long Generation, double CapturedAt, ImmutableArray<SceneWindow> Windows)
-{
+public sealed record SceneSnapshot(long Generation, double CapturedAt, ImmutableArray<SceneWindow> Windows) {
     public static SceneSnapshot Empty { get; } = new(0, 0, []);
 
-    public SceneWindow? Find(long windowId)
-    {
-        foreach (var window in Windows)
-        {
+    public SceneWindow? Find(long windowId) {
+        foreach (var window in Windows) {
             if (window.Id == windowId) return window;
         }
 
@@ -58,10 +56,8 @@ public sealed record SceneSnapshot(long Generation, double CapturedAt, Immutable
     }
 
     /// <summary>The front window whose visible part contains the point.</summary>
-    public SceneWindow? WindowAt(Vector2 point)
-    {
-        foreach (var window in Windows)
-        {
+    public SceneWindow? WindowAt(Vector2 point) {
+        foreach (var window in Windows) {
             if (window.Bounds.Contains(point)) return window;
         }
 

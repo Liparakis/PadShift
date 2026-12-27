@@ -6,22 +6,23 @@ using PadShift.Core.Tests.Fixtures;
 namespace PadShift.Core.Tests.Session;
 
 /// <summary>A reading comes up to 250 times a second, so one that changes nothing on screen must create nothing. Garbage would pause the input thread.</summary>
-public sealed class AllocationTests
-{
-    public static TheoryData<string> Uses => ["rest", "rest on an item", "move between items", "move along a title bar", "keyboard", "wheel", "stopped"];
+public sealed class AllocationTests {
+    public static TheoryData<string> Uses => [
+        "rest", "rest on an item", "move between items", "move along a title bar", "keyboard", "wheel", "stopped"
+    ];
 
     [Theory]
     [MemberData(nameof(Uses))]
-    public void ReadingsThatChangeNothingCreateNothing(string use)
-    {
+    public void ReadingsThatChangeNothingCreateNothing(string use) {
         // A lot of items, all away from the pointer except for one.
-        var items = Enumerable.Range(0, 500).Select(i => SessionHarness.MakeTarget($"far{i}", i % 20 * 90, 700 + i / 20 * 10, 60, 8)).Append(SessionHarness.MakeTarget("near", 460, 480));
+        var items = Enumerable.Range(0, 500)
+                              .Select(i => SessionHarness.MakeTarget($"far{i}", i % 20 * 90, 700 + i / 20 * 10, 60, 8))
+                              .Append(SessionHarness.MakeTarget("near", 460, 480));
         var harness = new SessionHarness(StarterProfile.Abilities);
         var scene = SessionHarness.MakeScene([.. items]);
         harness.Discovery.Current = scene with { Windows = [scene.Windows[0] with { HasTitleBar = true }] };
         var pad = new PadState();
-        switch (use)
-        {
+        switch (use) {
             case "rest":
                 harness.Desktop.PointerPosition = new Vector2(1500, 300);
                 break;

@@ -3,11 +3,9 @@ using PadShift.Voice.Messages;
 
 namespace PadShift.Voice.Tests.Messages;
 
-public class VoiceWireTests
-{
+public class VoiceWireTests {
     [Fact]
-    public void MessagesArriveInOrderAsTheyWereSent()
-    {
+    public void MessagesArriveInOrderAsTheyWereSent() {
         var stream = new MemoryStream();
         VoiceRequest[] sent = [new(1, VoiceRequestKind.Listen), new(1, VoiceRequestKind.Finish)];
         foreach (var request in sent) VoiceWire.Write(stream, request);
@@ -24,7 +22,9 @@ public class VoiceWireTests
     [InlineData("""{"Id":1,"Kind":0}""")]
     [InlineData("""{"Id":1,"Kind":"Listen","Run":"calc"}""")]
     public void AnythingElseIsRefused(string body) =>
-        Assert.Throws<InvalidDataException>(() => VoiceWire.Read<VoiceRequest>(Frame(Encoding.UTF8.GetByteCount(body), body)));
+        Assert.Throws<InvalidDataException>(() =>
+            VoiceWire.Read<VoiceRequest>(Frame(Encoding.UTF8.GetByteCount(body), body))
+        );
 
     [Theory]
     [InlineData(0)]
@@ -35,7 +35,9 @@ public class VoiceWireTests
         Assert.Throws<InvalidDataException>(() => VoiceWire.Read<VoiceRequest>(Frame(length, "")));
 
     [Fact]
-    public void AMessageThatStopsHalfwayMeansTheOtherSideIsGone() => Assert.Null(VoiceWire.Read<VoiceRequest>(Frame(50, "{")));
+    public void AMessageThatStopsHalfwayMeansTheOtherSideIsGone() =>
+        Assert.Null(VoiceWire.Read<VoiceRequest>(Frame(50, "{")));
 
-    private static MemoryStream Frame(int length, string body) => new([.. BitConverter.GetBytes(length), .. Encoding.UTF8.GetBytes(body)]);
+    private static MemoryStream Frame(int length, string body) =>
+        new([.. BitConverter.GetBytes(length), .. Encoding.UTF8.GetBytes(body)]);
 }

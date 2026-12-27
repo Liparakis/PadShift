@@ -7,11 +7,9 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Habits;
 
-public class HabitMemoryTests
-{
+public class HabitMemoryTests {
     [Fact]
-    public void ClickedItemsHoldMoreAndPassedOnesLess()
-    {
+    public void ClickedItemsHoldMoreAndPassedOnesLess() {
         var memory = new HabitMemory();
         Assert.Equal(1, memory.StrengthOf("new", "ListItem"));
         for (var i = 0; i < 5; i++) memory.Clicked("used");
@@ -22,13 +20,11 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void HabitsGrowGraduallyFromWhatMostPeopleClick()
-    {
+    public void HabitsGrowGraduallyFromWhatMostPeopleClick() {
         var memory = new HabitMemory();
         Assert.True(memory.StrengthOf("x", "Button") > memory.StrengthOf("x", "Image"));
         var last = memory.StrengthOf("x", "ListItem");
-        for (var i = 0; i < 8; i++)
-        {
+        for (var i = 0; i < 8; i++) {
             memory.Clicked("x");
             var now = memory.StrengthOf("x", "ListItem");
             Assert.InRange(now - last, 0.001, 0.25);
@@ -37,8 +33,7 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void ARepeatedOrderBecomesARoutine()
-    {
+    public void ARepeatedOrderBecomesARoutine() {
         var memory = new HabitMemory();
         for (var i = 0; i < 12; i++) memory.Passed("send");
         var usual = memory.StrengthOf("send", "ListItem");
@@ -50,10 +45,13 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void TheCoachTakesSmallStepsAndTakesBackOneThatDidNotHelp()
-    {
+    public void TheCoachTakesSmallStepsAndTakesBackOneThatDidNotHelp() {
         var coach = new PointerCoach();
-        bool Feed(double seconds, int overshoots) => Enumerable.Range(0, PointerCoach.Batch).Aggregate(false, (c, _) => coach.Add(new AimTry(400, 40, seconds, overshoots)) || c);
+
+        bool Feed(double seconds, int overshoots) => Enumerable.Range(0, PointerCoach.Batch).Aggregate(
+            false, (c, _) => coach.Add(new AimTry(400, 40, seconds, overshoots)) || c
+        );
+
         Assert.True(Feed(1.2, 2));
         Assert.InRange(coach.Tuning.Speed, 0.95, 0.999);
         Assert.True(Feed(3, 2));
@@ -67,8 +65,7 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void ANewHabitReplacesAnOldOne()
-    {
+    public void ANewHabitReplacesAnOldOne() {
         var memory = new HabitMemory();
         for (var i = 0; i < 500; i++) memory.Passed("item");
         for (var i = 0; i < 15; i++) memory.Clicked("item");
@@ -76,8 +73,7 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void ItNeverGrowsWithoutLimitAndKeepsWhatIsUsed()
-    {
+    public void ItNeverGrowsWithoutLimitAndKeepsWhatIsUsed() {
         var memory = new HabitMemory();
         memory.Clicked("favorite");
         for (var i = 0; i < 3 * HabitMemory.Most; i++) memory.Passed($"item {i}");
@@ -86,8 +82,7 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void NamesAreNotKeptAndForgettingChangesEveryKey()
-    {
+    public void NamesAreNotKeptAndForgettingChangesEveryKey() {
         var memory = new HabitMemory();
         var item = SessionHarness.MakeTarget("a", 0, 0) with { Name = "Message from Ann" };
         var key = memory.KeyOf("chat", item)!;
@@ -103,8 +98,7 @@ public class HabitMemoryTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void TheSessionLearnsOnlyWhenItIsOn(bool isOn)
-    {
+    public void TheSessionLearnsOnlyWhenItIsOn(bool isOn) {
         var lab = new SessionHarness(Abilities.Magnet);
         lab.Lab.Habits.IsOn = isOn;
         var item = SessionHarness.MakeTarget("a", 480, 490);
@@ -117,8 +111,7 @@ public class HabitMemoryTests
     }
 
     [Fact]
-    public void PassingAnItemWithTheStickIsNoticed()
-    {
+    public void PassingAnItemWithTheStickIsNoticed() {
         var lab = new SessionHarness(Abilities.Magnet);
         lab.Lab.Habits.IsOn = true;
         lab.Discovery.Current = SessionHarness.MakeScene(SessionHarness.MakeTarget("a", 560, 490));

@@ -8,14 +8,11 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Tray;
 
 /// <summary>PadShift's icon: its two eyes on a dark tile, so it can be seen on a light and a dark taskbar.</summary>
-internal static class TrayPicture
-{
+internal static class TrayPicture {
     /// <param name="size">In pixels.</param>
     /// <param name="isAwake">False closes the eyes.</param>
-    public static byte[] Draw(int size, bool isAwake)
-    {
-        var tile = new Border
-        {
+    public static byte[] Draw(int size, bool isAwake) {
+        var tile = new Border {
             Width = size,
             Height = size,
             CornerRadius = new CornerRadius(size * 0.28),

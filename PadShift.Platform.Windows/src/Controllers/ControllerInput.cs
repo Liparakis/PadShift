@@ -19,12 +19,14 @@ namespace PadShift.Platform.Windows.Controllers;
 /// controller is active at a time. Another takes over when it presses a button while the active one
 /// is at rest.
 /// </remarks>
-public sealed unsafe class ControllerInput : IDisposable
-{
+public sealed unsafe class ControllerInput : IDisposable {
     private const int ActiveIntervalMs = 4;
+
     private const int RestIntervalMs = 8;
+
     // Just below the 15.6 ms of the usual Windows timer, so it is one step of it and not two.
     private const int SlowIntervalMs = 15;
+
     // SDL_WaitEventTimeout is no choice. Without a window it wakes up a thousand times a second.
     private const int DisconnectedIntervalMs = 250;
     private const double RestAfterSeconds = 2;
@@ -32,8 +34,7 @@ public sealed unsafe class ControllerInput : IDisposable
     private const uint RumbleMs = 45;
     private const float RestingStick = 0.25f;
 
-    private static readonly (SDL_GamepadButton Source, PadButtons Button)[] ButtonMap =
-    [
+    private static readonly (SDL_GamepadButton Source, PadButtons Button)[] ButtonMap = [
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_SOUTH, PadButtons.A),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_EAST, PadButtons.B),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_WEST, PadButtons.X),
@@ -50,8 +51,7 @@ public sealed unsafe class ControllerInput : IDisposable
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PadButtons.Right),
     ];
 
-    private static readonly (SDL_GamepadButton Source, PadControl Extra)[] ExtraMap =
-    [
+    private static readonly (SDL_GamepadButton Source, PadControl Extra)[] ExtraMap = [
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_LEFT_PADDLE1, PadControl.LeftPaddle1),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1, PadControl.RightPaddle1),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_LEFT_PADDLE2, PadControl.LeftPaddle2),
@@ -71,8 +71,7 @@ public sealed unsafe class ControllerInput : IDisposable
     private const ushort SteamVendor = 0x28DE, SteamVirtualPad = 0x11FF;
 
     // Everything else counts as an Xbox controller. The user can set one up as their own.
-    private static readonly Dictionary<SDL_GamepadType, ControllerType> KnownTypes = new()
-    {
+    private static readonly Dictionary<SDL_GamepadType, ControllerType> KnownTypes = new() {
         [SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5] = ControllerType.DualSense,
         [SDL_GamepadType.SDL_GAMEPAD_TYPE_PS4] = ControllerType.DualShock4,
         [SDL_GamepadType.SDL_GAMEPAD_TYPE_PS3] = ControllerType.DualShock4,
@@ -92,13 +91,13 @@ public sealed unsafe class ControllerInput : IDisposable
     private volatile bool _stopping;
     private bool _isTimerFine;
 
-    public ControllerInput(LabSession session, WindowsDesktop desktop)
-    {
+    public ControllerInput(LabSession session, WindowsDesktop desktop) {
         _session = session;
         _desktop = desktop;
         _hardware = new HardwareExtras(Monitor, session);
         session.RumbleRequested += Rumble;
-        _thread = new Thread(Run) { IsBackground = true, Name = "PadShift input", Priority = ThreadPriority.AboveNormal };
+        _thread = new Thread(Run)
+            { IsBackground = true, Name = "PadShift input", Priority = ThreadPriority.AboveNormal };
         _thread.Start();
     }
 
@@ -111,42 +110,34 @@ public sealed unsafe class ControllerInput : IDisposable
     /// <summary>The error that ended the input thread, if any.</summary>
     public event Action<Exception>? Failed;
 
-    public void Dispose()
-    {
+    public void Dispose() {
         _stopping = true;
         _thread.Join(1000);
     }
 
-    private void Run()
-    {
-        try
-        {
+    private void Run() {
+        try {
             // PadShift is never the focused app, so it needs input while in the background.
             SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-            if (!SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD)) throw new InvalidOperationException($"SDL: {SDL_GetError()}");
+            if (!SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD))
+                throw new InvalidOperationException($"SDL: {SDL_GetError()}");
             Loop();
-        }
-        catch (Exception e)
-        {
+        } catch (Exception e) {
             Failed?.Invoke(e);
-        }
-        finally
-        {
+        } finally {
             _session.Shutdown();
             _hardware.Release();
-            foreach (var pad in _pads.Values) SDL_CloseGamepad((SDL_Gamepad*)pad);
+            foreach (var pad in _pads.Values) SDL_CloseGamepad((SDL_Gamepad*) pad);
             UseFineTimer(false);
             SDL_QuitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD);
         }
     }
 
-    private void Loop()
-    {
+    private void Loop() {
         var lastInput = 0.0;
-        while (!_stopping)
-        {
+        while (!_stopping) {
             var received = HandleEvents();
-            var reading = Read() is { } read ? _hardware.Read(read) : (PadState?)null;
+            var reading = Read() is { } read ? _hardware.Read(read) : (PadState?) null;
             var now = MonotonicClock.Now;
             if (reading is { } state && IsInUse(state)) lastInput = now;
             Monitor.Latest = reading ?? default;
@@ -164,9 +155,9 @@ public sealed unsafe class ControllerInput : IDisposable
         : _session.View.State != SessionState.Running || rested > AwayAfterSeconds ? SlowIntervalMs
         : rested > RestAfterSeconds ? RestIntervalMs : ActiveIntervalMs;
 
-    // It makes Windows wake the processor more often, so it is only on while the controller is in use, and never during a game.
-    private void UseFineTimer(bool isFine)
-    {
+    // It makes Windows wake the processor more often, so it is only on while the controller is in use, and never during
+    // a game.
+    private void UseFineTimer(bool isFine) {
         if (isFine == _isTimerFine) return;
         _isTimerFine = isFine;
         if (isFine) Win32.timeBeginPeriod(1);
@@ -174,26 +165,25 @@ public sealed unsafe class ControllerInput : IDisposable
     }
 
     /// <summary>Returns when the oldest input of this round arrived, on SDL's clock, or zero.</summary>
-    private ulong HandleEvents()
-    {
+    private ulong HandleEvents() {
         ulong oldest = 0;
         SDL_Event e;
-        while (SDL_PollEvent(&e))
-        {
-            switch (e.Type)
-            {
+        while (SDL_PollEvent(&e)) {
+            switch (e.Type) {
                 case SDL_EventType.SDL_EVENT_GAMEPAD_ADDED:
                     var opened = SDL_OpenGamepad(e.gdevice.which);
                     if (opened == null) break;
-                    _pads[e.gdevice.which] = (nint)opened;
-                    if (_choice.Connect((uint)e.gdevice.which, IsSteamCopy(opened))) Activate();
+                    _pads[e.gdevice.which] = (nint) opened;
+                    if (_choice.Connect((uint) e.gdevice.which, IsSteamCopy(opened))) Activate();
                     break;
                 case SDL_EventType.SDL_EVENT_GAMEPAD_REMOVED:
-                    if (_pads.Remove(e.gdevice.which, out var closed)) SDL_CloseGamepad((SDL_Gamepad*)closed);
-                    if (_choice.Disconnect((uint)e.gdevice.which)) Activate();
+                    if (_pads.Remove(e.gdevice.which, out var closed)) SDL_CloseGamepad((SDL_Gamepad*) closed);
+                    if (_choice.Disconnect((uint) e.gdevice.which)) Activate();
                     break;
                 case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-                    if (e.gbutton.which != _active && _choice.Press((uint)e.gbutton.which, IsAtRest(Read() ?? default))) Activate();
+                    if (e.gbutton.which != _active && _choice.Press(
+                            (uint) e.gbutton.which, IsAtRest(Read() ?? default)
+                        )) Activate();
                     goto case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP;
                 case SDL_EventType.SDL_EVENT_GAMEPAD_BUTTON_UP:
                 case SDL_EventType.SDL_EVENT_GAMEPAD_AXIS_MOTION:
@@ -207,11 +197,11 @@ public sealed unsafe class ControllerInput : IDisposable
 
     // Steam Input makes a second, virtual controller that repeats the real one.
     private static bool IsSteamCopy(SDL_Gamepad* pad) =>
-        SDL_GetGamepadSteamHandle(pad) != 0 || (SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad)) == (SteamVendor, SteamVirtualPad);
+        SDL_GetGamepadSteamHandle(pad) != 0 ||
+        (SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad)) == (SteamVendor, SteamVirtualPad);
 
-    private void Activate()
-    {
-        var id = (SDL_JoystickID)(_choice.Active ?? 0);
+    private void Activate() {
+        var id = (SDL_JoystickID) (_choice.Active ?? 0);
         // The one before may be the one that was just closed.
         if (_pads.ContainsKey(_active)) _hardware.Release();
         // The session sees a disconnect first, which releases everything the old controller held.
@@ -219,69 +209,67 @@ public sealed unsafe class ControllerInput : IDisposable
         _active = id;
         _unnamed.Clear();
         var isConnected = _pads.TryGetValue(id, out var pad);
-        _hardware.Use(isConnected ? (SDL_Gamepad*)pad : null);
-        Monitor.Device = isConnected ? Describe((SDL_Gamepad*)pad) : null;
+        _hardware.Use(isConnected ? (SDL_Gamepad*) pad : null);
+        Monitor.Device = isConnected ? Describe((SDL_Gamepad*) pad) : null;
         if (Monitor.Device is not null) DeviceChanged?.Invoke();
     }
 
-    private ControllerDevice Describe(SDL_Gamepad* pad)
-    {
+    private ControllerDevice Describe(SDL_Gamepad* pad) {
         var name = SDL_GetGamepadName(pad) ?? "Controller";
         // Only a hash is kept. Controllers without a serial number are told apart by model alone.
-        var identity = $"{SDL_GetGamepadVendor(pad):x4}:{SDL_GetGamepadProduct(pad):x4}:{SDL_GetGamepadSerial(pad) ?? name}";
+        var identity =
+            $"{SDL_GetGamepadVendor(pad):x4}:{SDL_GetGamepadProduct(pad):x4}:{SDL_GetGamepadSerial(pad) ?? name}";
         var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..16];
         var extras = new List<PadControl>();
-        foreach (var (source, extra) in ExtraMap)
-        {
+        foreach (var (source, extra) in ExtraMap) {
             if (SDL_GamepadHasButton(pad, source)) extras.Add(extra);
         }
 
-        foreach (var source in UnnamedButtons(pad))
-        {
+        foreach (var source in UnnamedButtons(pad)) {
             var extra = PadControls.Extra(NamedExtras + 1 + source);
             extras.Add(extra);
             _unnamed.Add((source, PadControls.BitOf(extra)));
         }
 
-        return new ControllerDevice(key, name, KnownTypes.GetValueOrDefault(SDL_GetRealGamepadType(pad), ControllerType.Xbox), extras) { Features = HardwareExtras.FeaturesOf(pad) };
+        return new ControllerDevice(
+            key, name, KnownTypes.GetValueOrDefault(SDL_GetRealGamepadType(pad), ControllerType.Xbox), extras
+        ) { Features = HardwareExtras.FeaturesOf(pad) };
     }
 
     // Buttons of the device that SDL does not count as any part of a gamepad.
-    private static List<int> UnnamedButtons(SDL_Gamepad* pad)
-    {
+    private static List<int> UnnamedButtons(SDL_Gamepad* pad) {
         var known = new HashSet<int>();
         int count;
         var bindings = SDL_GetGamepadBindings(pad, &count);
         if (bindings == null) return [];
-        for (var i = 0; i < count; i++)
-        {
-            if (bindings[i]->input_type == SDL_GamepadBindingType.SDL_GAMEPAD_BINDTYPE_BUTTON) known.Add(bindings[i]->input.button);
+        for (var i = 0; i < count; i++) {
+            if (bindings[i]->input_type == SDL_GamepadBindingType.SDL_GAMEPAD_BINDTYPE_BUTTON)
+                known.Add(bindings[i]->input.button);
         }
 
         SDL_free(bindings);
         var most = PadControls.TouchpadLeft - PadControls.Extra(NamedExtras + 1);
-        return [.. Enumerable.Range(0, Math.Clamp(SDL_GetNumJoystickButtons(SDL_GetGamepadJoystick(pad)), 0, most)).Where(i => !known.Contains(i))];
+        return [
+            .. Enumerable.Range(0, Math.Clamp(SDL_GetNumJoystickButtons(SDL_GetGamepadJoystick(pad)), 0, most))
+                         .Where(i => !known.Contains(i))
+        ];
     }
 
-    private PadState? Read()
-    {
+    private PadState? Read() {
         if (!_pads.TryGetValue(_active, out var handle)) return null;
-        var pad = (SDL_Gamepad*)handle;
+        var pad = (SDL_Gamepad*) handle;
         var buttons = PadButtons.None;
-        foreach (var (source, button) in ButtonMap)
-        {
+        foreach (var (source, button) in ButtonMap) {
             if (SDL_GetGamepadButton(pad, source)) buttons |= button;
         }
 
         UInt128 extras = 0;
-        foreach (var (source, extra) in ExtraMap)
-        {
+        foreach (var (source, extra) in ExtraMap) {
             if (SDL_GetGamepadButton(pad, source)) extras |= PadControls.BitOf(extra);
         }
 
         var device = _unnamed.Count > 0 ? SDL_GetGamepadJoystick(pad) : null;
-        foreach (var (source, bit) in _unnamed)
-        {
+        foreach (var (source, bit) in _unnamed) {
             if (SDL_GetJoystickButton(device, source)) extras |= bit;
         }
 
@@ -290,28 +278,29 @@ public sealed unsafe class ControllerInput : IDisposable
             new Vector2(Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_LEFTX), Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_LEFTY)),
             new Vector2(Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHTX), Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHTY)),
             Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
-            Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) { Extras = extras };
+            Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
+        ) { Extras = extras };
 
         float Axis(SDL_GamepadAxis axis) => Math.Max(-1, SDL_GetGamepadAxis(pad, axis) / 32767f);
     }
 
     // A gentle push already moves the pointer, so it gets the full rate too.
-    private bool IsInUse(in PadState state)
-    {
+    private bool IsInUse(in PadState state) {
         var settings = _session.Settings;
-        return !IsAtRest(state) || state.LeftStick.Length() > settings.LeftInnerDeadzone || state.RightStick.Length() > settings.RightInnerDeadzone;
+        return !IsAtRest(state) || state.LeftStick.Length() > settings.LeftInnerDeadzone ||
+               state.RightStick.Length() > settings.RightInnerDeadzone;
     }
 
     private static bool IsAtRest(PadState state) =>
-        state.Buttons == PadButtons.None && state.Extras == 0 && state.LeftStick.Length() < RestingStick && state.RightStick.Length() < RestingStick &&
+        state.Buttons == PadButtons.None && state.Extras == 0 && state.LeftStick.Length() < RestingStick &&
+        state.RightStick.Length() < RestingStick &&
         state.LeftTrigger < 0.1f && state.RightTrigger < 0.1f && state.Touch == Vector2.Zero;
 
     // Fixed length, so a motor can never be left running.
-    private void Rumble(double strength)
-    {
+    private void Rumble(double strength) {
         if (!_pads.TryGetValue(_active, out var pad)) return;
         _hardware.Pulse(Monitor.Latest);
-        var level = (ushort)(Math.Clamp(strength * _session.Settings.RumbleStrength, 0, 1) * ushort.MaxValue);
-        if (level > 0) SDL_RumbleGamepad((SDL_Gamepad*)pad, level, level, RumbleMs);
+        var level = (ushort) (Math.Clamp(strength * _session.Settings.RumbleStrength, 0, 1) * ushort.MaxValue);
+        if (level > 0) SDL_RumbleGamepad((SDL_Gamepad*) pad, level, level, RumbleMs);
     }
 }

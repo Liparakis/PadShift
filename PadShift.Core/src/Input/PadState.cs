@@ -3,8 +3,7 @@ using System.Numerics;
 namespace PadShift.Core.Input;
 
 [Flags]
-public enum PadButtons
-{
+public enum PadButtons {
     None = 0,
     A = 1 << 0,
     B = 1 << 1,
@@ -29,8 +28,8 @@ public readonly record struct PadState(
     Vector2 LeftStick,
     Vector2 RightStick,
     float LeftTrigger,
-    float RightTrigger)
-{
+    float RightTrigger
+) {
     /// <summary>The extra buttons that are down, one bit each. See <see cref="PadControls.BitOf"/>.</summary>
     public UInt128 Extras { get; init; }
 

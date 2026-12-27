@@ -4,8 +4,7 @@ namespace PadShift.Core.Session;
 
 /// <summary>Hands out the steps of one <see cref="ActionSequence"/> when each is due. Input thread only.</summary>
 /// <remarks>It ends when PadShift pauses, the controller goes, or PadShift's own window takes over. It goes on when the profile changes, since switching apps can do that.</remarks>
-internal sealed class SequencePlayer(Action<string> run)
-{
+internal sealed class SequencePlayer(Action<string> run) {
     private ActionSequence? _playing;
     private string? _id;
     private int _next;
@@ -14,8 +13,7 @@ internal sealed class SequencePlayer(Action<string> run)
 
     /// <summary>Starts one instead of what is playing. The one that is playing already stops, so its button also ends it.</summary>
     /// <returns>False when a step asked for it, which could go on forever.</returns>
-    public bool Start(string id, ActionSequence sequence, double now)
-    {
+    public bool Start(string id, ActionSequence sequence, double now) {
         if (_isStepping) return false;
         var isSame = _playing is not null && _id == id;
         Cancel();
@@ -26,19 +24,15 @@ internal sealed class SequencePlayer(Action<string> run)
 
     public void Cancel() => _playing = null;
 
-    public void Update(double now)
-    {
+    public void Update(double now) {
         if (_playing is not { } sequence || now < _due) return;
         var step = sequence.Steps[_next++];
         if (_next == sequence.Steps.Length) _playing = null;
         else _due = now + ActionSequence.Gap + sequence.Steps[_next].WaitMs / 1000.0;
         _isStepping = true;
-        try
-        {
+        try {
             run(step.Action);
-        }
-        finally
-        {
+        } finally {
             _isStepping = false;
         }
     }

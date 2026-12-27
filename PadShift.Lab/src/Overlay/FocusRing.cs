@@ -11,8 +11,7 @@ namespace PadShift.Lab.Overlay;
 
 /// <summary>The highlight of the developer view: a ring of light that glides between targets and carries the eyes.</summary>
 /// <remarks>Solid: ready. Dotted with closed eyes: the app changed and the target is being checked.</remarks>
-internal sealed class FocusRing
-{
+internal sealed class FocusRing {
     private const double Gap = 5;
     private const double BadgeWidth = 36;
     private const double BadgeHeight = 13;
@@ -28,23 +27,29 @@ internal sealed class FocusRing
 
     /// <summary>Where the ring rests around a target. It leaves the target's own label free.</summary>
     public static Rect Around(Target target, double unit) =>
-        new Rect(target.Visible.Left, target.Visible.Top, target.Visible.Width, target.Visible.Height).Inflate(Gap * unit);
+        new Rect(target.Visible.Left, target.Visible.Top, target.Visible.Width, target.Visible.Height).Inflate(
+            Gap * unit
+        );
 
     public void Forget() => _target = "";
 
-    public void Draw(DrawingContext context, LabView view, LabSettings settings, PixelRect display, double unit)
-    {
+    public void Draw(DrawingContext context, LabView view, LabSettings settings, PixelRect display, double unit) {
         IsMoving = false;
-        if (view.Highlight is not { } target)
-        {
+        if (view.Highlight is not { } target) {
             Forget();
             return;
         }
 
         // Kept whole at the edge of the display, so it looks the same everywhere.
-        var screen = new Rect(display.Left, display.Top, display.Width, display.Height).Deflate(settings.HighlightThickness * unit);
+        var screen =
+            new Rect(display.Left, display.Top, display.Width, display.Height).Deflate(
+                settings.HighlightThickness * unit
+            );
         var around = Around(target, unit);
-        Glide(target.Id, screen.Intersects(around) ? screen.Intersect(around) : around, settings.HighlightAnimationMs / 1000);
+        Glide(
+            target.Id, screen.Intersects(around) ? screen.Intersect(around) : around,
+            settings.HighlightAnimationMs / 1000
+        );
         var uncertain = view.HighlightState is HighlightState.Suspect or HighlightState.Checking;
         var style = uncertain ? Dots : null;
         var thickness = settings.HighlightThickness * unit;
@@ -55,11 +60,9 @@ internal sealed class FocusRing
         DrawBadge(context, display, unit, !uncertain);
     }
 
-    private void Glide(string id, Rect goal, double duration)
-    {
+    private void Glide(string id, Rect goal, double duration) {
         var now = MonotonicClock.Now;
-        if (_target != id)
-        {
+        if (_target != id) {
             _from = _target.Length == 0 ? goal : _shown;
             _movedAt = now;
             _target = id;
@@ -67,25 +70,24 @@ internal sealed class FocusRing
 
         var progress = duration <= 0 ? 1 : Math.Clamp((now - _movedAt) / duration, 0, 1);
         var eased = 1 - Math.Pow(1 - progress, 3);
-        _shown = new Rect(Mix(_from.X, goal.X), Mix(_from.Y, goal.Y), Mix(_from.Width, goal.Width), Mix(_from.Height, goal.Height));
+        _shown = new Rect(
+            Mix(_from.X, goal.X), Mix(_from.Y, goal.Y), Mix(_from.Width, goal.Width), Mix(_from.Height, goal.Height)
+        );
         IsMoving = progress < 1;
 
         double Mix(double a, double b) => a + (b - a) * eased;
     }
 
     // Widening translucent rings instead of a blur, which would cost more on every frame of a glide.
-    private void DrawGlow(DrawingContext context, double thickness, double radius, double unit)
-    {
-        for (var step = 1; step <= 5; step++)
-        {
+    private void DrawGlow(DrawingContext context, double thickness, double radius, double unit) {
+        for (var step = 1; step <= 5; step++) {
             var spread = step * 3 * unit;
-            var pen = OverlayPalette.Line(Color.FromArgb((byte)(48 / step), 255, 255, 255), 3 * unit);
+            var pen = OverlayPalette.Line(Color.FromArgb((byte) (48 / step), 255, 255, 255), 3 * unit);
             context.DrawRectangle(null, pen, _shown.Inflate(thickness / 2 + spread), radius + spread, radius + spread);
         }
     }
 
-    private void DrawBadge(DrawingContext context, PixelRect display, double unit, bool open)
-    {
+    private void DrawBadge(DrawingContext context, PixelRect display, double unit, bool open) {
         var height = BadgeHeight * unit;
         var y = _shown.Top - height / 2 < display.Top ? _shown.Bottom : _shown.Top;
         var center = new Point(_shown.Center.X, y);

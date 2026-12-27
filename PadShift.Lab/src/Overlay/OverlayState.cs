@@ -12,8 +12,13 @@ namespace PadShift.Lab.Overlay;
 internal sealed record OverlayMessage(string Text, bool IsWarning, bool IsAwake);
 
 /// <summary>What all overlay windows draw, and for how long. UI thread only.</summary>
-internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene, Func<Vector2> pointer, Func<ControllerType> controller, Func<string, string> nameOf)
-{
+internal sealed class OverlayState(
+    LabSession session,
+    Func<SceneSnapshot> scene,
+    Func<Vector2> pointer,
+    Func<ControllerType> controller,
+    Func<string, string> nameOf
+) {
     private const double NoticeSeconds = 1.8;
     private const double StateSeconds = 2;
     private const double WelcomeSeconds = 5;
@@ -38,13 +43,18 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
 
     /// <summary>Appears only after its button has been held for a moment, so a tap does not flash it.</summary>
     public Guide Guide => MonotonicClock.Now >= _guideFrom ? _guide : Guide.None;
+
     /// <summary>The name of an action, by its ID.</summary>
     public Func<string, string> NameOf => nameOf;
+
     /// <summary>Where the pointer was when the wheel opened.</summary>
     public Vector2 MenuPointer { get; private set; }
+
     public double MenuAge => MonotonicClock.Now - _menuFrom;
+
     /// <summary>Seconds until the hints go by themselves.</summary>
     public double GuideRest => _guide == Guide.Welcome ? _welcomeUntil - MonotonicClock.Now : double.PositiveInfinity;
+
     public const double LeavingSeconds = 0.18;
     public double GuideAge => MonotonicClock.Now - _guideFrom;
 
@@ -52,10 +62,8 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     public string? Standing { get; set; }
 
     /// <summary>One message at a time. Losing or regaining the controller matters more than a notice.</summary>
-    public OverlayMessage? Message
-    {
-        get
-        {
+    public OverlayMessage? Message {
+        get {
             var now = MonotonicClock.Now;
             var isAwake = View.State == SessionState.Running;
             if (Standing is { } standing) return new OverlayMessage(standing, false, isAwake);
@@ -68,11 +76,13 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
 
     /// <summary>Seconds since the first of the messages that followed each other appeared.</summary>
     public double MessageAge => MonotonicClock.Now - _messageFrom;
-    /// <summary>Seconds until no message is left.</summary>
-    public double MessageRest => Standing is not null ? double.PositiveInfinity : Math.Max(StateText is null ? 0 : _stateUntil, _noticeUntil) - MonotonicClock.Now;
 
-    private string? StateText => View.State switch
-    {
+    /// <summary>Seconds until no message is left.</summary>
+    public double MessageRest => Standing is not null
+        ? double.PositiveInfinity
+        : Math.Max(StateText is null ? 0 : _stateUntil, _noticeUntil) - MonotonicClock.Now;
+
+    private string? StateText => View.State switch {
         SessionState.Running => Texts.Of("overlay_state.padshift_is_on", controller().Name),
         SessionState.Stopped => Texts.Of("overlay_state.padshift_is_stopped_hold_to", StopButtons),
         SessionState.NoController => Texts.Of("overlay_state.no_controller_connected"),
@@ -80,17 +90,18 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     };
 
     // The stop gesture uses the real buttons, whatever they were remapped to.
-    private string StopButtons => $"{ButtonNames.Of(PadControl.View, controller())} + {ButtonNames.Of(PadControl.Menu, controller())}";
+    private string StopButtons =>
+        $"{ButtonNames.Of(PadControl.View, controller())} + {ButtonNames.Of(PadControl.Menu, controller())}";
 
     /// <summary>Seconds until something on screen appears or expires, or null.</summary>
-    public double? ExpiresIn
-    {
-        get
-        {
+    public double? ExpiresIn {
+        get {
             var now = MonotonicClock.Now;
             var next = double.PositiveInfinity;
-            foreach (var time in (ReadOnlySpan<double>)[_noticeUntil - LeavingSeconds, _noticeUntil, _stateUntil - LeavingSeconds, _stateUntil, _welcomeUntil - LeavingSeconds, _welcomeUntil, _guideFrom])
-            {
+            foreach (var time in (ReadOnlySpan<double>) [
+                         _noticeUntil - LeavingSeconds, _noticeUntil, _stateUntil - LeavingSeconds, _stateUntil,
+                         _welcomeUntil - LeavingSeconds, _welcomeUntil, _guideFrom
+                     ]) {
                 if (time > now) next = Math.Min(next, time);
             }
 
@@ -103,23 +114,21 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
         (Message is not null || (View.State == SessionState.Running && HasInteraction));
 
     private bool HasInteraction => Guide != Guide.None ||
-        View.WindowOutline is not null || View.Keyboard is not null || View.Menu is not null || IsDeveloperViewOn;
+                                   View.WindowOutline is not null || View.Keyboard is not null ||
+                                   View.Menu is not null || IsDeveloperViewOn;
 
-    public void Refresh()
-    {
+    public void Refresh() {
         var now = MonotonicClock.Now;
         Pointer = pointer();
         // A wheel stays where it opened, even when the mouse moves on.
         if (View.Menu is null) (_menuFrom, MenuPointer) = (now, Pointer);
         View = session.View;
-        if (View.Notice is { } notice && notice.Id != _noticeId)
-        {
+        if (View.Notice is { } notice && notice.Id != _noticeId) {
             _noticeId = notice.Id;
             _noticeUntil = now + NoticeSeconds;
         }
 
-        if (View.State != _state)
-        {
+        if (View.State != _state) {
             _state = View.State;
             _stateUntil = now + StateSeconds;
             _welcomeUntil = View.State == SessionState.Running ? now + WelcomeSeconds : 0;

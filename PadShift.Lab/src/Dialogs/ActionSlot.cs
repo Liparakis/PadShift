@@ -8,8 +8,7 @@ namespace PadShift.Lab.Dialogs;
 /// <param name="Current">The ID of its action, or null while it does the usual.</param>
 /// <param name="Put">Gives it an action, or none, and goes back to where the result shows.</param>
 /// <param name="Back">Goes back without a change.</param>
-internal sealed record ActionSlot(string Title, Func<Control> Mark, string? Current, Action<string?> Put, Action Back)
-{
+internal sealed record ActionSlot(string Title, Func<Control> Mark, string? Current, Action<string?> Put, Action Back) {
     /// <summary>What it does now.</summary>
     public required string Now { get; init; }
 

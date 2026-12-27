@@ -8,4 +8,12 @@ namespace PadShift.Platform.Windows.Updates;
 /// <param name="Progress">Percent of a download that is running, or null.</param>
 /// <param name="LastCheck">When it last looked and got an answer, or null.</param>
 public sealed record UpdateState(
-    UpdateChannel Channel, bool CanUpdate, string? Version, string? Ready = null, bool HasFailed = false, bool IsChecking = false, int? Progress = null, DateTimeOffset? LastCheck = null);
+    UpdateChannel Channel,
+    bool CanUpdate,
+    string? Version,
+    string? Ready = null,
+    bool HasFailed = false,
+    bool IsChecking = false,
+    int? Progress = null,
+    DateTimeOffset? LastCheck = null
+);

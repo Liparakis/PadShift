@@ -1,20 +1,19 @@
 namespace PadShift.Core.Input;
 
 /// <summary>What belongs together among the controls, and their stable names.</summary>
-public static class PadControls
-{
+public static class PadControls {
     // In the order of PadControl. A stick as a whole and a trigger have no button.
-    private static readonly PadButtons[] Buttons =
-    [
-        PadButtons.A, PadButtons.B, PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, 0, 0, PadButtons.View, PadButtons.Menu, 0, 0, 0,
+    private static readonly PadButtons[] Buttons = [
+        PadButtons.A, PadButtons.B, PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, 0, 0,
+        PadButtons.View, PadButtons.Menu, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, PadButtons.Up, PadButtons.Down, PadButtons.Left, PadButtons.Right,
         PadButtons.LeftStick, PadButtons.RightStick,
     ];
 
     // Saved in files, so these names must never change.
-    private static readonly string[] Ids =
-    [
-        "a", "b", "x", "y", "left_bumper", "right_bumper", "left_trigger", "right_trigger", "view", "menu", "left_stick", "right_stick", "d_pad",
+    private static readonly string[] Ids = [
+        "a", "b", "x", "y", "left_bumper", "right_bumper", "left_trigger", "right_trigger", "view", "menu",
+        "left_stick", "right_stick", "d_pad",
         "left_stick_up", "left_stick_down", "left_stick_left", "left_stick_right",
         "right_stick_up", "right_stick_down", "right_stick_left", "right_stick_right",
         "d_pad_up", "d_pad_down", "d_pad_left", "d_pad_right", "left_stick_click", "right_stick_click",
@@ -27,11 +26,14 @@ public static class PadControls
     public const int MostExtras = 128;
 
     /// <summary>Every control, including all extra buttons that could exist.</summary>
-    public static IReadOnlyList<PadControl> All { get; } = [.. Enumerable.Range(0, (int)PadControl.LeftPaddle1 + MostExtras).Select(i => (PadControl)i)];
+    public static IReadOnlyList<PadControl> All { get; } =
+        [.. Enumerable.Range(0, (int) PadControl.LeftPaddle1 + MostExtras).Select(i => (PadControl) i)];
 
     /// <summary>The extra button with this number, from 1. The four paddles have names of their own.</summary>
     public static PadControl Extra(int number) =>
-        PadControl.Extra1 + number - 1 is var extra && number > 0 && (int)extra < All.Count ? extra : throw new ArgumentOutOfRangeException(nameof(number));
+        PadControl.Extra1 + number - 1 is var extra && number > 0 && (int) extra < All.Count
+            ? extra
+            : throw new ArgumentOutOfRangeException(nameof(number));
 
     /// <summary>The click of a whole touchpad. It and its halves are the last extra buttons, since the numbers before them belong to the buttons of the device.</summary>
     public static PadControl Touchpad => All[^1];
@@ -49,14 +51,15 @@ public static class PadControls
     /// <summary>Paddles and other buttons that most controllers do not have. They do nothing until they get a role, except for the halves of a touchpad.</summary>
     public static bool IsExtra(PadControl control) => control >= PadControl.LeftPaddle1;
 
-    public static bool IsDirection(PadControl control) => control is >= PadControl.LeftStickUp and <= PadControl.DPadRight;
+    public static bool IsDirection(PadControl control) =>
+        control is >= PadControl.LeftStickUp and <= PadControl.DPadRight;
 
     /// <summary>The button of a control, or none for a stick, its directions, the D-pad as a whole, a trigger, and an extra button.</summary>
-    public static PadButtons ButtonOf(PadControl control) => IsExtra(control) ? PadButtons.None : Buttons[(int)control];
+    public static PadButtons ButtonOf(PadControl control) =>
+        IsExtra(control) ? PadButtons.None : Buttons[(int) control];
 
     /// <summary>The first direction of a stick or the D-pad. The others follow it in the order of <see cref="Direction"/>.</summary>
-    public static PadControl FirstDirectionOf(PadControl pad) => pad switch
-    {
+    public static PadControl FirstDirectionOf(PadControl pad) => pad switch {
         PadControl.LeftStick => PadControl.LeftStickUp,
         PadControl.RightStick => PadControl.RightStickUp,
         PadControl.DPad => PadControl.DPadUp,
@@ -65,17 +68,21 @@ public static class PadControls
 
     /// <summary>The stick or D-pad that a direction belongs to.</summary>
     public static PadControl PadOf(PadControl direction) =>
-        direction <= PadControl.LeftStickRight ? PadControl.LeftStick : direction <= PadControl.RightStickRight ? PadControl.RightStick : PadControl.DPad;
+        direction <= PadControl.LeftStickRight ? PadControl.LeftStick :
+        direction <= PadControl.RightStickRight ? PadControl.RightStick : PadControl.DPad;
 
-    public static Direction DirectionOf(PadControl direction) => (Direction)(direction - FirstDirectionOf(PadOf(direction)));
+    public static Direction DirectionOf(PadControl direction) =>
+        (Direction) (direction - FirstDirectionOf(PadOf(direction)));
 
-    public static string IdOf(PadControl control) => (int)control < Ids.Length ? Ids[(int)control] : ExtraPrefix + (control - PadControl.Extra1 + 1);
+    public static string IdOf(PadControl control) => (int) control < Ids.Length
+        ? Ids[(int) control]
+        : ExtraPrefix + (control - PadControl.Extra1 + 1);
 
-    public static PadControl? Find(string? id)
-    {
-        if (Array.IndexOf(Ids, id) is >= 0 and var index) return (PadControl)index;
-        if (id?.StartsWith(ExtraPrefix, StringComparison.Ordinal) != true || !int.TryParse(id.AsSpan(ExtraPrefix.Length), out var number)) return null;
-        if (number < 1 || (int)PadControl.Extra1 + number > All.Count) return null;
+    public static PadControl? Find(string? id) {
+        if (Array.IndexOf(Ids, id) is >= 0 and var index) return (PadControl) index;
+        if (id?.StartsWith(ExtraPrefix, StringComparison.Ordinal) != true ||
+            !int.TryParse(id.AsSpan(ExtraPrefix.Length), out var number)) return null;
+        if (number < 1 || (int) PadControl.Extra1 + number > All.Count) return null;
 
         // Only one spelling, so "extra_07" is not another name for "extra_7".
         return IdOf(Extra(number)) == id ? Extra(number) : null;

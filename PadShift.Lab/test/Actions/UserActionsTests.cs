@@ -7,8 +7,7 @@ using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Tests.Actions;
 
-public sealed class UserActionsTests : IDisposable
-{
+public sealed class UserActionsTests : IDisposable {
     private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
 
@@ -18,15 +17,21 @@ public sealed class UserActionsTests : IDisposable
     private UserActions Open() => new(new LabFolder(_root), _problems);
 
     [Fact]
-    public void ActionsAndTheirScriptsSurvive()
-    {
+    public void ActionsAndTheirScriptsSurvive() {
         var actions = Open();
-        foreach (var kind in Enum.GetValues<ActionKind>()) Assert.NotNull(actions.Add(kind.ToString(), kind, kind == ActionKind.Sequence ? "padshift:copy padshift:paste@500" : "ctrl+s"));
+        foreach (var kind in Enum.GetValues<ActionKind>())
+            Assert.NotNull(
+                actions.Add(
+                    kind.ToString(), kind, kind == ActionKind.Sequence ? "padshift:copy padshift:paste@500" : "ctrl+s"
+                )
+            );
         actions.Rename(actions.All[0].Id, "Save");
         var reopened = Open();
         Assert.Equal(actions.All, reopened.All);
         Assert.Equal(3, Directory.GetFiles(Path.Combine(_root, "scripts")).Length);
-        Assert.All(reopened.All.Where(a => a.IsScript), a => Assert.True(File.Exists(Path.Combine(_root, "scripts", a.Target))));
+        Assert.All(
+            reopened.All.Where(a => a.IsScript), a => Assert.True(File.Exists(Path.Combine(_root, "scripts", a.Target)))
+        );
 
         // The script may be the only copy, so it stays.
         reopened.Remove(reopened.All[^1].Id);
@@ -45,8 +50,7 @@ public sealed class UserActionsTests : IDisposable
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"cmd","target":"..\\x.cmd"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"cmd","target":"a & calc.cmd"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"bash","target":"a.cmd"}]}""")]
-    public void UnusableFileIsReportedAndNeverReplaced(string content)
-    {
+    public void UnusableFileIsReportedAndNeverReplaced(string content) {
         File.WriteAllText(FilePath, content);
         var actions = Open();
         Assert.Single(_problems);
@@ -56,21 +60,23 @@ public sealed class UserActionsTests : IDisposable
     }
 
     [Fact]
-    public void AMissingActionIsNamedAsMissing()
-    {
+    public void AMissingActionIsNamedAsMissing() {
         var map = ControlMap.Default.WithAction(PadControl.A, CustomAction.NewId());
         Assert.Equal("Missing action", Open().NameFor(PadControl.A, map));
         Assert.Null(Open().NameFor(PadControl.B, map));
     }
 
     [Fact]
-    public void EveryKeyThatCanBeRecordedCanBePressed()
-    {
-        var recorded = Enum.GetValues<Key>().Distinct().Select(k => KeyText.Of(k, KeyModifiers.Control | KeyModifiers.Alt)).OfType<string>().ToList();
+    public void EveryKeyThatCanBeRecordedCanBePressed() {
+        var recorded = Enum.GetValues<Key>().Distinct()
+                           .Select(k => KeyText.Of(k, KeyModifiers.Control | KeyModifiers.Alt)).OfType<string>()
+                           .ToList();
         Assert.True(recorded.Count > 80);
         Assert.All(recorded, name => Assert.Equal(3, KeyNames.Parse(name)?.Length));
-        Assert.Equal([0x11, 0x10, 0x53], KeyNames.Parse("ctrl+shift+s")!.Select(k => (int)k));
-        Assert.All((string[])["", "ctrl+", "f25", "ctrl+ctrl", "calc", "a+b+c+d+e+f"], bad => Assert.Null(KeyNames.Parse(bad)));
+        Assert.Equal([0x11, 0x10, 0x53], KeyNames.Parse("ctrl+shift+s")!.Select(k => (int) k));
+        Assert.All(
+            (string[]) ["", "ctrl+", "f25", "ctrl+ctrl", "calc", "a+b+c+d+e+f"], bad => Assert.Null(KeyNames.Parse(bad))
+        );
         Assert.Equal("Ctrl + Page up", KeyText.Show("ctrl+page_up"));
     }
 }

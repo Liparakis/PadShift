@@ -3,27 +3,24 @@ using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Storage;
 
-public sealed class LanguageShelfTests : IDisposable
-{
+public sealed class LanguageShelfTests : IDisposable {
     private readonly string _root = Directory.CreateTempSubdirectory("padshift-languages-").FullName;
 
-    public void Dispose()
-    {
+    public void Dispose() {
         Texts.Use(Texts.English);
         Directory.Delete(_root, true);
     }
 
-    private void Put(string name, string text)
-    {
+    private void Put(string name, string text) {
         Directory.CreateDirectory(Path.Combine(_root, "languages"));
         File.WriteAllText(Path.Combine(_root, "languages", name), text);
     }
 
-    private static string German(string done) => $$"""{ "format": 1, "language": "Deutsch", "texts": { "common.done": "{{done}}" } }""";
+    private static string German(string done) =>
+        $$"""{ "format": 1, "language": "Deutsch", "texts": { "common.done": "{{done}}" } }""";
 
     [Fact]
-    public void AFileInTheFolderCanBeUsedAndIsRemembered()
-    {
+    public void AFileInTheFolderCanBeUsedAndIsRemembered() {
         Put("deutsch.json", German("Fertig"));
         var shelf = new LanguageShelf(new LabFolder(_root));
         shelf.Use(shelf.All.Single(l => l.Name == "Deutsch"));
@@ -39,8 +36,7 @@ public sealed class LanguageShelfTests : IDisposable
     }
 
     [Fact]
-    public void ABrokenFileIsReportedAndTheOthersStillWork()
-    {
+    public void ABrokenFileIsReportedAndTheOthersStillWork() {
         Put("broken.json", "{");
         Put("deutsch.json", German("Fertig"));
         Put("english.json", German("Never"));
@@ -51,8 +47,7 @@ public sealed class LanguageShelfTests : IDisposable
     }
 
     [Fact]
-    public void AMissingLanguageFallsBackToEnglishAndSaysSo()
-    {
+    public void AMissingLanguageFallsBackToEnglishAndSaysSo() {
         new LabFolder(_root).SaveLanguage("gone");
         var shelf = new LanguageShelf(new LabFolder(_root));
         Assert.Contains("gone", Assert.Single(shelf.Problems));

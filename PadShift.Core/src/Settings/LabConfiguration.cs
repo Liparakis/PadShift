@@ -5,8 +5,7 @@ using PadShift.Core.Input;
 namespace PadShift.Core.Settings;
 
 /// <summary>A saved experiment. Unknown parameters are kept so an older build cannot erase them.</summary>
-public sealed record LabConfiguration(string Name, Abilities Abilities, LabSettings Settings)
-{
+public sealed record LabConfiguration(string Name, Abilities Abilities, LabSettings Settings) {
     /// <summary>Whether it takes over changes to the Default profile, except where it has its own. Never shared.</summary>
     public bool Follows { get; init; }
 
@@ -29,8 +28,7 @@ public sealed class ConfigurationFormatException(string message, Exception? inne
 /// Version 9 added "secondMenu", the actions of the second wheel in the same order.
 /// "follows" needs no version of its own. An older build leaves it out and keeps the values.
 /// </remarks>
-public static class ConfigurationFormat
-{
+public static class ConfigurationFormat {
     public const int Version = 9;
     private const int VersionWithoutSecondMenu = 8;
     private const int VersionWithoutCombos = 7;
@@ -41,8 +39,8 @@ public static class ConfigurationFormat
     private static readonly string[] RemovedValues = ["aim.", "button.together"];
     private const int VersionWithoutActions = 3;
     private const int ExtrasBeforeVersion4 = 6;
-    private static readonly JsonSerializerOptions Options = new()
-    {
+
+    private static readonly JsonSerializerOptions Options = new() {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
@@ -50,16 +48,35 @@ public static class ConfigurationFormat
 
     private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
 
-    private sealed record Document(int Version, string? Name, string? Model, SortedDictionary<string, double>? Parameters, SortedDictionary<string, string>? Controls, SortedDictionary<string, string>? Actions, List<string>? Abilities, IReadOnlyList<string?>? Menu, IReadOnlyList<string?>? SecondMenu, SortedDictionary<string, string>? Gestures, SortedDictionary<string, string>? Combos, bool? Follows);
+    private sealed record Document(
+        int Version,
+        string? Name,
+        string? Model,
+        SortedDictionary<string, double>? Parameters,
+        SortedDictionary<string, string>? Controls,
+        SortedDictionary<string, string>? Actions,
+        List<string>? Abilities,
+        IReadOnlyList<string?>? Menu,
+        IReadOnlyList<string?>? SecondMenu,
+        SortedDictionary<string, string>? Gestures,
+        SortedDictionary<string, string>? Combos,
+        bool? Follows
+    );
 
     public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
 
     /// <summary>The shortest file that reads back as the same profile while the defaults stay the same.</summary>
     internal static string WriteChanges(LabConfiguration configuration) =>
-        Write(configuration with { Follows = false }, ParameterCatalog.All.Where(p => p.Get(configuration.Settings) != p.Default), Compact);
+        Write(
+            configuration with { Follows = false },
+            ParameterCatalog.All.Where(p => p.Get(configuration.Settings) != p.Default), Compact
+        );
 
-    private static string Write(LabConfiguration configuration, IEnumerable<Parameter> parameters, JsonSerializerOptions options)
-    {
+    private static string Write(
+        LabConfiguration configuration,
+        IEnumerable<Parameter> parameters,
+        JsonSerializerOptions options
+    ) {
         var values = new SortedDictionary<string, double>(StringComparer.Ordinal);
         foreach (var (id, value) in configuration.Unknown) values[id] = value;
         foreach (var parameter in parameters) values[parameter.Id] = parameter.Get(configuration.Settings);
@@ -67,41 +84,66 @@ public static class ConfigurationFormat
         var last = PadControls.Extra(ExtrasBeforeVersion4);
         var isNew = map.Actions.Count > 0 || PadControls.All.Any(c => c > last && map.RoleOf(c) != c);
         var model = AbilityNames.ModelOf(configuration.Abilities);
-        var menu = configuration.Settings.Menu.Equals(QuickMenuLayout.Default) ? null : configuration.Settings.Menu.Actions;
-        var second = configuration.Settings.SecondMenu.Equals(QuickMenuLayout.SecondDefault) ? null : configuration.Settings.SecondMenu.Actions;
+        var menu = configuration.Settings.Menu.Equals(QuickMenuLayout.Default)
+            ? null
+            : configuration.Settings.Menu.Actions;
+        var second = configuration.Settings.SecondMenu.Equals(QuickMenuLayout.SecondDefault)
+            ? null
+            : configuration.Settings.SecondMenu.Actions;
         var needsMenu = menu is not null || map.Actions.Any(a => !CustomAction.IsId(a.Action));
         return JsonSerializer.Serialize(
             new Document(
-                second is not null ? Version : map.Combos.Count > 0 ? VersionWithoutSecondMenu : map.Gestures.Count > 0 ? VersionWithoutCombos : needsMenu ? VersionWithoutGestures : model is null ? VersionWithoutMenu : isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
+                second is not null ? Version :
+                map.Combos.Count > 0 ? VersionWithoutSecondMenu :
+                map.Gestures.Count > 0 ? VersionWithoutCombos :
+                needsMenu ? VersionWithoutGestures :
+                model is null ? VersionWithoutMenu :
+                isNew ? VersionWithoutAbilities : VersionWithoutActions, configuration.Name, model, values,
                 Write(PadControls.All.Where(c => map.RoleOf(c) != c), c => PadControls.IdOf(map.RoleOf(c))),
                 Write(map.Actions.Select(a => a.Control), c => map.ActionOf(c)!),
                 model is null ? AbilityNames.Of(configuration.Abilities) : null, menu, second,
-                map.Gestures.Count == 0 ? null : new SortedDictionary<string, string>(map.Gestures.ToDictionary(g => g.Gesture.Id, g => g.Action), StringComparer.Ordinal),
-                map.Combos.Count == 0 ? null : new SortedDictionary<string, string>(map.Combos.ToDictionary(c => c.Combo.Id, c => c.Action), StringComparer.Ordinal),
-                configuration.Follows ? true : null), options);
+                map.Gestures.Count == 0
+                    ? null
+                    : new SortedDictionary<string, string>(
+                        map.Gestures.ToDictionary(g => g.Gesture.Id, g => g.Action), StringComparer.Ordinal
+                    ),
+                map.Combos.Count == 0
+                    ? null
+                    : new SortedDictionary<string, string>(
+                        map.Combos.ToDictionary(c => c.Combo.Id, c => c.Action), StringComparer.Ordinal
+                    ),
+                configuration.Follows ? true : null
+            ), options
+        );
     }
 
-    private static SortedDictionary<string, string>? Write(IEnumerable<PadControl> controls, Func<PadControl, string> value)
-    {
+    private static SortedDictionary<string, string>? Write(
+        IEnumerable<PadControl> controls,
+        Func<PadControl, string> value
+    ) {
         var changed = controls.ToDictionary(PadControls.IdOf, value);
         return changed.Count == 0 ? null : new SortedDictionary<string, string>(changed, StringComparer.Ordinal);
     }
 
-    private static ControlMap ReadControls(SortedDictionary<string, string>? saved, SortedDictionary<string, string>? savedActions, SortedDictionary<string, string>? savedGestures, SortedDictionary<string, string>? savedCombos)
-    {
+    private static ControlMap ReadControls(
+        SortedDictionary<string, string>? saved,
+        SortedDictionary<string, string>? savedActions,
+        SortedDictionary<string, string>? savedGestures,
+        SortedDictionary<string, string>? savedCombos
+    ) {
         var actions = new Dictionary<PadControl, string>();
-        foreach (var (control, action) in savedActions ?? [])
-        {
-            if (PadControls.Find(control) is not { } from || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_action_of_is_not", control));
+        foreach (var (control, action) in savedActions ?? []) {
+            if (PadControls.Find(control) is not { } from || !BuiltInActions.IsActionId(action))
+                throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_action_of_is_not", control));
             actions[from] = action;
         }
 
         var changes = new Dictionary<PadControl, PadControl>();
-        foreach (var (control, role) in saved ?? [])
-        {
-            if (PadControls.Find(control) is not { } from || PadControls.Find(role) is not { } to)
-            {
-                throw new ConfigurationFormatException(Texts.Of("lab_configuration.unknown_control_or_role", control, role));
+        foreach (var (control, role) in saved ?? []) {
+            if (PadControls.Find(control) is not { } from || PadControls.Find(role) is not { } to) {
+                throw new ConfigurationFormatException(
+                    Texts.Of("lab_configuration.unknown_control_or_role", control, role)
+                );
             }
 
             changes[from] = to;
@@ -109,65 +151,72 @@ public static class ConfigurationFormat
 
         var gestures = new Dictionary<PadGesture, string>();
         var combos = new Dictionary<PadCombo, string>();
-        foreach (var (id, action) in savedGestures ?? [])
-        {
-            if (id.StartsWith(RemovedPair, StringComparison.Ordinal))
-            {
-                if (PadCombo.Find(id[RemovedPair.Length..]) is not { Buttons: [var one, var other] } pair || one > other || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_gesture_is_not_valid", id));
+        foreach (var (id, action) in savedGestures ?? []) {
+            if (id.StartsWith(RemovedPair, StringComparison.Ordinal)) {
+                if (PadCombo.Find(id[RemovedPair.Length..]) is not { Buttons: [var one, var other] } pair ||
+                    one > other || !BuiltInActions.IsActionId(action))
+                    throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_gesture_is_not_valid", id));
                 combos[pair] = combos[PadCombo.Of([other, one])!] = action;
                 continue;
             }
 
-            if (PadGesture.Find(id) is not { } gesture || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_gesture_is_not_valid", id));
+            if (PadGesture.Find(id) is not { } gesture || !BuiltInActions.IsActionId(action))
+                throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_gesture_is_not_valid", id));
             gestures[gesture] = action;
         }
 
-        foreach (var (id, action) in savedCombos ?? [])
-        {
-            if (PadCombo.Find(id) is not { } combo || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_combo_is_not_valid", id));
+        foreach (var (id, action) in savedCombos ?? []) {
+            if (PadCombo.Find(id) is not { } combo || !BuiltInActions.IsActionId(action))
+                throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_combo_is_not_valid", id));
             combos[combo] = action;
         }
 
-        return ControlMap.FromChanges(changes, actions, gestures, combos) ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_remapped_controls_do_not"));
+        return ControlMap.FromChanges(changes, actions, gestures, combos) ??
+               throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_remapped_controls_do_not"));
     }
 
-    private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved, QuickMenuLayout usual)
-    {
+    private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved, QuickMenuLayout usual) {
         if (saved is null) return usual;
-        if (!saved.All(a => a is null || BuiltInActions.IsActionId(a))) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_quick_menu_has_an"));
-        return QuickMenuLayout.From(saved) ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_quick_menu_needs_places", QuickMenuLayout.Places));
+        if (!saved.All(a => a is null || BuiltInActions.IsActionId(a)))
+            throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_quick_menu_has_an"));
+        return QuickMenuLayout.From(saved) ?? throw new ConfigurationFormatException(
+            Texts.Of("lab_configuration.the_quick_menu_needs_places", QuickMenuLayout.Places)
+        );
     }
 
-    public static LabConfiguration Read(string json)
-    {
+    public static LabConfiguration Read(string json) {
         Document? document;
-        try
-        {
+        try {
             document = JsonSerializer.Deserialize<Document>(json, Options);
-        }
-        catch (JsonException e)
-        {
+        } catch (JsonException e) {
             throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_is_not_a"), e);
         }
 
-        if (document is null || document.Version < 1) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_has_no_format"));
-        if (document.Version > Version)
-        {
+        if (document is null || document.Version < 1)
+            throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_has_no_format"));
+        if (document.Version > Version) {
             throw new ConfigurationFormatException(
-                Texts.Of("lab_configuration.the_file_uses_format_this", document.Version, Version));
+                Texts.Of("lab_configuration.the_file_uses_format_this", document.Version, Version)
+            );
         }
 
-        var abilities = (document.Abilities is { } names ? AbilityNames.From(names) : AbilityNames.FromModel(document.Model))
-            ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_uses_a_way"));
+        var abilities = (document.Abilities is { } names
+                            ? AbilityNames.From(names)
+                            : AbilityNames.FromModel(document.Model))
+                        ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_uses_a_way"));
 
-        var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions, document.Gestures, document.Combos), Menu = ReadMenu(document.Menu, QuickMenuLayout.Default), SecondMenu = ReadMenu(document.SecondMenu, QuickMenuLayout.SecondDefault) };
+        var settings = LabSettings.Default with {
+            Controls = ReadControls(document.Controls, document.Actions, document.Gestures, document.Combos),
+            Menu = ReadMenu(document.Menu, QuickMenuLayout.Default),
+            SecondMenu = ReadMenu(document.SecondMenu, QuickMenuLayout.SecondDefault)
+        };
         var unknown = new Dictionary<string, double>();
-        foreach (var (id, value) in document.Parameters ?? [])
-        {
+        foreach (var (id, value) in document.Parameters ?? []) {
             if (ParameterCatalog.Find(id) is { } parameter) settings = parameter.Apply(settings, value);
             else if (!RemovedValues.Any(r => id.StartsWith(r, StringComparison.Ordinal))) unknown[id] = value;
         }
 
-        return new LabConfiguration(document.Name ?? Texts.Of("lab_configuration.unnamed"), abilities, settings) { Unknown = unknown, Follows = document.Follows == true };
+        return new LabConfiguration(document.Name ?? Texts.Of("lab_configuration.unnamed"), abilities, settings)
+            { Unknown = unknown, Follows = document.Follows == true };
     }
 }

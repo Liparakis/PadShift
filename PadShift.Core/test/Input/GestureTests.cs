@@ -5,16 +5,14 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Input;
 
-public class GestureTests
-{
+public class GestureTests {
     private const string Mine = "user:action/00ff";
     private const string Other = "user:action/00aa";
     private static readonly PadGesture HoldB = new(GestureKind.Hold, PadControl.B);
     private static readonly PadGesture TwiceB = new(GestureKind.DoubleTap, PadControl.B);
     private static readonly PadCombo BThenX = PadCombo.Of([PadControl.B, PadControl.X])!;
 
-    private static (SessionHarness Lab, List<string> Ran) Start(ControlMap map)
-    {
+    private static (SessionHarness Lab, List<string> Ran) Start(ControlMap map) {
         var lab = new SessionHarness(Abilities.None);
         var ran = new List<string>();
         lab.Lab.ActionRequested += ran.Add;
@@ -23,7 +21,9 @@ public class GestureTests
         return (lab, ran);
     }
 
-    private static (SessionHarness Lab, List<string> Ran) Start(params (PadGesture Gesture, string Action)[] gestures) =>
+    private static (SessionHarness Lab, List<string> Ran) Start(
+        params (PadGesture Gesture, string Action)[] gestures
+    ) =>
         Start(gestures.Aggregate(ControlMap.Default, (m, g) => m.WithGesture(g.Gesture, g.Action)));
 
     [Theory]
@@ -32,8 +32,11 @@ public class GestureTests
     [InlineData(PadControl.RightBumper, "NewTab", "NextTab")]
     [InlineData(PadControl.LeftStickClick, "ShowDesktop", "")]
     [InlineData(PadControl.RightStickClick, "FullScreen", "Middle down,Middle up")]
-    public void TheUsualHoldAndTheTapNeverBothHappenAndTheUserCanReplaceTheHold(PadControl control, string held, string tapped)
-    {
+    public void TheUsualHoldAndTheTapNeverBothHappenAndTheUserCanReplaceTheHold(
+        PadControl control,
+        string held,
+        string tapped
+    ) {
         var press = new PadState { Buttons = PadControls.ButtonOf(control) };
         var (lab, ran) = Start(ControlMap.Default);
         lab.Hold(press, 1);
@@ -55,8 +58,7 @@ public class GestureTests
     }
 
     [Fact]
-    public void UsualHoldsStayOutOfTypingAndTheWindowControls()
-    {
+    public void UsualHoldsStayOutOfTypingAndTheWindowControls() {
         var (lab, _) = Start(ControlMap.Default);
         lab.Hold(new PadState { Buttons = PadButtons.LeftBumper | PadButtons.Y }, 1);
         lab.Idle(0.2);
@@ -72,8 +74,7 @@ public class GestureTests
     }
 
     [Fact]
-    public void AHoldRunsOnceAndAShortPressDoesTheUsualJob()
-    {
+    public void AHoldRunsOnceAndAShortPressDoesTheUsualJob() {
         var (lab, ran) = Start((HoldB, Mine));
         lab.Hold(new PadState { Buttons = PadButtons.B }, 2);
         lab.Idle(0.5);
@@ -86,8 +87,7 @@ public class GestureTests
     }
 
     [Fact]
-    public void TwoTapsRunItOnceAndOneTapStillWorksALittleLater()
-    {
+    public void TwoTapsRunItOnceAndOneTapStillWorksALittleLater() {
         var (lab, ran) = Start((TwiceB, Mine));
         lab.Tap(PadButtons.B);
         lab.Tap(PadButtons.B);
@@ -105,8 +105,7 @@ public class GestureTests
     }
 
     [Fact]
-    public void DraggingStillWorksOnATriggerWithADoubleTap()
-    {
+    public void DraggingStillWorksOnATriggerWithADoubleTap() {
         var (lab, ran) = Start((new PadGesture(GestureKind.DoubleTap, PadControl.RightTrigger), Mine));
         foreach (var pull in new[] { 0.2f, 0.45f, 0.9f }) lab.Hold(new PadState { RightTrigger = pull }, 0.02);
         lab.Hold(new PadState { RightTrigger = 1 }, 0.6);
@@ -117,8 +116,7 @@ public class GestureTests
     }
 
     [Fact]
-    public void ATapGoesToTheActionOfThePlainPress()
-    {
+    public void ATapGoesToTheActionOfThePlainPress() {
         var (lab, ran) = Start(ControlMap.Default.WithAction(PadControl.B, Other).WithGesture(TwiceB, Mine));
         lab.Tap(PadButtons.B);
         lab.Idle(0.4);
@@ -130,10 +128,11 @@ public class GestureTests
     }
 
     [Fact]
-    public void ExtraButtonsHaveGesturesToo()
-    {
+    public void ExtraButtonsHaveGesturesToo() {
         var extra = PadControls.Extra(3);
-        var (lab, ran) = Start(ControlMap.Default.Assign(extra, PadControl.B).WithGesture(new PadGesture(GestureKind.Hold, extra), Mine));
+        var (lab, ran) = Start(
+            ControlMap.Default.Assign(extra, PadControl.B).WithGesture(new PadGesture(GestureKind.Hold, extra), Mine)
+        );
         lab.Hold(new PadState { Extras = PadControls.BitOf(extra) }, 0.6);
         lab.Idle(0.1);
         lab.Hold(new PadState { Extras = PadControls.BitOf(extra) }, 0.05);
@@ -143,12 +142,9 @@ public class GestureTests
     }
 
     [Fact]
-    public void NothingHappensLaterWhenTheControllerIsGoneOrPadShiftComesToTheFront()
-    {
-        foreach (var isGone in new[] { true, false })
-        {
-            foreach (var letGo in new[] { true, false })
-            {
+    public void NothingHappensLaterWhenTheControllerIsGoneOrPadShiftComesToTheFront() {
+        foreach (var isGone in new[] { true, false }) {
+            foreach (var letGo in new[] { true, false }) {
                 var (lab, ran) = Start((HoldB, Mine), (TwiceB, Other));
                 lab.Hold(new PadState { Buttons = PadButtons.B }, 0.05);
                 if (letGo) lab.Idle(0.05);
@@ -163,11 +159,12 @@ public class GestureTests
     }
 
     [Fact]
-    public void AButtonHeldWhileItGetsAGestureIsNotOne()
-    {
+    public void AButtonHeldWhileItGetsAGestureIsNotOne() {
         var (lab, ran) = Start(ControlMap.Default);
         lab.Hold(new PadState { RightTrigger = 1 }, 0.1);
-        lab.Lab.Settings = LabSettings.Default with { Controls = ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.RightTrigger), Mine) };
+        lab.Lab.Settings = LabSettings.Default with {
+            Controls = ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.RightTrigger), Mine)
+        };
         lab.Hold(new PadState { RightTrigger = 1 }, 1);
         lab.Idle(0.1);
         Assert.Empty(ran);
@@ -177,53 +174,81 @@ public class GestureTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void RandomPressesNeverLeaveAnythingHeld(bool hasGestures)
-    {
-        var map = !hasGestures ? ControlMap.Default : ControlMap.Default.WithGesture(HoldB, Mine).WithGesture(TwiceB, Mine).WithCombo(BThenX, Mine).WithCombo(PadCombo.Of([PadControl.LeftBumper, PadControl.A, PadControl.RightTrigger])!, Mine)
-            .WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.RightTrigger), Mine).WithCombo(PadCombo.Of([PadControl.A, PadControl.RightTrigger])!, Mine);
+    public void RandomPressesNeverLeaveAnythingHeld(bool hasGestures) {
+        var map = !hasGestures
+            ? ControlMap.Default
+            : ControlMap.Default.WithGesture(HoldB, Mine).WithGesture(TwiceB, Mine).WithCombo(BThenX, Mine).WithCombo(
+                            PadCombo.Of([PadControl.LeftBumper, PadControl.A, PadControl.RightTrigger])!, Mine
+                        )
+                        .WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.RightTrigger), Mine).WithCombo(
+                            PadCombo.Of([PadControl.A, PadControl.RightTrigger])!, Mine
+                        );
         var (lab, _) = Start(map);
         var random = new Random(7);
         PadButtons[] buttons = [PadButtons.A, PadButtons.B, PadButtons.X, PadButtons.LeftBumper];
-        for (var i = 0; i < 3000; i++)
-        {
+        for (var i = 0; i < 3000; i++) {
             var held = buttons.Where(_ => random.Next(3) == 0).Aggregate(PadButtons.None, (a, b) => a | b);
-            lab.Hold(new PadState { Buttons = held, RightTrigger = random.Next(2), LeftStick = new Vector2(random.Next(2) * 0.4f, 0) }, random.Next(1, 200) / 1000.0);
+            lab.Hold(
+                new PadState {
+                    Buttons = held, RightTrigger = random.Next(2), LeftStick = new Vector2(random.Next(2) * 0.4f, 0)
+                }, random.Next(1, 200) / 1000.0
+            );
         }
 
         lab.Idle(1);
         Assert.Contains("Primary down", lab.Log);
-        foreach (var button in new[] { "Primary", "Secondary", "Back" }) Assert.Equal(lab.Log.Count(l => l == button + " down"), lab.Log.Count(l => l == button + " up"));
+        foreach (var button in new[] { "Primary", "Secondary", "Back" })
+            Assert.Equal(lab.Log.Count(l => l == button + " down"), lab.Log.Count(l => l == button + " up"));
     }
 
     [Fact]
-    public void TheWindowButtonOnlyHasADoubleTapAndGesturesMoveWithASwap()
-    {
+    public void TheWindowButtonOnlyHasADoubleTapAndGesturesMoveWithASwap() {
         Assert.False(ControlMap.Default.Allows(PadControl.LeftBumper, GestureKind.Hold));
         Assert.True(ControlMap.Default.Allows(PadControl.LeftBumper, GestureKind.DoubleTap));
         Assert.True(ControlMap.Default.Allows(PadControl.View, GestureKind.Hold));
-        Assert.Throws<ArgumentException>(() => ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.LeftBumper), Mine));
+        Assert.Throws<ArgumentException>(() =>
+            ControlMap.Default.WithGesture(new PadGesture(GestureKind.Hold, PadControl.LeftBumper), Mine)
+        );
         var hold = new PadGesture(GestureKind.Hold, PadControl.RightBumper);
-        var swapped = ControlMap.Default.WithGesture(hold, Mine).WithCombo(BThenX, Other).Assign(PadControl.LeftBumper, PadControl.RightBumper).Assign(PadControl.A, PadControl.B);
+        var swapped = ControlMap.Default.WithGesture(hold, Mine).WithCombo(BThenX, Other)
+                                .Assign(PadControl.LeftBumper, PadControl.RightBumper)
+                                .Assign(PadControl.A, PadControl.B);
         Assert.Equal(Mine, swapped.ActionOf(hold with { Control = PadControl.LeftBumper }));
         Assert.Equal(Other, swapped.ActionOf(PadCombo.Of([PadControl.A, PadControl.X])!));
     }
 
     [Fact]
-    public void TheyAreSavedAndSharedAndBadOnesAreRefused()
-    {
-        var map = ControlMap.Default.WithGesture(HoldB, Mine).WithGesture(TwiceB, "padshift:copy").WithCombo(PadCombo.Of([PadControls.Extra(9), PadControl.A, PadControl.A])!, Other);
+    public void TheyAreSavedAndSharedAndBadOnesAreRefused() {
+        var map = ControlMap.Default.WithGesture(HoldB, Mine).WithGesture(TwiceB, "padshift:copy").WithCombo(
+            PadCombo.Of([PadControls.Extra(9), PadControl.A, PadControl.A])!, Other
+        );
         var profile = new LabConfiguration("x", Abilities.Jumps, LabSettings.Default with { Controls = map });
         Assert.Equal(map, ConfigurationFormat.Read(ConfigurationFormat.Write(profile)).Settings.Controls);
         Assert.Equal(map, ShareCode.Read(ShareCode.Write(profile)).Settings.Controls);
         Assert.DoesNotContain("gestures", ConfigurationFormat.Write(profile with { Settings = LabSettings.Default }));
 
-        foreach (var bad in new[] { "hold:left_bumper", "hold:left_stick", "hold:a+b", "together:a", "together:b+a", "together:a+a", "together:a+b+x", "hold:", "triple:a", "hold:a:b", "together:a+nope" })
-        {
-            Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read("""{"version":7,"model":"hybrid","gestures":{"GESTURE":"user:action/00ff"}}""".Replace("GESTURE", bad)));
+        foreach (var bad in new[] {
+                     "hold:left_bumper", "hold:left_stick", "hold:a+b", "together:a", "together:b+a", "together:a+a",
+                     "together:a+b+x", "hold:", "triple:a", "hold:a:b", "together:a+nope"
+                 }) {
+            Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read(
+                    """{"version":7,"model":"hybrid","gestures":{"GESTURE":"user:action/00ff"}}""".Replace(
+                        "GESTURE", bad
+                    )
+                )
+            );
         }
 
-        Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read("""{"version":7,"model":"hybrid","gestures":{"hold:a":"cmd /c x"}}"""));
-        var many = string.Join(",", Enumerable.Range(1, ControlMap.MostGestures + 1).Select(i => $"\"hold:extra_{i}\":\"{Mine}\""));
-        Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read("""{"version":7,"model":"hybrid","gestures":{GESTURES}}""".Replace("GESTURES", many)));
+        Assert.Throws<ConfigurationFormatException>(() =>
+            ConfigurationFormat.Read("""{"version":7,"model":"hybrid","gestures":{"hold:a":"cmd /c x"}}""")
+        );
+        var many = string.Join(
+            ",", Enumerable.Range(1, ControlMap.MostGestures + 1).Select(i => $"\"hold:extra_{i}\":\"{Mine}\"")
+        );
+        Assert.Throws<ConfigurationFormatException>(() =>
+            ConfigurationFormat.Read(
+                """{"version":7,"model":"hybrid","gestures":{GESTURES}}""".Replace("GESTURES", many)
+            )
+        );
     }
 }

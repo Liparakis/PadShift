@@ -8,13 +8,11 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Session;
 
-public class LabSessionTests
-{
+public class LabSessionTests {
     private const PadButtons StopButtons = PadButtons.View | PadButtons.Menu;
 
     [Fact]
-    public void TriggerHoldsAndReleasesForDragging()
-    {
+    public void TriggerHoldsAndReleasesForDragging() {
         var lab = new SessionHarness();
         lab.Hold(new PadState { RightTrigger = 0.9f }, 0.3);
         Assert.Equal(["Primary down"], lab.Log);
@@ -29,16 +27,20 @@ public class LabSessionTests
     [InlineData("stop")]
     [InlineData("fullscreen")]
     [InlineData("shutdown")]
-    public void HeldClickIsAlwaysReleased(string cause)
-    {
+    public void HeldClickIsAlwaysReleased(string cause) {
         var lab = new SessionHarness();
         var pulling = new PadState { RightTrigger = 1 };
         lab.Hold(pulling, 0.1);
-        switch (cause)
-        {
+        switch (cause) {
             case "disconnect": lab.Hold(null); break;
-            case "stop": lab.Lab.ToggleStopped(); lab.Hold(pulling); break;
-            case "fullscreen": lab.Desktop.IsFullscreenAppActive = true; lab.Hold(pulling); break;
+            case "stop":
+                lab.Lab.ToggleStopped();
+                lab.Hold(pulling);
+                break;
+            case "fullscreen":
+                lab.Desktop.IsFullscreenAppActive = true;
+                lab.Hold(pulling);
+                break;
             default: lab.Lab.Shutdown(); break;
         }
 
@@ -47,8 +49,7 @@ public class LabSessionTests
 
     // The platform reports no controller while the screen is locked.
     [Fact]
-    public void WhatIsHeldOnTheLockScreenDoesNothingAfterIt()
-    {
+    public void WhatIsHeldOnTheLockScreenDoesNothingAfterIt() {
         var lab = new SessionHarness();
         var held = new PadState { RightTrigger = 1, Buttons = PadButtons.X };
         lab.Hold(new PadState { RightTrigger = 1 }, 0.1);
@@ -64,8 +65,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void WakingUpDoesNotThrowThePointer()
-    {
+    public void WakingUpDoesNotThrowThePointer() {
         var lab = new SessionHarness();
         var pushed = new PadState { LeftStick = Vector2.UnitX };
         lab.Hold(pushed, 0.05);
@@ -76,8 +76,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void HoldingTheStopGestureAsksOnceForTheOriginalControlsAndRunsAgain()
-    {
+    public void HoldingTheStopGestureAsksOnceForTheOriginalControlsAndRunsAgain() {
         var lab = new SessionHarness();
         var asked = new List<LabCommand>();
         lab.Lab.CommandRequested += asked.Add;
@@ -92,10 +91,10 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void StopGestureWorksWithEveryMixAndResumesWithoutStrayInput()
-    {
-        for (var abilities = Abilities.None; abilities <= (Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps); abilities++)
-        {
+    public void StopGestureWorksWithEveryMixAndResumesWithoutStrayInput() {
+        for (var abilities = Abilities.None;
+             abilities <= (Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps);
+             abilities++) {
             var lab = new SessionHarness(abilities);
             lab.Hold(new PadState { Buttons = StopButtons }, 1.1);
             Assert.Equal(SessionState.Stopped, lab.Lab.View.State);
@@ -110,8 +109,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void FullscreenAppSilencesUntilSummoned()
-    {
+    public void FullscreenAppSilencesUntilSummoned() {
         var lab = new SessionHarness();
         lab.Desktop.IsFullscreenAppActive = true;
         lab.Tap(PadButtons.A);
@@ -121,8 +119,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void ChangedTargetIsNotClicked()
-    {
+    public void ChangedTargetIsNotClicked() {
         var lab = Hybrid();
         lab.Tap(PadButtons.Right);
         lab.Discovery.Check = CheckResult.Changed;
@@ -132,8 +129,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void TargetThatCannotBeCheckedInTimeIsNotClicked()
-    {
+    public void TargetThatCannotBeCheckedInTimeIsNotClicked() {
         var lab = Hybrid();
         lab.Tap(PadButtons.Right);
         lab.Discovery.Check = CheckResult.Pending;
@@ -144,8 +140,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void QuickPullStillClicksOnceTheCheckPasses()
-    {
+    public void QuickPullStillClicksOnceTheCheckPasses() {
         var lab = Hybrid();
         lab.Tap(PadButtons.Right);
         lab.Discovery.Check = CheckResult.Pending;
@@ -157,8 +152,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void PointerPlacedByHandClicksWithoutACheck()
-    {
+    public void PointerPlacedByHandClicksWithoutACheck() {
         var lab = Hybrid();
         lab.Tap(PadButtons.Right);
         lab.Discovery.Check = CheckResult.Changed;
@@ -168,10 +162,11 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void RingFollowsThePointerHoweverItMoved()
-    {
+    public void RingFollowsThePointerHoweverItMoved() {
         var lab = new SessionHarness(Abilities.Jumps);
-        lab.Discovery.Current = SessionHarness.MakeScene(SessionHarness.MakeTarget("a", 480, 490, 200), SessionHarness.MakeTarget("b", 800, 490));
+        lab.Discovery.Current = SessionHarness.MakeScene(
+            SessionHarness.MakeTarget("a", 480, 490, 200), SessionHarness.MakeTarget("b", 800, 490)
+        );
         lab.Hold(new PadState { LeftStick = new Vector2(0.3f, 0) }, 0.05);
         Assert.Equal("a", lab.Lab.View.Highlight?.Id);
 
@@ -190,8 +185,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void RingDoesNotFollowTheMouseOnceReadingHasStopped()
-    {
+    public void RingDoesNotFollowTheMouseOnceReadingHasStopped() {
         var lab = Hybrid();
         lab.Tap(PadButtons.Right);
         var landed = lab.Desktop.PointerPosition;
@@ -203,8 +197,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void JumpWaitsForAWindowBeingReadAndThenMoves()
-    {
+    public void JumpWaitsForAWindowBeingReadAndThenMoves() {
         var lab = new SessionHarness(Abilities.Jumps);
         lab.Tap(PadButtons.Right);
         Assert.True(lab.Discovery.Demand.Wanted);
@@ -216,8 +209,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void WindowWithoutTargetsGetsArrowKeys()
-    {
+    public void WindowWithoutTargetsGetsArrowKeys() {
         var lab = new SessionHarness(Abilities.Jumps);
         lab.Discovery.Current = SessionHarness.MakeScene();
         lab.Tap(PadButtons.Down);
@@ -225,16 +217,14 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void CursorModelNeverAsksForDiscovery()
-    {
+    public void CursorModelNeverAsksForDiscovery() {
         var lab = new SessionHarness();
         lab.Hold(new PadState { LeftStick = Vector2.One, Buttons = PadButtons.Up, LeftTrigger = 1 }, 0.5);
         Assert.False(lab.Discovery.Demand.Wanted);
     }
 
     [Fact]
-    public void DiscoveryStopsAfterIdle()
-    {
+    public void DiscoveryStopsAfterIdle() {
         var lab = Hybrid();
         lab.Tap(PadButtons.Right);
         Assert.True(lab.Discovery.Demand.Wanted);
@@ -243,8 +233,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void BackIsATapAndEscapeIsAHold()
-    {
+    public void BackIsATapAndEscapeIsAHold() {
         var lab = new SessionHarness();
         lab.Tap(PadButtons.B);
         Assert.Equal(["Back down", "Back up"], lab.Log);
@@ -255,8 +244,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void FirstPushChoosesTheCornerAndTheNextResizes()
-    {
+    public void FirstPushChoosesTheCornerAndTheNextResizes() {
         var lab = new SessionHarness();
         var held = new PadState { Buttons = PadButtons.LeftBumper };
         var push = held with { RightStick = new Vector2(0.7f, 0.7f) };
@@ -271,8 +259,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void MaximizedWindowIsRestoredOnceBeforeItMoves()
-    {
+    public void MaximizedWindowIsRestoredOnceBeforeItMoves() {
         var lab = new SessionHarness();
         var full = new PixelRect(0, 0, 1920, 1080);
         lab.Desktop.Window = new ActiveWindow(1, full, true);
@@ -290,8 +277,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void UncontrollableWindowIsReported()
-    {
+    public void UncontrollableWindowIsReported() {
         var lab = new SessionHarness();
         lab.Desktop.Window = null;
         lab.Hold(new PadState { Buttons = PadButtons.LeftBumper });
@@ -300,8 +286,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void HeldModifierIsShownUntilReleasedOrStopped()
-    {
+    public void HeldModifierIsShownUntilReleasedOrStopped() {
         const PadButtons modifier = PadButtons.LeftBumper;
         const InputLayer layer = InputLayer.Window;
         var lab = Hybrid();
@@ -315,19 +300,17 @@ public class LabSessionTests
         Assert.Equal(InputLayer.Base, lab.Lab.View.Layer);
     }
 
-    private static SessionHarness Hybrid()
-    {
+    private static SessionHarness Hybrid() {
         var lab = new SessionHarness(Abilities.Jumps);
         lab.Discovery.Current = SessionHarness.MakeScene(
-            SessionHarness.MakeTarget("a", 700, 490), SessionHarness.MakeTarget("b", 900, 490));
+            SessionHarness.MakeTarget("a", 700, 490), SessionHarness.MakeTarget("b", 900, 490)
+        );
         return lab;
     }
 
     [Fact]
-    public void APracticeTargetHoldsThePointerInPadShiftsOwnWindow()
-    {
-        float Travel(Abilities abilities)
-        {
+    public void APracticeTargetHoldsThePointerInPadShiftsOwnWindow() {
+        float Travel(Abilities abilities) {
             var lab = new SessionHarness();
             lab.Lab.IsAppInFront = true;
             var item = SessionHarness.MakeTarget("a", 505, 440, 200, 120);
@@ -341,8 +324,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void AProfileThatChangesInMidPressWaitsForTheButtonsToBeLetGo()
-    {
+    public void AProfileThatChangesInMidPressWaitsForTheButtonsToBeLetGo() {
         var lab = new SessionHarness();
         var swapped = lab.Lab.Settings with { Controls = ControlMap.Default.Assign(PadControl.A, PadControl.X) };
         lab.Hold(new PadState { Buttons = PadButtons.A }, 0.05);
@@ -355,8 +337,7 @@ public class LabSessionTests
     }
 
     [Fact]
-    public void WithoutJumpsTheDPadSendsArrowsEvenWithAMagnet()
-    {
+    public void WithoutJumpsTheDPadSendsArrowsEvenWithAMagnet() {
         var lab = new SessionHarness(Abilities.Magnet);
         lab.Discovery.Current = SessionHarness.MakeScene(SessionHarness.MakeTarget("a", 700, 490));
         lab.Tap(PadButtons.Right);

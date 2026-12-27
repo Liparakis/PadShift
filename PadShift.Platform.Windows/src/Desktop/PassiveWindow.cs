@@ -3,8 +3,7 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>Window styles that keep PadShift's own windows from getting in the way.</summary>
-public static class PassiveWindow
-{
+public static class PassiveWindow {
     private const nint Topmost = -1;
     private const uint KeepPlaceNoActivate = 0x0001 | 0x0002 | 0x0010;
 
@@ -22,5 +21,7 @@ public static class PassiveWindow
     public static void BringToTop(nint window) => Win32.SetWindowPos(window, Topmost, 0, 0, 0, 0, KeepPlaceNoActivate);
 
     private static void AddStyles(nint window, long styles) =>
-        Win32.SetWindowLongPtr(window, Win32.GwlExStyle, (nint)((long)Win32.GetWindowLongPtr(window, Win32.GwlExStyle) | styles));
+        Win32.SetWindowLongPtr(
+            window, Win32.GwlExStyle, (nint) ((long) Win32.GetWindowLongPtr(window, Win32.GwlExStyle) | styles)
+        );
 }

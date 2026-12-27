@@ -5,20 +5,19 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Session;
 
-public class TextSelectionTests
-{
+public class TextSelectionTests {
     private readonly SessionHarness _lab = new(Abilities.Jumps);
 
-    public TextSelectionTests()
-    {
-        _lab.Lab.Settings = LabSettings.Default with { Controls = ControlMap.Default.WithAction(PadControl.Menu, BuiltInActions.SelectText) };
+    public TextSelectionTests() {
+        _lab.Lab.Settings = LabSettings.Default with {
+            Controls = ControlMap.Default.WithAction(PadControl.Menu, BuiltInActions.SelectText)
+        };
         _lab.Idle();
         Tap(PadButtons.Menu);
     }
 
     [Fact]
-    public void TheDPadExtendsByWordsAndLines()
-    {
+    public void TheDPadExtendsByWordsAndLines() {
         Tap(PadButtons.Right);
         Tap(PadButtons.Left);
         Tap(PadButtons.Up);
@@ -28,16 +27,14 @@ public class TextSelectionTests
     }
 
     [Fact]
-    public void ThePrecisionTriggerSelectsLetters()
-    {
+    public void ThePrecisionTriggerSelectsLetters() {
         _lab.Hold(new PadState { LeftTrigger = 1 }, 0.05);
         _lab.Hold(new PadState { LeftTrigger = 1, Buttons = PadButtons.Right }, 0.05);
         Assert.Equal(["SelectRight"], _lab.Log);
     }
 
     [Fact]
-    public void BackOnlyEndsIt()
-    {
+    public void BackOnlyEndsIt() {
         Tap(PadButtons.B);
         Assert.Empty(_lab.Log);
         Tap(PadButtons.B);
@@ -48,8 +45,7 @@ public class TextSelectionTests
     }
 
     [Fact]
-    public void CopyingUsesItAndEndsIt()
-    {
+    public void CopyingUsesItAndEndsIt() {
         _lab.Hold(new PadState { Buttons = PadButtons.X }, 0.6);
         _lab.Idle(0.3);
         Tap(PadButtons.B);
@@ -57,8 +53,7 @@ public class TextSelectionTests
     }
 
     [Fact]
-    public void AskingAgainOrLosingTheControllerEndsIt()
-    {
+    public void AskingAgainOrLosingTheControllerEndsIt() {
         Tap(PadButtons.Menu);
         Tap(PadButtons.B);
         Assert.Equal(["Back down", "Back up"], _lab.Log);
@@ -73,8 +68,7 @@ public class TextSelectionTests
     }
 
     [Fact]
-    public void OnPlainTextItStartsWithTheWordUnderThePointer()
-    {
+    public void OnPlainTextItStartsWithTheWordUnderThePointer() {
         Tap(PadButtons.Menu);
         _lab.Discovery.Current = SessionHarness.MakeScene(SessionHarness.MakeTarget("link", 900, 700));
         Tap(PadButtons.Menu);
@@ -91,14 +85,12 @@ public class TextSelectionTests
     [InlineData("changed since it was read")]
     [InlineData("not read")]
     [InlineData("nothing found")]
-    public void AnywhereElseItNeverClicks(string where)
-    {
+    public void AnywhereElseItNeverClicks(string where) {
         Tap(PadButtons.Menu);
         var at = where == "on an item" ? 480 : 900;
         var scene = SessionHarness.MakeScene(SessionHarness.MakeTarget("item", at, at));
         var window = scene.Windows[0];
-        window = where switch
-        {
+        window = where switch {
             "in the title bar" => window with { HasTitleBar = true, Bounds = window.Bounds with { Top = 480 } },
             "changed since it was read" => window with { IsSuspect = true },
             "not read" => window with { IsRead = false },
@@ -111,8 +103,7 @@ public class TextSelectionTests
         Assert.Contains("Selecting", _lab.Lab.View.Notice?.Text);
     }
 
-    private void Tap(PadButtons button)
-    {
+    private void Tap(PadButtons button) {
         _lab.Tap(button);
         _lab.Idle(0.6);
     }

@@ -6,10 +6,8 @@ using PadShift.Core.Typing;
 
 namespace PadShift.Core.Tests.Typing;
 
-public class OnScreenKeyboardTests
-{
-    private static SessionHarness Typing()
-    {
+public class OnScreenKeyboardTests {
+    private static SessionHarness Typing() {
         var lab = new SessionHarness(Abilities.Jumps);
         lab.Tap(PadButtons.Y);
         Assert.NotNull(lab.Lab.View.Keyboard);
@@ -18,24 +16,22 @@ public class OnScreenKeyboardTests
     }
 
     // Walks to a key the way a user would.
-    private static void Type(SessionHarness lab, string text)
-    {
-        foreach (var letter in text)
-        {
+    private static void Type(SessionHarness lab, string text) {
+        foreach (var letter in text) {
             var (row, index) = Find(letter);
-            for (var i = 0; i < 30 && lab.Lab.View.Keyboard!.Row != row; i++) lab.Tap(lab.Lab.View.Keyboard.Row < row ? PadButtons.Down : PadButtons.Up);
-            for (var i = 0; i < 30 && lab.Lab.View.Keyboard!.Index != index; i++) lab.Tap(lab.Lab.View.Keyboard.Index < index ? PadButtons.Right : PadButtons.Left);
+            for (var i = 0; i < 30 && lab.Lab.View.Keyboard!.Row != row; i++)
+                lab.Tap(lab.Lab.View.Keyboard.Row < row ? PadButtons.Down : PadButtons.Up);
+            for (var i = 0; i < 30 && lab.Lab.View.Keyboard!.Index != index; i++)
+                lab.Tap(lab.Lab.View.Keyboard.Index < index ? PadButtons.Right : PadButtons.Left);
             lab.Tap(PadButtons.A);
         }
     }
 
-    private static (int Row, int Index) Find(char letter)
-    {
-        for (var row = 0; row < KeyboardLayout.Rows.Count; row++)
-        {
-            for (var i = 0; i < KeyboardLayout.Rows[row].Count; i++)
-            {
-                if (KeyboardLayout.Rows[row][i] is { Kind: KeyKind.Character } key && FakeDesktop.Letter(key.ScanCode) == letter) return (row, i);
+    private static (int Row, int Index) Find(char letter) {
+        for (var row = 0; row < KeyboardLayout.Rows.Count; row++) {
+            for (var i = 0; i < KeyboardLayout.Rows[row].Count; i++) {
+                if (KeyboardLayout.Rows[row][i] is { Kind: KeyKind.Character } key &&
+                    FakeDesktop.Letter(key.ScanCode) == letter) return (row, i);
             }
         }
 
@@ -43,18 +39,17 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void EveryRowIsFullAndHasNoOverlap()
-    {
-        Assert.All(KeyboardLayout.Rows, row =>
-        {
-            Assert.Equal(KeyboardLayout.Columns, row.Sum(k => k.Width));
-            Assert.All(row.Zip(row.Skip(1)), pair => Assert.Equal(pair.First.X + pair.First.Width, pair.Second.X));
-        });
+    public void EveryRowIsFullAndHasNoOverlap() {
+        Assert.All(
+            KeyboardLayout.Rows, row => {
+                Assert.Equal(KeyboardLayout.Columns, row.Sum(k => k.Width));
+                Assert.All(row.Zip(row.Skip(1)), pair => Assert.Equal(pair.First.X + pair.First.Width, pair.Second.X));
+            }
+        );
     }
 
     [Fact]
-    public void LettersAreTypedAndThePointerStaysWhereItIs()
-    {
+    public void LettersAreTypedAndThePointerStaysWhereItIs() {
         var lab = Typing();
         var pointer = lab.Desktop.PointerPosition;
         Type(lab, "hey");
@@ -65,8 +60,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void ShiftSelectsAndHoldingKeepsMoving()
-    {
+    public void ShiftSelectsAndHoldingKeepsMoving() {
         var lab = Typing();
         lab.Hold(new PadState { LeftTrigger = 1, Buttons = PadButtons.LeftBumper }, 1);
         Assert.True(lab.Log.Count > 3);
@@ -74,8 +68,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void APasswordIsNeitherKeptNorSuggested()
-    {
+    public void APasswordIsNeitherKeptNorSuggested() {
         var lab = Typing();
         Type(lab, "th");
         Assert.NotEmpty(lab.Lab.View.Keyboard!.Words);
@@ -90,15 +83,15 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void GreekWordsAreFoundWithoutAccentsAndWrittenWithThem()
-    {
+    public void GreekWordsAreFoundWithoutAccentsAndWrittenWithThem() {
         var lab = Typing();
         lab.Desktop.IsGreek = true;
         // Keys of the Latin letters: ε ι μ.
         Type(lab, "eim");
         Assert.Contains("είμαι", lab.Lab.View.Keyboard!.Words);
         for (var i = 0; i < 9 && lab.Lab.View.Keyboard!.Row != -1; i++) lab.Tap(PadButtons.Up);
-        for (var i = 0; i < 3 && lab.Lab.View.Keyboard!.Words[lab.Lab.View.Keyboard.Index] != "είμαι"; i++) lab.Tap(PadButtons.Right);
+        for (var i = 0; i < 3 && lab.Lab.View.Keyboard!.Words[lab.Lab.View.Keyboard.Index] != "είμαι"; i++)
+            lab.Tap(PadButtons.Right);
         lab.Log.Clear();
         lab.Tap(PadButtons.A);
         Assert.Equal(["Backspace", "Backspace", "text ίμαι "], lab.Log);
@@ -109,16 +102,17 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void ButtonsHaveTheirTypingJobs()
-    {
+    public void ButtonsHaveTheirTypingJobs() {
         var lab = Typing();
-        foreach (var button in (PadButtons[])[PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu, PadButtons.RightStick]) lab.Tap(button);
+        foreach (var button in (PadButtons[]) [
+                     PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu,
+                     PadButtons.RightStick
+                 ]) lab.Tap(button);
         Assert.Equal(["Backspace", "Space", "Left", "Right", "Enter", "Delete"], lab.Log);
     }
 
     [Fact]
-    public void ShiftWorksHeldOnceAndLocked()
-    {
+    public void ShiftWorksHeldOnceAndLocked() {
         var lab = Typing();
         lab.Hold(new PadState { LeftTrigger = 1 }, 0.05);
         lab.Hold(new PadState { LeftTrigger = 1, Buttons = PadButtons.A }, 0.05);
@@ -136,8 +130,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void ASuggestionFinishesTheWordAndNothingIsKept()
-    {
+    public void ASuggestionFinishesTheWordAndNothingIsKept() {
         var lab = Typing();
         Type(lab, "tomo");
         Assert.Equal("tomorrow", Assert.Single(lab.Lab.View.Keyboard!.Words));
@@ -154,8 +147,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void ErasingAlsoShortensTheWordBeingGuessed()
-    {
+    public void ErasingAlsoShortensTheWordBeingGuessed() {
         var lab = Typing();
         Type(lab, "tomx");
         Assert.Empty(lab.Lab.View.Keyboard!.Words);
@@ -164,8 +156,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void HoldingXKeepsErasingAndStopsWithIt()
-    {
+    public void HoldingXKeepsErasingAndStopsWithIt() {
         var lab = Typing();
         lab.Hold(new PadState { Buttons = PadButtons.X }, 1);
         Assert.InRange(lab.Log.Count(l => l == "Backspace"), 8, 20);
@@ -176,8 +167,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void ClosingItDoesNotAlsoGoBackAndGivesTheButtonsBack()
-    {
+    public void ClosingItDoesNotAlsoGoBackAndGivesTheButtonsBack() {
         var lab = Typing();
         lab.Hold(new PadState { Buttons = PadButtons.B }, 1);
         lab.Idle(0.1);
@@ -188,8 +178,7 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void ItClosesWhenTheControllerIsGoneOrPadShiftComesToTheFront()
-    {
+    public void ItClosesWhenTheControllerIsGoneOrPadShiftComesToTheFront() {
         var lab = Typing();
         lab.Hold(null, 0.05);
         Assert.Null(lab.Lab.View.Keyboard);
@@ -200,14 +189,12 @@ public class OnScreenKeyboardTests
     }
 
     [Fact]
-    public void EveryDirectionAlwaysReachesAKey()
-    {
+    public void EveryDirectionAlwaysReachesAKey() {
         var lab = Typing();
         Type(lab, "th");
         var random = new Random(1);
         PadButtons[] ways = [PadButtons.Up, PadButtons.Down, PadButtons.Left, PadButtons.Right];
-        for (var i = 0; i < 500; i++)
-        {
+        for (var i = 0; i < 500; i++) {
             lab.Tap(ways[random.Next(4)]);
             var view = lab.Lab.View.Keyboard!;
             Assert.InRange(view.Index, 0, (view.Row < 0 ? view.Words.Count : KeyboardLayout.Rows[view.Row].Count) - 1);
