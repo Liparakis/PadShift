@@ -162,13 +162,13 @@ public sealed class AppUpdatesTests : IDisposable
 
     private sealed class FakeGitHub : IFileDownloader
     {
-        private readonly List<(string Version, bool IsBeta, byte[] Package)> _releases = [];
+        private readonly List<(string Version, bool IsBeta, byte[] Package, DateTime At)> _releases = [];
 
         public int Requests { get; private set; }
         public bool IsDown { get; set; }
         public bool IsDamaged { get; set; }
 
-        public void Publish(string version, bool isBeta) => _releases.Insert(0, (version, isBeta, Encoding.UTF8.GetBytes("package " + version)));
+        public void Publish(string version, bool isBeta) => _releases.Add((version, isBeta, Encoding.UTF8.GetBytes("package " + version), new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(_releases.Count)));
 
         public Task DownloadFile(string url, string targetFile, Action<int> progress, IDictionary<string, string>? headers, double timeout, CancellationToken cancelToken)
         {
@@ -178,7 +178,7 @@ public sealed class AppUpdatesTests : IDisposable
 
         public Task<byte[]> DownloadBytes(string url, IDictionary<string, string>? headers, double timeout)
         {
-            var (version, _, package) = Find(url);
+            var (version, _, package, _) = Find(url);
             return Task.FromResult(JsonSerializer.SerializeToUtf8Bytes(new
             {
                 Assets = new[] { new { PackageId = "PadShift", Version = version, Type = "Full", FileName = NameOf(version), SHA1 = Convert.ToHexString(SHA1.HashData(package)), SHA256 = Convert.ToHexString(SHA256.HashData(package)), Size = package.Length } },
@@ -190,16 +190,17 @@ public sealed class AppUpdatesTests : IDisposable
             Count();
             Assert.StartsWith("https://api.github.com/repos/Liparakis/PadShift/releases?", url);
             var most = int.Parse(url.Split("per_page=")[1].Split('&')[0]);
-            return Task.FromResult(JsonSerializer.Serialize(_releases.Take(most).Select(r => new
+            // GitHub does not list the newest first: on 2026-12-27 it put beta.10 below beta.7.
+            return Task.FromResult(JsonSerializer.Serialize(_releases.OrderByDescending(r => r.Version, StringComparer.Ordinal).Take(most).Select(r => new
             {
-                name = r.Version, prerelease = r.IsBeta, published_at = DateTime.UtcNow,
+                name = r.Version, prerelease = r.IsBeta, published_at = r.At,
                 assets = new[] { "releases.win.json", NameOf(r.Version) }.Select(n => new { name = n, url = $"https://x/{r.Version}/{n}", browser_download_url = $"https://x/{r.Version}/{n}", content_type = "x" }),
             })));
         }
 
         private static string NameOf(string version) => $"PadShift-{version}-full.nupkg";
 
-        private (string Version, bool IsBeta, byte[] Package) Find(string url)
+        private (string Version, bool IsBeta, byte[] Package, DateTime At) Find(string url)
         {
             Count();
             return _releases.Single(r => url.Contains($"/{r.Version}/", StringComparison.Ordinal));
