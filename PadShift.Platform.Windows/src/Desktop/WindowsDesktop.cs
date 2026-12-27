@@ -13,7 +13,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
     private const uint AsyncMoveFlags = 0x4000 | 0x0004 | 0x0010;
     private const int CommandMaximize = 3, CommandMinimize = 6, CommandRestore = 9;
     private const double LongestWaitForApp = 0.1;
-    private const ushort AltKey = 0x12, UnassignedKey = 0xE8;
+    private const ushort AltKey = 0x12, EscapeKey = 0x1B, UnassignedKey = 0xE8;
     private const int MostFrontTries = 3;
     private const uint CloseMessage = 0x0010;
 
@@ -167,6 +167,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable
         }
 
         _wanted.Tries--;
+        // The Start menu keeps the front until it is closed.
+        if (AppWindows.NameOf(Win32.GetForegroundWindow()) is "startmenuexperiencehost" or "searchhost") _sender.PressKeys([EscapeKey]);
         _sender.PressKeys([AltKey, UnassignedKey]);
         Win32.SetForegroundWindow(_wanted.Window);
     }
