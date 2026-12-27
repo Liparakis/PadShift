@@ -164,7 +164,7 @@ Measured on 2026-12-27 on a Ryzen 7 5700X with a Radeon RX 6700 XT. Release buil
 - Measure processor use only after a few seconds of the same work, and in processor cycles. .NET compiles busy code again at first, which made one tiny moving square look like 20% of a core instead of 1.6%. Windows' own count of processor time also showed up to four times too much, since it counts in steps of 15.6 ms.
 - The controller pictures are cut to what they show. In the tray nothing drawn is kept.
 - Calls into another app, tried on the Claude app: one read of about 220 to 450 calls when PadShift starts being used, then none while the app does not change. 99 of 100 answers of the app within 0.16 to 0.25 ms with reading off, 0.21 to 0.32 ms on, five times each. Longest 0.63 and 0.88 ms. The first read of all stalled it once for 9.3 ms.
-- Not measured: the whole installed app after these changes.
+- The whole app, used with a DualSense for about a minute after opening: 49 to 53 MB, at most 57 MB, and 7 MB for the helper that releases held buttons. The user found it smooth. Not measured: hours of use, and other PCs.
 
 ## Design
 
