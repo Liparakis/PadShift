@@ -1,6 +1,6 @@
 # Translating PadShift
 
-Every text in PadShift comes from [english.json](../PadShift.Core/src/Languages/english.json). A translation is a copy of that file in another language. You need a text editor and no programming.
+Every text in PadShift comes from [english.json](../PadShift.Core/assets/languages/english.json). A translation is a copy of that file in another language. You need a text editor and no programming.
 
 ## Try it
 
@@ -25,4 +25,4 @@ A language file only holds text. It cannot run anything.
 
 ## Share it
 
-Put your file into `PadShift.Core/src/Languages` in a pull request. The tests check that it can be read. Once it is accepted, everyone gets it with the next version. You can also send the file to someone, who puts it into the same folder.
+Put your file into `PadShift.Core/assets/languages` in a pull request. The tests check that it can be read. Once it is accepted, everyone gets it with the next version. You can also send the file to someone, who puts it into the same folder.
