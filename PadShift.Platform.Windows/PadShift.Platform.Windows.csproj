@@ -9,6 +9,10 @@
     <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
     <PackageReference Include="Velopack" Version="1.2.0" />
     <ProjectReference Include="../PadShift.Core/PadShift.Core.csproj" />
+    <!-- Only the messages. The voice process itself is started, never referenced. -->
+    <ProjectReference Include="../PadShift.Voice/PadShift.Voice.csproj" />
+    <!-- Where the voice program of this version is, and its fingerprint. See release.ps1. -->
+    <AssemblyMetadata Include="VoiceArchive" Value="$(VoiceArchive)" Condition="'$(VoiceArchive)' != ''" />
     <InternalsVisibleTo Include="PadShift.Platform.Windows.Tests" />
   </ItemGroup>
 </Project>

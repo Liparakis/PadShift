@@ -10,6 +10,11 @@ Work by others that PadShift uses. Each entry must also be shown inside the app 
 | [xbox_360_joystick_3d_scan](https://sketchfab.com/3d-models/xbox-360-joystick-3d-scan-d017ff95fc8940e8bc702e9a86685354) | [ap-school](https://sketchfab.com/ap-school) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Same as the Xbox scan, with fewer triangles and with names and stickers smoothed away |
 | [Nintendo Switch Pro Controller](https://sketchfab.com/3d-models/nintendo-switch-pro-controller-7b739b6bde5445e3ba4b861ed84fdfdf) | wdwadwadawfef4tr454feewdf | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Same as the Xbox scan |
 | [Nintendo Switch console](https://sketchfab.com/3d-models/nintendo-switch-console-433f1c9eb2a14c9da8c5835e4f35714e) | eltayerkebulan | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Used only the Joy-Cons, enlarged their shoulder buttons, joined them with a plain middle, and removed letters and logos |
+| [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3), as [converted for sherpa-onnx](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8) | NVIDIA | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Nothing. Downloaded by those who use voice in English |
+| [Whisper large v3 turbo](https://huggingface.co/ggerganov/whisper.cpp) | OpenAI, converted by Georgi Gerganov | MIT | Nothing. Downloaded by those who use voice in Greek |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | k2-fsa | Apache 2.0 | Nothing. In the voice program |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) | Microsoft | MIT | Nothing. In the voice program |
+| [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and [Whisper.net](https://github.com/sandrohanea/whisper.net) | Georgi Gerganov, Sandro Hanea | MIT | Nothing. In the voice program |
 
 The licence covers an author's 3D model. It does not cover Sony's, Microsoft's or Nintendo's designs or trademarks.
 

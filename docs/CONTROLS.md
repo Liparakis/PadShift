@@ -166,6 +166,15 @@ In every style: Menu is Enter, right stick click is Delete, and left stick click
 
 In a password field nothing is kept or suggested. PadShift asks the focused app five times a second whether its field is for a password, only while the keyboard is open, and never reads the text. Until the app answers, the field counts as one for a password, so an app that never answers has no suggestions.
 
+## Voice
+
+Two actions that any button can have. No button has them from the start, and a language has to be downloaded first in **Settings > Voice**.
+
+- **Type by voice** types what is said where the text cursor is. Never in a password field, and never Enter.
+- **Voice command** does the action whose name is said, such as "copy" or "close this window". It has to be the whole phrase. Closing a window, scripts and sequences ask: press the same button again within 8 seconds.
+- Hold the button while talking. Or tap it, and it stops when you stop talking. Pressing it again also ends it.
+- A sign on screen shows while the microphone is on. See [VOICE.md](VOICE.md).
+
 ## Custom actions
 
 Any button except the sticks can run an action of the user's own instead of its usual job. See [ACTIONS.md](ACTIONS.md).

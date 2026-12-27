@@ -7,6 +7,15 @@ $PSNativeCommandUseErrorActionPreference = $true
 $folder = Join-Path $PSScriptRoot 'release'
 $app = Join-Path $folder 'app'
 if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
+# The voice program is a download of its own, for those who want it. PadShift only starts the one with this fingerprint.
+$voice = Join-Path $folder 'voice'
+$archive = Join-Path $folder 'PadShift-voice.zip'
+dotnet publish (Join-Path $PSScriptRoot 'PadShift.Platform.Windows.Voice') -c Release -r win-x64 --self-contained false -p:Version=$Version -o $voice --nologo
+Get-ChildItem $voice -Filter *.pdb | Remove-Item
+Compress-Archive (Join-Path $voice '*') $archive -CompressionLevel Optimal
+$print = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+# Through the environment, since the command line would split it.
+$env:VoiceArchive = "https://github.com/Liparakis/PadShift/releases/download/v$Version/|PadShift-voice.zip|$((Get-Item $archive).Length)|$print"
 dotnet publish (Join-Path $PSScriptRoot 'PadShift.Lab') -c Release -r win-x64 --self-contained false -p:Version=$Version -o $app --nologo
 Get-ChildItem $app -Filter *.pdb | Remove-Item
 dotnet tool restore
@@ -15,4 +24,6 @@ dotnet tool restore
 dotnet vpk pack --packId PadShift --packTitle PadShift --packAuthors 'Stylon Enterprises' --packVersion $Version `
     --packDir $app --mainExe PadShift.Lab.exe --framework net10.0-x64-runtime --icon (Join-Path $PSScriptRoot 'PadShift.Lab/padshift.ico') `
     --skipVeloAppCheck --delta None --channel win --outputDir (Join-Path $folder 'packages')
+$env:VoiceArchive = $null
+Move-Item $archive (Join-Path $folder 'packages')
 Get-ChildItem (Join-Path $folder 'packages') | ForEach-Object { '{0,6:N1} MB  {1}' -f ($_.Length / 1MB), $_.Name }

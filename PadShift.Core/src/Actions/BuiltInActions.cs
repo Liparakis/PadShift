@@ -51,6 +51,8 @@ public static class BuiltInActions
     public const string AppMute = "padshift:app_mute";
     public const string NextSoundOutput = "padshift:next_sound_output";
     public const string SelectText = "padshift:select_text";
+    public const string Dictate = "padshift:dictate";
+    public const string VoiceCommand = "padshift:voice_command";
     private const string Prefix = "padshift:";
     private const int LongestId = 64;
 
@@ -76,6 +78,7 @@ public static class BuiltInActions
         new(QuickMenu, ActionGroup.PadShift),
         new(SecondMenu, ActionGroup.PadShift),
         new(Keyboard, ActionGroup.Editing),
+        new(Dictate, ActionGroup.Editing),
         new(StartMenu, ActionGroup.Windows, DesktopKey.StartMenu),
         new(SwitchWindows, ActionGroup.Windows, DesktopKey.SwitchWindows),
         new(OpenWindows, ActionGroup.Windows),
@@ -103,6 +106,7 @@ public static class BuiltInActions
         new(Minimize, ActionGroup.Windows),
         new(Maximize, ActionGroup.Windows),
         new(CloseWindow, ActionGroup.Windows),
+        new(VoiceCommand, ActionGroup.PadShift),
         new(MovementMenu, ActionGroup.PadShift),
         new(Magnet, ActionGroup.PadShift),
         new(Slowdown, ActionGroup.PadShift),

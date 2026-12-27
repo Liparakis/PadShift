@@ -20,4 +20,18 @@ public class OverlayCanvasTests
         canvas.Redraw();
         Assert.True(canvas.IsMoving);
     }
+
+    [Fact]
+    public void TheMicrophoneSignStaysUntilItIsTakenAway()
+    {
+        var state = new OverlayState(new LabSession(null!, null!, new LabTimings()), () => SceneSnapshot.Empty, () => Vector2.Zero, () => ControllerType.DualSense, id => id);
+        Assert.False(state.HasContent);
+        state.Standing = "Listening";
+        state.Refresh();
+        Assert.True(state.HasContent);
+        Assert.Equal("Listening", state.Message?.Text);
+        Assert.True(double.IsPositiveInfinity(state.MessageRest));
+        state.Standing = null;
+        Assert.NotEqual("Listening", state.Message?.Text);
+    }
 }

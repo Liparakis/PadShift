@@ -76,7 +76,7 @@ internal sealed class LabFolder
     /// <param name="Theme">Name of the app's theme.</param>
     /// <param name="Accent">A hue, or -1 for none.</param>
     /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
-    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null, string? Updates = null, string? Language = null);
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null, string? Updates = null, string? Language = null, string? Voice = null);
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
         [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
@@ -350,6 +350,11 @@ internal sealed class LabFolder
     public string? LoadLanguage(List<string> problems) => ReadApp(problems).Language;
 
     public void SaveLanguage(string id) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Language = id });
+
+    /// <summary>The language the user speaks, in two letters, or null when none was chosen.</summary>
+    public string? LoadVoice(List<string> problems) => ReadApp(problems).Voice;
+
+    public void SaveVoice(string language) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Voice = language });
 
     /// <summary>Which new versions the user wants. Off until it was chosen.</summary>
     public UpdateChannel LoadUpdates(List<string> problems)

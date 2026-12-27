@@ -21,6 +21,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
     private const string PauseId = "pause";
     public const string UpdatesId = "updates";
     public const string LanguageId = "language";
+    public const string VoiceId = "voice";
     public const string VibrationId = "rumble";
     private const string AccentId = "accent";
     private readonly string[] _offOn = [Texts.Of("common.off"), Texts.Of("common.on")];
@@ -82,6 +83,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
         var list = Column(0, [BuildSetting(All[0]), BuildAccent(), .. All.Skip(1).Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
         if (App.Languages is { } languages) list.Children.Add(BuildLink(LanguageId, Texts.Of("language.title"), () => App.Open(new LanguageDialog(App, languages)), Texts.Current.Name));
+        if (App.Voice is { } voice) list.Children.Add(BuildLink(VoiceId, Texts.Of("voice.title"), () => App.Open(new VoiceDialog(App, voice))));
         if (App.Updates is { } updates) list.Children.Add(BuildLink(UpdatesId, Texts.Of("settings.updates"), () => App.Open(new UpdatesDialog(App, updates)), updates.State.Ready is { } version ? Texts.Of("settings.is_ready", version) : UpdatesDialog.NameOf(updates.State.Channel)));
         list.Children.Add(BuildLink("arrange", Texts.Of("settings.rearrange_the_front_page"), () =>
         {
@@ -180,6 +182,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
             "learn" => Texts.Of("settings.what_you_click_often_gets"),
             "startup" => Texts.Of("settings.it_waits_next_to_the"),
             UpdatesId => App.Updates?.About,
+            VoiceId => Texts.Of("voice.talk_instead_of_typing"),
             PauseId => IsPaused ? Texts.Of("settings.paused_the_same_two_buttons") : Texts.Of("settings.works_everywhere_even_in_games"),
             "tools" => Texts.Of("settings.all_numbers_behind_padshift_for"),
             _ => "",

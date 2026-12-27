@@ -48,6 +48,9 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     public const double LeavingSeconds = 0.18;
     public double GuideAge => MonotonicClock.Now - _guideFrom;
 
+    /// <summary>Stays for as long as it is true, such as that the microphone is on. It goes before every message.</summary>
+    public string? Standing { get; set; }
+
     /// <summary>One message at a time. Losing or regaining the controller matters more than a notice.</summary>
     public OverlayMessage? Message
     {
@@ -55,6 +58,7 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
         {
             var now = MonotonicClock.Now;
             var isAwake = View.State == SessionState.Running;
+            if (Standing is { } standing) return new OverlayMessage(standing, false, isAwake);
             if (now < _stateUntil && StateText is { } text) return new OverlayMessage(text, false, isAwake);
             return now < _noticeUntil && View.Notice is { } notice
                 ? new OverlayMessage(notice.Text, notice.Kind == NoticeKind.Warning, isAwake)
@@ -65,7 +69,7 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     /// <summary>Seconds since the first of the messages that followed each other appeared.</summary>
     public double MessageAge => MonotonicClock.Now - _messageFrom;
     /// <summary>Seconds until no message is left.</summary>
-    public double MessageRest => Math.Max(StateText is null ? 0 : _stateUntil, _noticeUntil) - MonotonicClock.Now;
+    public double MessageRest => Standing is not null ? double.PositiveInfinity : Math.Max(StateText is null ? 0 : _stateUntil, _noticeUntil) - MonotonicClock.Now;
 
     private string? StateText => View.State switch
     {
@@ -95,7 +99,7 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
     }
 
     /// <summary>False when nothing needs drawing, so the overlay can be hidden and cost nothing.</summary>
-    public bool HasContent => View.State != SessionState.Silent &&
+    public bool HasContent => Standing is not null || View.State != SessionState.Silent &&
         (Message is not null || (View.State == SessionState.Running && HasInteraction));
 
     private bool HasInteraction => Guide != Guide.None ||

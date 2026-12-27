@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Without a window, and never opens a console. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <PackageReference Include="Whisper.net" Version="1.9.6" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.9.6" />
+    <!-- Only the messages. The rest of PadShift stays out of this process. -->
+    <ProjectReference Include="../PadShift.Voice/PadShift.Voice.csproj" />
+    <InternalsVisibleTo Include="PadShift.Platform.Windows.Voice.Tests" />
+  </ItemGroup>
+  <!-- The package always brings the Linux files too, which are more than half of everything. -->
+  <Target Name="LeaveOutLinux" AfterTargets="Publish">
+    <RemoveDir Directories="$(PublishDir)runtimes/vulkan/linux-x64;$(PublishDir)runtimes/vulkan/linux-arm64" />
+  </Target>
+</Project>

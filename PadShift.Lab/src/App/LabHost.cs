@@ -5,6 +5,8 @@ using PadShift.Core.Discovery;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Lab.Actions;
+using PadShift.Lab.Speech;
+using PadShift.Platform.Windows.Speech;
 using PadShift.Lab.Storage;
 using PadShift.Platform.Windows.Actions;
 using PadShift.Platform.Windows.Controllers;
@@ -33,6 +35,8 @@ internal sealed class LabHost : IDisposable
         folder.LoadHabits(Session.Habits, Problems);
         Actions = new UserActions(folder, Problems);
         Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);
+        Voice = new VoiceFeature(Session, _desktop, Actions, folder, Problems,
+            new VoiceModels(VoiceModels.UsualFolder, Path.Combine(AppContext.BaseDirectory, "voice")));
         Session.ActionRequested += Run;
         _shortcut = new StopShortcut(Session.ToggleStopped);
         if (!_shortcut.IsRegistered) Problems.Add(Texts.Of("lab_host.ctrl_alt_f12_is_used"));
@@ -49,6 +53,7 @@ internal sealed class LabHost : IDisposable
     public UserActions Actions { get; }
     public ActionRunner Runner { get; }
     public AppUpdates Updates { get; }
+    public VoiceFeature Voice { get; }
 
     /// <summary>See <see cref="WindowsDesktop.AppInFrontChanged"/>.</summary>
     public event Action<string?>? AppInFrontChanged
@@ -68,6 +73,7 @@ internal sealed class LabHost : IDisposable
     {
         if (id == BuiltInActions.MuteMicrophone) Runner.ToggleMicrophone();
         else if (id is BuiltInActions.AppVolumeUp or BuiltInActions.AppVolumeDown) Runner.ChangeAppVolume(id == BuiltInActions.AppVolumeUp ? AppVolumeStep : -AppVolumeStep);
+        else if (id is BuiltInActions.Dictate or BuiltInActions.VoiceCommand) Voice.Start(id == BuiltInActions.Dictate);
         else if (id == BuiltInActions.NextSoundOutput) Runner.ChangeSoundOutput();
         else if (id == BuiltInActions.AppMute) Runner.ChangeAppVolume(0);
         else if (Actions.Find(id) is not { } action)
@@ -83,6 +89,7 @@ internal sealed class LabHost : IDisposable
     {
         // Input first, since stopping it releases whatever is held.
         Input.Dispose();
+        Voice.Dispose();
         _shortcut.Dispose();
         Discovery.Dispose();
         _desktop.Dispose();

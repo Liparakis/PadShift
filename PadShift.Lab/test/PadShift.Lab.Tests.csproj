@@ -9,5 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <Using Include="Xunit" />
     <ProjectReference Include="../PadShift.Lab.csproj" />
+    <!-- The pretend desktop and controller, so these tests never send real input. -->
+    <Compile Include="../../PadShift.Core/test/Fixtures/SessionHarness.cs" Link="Fixtures/SessionHarness.cs" />
   </ItemGroup>
 </Project>

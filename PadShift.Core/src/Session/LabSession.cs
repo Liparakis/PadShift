@@ -150,6 +150,11 @@ public sealed class LabSession
     /// <summary>Shows a short message on the next update, for example after a configuration changed.</summary>
     public void Announce(string text) => Interlocked.Exchange(ref _announcement, text);
 
+    public OutsideRequests Requests { get; } = new();
+
+    /// <summary>Does an action, as if a button had asked for it. Input thread only.</summary>
+    public void Do(string action) => Run(action);
+
     /// <summary>Plays a sequence, or stops it when it is playing. Input thread only.</summary>
     /// <returns>False when a step of a sequence asked for it.</returns>
     public bool Play(string id, ActionSequence sequence) => _sequence.Start(id, sequence, _now);
@@ -166,6 +171,7 @@ public sealed class LabSession
     {
         var seconds = Math.Clamp(now - _now, 0, MaximumStep);
         _now = now;
+        Requests.Update(pad ?? default);
         var settings = Habits.IsOn ? Habits.Coach.Apply(_settings) : _settings;
 
         // The profile can change with the app in front. Buttons in use keep their meaning until all are let go.
@@ -206,6 +212,7 @@ public sealed class LabSession
         if (_ownWindow.Owns(_trigger.IsDown || _input.Modifier != InputLayer.Base, _pointer, _desktop) != _inApp) ChangeOwner(reading);
         if (_focus is not null && Vector2.Distance(_pointer, _landing) > LandingTolerance) DropFocus();
         for (var i = 0; i < _remapper.Started.Count; i++) Run(_remapper.Started[i]);
+        Requests.DoPosted();
         _sequence.Update(now);
 
         var wasDown = _trigger.IsDown;
@@ -461,6 +468,7 @@ public sealed class LabSession
 
     private void Carry(string action)
     {
+        Requests.Start();
         if (_buttons.Do(action) || _wheels.Do(action, _settings, _now)) return;
         if (action == BuiltInActions.Click) ClickOnce();
         else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);

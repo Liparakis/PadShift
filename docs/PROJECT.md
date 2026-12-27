@@ -38,7 +38,7 @@ Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery
 | First audience | PC gamers using a TV from the couch |
 | Behavior in games | PadShift goes silent when a game has focus, except for one summon gesture |
 | Elevated windows | Do not request `uiAccess` or administrator rights at first. Detect the limit and tell the user |
-| Voice | Push-to-talk dictation and commands, after navigation is proven |
+| Voice | Push-to-talk dictation and commands. Built as a process of its own, see `VOICE.md` |
 | Adaptive triggers, gyro, touchpad | Optional enhancements, after the basic scheme works on any controller |
 | Workshop | Data-only profiles, after the profile format has settled |
 | Linux and macOS | Keep the core clean. Write no adapters until Windows has shipped |
@@ -164,5 +164,5 @@ Look: the overlay follows `design/overlay.html`, in black, white, and gray only,
 - Which summon gesture is free? Steam and Game Bar both use the Guide button.
 - Which controllers does the owner have for testing?
 - What does an always-ready overlay cost beside a running game?
-- Which speech engine? See `VOICE.md`. The owner wrote all of the Silksong voice mod and allows its use here.
+- Speech engine: decided, see `VOICE.md`. The owner wrote all of the Silksong voice mod and allows its use here.
 - Is the PadShift name available as a trademark and on Steam? Not checked.

@@ -146,6 +146,7 @@ internal sealed class AppWindow : Window
     public List<string> Problems { get; }
     public Theme Skin { get; private set; }
     public UpdateChoice? Updates { get; init; }
+    public Speech.VoiceFeature? Voice { get; set; }
     public LanguageShelf? Languages { get; init; }
     public PadMonitor Monitor { get; }
     public UserActions Actions { get; }
