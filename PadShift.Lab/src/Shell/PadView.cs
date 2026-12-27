@@ -224,8 +224,7 @@ internal sealed class PadView : Panel
 
     private static void DrawLabel(DrawingContext context, string text, Point center, double size, Color ink)
     {
-        var label = OverlayPalette.Label(text, size, new ImmutableSolidColorBrush(ink));
-        label.SetFontWeight(FontWeight.Bold);
+        var label = OverlayPalette.Strong(text, size, new ImmutableSolidColorBrush(ink));
         context.DrawText(label, center - new Vector(label.Width, label.Height) / 2);
     }
 

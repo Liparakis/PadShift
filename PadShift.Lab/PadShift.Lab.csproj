@@ -7,6 +7,10 @@
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <!-- Compiled ahead for what is given to users, which halves the time to start. Only publishing with a runtime identifier does it. -->
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- One thread and its memory less. Little garbage is made, so a collection is short without it. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <!-- Measuring its own code to compile it better takes memory and processor time that PadShift never earns back. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="PadShift.Core.Languages" />
@@ -26,5 +30,9 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PadShift.Lab.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Collect after 2 MB of new objects. By itself .NET waits for as much as the processor's cache holds, 16 MB and more. -->
+    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="2097152" />
   </ItemGroup>
 </Project>

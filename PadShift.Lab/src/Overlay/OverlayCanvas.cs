@@ -18,6 +18,13 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     private const double IslandDelay = 0.045, IslandSeconds = 0.3;
     private double _timedView;
 
+    /// <summary>How dark the display is behind the wheel, from 0 to 255. <see cref="OverlayWindow"/> has Windows do that.</summary>
+    public byte Dimming => (byte)(150 * MenuOpacity);
+
+    private bool HasMenu => state.View.Menu is not null && state.View.State == SessionState.Running && display.Contains(state.Pointer);
+
+    private double MenuOpacity => !HasMenu ? 0 : state.Settings.HighlightAnimationMs is > 0 and var fade ? Math.Clamp(state.MenuAge * 1000 / fade, 0, 1) : 1;
+
     /// <summary>True while something is still moving, so another frame is needed.</summary>
     public bool IsMoving { get; private set; }
 
@@ -34,15 +41,31 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     /// <summary>The part of the display that something will be drawn on, or an empty area.</summary>
     public PixelRect Needed()
     {
-        var view = state.View;
-        if (view.State == SessionState.Running && (state.IsDeveloperViewOn || view.WindowOutline is not null || view.Menu is not null && display.Contains(state.Pointer))) return display;
-        var drawing = new DrawingGroup();
-        using (var context = drawing.Open()) Draw(context);
-        var bounds = drawing.GetBounds();
+        var (view, unit) = (state.View, OverlayPalette.Unit(display));
+        var isRunning = view.State == SessionState.Running;
+        if (isRunning && (state.IsDeveloperViewOn || view.WindowOutline is not null)) return display;
+        if (!display.Contains(state.Pointer)) return default;
+        Rect bounds = default;
+        if (isRunning && view.Keyboard is { } keyboard) bounds = KeyboardLayer.AreaOf(keyboard, display, unit);
+        if (HasMenu)
+        {
+            var (middle, scale) = PlaceOfMenu();
+            Add(QuickMenuLayer.AreaOf(middle, scale));
+        }
+
+        if (state.Guide != Guide.None || state.Message is not null)
+        {
+            // Their size depends on their words, and they are few and seldom shown.
+            var drawing = new DrawingGroup();
+            using (var context = drawing.Open()) DrawGuide(context, unit);
+            Add(drawing.GetBounds());
+        }
+
         // Islands come in from a little further away.
-        var room = (int)(60 * OverlayPalette.Unit(display));
-        return bounds.Width <= 0 || bounds.Height <= 0 ? default
-            : new PixelRect((int)bounds.Left - room, (int)bounds.Top - room, (int)bounds.Right + room, (int)bounds.Bottom + room).Intersect(display);
+        var room = (int)(60 * unit);
+        return bounds.Width <= 0 ? default : new PixelRect((int)bounds.Left - room, (int)bounds.Top - room, (int)bounds.Right + room, (int)bounds.Bottom + room).Intersect(display);
+
+        void Add(Rect area) => bounds = bounds.Width <= 0 ? area : bounds.Union(area);
     }
 
     public override void Render(DrawingContext context)
@@ -84,22 +107,23 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
                 IsMoving |= KeyboardLayer.IsMoving(keyboard);
             }
 
-            if (view.Menu is { } menu && view.State == SessionState.Running) DrawMenu(context, menu, unit);
+            if (HasMenu) DrawMenu(context, view.Menu!);
             DrawGuide(context, unit);
         }
     }
 
-    private void DrawMenu(DrawingContext context, QuickMenuView menu, double unit)
+    private (Point Middle, double Scale) PlaceOfMenu() =>
+        QuickMenuLayer.PlaceOn(new Rect(display.Left, display.Top, display.Width, display.Height), OverlayPalette.Unit(display), state.Settings, new Point(state.MenuPointer.X, state.MenuPointer.Y));
+
+    private void DrawMenu(DrawingContext context, QuickMenuView menu)
     {
-        var fade = state.Settings.HighlightAnimationMs / 1000;
-        var opacity = fade <= 0 ? 1 : Math.Clamp(state.MenuAge / fade, 0, 1);
+        var opacity = MenuOpacity;
         IsMoving |= opacity < 1;
         using var _ = context.PushOpacity(opacity);
         // Opens out of its middle, fast at first.
         var size = 1 - 0.1 * Math.Pow(1 - opacity, 3);
-        var area = new Rect(display.Left, display.Top, display.Width, display.Height);
-        var (middle, scale) = QuickMenuLayer.PlaceOn(area, unit, state.Settings, new Point(state.MenuPointer.X, state.MenuPointer.Y));
-        QuickMenuLayer.Draw(context, area, middle, scale * size, menu, id => menu.Names?.GetValueOrDefault(id) ?? state.NameOf(id), state.Symbols, state.Settings.Controls, state.View.Abilities);
+        var (middle, scale) = PlaceOfMenu();
+        QuickMenuLayer.Draw(context, middle, scale * size, menu, id => menu.Names?.GetValueOrDefault(id) ?? state.NameOf(id), state.Symbols, state.Settings.Controls, state.View.Abilities);
     }
 
     // Fast at first.

@@ -29,6 +29,11 @@ internal static class OverlayPalette
     private static readonly Typeface Face = new("Helvetica Neue, Helvetica, Arial");
     private static readonly Typeface StrongFace = new("Helvetica Neue, Helvetica, Arial", weight: FontWeight.Bold);
 
+    // Laying out text was nearly all the garbage and most of the work of a frame, and the same words are drawn again and again.
+    // Nothing gets stale, since the key holds everything a label depends on. Full or at rest, it is emptied.
+    private const int MostLabels = 256;
+    private static readonly Dictionary<LabelKey, FormattedText> Labels = [];
+
     public static void Use(Color accent, bool isGlass)
     {
         (Accent, Chosen) = (accent, new ImmutableSolidColorBrush(accent));
@@ -48,10 +53,31 @@ internal static class OverlayPalette
     public static IPen Line(Color color, double thickness, bool dashed = false) =>
         new ImmutablePen(new ImmutableSolidColorBrush(color), thickness, dashed ? new ImmutableDashStyle([3, 2], 0) : null);
 
-    public static FormattedText Label(string text, double size, IBrush? brush = null) =>
-        new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Face, size, brush ?? Text);
+    /// <summary>Text that is ready to draw. It is shared, so do not change it.</summary>
+    public static FormattedText Label(string text, double size, IBrush? brush = null) => Find(new LabelKey(text, size, brush ?? Text, false, 0, false));
 
-    public static FormattedText Strong(string text, double size) => new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, StrongFace, size, Text);
+    /// <summary>Like <see cref="Label"/>, in bold.</summary>
+    /// <param name="width">Where lines break, or 0 for a single line.</param>
+    public static FormattedText Strong(string text, double size, IBrush? brush = null, double width = 0) => Find(new LabelKey(text, size, brush ?? Text, true, width, false));
+
+    /// <summary>Like <see cref="Label"/>, centered on at most two lines and cut off after them.</summary>
+    public static FormattedText Centered(string text, double size, IBrush brush, double width) => Find(new LabelKey(text, size, brush, false, width, true));
+
+    /// <summary>Gives back the memory of the labels. They are made again when they are drawn.</summary>
+    public static void ForgetLabels() => Labels.Clear();
+
+    private static FormattedText Find(LabelKey key)
+    {
+        if (Labels.TryGetValue(key, out var known)) return known;
+        var label = new FormattedText(key.Text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, key.IsStrong ? StrongFace : Face, key.Size, key.Brush);
+        if (key.Width > 0) label.MaxTextWidth = key.Width;
+        if (key.IsCentered) (label.MaxLineCount, label.TextAlignment, label.Trimming) = (2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
+        if (Labels.Count >= MostLabels) Labels.Clear();
+        Labels.Add(key, label);
+        return label;
+    }
+
+    private readonly record struct LabelKey(string Text, double Size, IBrush Brush, bool IsStrong, double Width, bool IsCentered);
 
     public static void Plate(DrawingContext context, string text, double size, Point corner)
     {

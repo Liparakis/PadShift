@@ -21,6 +21,7 @@ internal sealed class OverlayController
         _rest.Tick += (_, _) =>
         {
             Close();
+            OverlayPalette.ForgetLabels();
             GC.Collect(2, GCCollectionMode.Aggressive, true, true);
         };
     }

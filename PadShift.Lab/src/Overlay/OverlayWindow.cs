@@ -11,13 +11,17 @@ internal sealed class OverlayWindow : Window
 {
     private readonly OverlayCanvas _canvas;
     private readonly double _scaling;
+    private readonly PixelRect _display;
+    private DimWindow? _dim;
     private bool _frameRequested;
 
     public OverlayWindow(OverlayState state, Screen screen)
     {
         var bounds = screen.Bounds;
         _scaling = screen.Scaling;
-        _canvas = new OverlayCanvas(state, new PixelRect(bounds.X, bounds.Y, bounds.Right, bounds.Bottom));
+        _display = new PixelRect(bounds.X, bounds.Y, bounds.Right, bounds.Bottom);
+        _canvas = new OverlayCanvas(state, _display);
+        Closed += (_, _) => _dim?.Dispose();
         Title = "PadShift overlay";
         Content = _canvas;
         WindowDecorations = WindowDecorations.None;
@@ -35,6 +39,7 @@ internal sealed class OverlayWindow : Window
         var needed = hasContent ? _canvas.Needed() : default;
         if (needed.IsEmpty)
         {
+            _dim?.Set(0, 0);
             if (IsVisible) Hide();
             _canvas.Forget();
             return;
@@ -67,6 +72,7 @@ internal sealed class OverlayWindow : Window
     private void Redraw()
     {
         _canvas.Redraw();
+        if (_canvas.Dimming is var dimming && (dimming > 0 || _dim is not null)) (_dim ??= new DimWindow(_display)).Set(dimming, TryGetPlatformHandle()?.Handle ?? 0);
         if (_frameRequested) return;
         _frameRequested = true;
 

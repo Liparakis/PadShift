@@ -148,16 +148,20 @@ Measured on 2026-12-27 on a Ryzen 7 5700X with a Radeon RX 6700 XT. Release buil
 | Installed files | 110 MB | 40 MB, and .NET 10 from the PC |
 | Installer | 51 MB zipped | 23 MB |
 | Time until the window shows | 1.15 s | 0.56 s |
-| Private memory, window open | 223 MB | 44 MB |
-| Private memory, in the tray | 205 MB | 41 MB, 10 seconds after closing the window |
-| Private memory while the wheel is shown | 471 MB, and 228 MB after it | 95 MB, and 50 MB after it |
+| Private memory, window open | 223 MB | 39 to 47 MB |
+| Private memory, in the tray | 205 MB | 34 to 36 MB, 10 seconds after closing the window |
+| Private memory while the wheel or keyboard is shown | 471 MB, and 228 MB after it | 59 to 64 MB, and 39 to 43 MB after it |
+| Private memory in the largest case: developer view over a whole 2560x1440 display, and PadShift's window | 226 to 243 MB with the graphics card | 83 to 95 MB |
 | Wake-ups without a controller | 673 a second | 12 a second |
 
-- The overlay figures before are with the pictures and package already made smaller. The figures after are one run each, and leave out reading the controller and other apps.
-- PadShift draws without the graphics card. Its driver alone took about 100 MB, and 300 more once the overlay had covered the screen.
-- What that costs, as a share of one core, in exact processor cycles while something is drawn again without a break: keyboard 24 to 29% (23% with the graphics card), wheel 43 to 45% (28%), both sticks 32%, sticks and a trigger 74% (57%), glass window 27% (27%). A still window costs 1%, and one tiny moving square already 20%.
-- Processor time as Windows counts it is wrong here. It counts in steps of 15.6 ms, in step with the drawing, and showed up to four times too much. Use processor cycles.
-- The overlay window is only as large as what it shows, except for the wheel, the window outline and the developer view. It is closed after 10 seconds without anything to show, and memory is collected then. That stopped the program for 9 ms.
+- **PadShift stays below 100 MB, always.** This is a hard limit. Measure the largest case again after any change to drawing.
+- The overlay figures before are with the pictures and package already made smaller. The figures after leave out reading the controller and other apps.
+- PadShift draws without the graphics card. Every way to use it was tried with the same lighter version: its driver, loaded into PadShift, brings it to 131 to 152 MB with nothing but the window or the tray, 168 to 190 MB with the keyboard or wheel. Direct3D alone takes 19 MB before anything is drawn. OpenGL took 268 MB and Vulkan 197 MB for a nearly empty window.
+- What that costs, as a share of one core, while something is drawn again without a break, with the graphics card in brackets: keyboard 14 to 16% (13 to 15%), wheel 14 to 16% (11 to 13%), both sticks 11% (7 to 9%), sticks and a trigger 36 to 38%, a whole display 27 to 28% (8 to 11%). A still window costs 1%.
+- Windows darkens the display behind the wheel, on the graphics card and in its own memory (`DimWindow`). So the overlay window is only as large as what it shows, except for the window outline and the developer view. It is closed after 10 seconds without anything to show, and memory is collected then. That stops the program for 5 ms.
+- Garbage while drawn without a break: keyboard 28.7 MB a second before, 4.7 after. Wheel 9.9 before, 1.7 after. Nearly all of it was text laid out again for every frame, so `OverlayPalette` keeps up to 256 finished labels. The rest is Avalonia's own. One controller reading makes 27 bytes.
+- .NET collects after 2 MB of new objects (`System.GC.Gen0MaxBudget`, found by trying, so check it after a .NET update). By itself it waited for about 16 MB. One collection stops the program for 1 to 2 ms.
+- Measure processor use only after a few seconds of the same work, and in processor cycles. .NET compiles busy code again at first, which made one tiny moving square look like 20% of a core instead of 1.6%. Windows' own count of processor time also showed up to four times too much, since it counts in steps of 15.6 ms.
 - The controller pictures are cut to what they show. In the tray nothing drawn is kept.
 - Calls into another app, tried on the Claude app: one read of about 220 to 450 calls when PadShift starts being used, then none while the app does not change. 99 of 100 answers of the app within 0.16 to 0.25 ms with reading off, 0.21 to 0.32 ms on, five times each. Longest 0.63 and 0.88 ms. The first read of all stalled it once for 9.3 ms.
 - Not measured: the whole installed app after these changes.

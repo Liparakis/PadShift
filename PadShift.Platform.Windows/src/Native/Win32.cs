@@ -39,6 +39,9 @@ internal static class Win32
         public Point Position;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct WindowClass { public uint Style; public nint Procedure; public int ClassExtra, WindowExtra; public nint Instance, Icon, Cursor, Background; public string? Menu; public string Name; }
+
     [StructLayout(LayoutKind.Sequential)]
     public struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
 
@@ -105,6 +108,12 @@ internal static class Win32
     [DllImport("user32", EntryPoint = "MapVirtualKeyExW")] public static extern uint MapVirtualKeyEx(uint code, uint type, nint layout);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern int ToUnicodeEx(uint key, uint scan, byte[] state, char[] text, int capacity, uint flags, nint layout);
     [DllImport("user32")] public static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "CreateWindowExW", SetLastError = true)]
+    public static extern nint CreateWindowEx(uint exStyle, string className, string title, uint style, int x, int y, int width, int height, nint parent, nint menu, nint instance, nint parameter);
+    [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "RegisterClassW", SetLastError = true)] public static extern ushort RegisterClass(in WindowClass type);
+    [DllImport("gdi32")] public static extern nint GetStockObject(int index);
+    [DllImport("user32")] public static extern bool DestroyWindow(nint window);
+    [DllImport("user32")] public static extern bool SetLayeredWindowAttributes(nint window, uint colorKey, byte opacity, uint flags);
     [DllImport("user32")] public static extern bool ShowWindowAsync(nint window, int command);
     [DllImport("user32")] public static extern bool PostMessageW(nint window, uint message, nint wParam, nint lParam);
     // Waits for the target window. Only the impact measurement uses it.

@@ -16,7 +16,6 @@ internal static class QuickMenuLayer
     private const double Lowest = Outer + 82;
     /// <summary>From the middle to the outer edge, before scaling.</summary>
     public const double Radius = Outer + 4;
-    private static readonly IBrush Veil = new ImmutableSolidColorBrush(Color.FromArgb(150, 0, 0, 0));
     private static readonly IBrush EmptyFill = new ImmutableSolidColorBrush(Color.FromArgb(120, 16, 16, 20));
     // PadShift's own window has nothing bright behind the wheel, so its slices are as light as the other buttons there.
     private static readonly IBrush EditedSlice = new ImmutableSolidColorBrush(Color.FromRgb(43, 38, 39)), EditedMiddle = new ImmutableSolidColorBrush(Color.FromRgb(32, 26, 27));
@@ -27,9 +26,8 @@ internal static class QuickMenuLayer
     /// <param name="abilities">The abilities that are on.</param>
     /// <param name="middle">See <see cref="PlaceOn"/>, like the scale.</param>
     public static void Draw(
-        DrawingContext context, Rect display, Point middle, double scale, QuickMenuView view, Func<string, string> nameOf, ButtonSymbols symbols, ControlMap map, Abilities abilities)
+        DrawingContext context, Point middle, double scale, QuickMenuView view, Func<string, string> nameOf, ButtonSymbols symbols, ControlMap map, Abilities abilities)
     {
-        context.DrawRectangle(Veil, null, display);
         using var _ = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X, middle.Y));
         DrawWheel(context, view, nameOf, symbols, map, abilities, isEditing: false);
 
@@ -58,6 +56,9 @@ internal static class QuickMenuLayer
         // On a display that is too small for both ends, the first one wins.
         static double Between(double value, double first, double last) => Math.Max(first, Math.Min(value, last));
     }
+
+    /// <summary>Everything that <see cref="Draw"/> covers.</summary>
+    public static Rect AreaOf(Point middle, double scale) => new(middle.X - (Outer + Pushed) * scale, middle.Y - (Outer + Pushed) * scale, 2 * (Outer + Pushed) * scale, (Outer + Pushed + Lowest) * scale);
 
     /// <summary>Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks like what opens.</summary>
     public static void DrawWheel(
@@ -106,8 +107,7 @@ internal static class QuickMenuLayer
 
         context.DrawGeometry(isChosen ? OverlayPalette.Chosen : isEditing ? EditedSlice : OverlayPalette.Shade, isChosen ? OverlayPalette.Outline(0) : Edge, Slices[place]);
         var ink = isChosen ? OverlayPalette.Ink : OverlayPalette.Light;
-        var text = OverlayPalette.Label(nameOf(action), TextSize, isChosen ? OverlayPalette.InkFill : null);
-        (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (138, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
+        var text = OverlayPalette.Centered(nameOf(action), TextSize, isChosen ? OverlayPalette.InkFill : OverlayPalette.Text, 138);
         var middle = (Point)(way * ((Outer + Inner) / 2 + 4));
         var ability = LabCommands.AbilityOf(action);
         var hasSwitch = ability != Abilities.None && !isEditing;
@@ -134,8 +134,7 @@ internal static class QuickMenuLayer
 
     private static void DrawChoice(DrawingContext context, string name, string verb, string? held, ButtonSymbols symbols, ControlMap map)
     {
-        var text = OverlayPalette.Label(name, 29);
-        (text.MaxTextWidth, text.MaxLineCount, text.TextAlignment, text.Trimming) = (2 * Inner - 74, 2, TextAlignment.Center, TextTrimming.CharacterEllipsis);
+        var text = OverlayPalette.Centered(name, 29, OverlayPalette.Text, 2 * Inner - 74);
         context.DrawText(text, new Point(-text.MaxTextWidth / 2, -14 - text.Height / 2));
         var below = text.Height / 2 + 16;
         if (held is null) DrawHint(context, below, verb, map.ControlFor(PadControl.A), symbols, 20, OverlayPalette.QuietText);

@@ -25,13 +25,7 @@ internal static class KeyboardLayer
 
     public static void Draw(DrawingContext context, KeyboardView view, PixelRect display, ButtonSymbols symbols, ControlMap map, double unit)
     {
-        const double width = KeyboardLayout.Columns * KeyWidth + 2 * Padding;
-        var isRadial = view.Style == KeyboardStyle.Radial;
-        var height = (isRadial ? 2 * RadialKeyboardLayer.Radius + Padding : KeyboardLayout.Rows.Count * KeyHeight) + WordHeight + 2 * Padding;
-        var scale = Math.Min(unit * view.Size / 100, Math.Min(display.Width * 0.96 / width, display.Height * 0.75 / height));
-        var (marginX, marginY) = (display.Width * 0.02, display.Height * 0.06);
-        var left = display.Left + marginX + view.Place.X * Math.Max(0, display.Width - 2 * marginX - width * scale);
-        var top = display.Top + marginY + view.Place.Y * Math.Max(0, display.Height - 2 * marginY - height * scale);
+        var (left, top, width, height, scale) = PlaceOf(view, display, unit);
         using var opacity = context.PushOpacity(view.Opacity / 100.0);
         using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(left, top));
         context.DrawRectangle(OverlayPalette.Shade, OverlayPalette.Outline(0), new Rect(0, 0, width, height), 26, 26);
@@ -44,6 +38,25 @@ internal static class KeyboardLayer
         if (view.Words.Count > 0) DrawWords(context, view, symbols, map);
         else DrawOptionsHint(context, symbols, map);
         DrawKeys(context, view, symbols, map);
+    }
+
+    /// <summary>Everything that <see cref="Draw"/> covers.</summary>
+    public static Rect AreaOf(KeyboardView view, PixelRect display, double unit)
+    {
+        var (left, top, width, height, scale) = PlaceOf(view, display, unit);
+        return new Rect(left, top, width * scale, height * scale);
+    }
+
+    private static (double Left, double Top, double Width, double Height, double Scale) PlaceOf(KeyboardView view, PixelRect display, double unit)
+    {
+        const double width = KeyboardLayout.Columns * KeyWidth + 2 * Padding;
+        var isRadial = view.Style == KeyboardStyle.Radial;
+        var height = (isRadial ? 2 * RadialKeyboardLayer.Radius + Padding : KeyboardLayout.Rows.Count * KeyHeight) + WordHeight + 2 * Padding;
+        var scale = Math.Min(unit * view.Size / 100, Math.Min(display.Width * 0.96 / width, display.Height * 0.75 / height));
+        var (marginX, marginY) = (display.Width * 0.02, display.Height * 0.06);
+        var left = display.Left + marginX + view.Place.X * Math.Max(0, display.Width - 2 * marginX - width * scale);
+        var top = display.Top + marginY + view.Place.Y * Math.Max(0, display.Height - 2 * marginY - height * scale);
+        return (left, top, width, height, scale);
     }
 
     private static void DrawKeys(DrawingContext context, KeyboardView view, ButtonSymbols symbols, ControlMap map)

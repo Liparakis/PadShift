@@ -47,8 +47,7 @@ internal static class GuideLayer
     public static void DrawMessage(DrawingContext context, OverlayMessage message, PixelRect display, double unit, double part)
     {
         const double mark = 30, room = 14;
-        var label = OverlayPalette.Strong(message.Text, MessageSize);
-        label.MaxTextWidth = display.Width / unit * 0.8;
+        var label = OverlayPalette.Strong(message.Text, MessageSize, width: display.Width / unit * 0.8);
         var width = label.Width + mark + room + Gap + Margin + 4;
         var box = new Rect(0, 0, width, label.Height + 28);
         using var opacity = context.PushOpacity(part);

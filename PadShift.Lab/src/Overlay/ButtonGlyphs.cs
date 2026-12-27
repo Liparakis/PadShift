@@ -39,8 +39,7 @@ internal static class ButtonGlyphs
         if (symbol is not null) context.DrawGeometry(null, pen, symbol);
         if (ArmOf(control) is { } arm) context.DrawRectangle(new ImmutableSolidColorBrush(ink), null, arm);
         if (Text(control, symbols) is not { } text) return;
-        var label = OverlayPalette.Label(text, 14, new ImmutableSolidColorBrush(ink));
-        label.SetFontWeight(FontWeight.Bold);
+        var label = OverlayPalette.Strong(text, 14, new ImmutableSolidColorBrush(ink));
         context.DrawText(label, new Point((DrawnWidth(control) - label.Width) / 2, 14 - label.Height / 2));
     }
 
