@@ -49,7 +49,7 @@ internal sealed class AppWindow : Window {
 
     private readonly Panel _windowButtonLayer = new() {
         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-        Background = Brushes.Transparent
+        Background = Brushes.Transparent, Margin = new Thickness(8) // Room for the outline.
     };
 
     private bool _isClearing;

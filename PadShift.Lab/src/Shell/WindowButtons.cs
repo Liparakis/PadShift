@@ -10,6 +10,9 @@ namespace PadShift.Lab.Shell;
 internal sealed class WindowButtons(AppWindow app) : Screen(app) {
     private const string Prefix = "window:";
 
+    // One pixel wide, at the size of the icons.
+    private const double Thin = 4 / 3.0;
+
     public override string Title => Texts.Of("window_buttons.window");
     public override string FirstFocus => Prefix + "minimize";
 
@@ -18,7 +21,7 @@ internal sealed class WindowButtons(AppWindow app) : Screen(app) {
     public override Control Build() {
         var isMaximized = App.WindowState == WindowState.Maximized;
         return Row(
-            0,
+            6,
             WindowButton("minimize", Icons.Minimize, App.PutAway, Texts.Of("window_buttons.minimize")),
             WindowButton(
                 "maximize", isMaximized ? Icons.Restore : Icons.Maximize,
@@ -32,9 +35,9 @@ internal sealed class WindowButtons(AppWindow app) : Screen(app) {
     // Leaves the button first, so it is not still selected when the window is shown again.
     private ActionButton WindowButton(string id, string icon, Action press, string label) =>
         new(
-            Prefix + id, ButtonLook.Part, Theme, new IconView(icon, 18), () => {
+            Prefix + id, ButtonLook.Part, Theme, new IconView(icon, 18, Thin), () => {
                 App.LeaveWindowButtons();
                 press();
             }, label
-        ) { Width = 46, Height = AppWindow.TitleBarHeight };
+        ) { Width = 40, Height = 28 };
 }

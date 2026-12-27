@@ -51,14 +51,15 @@ internal sealed class GlyphView : Control {
 }
 
 internal static class Icons {
-    public const string Minimize = "M5 12H19";
-    public const string Maximize = "M5.5 5.5H18.5V18.5H5.5Z";
+    // On whole pixels at the size of the window buttons, or they turn gray.
+    public const string Minimize = "M6 12.667H18";
+    public const string Maximize = "M6 6H18V18H6Z";
 
     public const string Window =
         "M4 6.5A2 2 0 0 1 6 4.5H18A2 2 0 0 1 20 6.5V17.5A2 2 0 0 1 18 19.5H6A2 2 0 0 1 4 17.5ZM4 9H20";
 
     public const string Power = "M12 3.5V11.5M7.2 6.6A7.5 7.5 0 1 0 16.8 6.6";
-    public const string Restore = "M5 8.5H15.5V19H5ZM8.5 8.5V5H19V15.5H15.5";
+    public const string Restore = "M6 8.667H15.333V18H6ZM8.667 8.667V6H18V15.333H15.333";
     public const string CloseWindow = "M5.5 5.5L18.5 18.5M18.5 5.5L5.5 18.5";
     public const string Cursor = "M5 4L19.5 10.8L13.2 13L10.8 19.5Z";
     public const string Magnetic = "M4.5 4H9.5V12.5A2.5 2.5 0 0 0 14.5 12.5V4H19.5V12.5A7.5 7.5 0 0 1 4.5 12.5Z";
