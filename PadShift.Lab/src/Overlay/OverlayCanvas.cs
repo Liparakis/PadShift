@@ -10,14 +10,15 @@ namespace PadShift.Lab.Overlay;
 
 /// <summary>Draws the interaction feedback for one display, in physical pixels.</summary>
 internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Control {
+    private const double IslandDelay = 0.045, IslandSeconds = 0.3;
+
+    private readonly FocusRing _ring = new();
+    private double _timedView;
+
     /// <summary>The part of the display that this covers.</summary>
     public PixelRect Area { get; set; }
 
-    private readonly FocusRing _ring = new();
-    private const double IslandDelay = 0.045, IslandSeconds = 0.3;
-    private double _timedView;
-
-    /// <summary>How dark the display is behind the wheel, from 0 to 255. <see cref="OverlayWindow"/> has Windows do that.</summary>
+    /// <summary>How dark the display is behind the wheel, from 0 to 255. <see cref="OverlayWindow" /> has Windows do that.</summary>
     public byte Dimming => (byte) (150 * MenuOpacity);
 
     private bool HasMenu => state.View.Menu is not null && state.View.State == SessionState.Running &&
@@ -36,7 +37,9 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     }
 
     /// <summary>Call when the overlay hides, so the ring appears in its next place instead of sliding there.</summary>
-    public void Forget() => _ring.Forget();
+    public void Forget() {
+        _ring.Forget();
+    }
 
     /// <summary>The part of the display that something will be drawn on, or an empty area.</summary>
     public PixelRect Needed() {
@@ -66,7 +69,9 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
                 (int) bounds.Left - room, (int) bounds.Top - room, (int) bounds.Right + room, (int) bounds.Bottom + room
             ).Intersect(display);
 
-        void Add(Rect area) => bounds = bounds.Width <= 0 ? area : bounds.Union(area);
+        void Add(Rect area) {
+            bounds = bounds.Width <= 0 ? area : bounds.Union(area);
+        }
     }
 
     public override void Render(DrawingContext context) {
@@ -111,11 +116,12 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         }
     }
 
-    private (Point Middle, double Scale) PlaceOfMenu() =>
-        QuickMenuLayer.PlaceOn(
+    private (Point Middle, double Scale) PlaceOfMenu() {
+        return QuickMenuLayer.PlaceOn(
             new Rect(display.Left, display.Top, display.Width, display.Height), OverlayPalette.Unit(display),
             state.Settings, new Point(state.MenuPointer.X, state.MenuPointer.Y)
         );
+    }
 
     private void DrawMenu(DrawingContext context, QuickMenuView menu) {
         var opacity = MenuOpacity;
@@ -131,13 +137,19 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     }
 
     // Fast at first.
-    private static double Eased(double part) => 1 - Math.Pow(1 - Math.Clamp(part, 0, 1), 3);
+    private static double Eased(double part) {
+        return 1 - Math.Pow(1 - Math.Clamp(part, 0, 1), 3);
+    }
 
     private void DrawGuide(DrawingContext context, double unit) {
         if (state.Guide != Guide.None) {
             // Each island follows the one before it, fast at first, and all leave together.
             var isStill = state.Settings.HighlightAnimationMs <= 0;
-            double PartOf(int island) => isStill ? 1 : Eased((state.GuideAge - island * IslandDelay) / IslandSeconds);
+
+            double PartOf(int island) {
+                return isStill ? 1 : Eased((state.GuideAge - island * IslandDelay) / IslandSeconds);
+            }
+
             var rest = isStill ? 1 : Math.Clamp(state.GuideRest / OverlayState.LeavingSeconds, 0, 1);
             IsMoving |= PartOf(GuideLayer.CountOf(state.Guide) - 1) < 1 || rest < 1;
             using var _ = context.PushOpacity(rest);

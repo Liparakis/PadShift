@@ -8,13 +8,18 @@ using Velopack.Sources;
 
 namespace PadShift.Platform.Windows.Tests.Updates;
 
-/// <summary>Against the real GitHub reader of Velopack, with a made-up GitHub behind it. Nothing goes online or is installed.</summary>
+/// <summary>
+///     Against the real GitHub reader of Velopack, with a made-up GitHub behind it. Nothing goes online or is
+///     installed.
+/// </summary>
 public sealed class AppUpdatesTests : IDisposable {
     private readonly string _folder = Directory.CreateTempSubdirectory("padshift-updates-").FullName;
     private readonly FakeGitHub _github = new();
     private bool _isBusy;
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_folder, true);
+    }
 
     [Theory]
     [InlineData(UpdateChannel.Off, "1.0.0", null)]
@@ -94,7 +99,7 @@ public sealed class AppUpdatesTests : IDisposable {
         await updates.CheckIfDue();
         _github.Publish("1.1.0", false);
         _isBusy = true;
-        await updates.Check(isAsked: true);
+        await updates.Check(true);
         Assert.Equal("1.1.0", updates.State.Ready);
         Assert.Equal((false, null), (updates.State.IsChecking, updates.State.Progress));
     }
@@ -109,7 +114,7 @@ public sealed class AppUpdatesTests : IDisposable {
 
         // The wish ended with that check, so a later version does not close PadShift by surprise.
         _github.Publish("1.1.0", false);
-        await updates.Check(isAsked: true);
+        await updates.Check(true);
         Assert.Equal(0, restarts);
         updates.Install();
         Assert.Equal(1, restarts);
@@ -134,27 +139,33 @@ public sealed class AppUpdatesTests : IDisposable {
     }
 
     // Not disposed with a version ready, since that starts the real updater.
-    private AppUpdates Create(string installed, UpdateChannel channel) =>
-        new(
+    private AppUpdates Create(string installed, UpdateChannel channel) {
+        return new AppUpdates(
             () => _isBusy,
             betas => new UpdateManager(
                 new ReleaseSource(AppUpdates.Repository, betas, _github), null,
                 new TestVelopackLocator("PadShift", installed, _folder)
             ), new StoppedTime()
         ) { Channel = channel };
+    }
 
     /// <summary>Its timers never fire, so only the test decides when to check.</summary>
     private sealed class StoppedTime : TimeProvider {
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
-            new NoTimer();
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) {
+            return new NoTimer();
+        }
 
         private sealed class NoTimer : ITimer {
-            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+            public bool Change(TimeSpan dueTime, TimeSpan period) {
+                return true;
+            }
 
             public void Dispose() {
             }
 
-            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+            public ValueTask DisposeAsync() {
+                return ValueTask.CompletedTask;
+            }
         }
     }
 
@@ -164,11 +175,6 @@ public sealed class AppUpdatesTests : IDisposable {
         public int Requests { get; private set; }
         public bool IsDown { get; set; }
         public bool IsDamaged { get; set; }
-
-        public void Publish(string version, bool isBeta) => _releases.Add(
-            (version, isBeta, Encoding.UTF8.GetBytes("package " + version),
-                new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(_releases.Count))
-        );
 
         public Task DownloadFile(
             string url,
@@ -193,7 +199,7 @@ public sealed class AppUpdatesTests : IDisposable {
                                 SHA1 = Convert.ToHexString(SHA1.HashData(package)),
                                 SHA256 = Convert.ToHexString(SHA256.HashData(package)), Size = package.Length
                             }
-                        },
+                        }
                     }
                 )
             );
@@ -212,14 +218,23 @@ public sealed class AppUpdatesTests : IDisposable {
                                     name = n, url = $"https://x/{r.Version}/{n}",
                                     browser_download_url = $"https://x/{r.Version}/{n}", content_type = "x"
                                 }
-                            ),
+                            )
                         }
                     )
                 )
             );
         }
 
-        private static string NameOf(string version) => $"PadShift-{version}-full.nupkg";
+        public void Publish(string version, bool isBeta) {
+            _releases.Add(
+                (version, isBeta, Encoding.UTF8.GetBytes("package " + version),
+                    new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(_releases.Count))
+            );
+        }
+
+        private static string NameOf(string version) {
+            return $"PadShift-{version}-full.nupkg";
+        }
 
         private (string Version, bool IsBeta, byte[] Package, DateTime At) Find(string url) {
             Count();

@@ -21,13 +21,15 @@ internal sealed class ResponsePlot(LabSettings settings) : Control {
         StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
         EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
         GradientStops =
-            { new GradientStop(Color.FromArgb(105, 0, 0, 0), 0), new GradientStop(Color.FromArgb(10, 0, 0, 0), 1) },
+            { new GradientStop(Color.FromArgb(105, 0, 0, 0), 0), new GradientStop(Color.FromArgb(10, 0, 0, 0), 1) }
     }.ToImmutable();
 
     private LabSettings _settings = settings;
     private double _tilt;
 
-    static ResponsePlot() => AffectsRender<ResponsePlot>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    static ResponsePlot() {
+        AffectsRender<ResponsePlot>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    }
 
     public LabSettings Settings {
         set {
@@ -46,6 +48,8 @@ internal sealed class ResponsePlot(LabSettings settings) : Control {
         }
     }
 
+    private double Scale => Math.Max(LowestScale, _settings.PointerSpeed * 1.08);
+
     public override void Render(DrawingContext context) {
         var (ink, accent) = (TextElement.GetForeground(this), Tint.Of(this));
         var line = Enumerable.Range(0, Points + 1).Select(i => PlaceOf(i / (double) Points)).ToList();
@@ -56,13 +60,15 @@ internal sealed class ResponsePlot(LabSettings settings) : Control {
         }
 
         using (context.PushClip(new Rect(Bounds.Size))) {
-            using (context.PushOpacityMask(Shade, new Rect(Bounds.Size)))
+            using (context.PushOpacityMask(Shade, new Rect(Bounds.Size))) {
                 context.DrawGeometry(
                     accent, null,
                     new PolylineGeometry(
                         [.. line, new Point(Bounds.Width, Bounds.Height), new Point(0, Bounds.Height)], true
                     )
                 );
+            }
+
             context.DrawGeometry(
                 null, new Pen(accent, 3, lineJoin: PenLineJoin.Round), new PolylineGeometry(line, false)
             );
@@ -77,8 +83,6 @@ internal sealed class ResponsePlot(LabSettings settings) : Control {
 
         context.DrawEllipse(ink, null, dot, 6, 6);
     }
-
-    private double Scale => Math.Max(LowestScale, _settings.PointerSpeed * 1.08);
 
     private Point PlaceOf(double tilt) {
         // Without smoothing and build-up, since both depend on time and not on tilt.

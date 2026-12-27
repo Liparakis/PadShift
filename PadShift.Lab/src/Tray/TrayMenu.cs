@@ -20,8 +20,8 @@ internal sealed class TrayMenu : Window {
 
     private static readonly TimeSpan Opening = TimeSpan.FromMilliseconds(140);
     private readonly ActionButton[] _choices;
-    private readonly Border _panel;
     private readonly PixelPoint _corner;
+    private readonly Border _panel;
     private bool _isDone;
 
     /// <param name="corner">The place on the screen that was clicked.</param>
@@ -59,15 +59,15 @@ internal sealed class TrayMenu : Window {
                 new TextBlock {
                     Text = status, FontSize = 13, Opacity = Shell.Theme.Quiet, TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 156
-                },
-            },
+                }
+            }
         };
         var face = new Border {
             Width = 44,
             Height = 44,
             CornerRadius = new CornerRadius(13),
             Background = new ImmutableSolidColorBrush(theme.Mix(0.13)),
-            Child = new EyesView(5) { IsOpen = isAwake },
+            Child = new EyesView(5) { IsOpen = isAwake }
         };
         var head = new StackPanel {
             Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(8, 6, 8, 12),
@@ -83,7 +83,7 @@ internal sealed class TrayMenu : Window {
             BorderBrush = theme.Line,
             BorderThickness = new Thickness(1),
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 16, OffsetY = 4, Color = Color.FromArgb(110, 0, 0, 0) }),
-            Child = new StackPanel { Spacing = 2, Children = { head, line, _choices[0], _choices[1] } },
+            Child = new StackPanel { Spacing = 2, Children = { head, line, _choices[0], _choices[1] } }
         };
         TextElement.SetForeground(_panel, theme.Ink);
         Content = _panel;
@@ -110,7 +110,9 @@ internal sealed class TrayMenu : Window {
         var y = corner.Y - size.Height + shade;
         return new PixelPoint(Fit(x, area.X, area.Right - size.Width), Fit(y, area.Y, area.Bottom - size.Height));
 
-        int Fit(int value, int first, int last) => Math.Max(first - shade, Math.Min(value, last + shade));
+        int Fit(int value, int first, int last) {
+            return Math.Max(first - shade, Math.Min(value, last + shade));
+        }
     }
 
     private void Appear() {
@@ -136,7 +138,7 @@ internal sealed class TrayMenu : Window {
             Children = {
                 new IconView(icon, 20),
                 new TextBlock { Text = text, FontSize = 16, VerticalAlignment = VerticalAlignment.Center }
-            },
+            }
         };
         var button = new ActionButton(
             id, ButtonLook.Item, theme, content, () => {

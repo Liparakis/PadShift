@@ -20,7 +20,7 @@ internal static class KeyCommands {
             Key.E when !isTyping => AppCommand.NextWidget,
             Key.X when !isTyping => AppCommand.Reset,
             Key.Y when !isTyping => AppCommand.New,
-            _ => null,
+            _ => null
         };
     }
 }

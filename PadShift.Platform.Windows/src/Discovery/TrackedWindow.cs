@@ -79,17 +79,21 @@ internal sealed class TrackedWindow(CatalogWindow info) {
         RetryAt = 0;
     }
 
-    public SceneWindow ToScene() => new(Info.Handle, Info.Group, Info.App, Info.Bounds, Info.Visible, Info.IsActive) {
-        Targets = Targets,
-        Level = Level,
-        IsRead = IsRead,
-        IsSuspect = Dirty.Count > 0,
-        HasTitleBar = Info.HasTitleBar,
-    };
+    public SceneWindow ToScene() {
+        return new SceneWindow(Info.Handle, Info.Group, Info.App, Info.Bounds, Info.Visible, Info.IsActive) {
+            Targets = Targets,
+            Level = Level,
+            IsRead = IsRead,
+            IsSuspect = Dirty.Count > 0,
+            HasTitleBar = Info.HasTitleBar
+        };
+    }
 
-    private bool IsTitleBar(PixelRect bounds) => Info.HasTitleBar &&
-                                                 bounds.Bottom <= Info.Bounds.Top + TallestTitleBar &&
-                                                 bounds.Width > Info.Bounds.Width * TitleBarShare;
+    private bool IsTitleBar(PixelRect bounds) {
+        return Info.HasTitleBar &&
+               bounds.Bottom <= Info.Bounds.Top + TallestTitleBar &&
+               bounds.Width > Info.Bounds.Width * TitleBarShare;
+    }
 
     private void Collect(
         UiaNode node,
@@ -124,7 +128,7 @@ internal sealed class TrackedWindow(CatalogWindow info) {
                     HoverRow = node.IsLeaf && row is { } over && over.Top - bounds.Top >= HoverBarRise &&
                                bounds.Width < over.Width * HoverBarShare
                         ? row
-                        : null,
+                        : null
                 }
             );
             enclosingTarget = bounds;

@@ -5,10 +5,10 @@ namespace PadShift.Lab.Profiles;
 
 /// <summary>The controllers that the user gave a name, a look, and profiles of their own. UI thread only.</summary>
 internal sealed class CustomControllers {
-    private readonly LabFolder _folder;
-    private readonly List<string> _problems;
     private readonly List<ControllerType> _all;
     private readonly bool _canSave;
+    private readonly LabFolder _folder;
+    private readonly List<string> _problems;
 
     public CustomControllers(LabFolder folder, List<string> problems) {
         (_folder, _problems) = (folder, problems);
@@ -19,7 +19,9 @@ internal sealed class CustomControllers {
     public IReadOnlyList<ControllerType> All => _all;
 
     /// <summary>The type whose profiles a device uses.</summary>
-    public ControllerType Of(ControllerDevice device) => _all.Find(c => c.Device == device.Key) ?? device.Kind;
+    public ControllerType Of(ControllerDevice device) {
+        return _all.Find(c => c.Device == device.Key) ?? device.Kind;
+    }
 
     /// <summary>Adds a controller, or replaces the one that was set up from the same device.</summary>
     public void Put(ControllerType controller) {
@@ -35,8 +37,8 @@ internal sealed class CustomControllers {
     }
 
     /// <summary>Explains why a name cannot be used, or returns null.</summary>
-    public string? NameProblem(string name, ControllerType renaming) =>
-        name.Length == 0
+    public string? NameProblem(string name, ControllerType renaming) {
+        return name.Length == 0
             ? Texts.Of("custom_controllers.enter_a_name")
             : name.Length > ProfileLibrary.LongestName
                 ? Texts.Of(
@@ -47,6 +49,7 @@ internal sealed class CustomControllers {
                                 )
                     ? Texts.Of("custom_controllers.that_name_is_already_in")
                     : null;
+    }
 
     /// <summary>A free name from what the controller calls itself.</summary>
     public string SuggestName(string name) {

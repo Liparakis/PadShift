@@ -7,20 +7,23 @@ using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Adds an extra button by pressing the real one. A built-in controller type becomes the user's own controller with that.</summary>
-internal sealed class AddExtraDialog(AppWindow app) : Shell.Screen(app) {
-    private readonly PressReader _reader = new();
+/// <summary>
+///     Adds an extra button by pressing the real one. A built-in controller type becomes the user's own controller
+///     with that.
+/// </summary>
+internal sealed class AddExtraDialog(AppWindow app) : Screen(app) {
     private readonly TextBlock _note = Text("", 18);
+    private readonly PressReader _reader = new();
 
     public override string Title => Texts.Of("add_extra.press_the_button_on_your");
     public override string FirstFocus => "cancel";
+
+    public override bool IsRecording => true;
 
     public override void Back() {
         if (App.Library.Shown.Extras.Count > 0) App.Open(new ExtrasDialog(App));
         else App.CloseDialog("extras");
     }
-
-    public override bool IsRecording => true;
 
     public override bool KeyPressed(Key key, KeyModifiers modifiers) {
         if (key == Key.Escape) Back();

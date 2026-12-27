@@ -51,11 +51,15 @@ public class NavigatorTests {
             1, 0,
             [
                 MakeWindow(1, new PixelRect(0, 0, 1000, 1000), here),
-                MakeWindow(2, new PixelRect(1000, 0, 2000, 1000), there),
+                MakeWindow(2, new PixelRect(1000, 0, 2000, 1000), there)
             ]
         );
         var jumps = new JumpNavigator();
-        Jump Press(bool first) => jumps.Press(scene, here.Visible.Center, here, Direction.Right, first, Defaults);
+
+        Jump Press(bool first) {
+            return jumps.Press(scene, here.Visible.Center, here, Direction.Right, first, Defaults);
+        }
+
         Assert.Equal(JumpOutcome.AtEdge, Press(true).Outcome);
         Assert.Equal(JumpOutcome.AtEdge, Press(false).Outcome);
         Assert.Equal("there", Press(true).Selection.Chosen?.Id);
@@ -70,9 +74,11 @@ public class NavigatorTests {
         var channel = MakeTarget("channel", 80, 140, 220, 32);
         var jumps = new JumpNavigator();
 
-        Jump Press(bool first, params Target[] targets) => jumps.Press(
-            MakeScene(targets), server.Visible.Center, server, Direction.Up, first, Defaults
-        );
+        Jump Press(bool first, params Target[] targets) {
+            return jumps.Press(
+                MakeScene(targets), server.Visible.Center, server, Direction.Up, first, Defaults
+            );
+        }
 
         Assert.Equal(JumpOutcome.AtEdge, Press(true, server, below, channel).Outcome);
         Assert.Equal(JumpOutcome.AtEdge, Press(false, server, below, channel).Outcome);
@@ -92,22 +98,26 @@ public class NavigatorTests {
         var top = MakeTarget("top", 1800, 20);
         var button = MakeTarget("button", 900, 300, window: 2);
 
-        SceneSnapshot Scene(params Target[] inside) => new(
-            1, 0,
-            [
-                new SceneWindow(
-                    2, 2, "app", new PixelRect(500, 200, 1400, 800), [new PixelRect(500, 200, 1400, 800)], true
-                ) { Targets = [.. inside], IsRead = inside.Length > 0 },
-                new SceneWindow(
-                    1, 1, "explorer", new PixelRect(0, 0, 2000, 1000),
-                    [new PixelRect(0, 0, 500, 1000), new PixelRect(1400, 0, 2000, 1000)], false
-                ) { Targets = [left, right, top], IsRead = true },
-            ]
-        );
+        SceneSnapshot Scene(params Target[] inside) {
+            return new SceneSnapshot(
+                1, 0,
+                [
+                    new SceneWindow(
+                        2, 2, "app", new PixelRect(500, 200, 1400, 800), [new PixelRect(500, 200, 1400, 800)], true
+                    ) { Targets = [.. inside], IsRead = inside.Length > 0 },
+                    new SceneWindow(
+                        1, 1, "explorer", new PixelRect(0, 0, 2000, 1000),
+                        [new PixelRect(0, 0, 500, 1000), new PixelRect(1400, 0, 2000, 1000)], false
+                    ) { Targets = [left, right, top], IsRead = true }
+                ]
+            );
+        }
 
-        string? Right(SceneSnapshot scene) => new JumpNavigator()
-                                              .Press(scene, left.Visible.Center, left, Direction.Right, true, Defaults)
-                                              .Selection.Chosen?.Id;
+        string? Right(SceneSnapshot scene) {
+            return new JumpNavigator()
+                   .Press(scene, left.Visible.Center, left, Direction.Right, true, Defaults)
+                   .Selection.Chosen?.Id;
+        }
 
         Assert.Equal("button", Right(Scene(button)));
         Assert.Equal("window:2", Right(Scene()));
@@ -118,6 +128,7 @@ public class NavigatorTests {
         );
     }
 
-    private static SceneWindow MakeWindow(long id, PixelRect bounds, params Target[] targets) =>
-        new(id, id, "app", bounds, [bounds], id == 1) { Targets = [.. targets], IsRead = true };
+    private static SceneWindow MakeWindow(long id, PixelRect bounds, params Target[] targets) {
+        return new SceneWindow(id, id, "app", bounds, [bounds], id == 1) { Targets = [.. targets], IsRead = true };
+    }
 }

@@ -6,9 +6,11 @@ namespace PadShift.Platform.Windows.Voice.Listening;
 
 /// <summary>Listens when asked, and answers with the text. Knows neither the microphone nor the engine it uses.</summary>
 /// <remarks>
-/// One thread only. The engine is opened on another one while the user talks, so that is not waited for. It is kept until the
-/// process ends. All sound is in one buffer, made once and cleared after every use.
-/// While the user talks, it already works out what was said before each pause. So at the end only the last bit is left to do.
+///     One thread only. The engine is opened on another one while the user talks, so that is not waited for. It is kept
+///     until the
+///     process ends. All sound is in one buffer, made once and cleared after every use.
+///     While the user talks, it already works out what was said before each pause. So at the end only the last bit is left
+///     to do.
 /// </remarks>
 internal sealed class VoiceSession(
     Func<IMicrophone> microphone,
@@ -29,17 +31,24 @@ internal sealed class VoiceSession(
 
     private readonly StringBuilder _text = new();
 
-    // Up to _from it is in _text. The last word so far ended before _spoken.
-    private int _samples, _from, _spoken, _id;
-
     // What was said up to End, worked out on another thread. Only one at a time, since the engine cannot do more.
     private (Task<string> Text, int End)? _ahead;
-    private IMicrophone? _microphone;
-    private SpeechMeter _meter = new();
-    private bool _stopsBySilence;
     private Task<ISpeechEngine>? _engine;
+    private SpeechMeter _meter = new();
+    private IMicrophone? _microphone;
+
+    // Up to _from it is in _text. The last word so far ended before _spoken.
+    private int _samples, _from, _spoken, _id;
+    private bool _stopsBySilence;
 
     public bool IsListening => _microphone is not null;
+
+    private bool IsFull => _samples + PartSamples > _sound.Length;
+
+    public void Dispose() {
+        Forget();
+        CloseEngine();
+    }
 
     public void Handle(VoiceRequest request) {
         if (request.Kind == VoiceRequestKind.Listen) Listen(request.Id);
@@ -49,7 +58,7 @@ internal sealed class VoiceSession(
         else Forget();
     }
 
-    /// <summary>Takes what was recorded since the last time. Call it often while <see cref="IsListening"/>.</summary>
+    /// <summary>Takes what was recorded since the last time. Call it often while <see cref="IsListening" />.</summary>
     public void Update() {
         while (IsListening && TakePart()) {
             var isOver = _stopsBySilence && _meter.QuietParts >= (_meter.HasHeard ? SilentParts : UnheardParts);
@@ -58,18 +67,11 @@ internal sealed class VoiceSession(
         }
     }
 
-    public void Dispose() {
-        Forget();
-        CloseEngine();
-    }
-
     // Not waited for, since a model takes a second to open.
     private void CloseEngine() {
         _engine?.ContinueWith(o => o.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
         _engine = null;
     }
-
-    private bool IsFull => _samples + PartSamples > _sound.Length;
 
     private void Listen(int id) {
         Forget();
@@ -178,5 +180,7 @@ internal sealed class VoiceSession(
         (_samples, _from, _spoken) = (0, 0, 0);
     }
 
-    private void Fail(VoiceProblem problem) => send(new VoiceEvent(_id, VoiceEventKind.Failed, Problem: problem));
+    private void Fail(VoiceProblem problem) {
+        send(new VoiceEvent(_id, VoiceEventKind.Failed, Problem: problem));
+    }
 }

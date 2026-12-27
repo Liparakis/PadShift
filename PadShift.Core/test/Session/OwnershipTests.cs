@@ -18,8 +18,9 @@ public class OwnershipTests {
         return harness;
     }
 
-    private static void Remap(SessionHarness harness, ControlMap map) =>
+    private static void Remap(SessionHarness harness, ControlMap map) {
         harness.Lab.Settings = harness.Lab.Settings with { Controls = map };
+    }
 
     [Fact]
     public void RemappedButtonsSwapWhatTheyDo() {
@@ -62,7 +63,11 @@ public class OwnershipTests {
     public void AStickCanPlayTheDPadWithoutRepeatingNearItsLimit() {
         var remapper = new ControlRemapper();
         var map = ControlMap.Default.Assign(PadControl.LeftStick, PadControl.DPad);
-        PadState Tilt(float x) => remapper.Apply(new PadState { LeftStick = new Vector2(x, 0) }, map);
+
+        PadState Tilt(float x) {
+            return remapper.Apply(new PadState { LeftStick = new Vector2(x, 0) }, map);
+        }
+
         Assert.Equal(PadButtons.None, Tilt(0.5f).Buttons);
         Assert.Equal(PadButtons.Right, Tilt(0.6f).Buttons);
         Assert.Equal(PadButtons.Right, Tilt(0.5f).Buttons);

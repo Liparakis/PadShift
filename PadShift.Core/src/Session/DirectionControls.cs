@@ -31,9 +31,9 @@ public readonly record struct DirectionStep {
 public sealed class DirectionControls(IDiscovery discovery, LabTimings timings) {
     // How long a jump waits for a window that is being read for the first time.
     private const double FirstReadWait = 0.6;
+    private readonly JumpNavigator _jumps = new();
 
     private readonly DirectionRepeater _repeater = new();
-    private readonly JumpNavigator _jumps = new();
     private (Direction Direction, double Deadline)? _waiting;
 
     /// <summary>Ignores what is held until it is pressed again.</summary>
@@ -43,7 +43,9 @@ public sealed class DirectionControls(IDiscovery discovery, LabTimings timings) 
     }
 
     /// <summary>Gives up on a jump that waits for an app to be read.</summary>
-    public void StopWaiting() => _waiting = null;
+    public void StopWaiting() {
+        _waiting = null;
+    }
 
     /// <param name="from">The item the pointer is on, if any.</param>
     public DirectionStep Update(
@@ -80,10 +82,12 @@ public sealed class DirectionControls(IDiscovery discovery, LabTimings timings) 
         LabSettings settings
     ) {
         // Does nothing else while reading is off, so a comparison with it off measures only discovery.
-        if (settings.DiscoveryEnabled <= 0)
+        if (settings.DiscoveryEnabled <= 0) {
             return new DirectionStep {
                 HasLooked = true, Message = isFirst ? Texts.Of("direction_controls.reading_app_targets_is_off") : null
             };
+        }
+
         var started = Stopwatch.GetTimestamp();
         var scene = discovery.Current;
         var jump = _jumps.Press(scene, pointer, from, direction, isFirst, settings);
@@ -101,7 +105,7 @@ public sealed class DirectionControls(IDiscovery discovery, LabTimings timings) 
             JumpOutcome.NoTargets => step with {
                 Press = direction, Message = Texts.Of("direction_controls.sending_arrow_keys", jump.Selection.Reason)
             },
-            _ => step,
+            _ => step
         };
     }
 }

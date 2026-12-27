@@ -7,59 +7,62 @@ namespace PadShift.Lab.Widgets;
 
 /// <summary>Says in words what each role does. Must match <c>docs/CONTROLS.md</c>.</summary>
 internal static class RoleTexts {
+    public const string NewCombo = "combo";
+
     /// <summary>One short line, for choosing a role.</summary>
-    public static string Name(PadControl role) => role switch {
-        PadControl.A => Texts.Of("role.click"),
-        PadControl.B => Texts.Of("role.back"),
-        PadControl.X => Texts.Of("role.right_click"),
-        PadControl.Y => Texts.Of("role.on_screen_keyboard"),
-        PadControl.LeftBumper => Texts.Of("role.previous_tab_window_controls"),
-        PadControl.RightBumper => Texts.Of("role.next_tab"),
-        PadControl.LeftTrigger => Texts.Of("role.precise_pointer"),
-        PadControl.RightTrigger => Texts.Of("role.click_and_drag"),
-        PadControl.View => Texts.Of("role.window_wheel_movement_menu"),
-        PadControl.Menu => Texts.Of("role.start_menu_quick_menu"),
-        PadControl.LeftStick => Texts.Of("role.move_pointer"),
-        PadControl.RightStick => Texts.Of("role.scroll"),
-        PadControl.LeftStickClick => Texts.Of("role.go_to_the_active_window"),
-        PadControl.RightStickClick => Texts.Of("role.middle_click"),
-        _ when PadControls.IsExtra(role) => Texts.Of("role.nothing_yet"),
-        _ when PadControls.IsDirection(role) => Texts.Of(
-            "button.direction", PadControls.PadOf(role) switch {
-                PadControl.LeftStick => Texts.Of("role.move_pointer"),
-                PadControl.RightStick => Texts.Of("role.scroll"),
-                _ => Texts.Of("role.jump"),
-            }, ButtonNames.Way(role)
-        ),
-        _ => Texts.Of("role.jump_between_targets"),
-    };
+    public static string Name(PadControl role) {
+        return role switch {
+            PadControl.A => Texts.Of("role.click"),
+            PadControl.B => Texts.Of("role.back"),
+            PadControl.X => Texts.Of("role.right_click"),
+            PadControl.Y => Texts.Of("role.on_screen_keyboard"),
+            PadControl.LeftBumper => Texts.Of("role.previous_tab_window_controls"),
+            PadControl.RightBumper => Texts.Of("role.next_tab"),
+            PadControl.LeftTrigger => Texts.Of("role.precise_pointer"),
+            PadControl.RightTrigger => Texts.Of("role.click_and_drag"),
+            PadControl.View => Texts.Of("role.window_wheel_movement_menu"),
+            PadControl.Menu => Texts.Of("role.start_menu_quick_menu"),
+            PadControl.LeftStick => Texts.Of("role.move_pointer"),
+            PadControl.RightStick => Texts.Of("role.scroll"),
+            PadControl.LeftStickClick => Texts.Of("role.go_to_the_active_window"),
+            PadControl.RightStickClick => Texts.Of("role.middle_click"),
+            _ when PadControls.IsExtra(role) => Texts.Of("role.nothing_yet"),
+            _ when PadControls.IsDirection(role) => Texts.Of(
+                "button.direction", PadControls.PadOf(role) switch {
+                    PadControl.LeftStick => Texts.Of("role.move_pointer"),
+                    PadControl.RightStick => Texts.Of("role.scroll"),
+                    _ => Texts.Of("role.jump")
+                }, ButtonNames.Way(role)
+            ),
+            _ => Texts.Of("role.jump_between_targets")
+        };
+    }
 
     /// <summary>What a control does in two or three words, for its label.</summary>
-    public static string Short(PadControl control, ControlMap map) => EffectOf(control, map) switch {
-        PadControl.Y => Texts.Of("role.keyboard"),
-        PadControl.LeftBumper => Texts.Of("role.previous_tab"),
-        PadControl.LeftTrigger => Texts.Of("role.slow"),
-        PadControl.RightTrigger => Texts.Of("role.click_drag"),
-        PadControl.View => Texts.Of("role.window_wheel"),
-        PadControl.DPad => Texts.Of("role.jump"),
-        PadControl.Menu => Texts.Of("role.start_menu"),
-        var role => Name(role),
-    };
+    public static string Short(PadControl control, ControlMap map) {
+        return EffectOf(control, map) switch {
+            PadControl.Y => Texts.Of("role.keyboard"),
+            PadControl.LeftBumper => Texts.Of("role.previous_tab"),
+            PadControl.LeftTrigger => Texts.Of("role.slow"),
+            PadControl.RightTrigger => Texts.Of("role.click_drag"),
+            PadControl.View => Texts.Of("role.window_wheel"),
+            PadControl.DPad => Texts.Of("role.jump"),
+            PadControl.Menu => Texts.Of("role.start_menu"),
+            var role => Name(role)
+        };
+    }
 
     /// <summary>What a control does. A direction does what its whole stick or D-pad does, that way.</summary>
-    public static string Of(PadControl control, ControlMap map) => Name(EffectOf(control, map));
+    public static string Of(PadControl control, ControlMap map) {
+        return Name(EffectOf(control, map));
+    }
 
-    private static PadControl EffectOf(PadControl control, ControlMap map) => PadControls.IsDirection(control)
-        ? PadControls.FirstDirectionOf(map.RoleOf(PadControls.PadOf(control))) +
-          (int) PadControls.DirectionOf(map.RoleOf(control))
-        : map.JobOf(control);
-
-    /// <param name="When">How it is pressed.</param>
-    /// <param name="What">What that does, or null for nothing yet.</param>
-    /// <param name="Target">What <see cref="Dialogs.ActionDialog"/> starts with to change it, or <see cref="NewCombo"/>.</param>
-    internal sealed record Way(string When, string? What, string Target);
-
-    public const string NewCombo = "combo";
+    private static PadControl EffectOf(PadControl control, ControlMap map) {
+        return PadControls.IsDirection(control)
+            ? PadControls.FirstDirectionOf(map.RoleOf(PadControls.PadOf(control))) +
+              (int) PadControls.DirectionOf(map.RoleOf(control))
+            : map.JobOf(control);
+    }
 
     /// <summary>Every way of pressing a button, also those that do nothing yet.</summary>
     /// <param name="nameOf">The name of an action, by its ID.</param>
@@ -87,8 +90,8 @@ internal static class RoleTexts {
         var combos = map.Combos.Where(c => c.Combo.Starter == control).ToList();
         ways.Add(
             combos.Count == 0
-                ? new(Texts.Of("role.combo"), null, NewCombo)
-                : new(
+                ? new Way(Texts.Of("role.combo"), null, NewCombo)
+                : new Way(
                     combos.Count == 1 ? Texts.Of("role.combo") : Texts.Of("role.combos", combos.Count),
                     nameOf(combos[0].Action), "combo:" + combos[0].Combo.Id
                 )
@@ -100,26 +103,29 @@ internal static class RoleTexts {
             if (kind == GestureKind.Hold && map.JobOf(control) == PadControl.LeftTrigger &&
                 map.ActionOf(new PadGesture(kind, control)) is null) return;
             var isFree = map.Allows(control, kind);
-            if (isFree || usual is not null)
+            if (isFree || usual is not null) {
                 ways.Add(
-                    new(
+                    new Way(
                         name,
                         map.ActionOf(new PadGesture(kind, control)) is { } id ? nameOf(id) :
                         string.IsNullOrEmpty(usual) ? null : usual, isFree ? "when:" + kind : "when:Press"
                     )
                 );
+            }
         }
     }
 
     /// <summary>What a plain press does without an action of the user, and what that press is called.</summary>
-    public static (string When, string What) Press(PadControl control, LabConfiguration profile, ControllerType type) =>
-        DescribeRole(control, profile, type) is [var first, ..] && first.When != Texts.Of("common.hold")
+    public static (string When, string What) Press(PadControl control, LabConfiguration profile, ControllerType type) {
+        return DescribeRole(control, profile, type) is [var first, ..] && first.When != Texts.Of("common.hold")
             ? first
             : (Texts.Of("role.press"), Of(control, profile.Settings.Controls));
+    }
 
     /// <summary>What holding a control does without a gesture, or null when that is the same as pressing it.</summary>
-    public static string? Hold(PadControl control, LabConfiguration profile, ControllerType type) =>
-        DescribeRole(control, profile, type).FirstOrDefault(d => d.When == Texts.Of("common.hold")).What;
+    public static string? Hold(PadControl control, LabConfiguration profile, ControllerType type) {
+        return DescribeRole(control, profile, type).FirstOrDefault(d => d.When == Texts.Of("common.hold")).What;
+    }
 
     private static IReadOnlyList<(string When, string What)> DescribeRole(
         PadControl control,
@@ -177,8 +183,13 @@ internal static class RoleTexts {
                     abilities.HasFlag(Abilities.Jumps)
                         ? Texts.Of("role.jump_between_items")
                         : Texts.Of("role.arrow_keys")),
-                (window, Texts.Of("role.snap_to_halves_and_quarters")),
-            ],
+                (window, Texts.Of("role.snap_to_halves_and_quarters"))
+            ]
         };
     }
+
+    /// <param name="When">How it is pressed.</param>
+    /// <param name="What">What that does, or null for nothing yet.</param>
+    /// <param name="Target">What <see cref="Dialogs.ActionDialog" /> starts with to change it, or <see cref="NewCombo" />.</param>
+    internal sealed record Way(string When, string? What, string Target);
 }

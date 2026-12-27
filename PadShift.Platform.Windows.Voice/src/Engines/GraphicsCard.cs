@@ -2,7 +2,10 @@ using System.Runtime.InteropServices;
 
 namespace PadShift.Platform.Windows.Voice.Engines;
 
-/// <param name="Id">Of this kind of card. It stays the same when Windows is restarted or a screen is plugged in, unlike the place in the list.</param>
+/// <param name="Id">
+///     Of this kind of card. It stays the same when Windows is restarted or a screen is plugged in, unlike
+///     the place in the list.
+/// </param>
 /// <param name="Place">In the list of Windows right now.</param>
 internal sealed unsafe record GraphicsCard(string Id, string Name, int Place) {
     // https://learn.microsoft.com/windows/win32/api/dxgi/, by their places in the tables of functions.
@@ -36,7 +39,8 @@ internal sealed unsafe record GraphicsCard(string Id, string Name, int Place) {
         return cards;
     }
 
-    [DllImport("dxgi"), DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [DllImport("dxgi")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern int CreateDXGIFactory1(in Guid kind, void**** factory);
 
     [StructLayout(LayoutKind.Sequential)]

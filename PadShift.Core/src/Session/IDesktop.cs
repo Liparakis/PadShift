@@ -54,12 +54,12 @@ public enum DesktopKey {
     Refresh,
     ZoomIn,
     ZoomOut,
-    FullScreen,
+    FullScreen
 }
 
 /// <summary>
-/// Everything the session does to the desktop. Called only from the input thread. Implementations
-/// must return quickly and never wait for another application.
+///     Everything the session does to the desktop. Called only from the input thread. Implementations
+///     must return quickly and never wait for another application.
 /// </summary>
 public interface IDesktop {
     Vector2 PointerPosition { get; }
@@ -67,9 +67,12 @@ public interface IDesktop {
     /// <summary>True while a full-screen app, such as a game, has focus.</summary>
     bool IsFullscreenAppActive { get; }
 
+    /// <summary>The last known answer. True for a password field, and as long as it is not known.</summary>
+    bool IsTextFieldPrivate { get; }
+
     void MovePointer(Vector2 position);
 
-    /// <summary>Presses or releases a button. Only <see cref="PointerButton.Primary"/> is ever held.</summary>
+    /// <summary>Presses or releases a button. Only <see cref="PointerButton.Primary" /> is ever held.</summary>
     void SetButton(PointerButton button, bool down);
 
     /// <param name="vertical">In 1/120 notches. Positive scrolls down.</param>
@@ -82,16 +85,13 @@ public interface IDesktop {
     /// <summary>Presses the key at this place of a real keyboard once, with Shift if wanted.</summary>
     void TypeKey(int scanCode, bool isShifted);
 
-    /// <summary>What <see cref="TypeKey"/> types in the language of the app in front, or null for nothing.</summary>
+    /// <summary>What <see cref="TypeKey" /> types in the language of the app in front, or null for nothing.</summary>
     string? CharacterOf(int scanCode, bool isShifted);
 
     void TypeText(string text);
 
-    /// <summary>Starts or stops following which text field has the focus, for <see cref="IsTextFieldPrivate"/>.</summary>
+    /// <summary>Starts or stops following which text field has the focus, for <see cref="IsTextFieldPrivate" />.</summary>
     void WatchTextField(bool isTyping);
-
-    /// <summary>The last known answer. True for a password field, and as long as it is not known.</summary>
-    bool IsTextFieldPrivate { get; }
 
     /// <summary>The focused window, or null when it cannot be controlled, for example because it runs as administrator.</summary>
     ActiveWindow? GetActiveWindow();
@@ -100,8 +100,8 @@ public interface IDesktop {
     void SetWindowBounds(long windowId, PixelRect bounds);
 
     /// <summary>
-    /// True while the app has not acted on the last request. Asking again before that would build up a
-    /// backlog, and the window would keep moving after the stick is released.
+    ///     True while the app has not acted on the last request. Asking again before that would build up a
+    ///     backlog, and the window would keep moving after the stick is released.
     /// </summary>
     bool IsWindowBusy(long windowId);
 

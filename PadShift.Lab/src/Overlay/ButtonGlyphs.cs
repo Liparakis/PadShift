@@ -23,7 +23,9 @@ internal static class ButtonGlyphs {
     private static readonly Geometry Minus = Geometry.Parse("M6 14H22");
     private static readonly Geometry Lines = Geometry.Parse("M6 8H24M6 14H24M6 20H24");
 
-    public static double Width(PadControl control, double height) => height / DrawnHeight * DrawnWidth(control);
+    public static double Width(PadControl control, double height) {
+        return height / DrawnHeight * DrawnWidth(control);
+    }
 
     public static void Draw(
         DrawingContext context,
@@ -55,70 +57,79 @@ internal static class ButtonGlyphs {
     }
 
     /// <summary>The symbol printed on a face button, or null when it shows a letter. Drawn around (14, 14).</summary>
-    public static Geometry? Shape(PadControl control, ButtonSymbols symbols) =>
-        symbols == ButtonSymbols.PlayStation && control == PadControl.B ? Ring : Symbol(control, symbols);
+    public static Geometry? Shape(PadControl control, ButtonSymbols symbols) {
+        return symbols == ButtonSymbols.PlayStation && control == PadControl.B ? Ring : Symbol(control, symbols);
+    }
 
-    private static double DrawnWidth(PadControl control) => control switch {
-        PadControl.A or PadControl.B or PadControl.X or PadControl.Y or PadControl.DPad
-            or (>= PadControl.DPadUp and <= PadControl.DPadRight) => 28,
-        PadControl.View or PadControl.Menu => 30,
-        _ => 38,
-    };
+    private static double DrawnWidth(PadControl control) {
+        return control switch {
+            PadControl.A or PadControl.B or PadControl.X or PadControl.Y or PadControl.DPad
+                or (>= PadControl.DPadUp and <= PadControl.DPadRight) => 28,
+            PadControl.View or PadControl.Menu => 30,
+            _ => 38
+        };
+    }
 
     // The part of the D-pad or the touchpad that is pressed.
-    private static Rect? ArmOf(PadControl control) => control switch {
-        PadControl.DPadUp => new Rect(10, 2, 8, 8),
-        PadControl.DPadDown => new Rect(10, 18, 8, 8),
-        PadControl.DPadLeft => new Rect(2, 10, 8, 8),
-        PadControl.DPadRight => new Rect(18, 10, 8, 8),
-        _ when control == PadControls.TouchpadLeft => new Rect(5, 7.5, 12, 13),
-        _ when control == PadControls.TouchpadRight => new Rect(21, 7.5, 12, 13),
-        _ => null,
-    };
+    private static Rect? ArmOf(PadControl control) {
+        return control switch {
+            PadControl.DPadUp => new Rect(10, 2, 8, 8),
+            PadControl.DPadDown => new Rect(10, 18, 8, 8),
+            PadControl.DPadLeft => new Rect(2, 10, 8, 8),
+            PadControl.DPadRight => new Rect(18, 10, 8, 8),
+            _ when control == PadControls.TouchpadLeft => new Rect(5, 7.5, 12, 13),
+            _ when control == PadControls.TouchpadRight => new Rect(21, 7.5, 12, 13),
+            _ => null
+        };
+    }
 
-    private static Geometry? Symbol(PadControl control, ButtonSymbols symbols) => (control, symbols) switch {
-        (PadControl.DPad or (>= PadControl.DPadUp and <= PadControl.DPadRight), _) => DPad,
-        (PadControl.Menu, ButtonSymbols.Nintendo) => Plus,
-        (PadControl.Menu, _) => Lines,
-        (PadControl.View, ButtonSymbols.Nintendo) => Minus,
-        (PadControl.View, ButtonSymbols.PlayStation) => Create,
-        (PadControl.View, _) => XboxView,
-        (PadControl.A, ButtonSymbols.PlayStation) => Cross,
-        (PadControl.X, ButtonSymbols.PlayStation) => Square,
-        (PadControl.Y, ButtonSymbols.PlayStation) => Triangle,
-        _ => null,
-    };
+    private static Geometry? Symbol(PadControl control, ButtonSymbols symbols) {
+        return (control, symbols) switch {
+            (PadControl.DPad or (>= PadControl.DPadUp and <= PadControl.DPadRight), _) => DPad,
+            (PadControl.Menu, ButtonSymbols.Nintendo) => Plus,
+            (PadControl.Menu, _) => Lines,
+            (PadControl.View, ButtonSymbols.Nintendo) => Minus,
+            (PadControl.View, ButtonSymbols.PlayStation) => Create,
+            (PadControl.View, _) => XboxView,
+            (PadControl.A, ButtonSymbols.PlayStation) => Cross,
+            (PadControl.X, ButtonSymbols.PlayStation) => Square,
+            (PadControl.Y, ButtonSymbols.PlayStation) => Triangle,
+            _ => null
+        };
+    }
 
     // Controls are named by position. Nintendo prints A and B, and X and Y, the other way around.
-    public static string? Text(PadControl control, ButtonSymbols symbols) => (control, symbols) switch {
-        (PadControl.LeftStick, _) => "LS",
-        (PadControl.RightStick, _) => "RS",
-        (PadControl.LeftStickClick, _) => "L3",
-        (PadControl.RightStickClick, _) => "R3",
-        (PadControl.LeftPaddle1, _) => "PL1",
-        (PadControl.RightPaddle1, _) => "PR1",
-        (PadControl.LeftPaddle2, _) => "PL2",
-        (PadControl.RightPaddle2, _) => "PR2",
-        _ when PadControls.IsTouchpadHalf(control) => null,
-        _ when control == PadControls.Touchpad => "TP",
-        (>= PadControl.Extra1, _) => $"E{control - PadControl.Extra1 + 1}",
-        (PadControl.LeftBumper, ButtonSymbols.PlayStation) => "L1",
-        (PadControl.RightBumper, ButtonSymbols.PlayStation) => "R1",
-        (PadControl.LeftTrigger, ButtonSymbols.PlayStation) => "L2",
-        (PadControl.RightTrigger, ButtonSymbols.PlayStation) => "R2",
-        (PadControl.LeftBumper, ButtonSymbols.Nintendo) => "L",
-        (PadControl.RightBumper, ButtonSymbols.Nintendo) => "R",
-        (PadControl.LeftTrigger, ButtonSymbols.Nintendo) => "ZL",
-        (PadControl.RightTrigger, ButtonSymbols.Nintendo) => "ZR",
-        (PadControl.LeftBumper, _) => "LB",
-        (PadControl.RightBumper, _) => "RB",
-        (PadControl.LeftTrigger, _) => "LT",
-        (PadControl.RightTrigger, _) => "RT",
-        (PadControl.A, ButtonSymbols.Nintendo) => "B",
-        (PadControl.B, ButtonSymbols.Nintendo) => "A",
-        (PadControl.X, ButtonSymbols.Nintendo) => "Y",
-        (PadControl.Y, ButtonSymbols.Nintendo) => "X",
-        (PadControl.A or PadControl.B or PadControl.X or PadControl.Y, ButtonSymbols.Xbox) => control.ToString(),
-        _ => null,
-    };
+    public static string? Text(PadControl control, ButtonSymbols symbols) {
+        return (control, symbols) switch {
+            (PadControl.LeftStick, _) => "LS",
+            (PadControl.RightStick, _) => "RS",
+            (PadControl.LeftStickClick, _) => "L3",
+            (PadControl.RightStickClick, _) => "R3",
+            (PadControl.LeftPaddle1, _) => "PL1",
+            (PadControl.RightPaddle1, _) => "PR1",
+            (PadControl.LeftPaddle2, _) => "PL2",
+            (PadControl.RightPaddle2, _) => "PR2",
+            _ when PadControls.IsTouchpadHalf(control) => null,
+            _ when control == PadControls.Touchpad => "TP",
+            (>= PadControl.Extra1, _) => $"E{control - PadControl.Extra1 + 1}",
+            (PadControl.LeftBumper, ButtonSymbols.PlayStation) => "L1",
+            (PadControl.RightBumper, ButtonSymbols.PlayStation) => "R1",
+            (PadControl.LeftTrigger, ButtonSymbols.PlayStation) => "L2",
+            (PadControl.RightTrigger, ButtonSymbols.PlayStation) => "R2",
+            (PadControl.LeftBumper, ButtonSymbols.Nintendo) => "L",
+            (PadControl.RightBumper, ButtonSymbols.Nintendo) => "R",
+            (PadControl.LeftTrigger, ButtonSymbols.Nintendo) => "ZL",
+            (PadControl.RightTrigger, ButtonSymbols.Nintendo) => "ZR",
+            (PadControl.LeftBumper, _) => "LB",
+            (PadControl.RightBumper, _) => "RB",
+            (PadControl.LeftTrigger, _) => "LT",
+            (PadControl.RightTrigger, _) => "RT",
+            (PadControl.A, ButtonSymbols.Nintendo) => "B",
+            (PadControl.B, ButtonSymbols.Nintendo) => "A",
+            (PadControl.X, ButtonSymbols.Nintendo) => "Y",
+            (PadControl.Y, ButtonSymbols.Nintendo) => "X",
+            (PadControl.A or PadControl.B or PadControl.X or PadControl.Y, ButtonSymbols.Xbox) => control.ToString(),
+            _ => null
+        };
+    }
 }

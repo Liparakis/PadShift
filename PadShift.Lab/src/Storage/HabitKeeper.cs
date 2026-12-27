@@ -6,8 +6,8 @@ namespace PadShift.Lab.Storage;
 internal sealed class HabitKeeper(HabitMemory habits, LabFolder folder, List<string> problems) {
     // Habits change with nearly every movement, and losing the last few clicks does no harm.
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(60);
-    private int _savedVersion = habits.Version;
     private DateTime _savedAt = DateTime.UtcNow;
+    private int _savedVersion = habits.Version;
 
     public void SaveIfDue() {
         if (habits.Version != _savedVersion && DateTime.UtcNow - _savedAt > Interval) Save();

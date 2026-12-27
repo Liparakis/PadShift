@@ -2,20 +2,25 @@ using PadShift.Core.Input;
 
 namespace PadShift.Core.Settings;
 
-/// <summary>What lies in each direction of the quick menu, by action ID, clockwise from the top. Immutable, with value equality.</summary>
+/// <summary>
+///     What lies in each direction of the quick menu, by action ID, clockwise from the top. Immutable, with value
+///     equality.
+/// </summary>
 public sealed class QuickMenuLayout : IEquatable<QuickMenuLayout> {
     /// <summary>As many directions as a thumb can tell apart without looking.</summary>
     public const int Places = EightWays.Count;
 
     private readonly string?[] _actions;
 
-    private QuickMenuLayout(string?[] actions) => _actions = actions;
+    private QuickMenuLayout(string?[] actions) {
+        _actions = actions;
+    }
 
-    /// <summary>Opposites lie opposite each other. Share codes rely on it, see <see cref="ShareCode"/>.</summary>
+    /// <summary>Opposites lie opposite each other. Share codes rely on it, see <see cref="ShareCode" />.</summary>
     public static QuickMenuLayout Default { get; } = new(
         [
             "padshift:volume_up", "padshift:play_pause", "padshift:next_track", "padshift:screenshot",
-            "padshift:volume_down", "padshift:show_desktop", "padshift:previous_track", "padshift:mute_microphone",
+            "padshift:volume_down", "padshift:show_desktop", "padshift:previous_track", "padshift:mute_microphone"
         ]
     );
 
@@ -23,24 +28,30 @@ public sealed class QuickMenuLayout : IEquatable<QuickMenuLayout> {
     public static QuickMenuLayout SecondDefault { get; } = new(
         [
             "padshift:copy", "padshift:new_tab", "padshift:redo", "padshift:find",
-            "padshift:paste", "padshift:close_tab", "padshift:undo", "padshift:select_all",
+            "padshift:paste", "padshift:close_tab", "padshift:undo", "padshift:select_all"
         ]
     );
 
     public IReadOnlyList<string?> Actions => _actions;
 
+    public bool Equals(QuickMenuLayout? other) {
+        return other is not null && _actions.AsSpan().SequenceEqual(other._actions);
+    }
+
     /// <summary>Returns null when there are too few or too many places.</summary>
-    public static QuickMenuLayout? From(IReadOnlyList<string?> actions) =>
-        actions.Count == Places ? new([.. actions]) : null;
+    public static QuickMenuLayout? From(IReadOnlyList<string?> actions) {
+        return actions.Count == Places ? new QuickMenuLayout([.. actions]) : null;
+    }
 
     public QuickMenuLayout With(int place, string? action) {
         var actions = (string?[]) _actions.Clone();
         actions[place] = action;
-        return new(actions);
+        return new QuickMenuLayout(actions);
     }
 
-    public bool Equals(QuickMenuLayout? other) => other is not null && _actions.AsSpan().SequenceEqual(other._actions);
-    public override bool Equals(object? obj) => Equals(obj as QuickMenuLayout);
+    public override bool Equals(object? obj) {
+        return Equals(obj as QuickMenuLayout);
+    }
 
     public override int GetHashCode() {
         var hash = new HashCode();

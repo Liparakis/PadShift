@@ -13,9 +13,11 @@ public partial class LanguageTests {
         "wheel.let_go."
     ];
 
-    private static Language Read(string texts) => Language.Read(
-        "test", $$"""{ "format": 1, "language": "Test", "texts": {{texts}} }""", Texts.English
-    );
+    private static Language Read(string texts) {
+        return Language.Read(
+            "test", $$"""{ "format": 1, "language": "Test", "texts": {{texts}} }""", Texts.English
+        );
+    }
 
     [Fact]
     public void EveryTextInTheCodeIsInTheEnglishFileAndNoneIsLeftOver() {
@@ -40,8 +42,9 @@ public partial class LanguageTests {
     }
 
     [Fact]
-    public void EveryLanguageThatComesWithPadShiftCanBeRead() =>
+    public void EveryLanguageThatComesWithPadShiftCanBeRead() {
         Assert.All(Texts.BuiltIn, id => Language.Read(id, Texts.ReadBuiltIn(id), Texts.English));
+    }
 
     [Fact]
     public void MissingAndBrokenTextsAreLeftOut() {
@@ -60,17 +63,21 @@ public partial class LanguageTests {
     [InlineData("""{ "format": 1, "language": "X" }""")]
     [InlineData("""{ "format": 1, "language": "X", "texts": { "common.done": 5 } }""")]
     [InlineData("null")]
-    public void AFileThatCannotBeUsedSaysSo(string json) =>
+    public void AFileThatCannotBeUsedSaysSo(string json) {
         Assert.Throws<FormatException>(() => Language.Read("x", json, Texts.English));
+    }
 
     [Theory]
     [InlineData("{1} then {0}", "b then a")]
     [InlineData("{0,999999999} {2} {", "{0,999999999} {2} {")]
-    public void GapsAreFilledInAnyOrderAndNothingElseIsUnderstood(string text, string expected) =>
+    public void GapsAreFilledInAnyOrderAndNothingElseIsUnderstood(string text, string expected) {
         Assert.Equal(expected, Language.Fill(text, "a", "b"));
+    }
 
     [Fact]
-    public void AValueThatLooksLikeAGapStays() => Assert.Equal("{1} b", Language.Fill("{0} {1}", "{1}", "b"));
+    public void AValueThatLooksLikeAGapStays() {
+        Assert.Equal("{1} b", Language.Fill("{0} {1}", "{1}", "b"));
+    }
 
     // Everything inside the brackets, since a key can be chosen there.
     [GeneratedRegex(@"Texts\.Of\((?>[^()]|\((?<d>)|\)(?<-d>))*(?(d)(?!))\)")]

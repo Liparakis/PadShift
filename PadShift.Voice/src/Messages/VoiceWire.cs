@@ -13,7 +13,7 @@ public static class VoiceWire {
     private static readonly JsonSerializerOptions Options = new() {
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-        RespectNullableAnnotations = true,
+        RespectNullableAnnotations = true
     };
 
     /// <exception cref="IOException">The other side is gone.</exception>
@@ -31,13 +31,13 @@ public static class VoiceWire {
     /// <exception cref="InvalidDataException">This is not a message. The connection cannot be used any more.</exception>
     public static T? Read<T>(Stream stream) where T : class {
         Span<byte> head = stackalloc byte[4];
-        var got = stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+        var got = stream.ReadAtLeast(head, head.Length, false);
         if (got == 0) return null;
         var length = BinaryPrimitives.ReadInt32LittleEndian(head);
         if (got < head.Length || length is <= 0 or > LongestMessage)
             throw new InvalidDataException("This is not a message.");
         var body = new byte[length];
-        if (stream.ReadAtLeast(body, length, throwOnEndOfStream: false) < length) return null;
+        if (stream.ReadAtLeast(body, length, false) < length) return null;
         try {
             return JsonSerializer.Deserialize<T>(body, Options) ??
                    throw new InvalidDataException("This is not a message.");

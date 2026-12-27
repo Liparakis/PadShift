@@ -13,7 +13,7 @@ public class GestureTests {
     private static readonly PadCombo BThenX = PadCombo.Of([PadControl.B, PadControl.X])!;
 
     private static (SessionHarness Lab, List<string> Ran) Start(ControlMap map) {
-        var lab = new SessionHarness(Abilities.None);
+        var lab = new SessionHarness();
         var ran = new List<string>();
         lab.Lab.ActionRequested += ran.Add;
         lab.Lab.Settings = LabSettings.Default with { Controls = map };
@@ -23,8 +23,9 @@ public class GestureTests {
 
     private static (SessionHarness Lab, List<string> Ran) Start(
         params (PadGesture Gesture, string Action)[] gestures
-    ) =>
-        Start(gestures.Aggregate(ControlMap.Default, (m, g) => m.WithGesture(g.Gesture, g.Action)));
+    ) {
+        return Start(gestures.Aggregate(ControlMap.Default, (m, g) => m.WithGesture(g.Gesture, g.Action)));
+    }
 
     [Theory]
     [InlineData(PadControl.X, "Copy", "Secondary down,Secondary up")]

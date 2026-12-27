@@ -7,16 +7,19 @@ using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Overlay;
-using PadShift.Lab.Tools;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Tools;
 using PadShift.Lab.Tray;
 using PadShift.Lab.Updates;
 
 namespace PadShift.Lab.App;
 
-/// <summary>Connects the running parts to the overlay, the app window, and the lab tools. The app window hides in the tray, where PadShift is ended.</summary>
+/// <summary>
+///     Connects the running parts to the overlay, the app window, and the lab tools. The app window hides in the
+///     tray, where PadShift is ended.
+/// </summary>
 internal sealed class LabApplication(string dataFolder, SingleInstance instance, bool startsHidden) : Application {
     public override void Initialize() {
         Styles.Add(new FluentTheme());
@@ -76,7 +79,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         // It goes to the tray once there is an icon. Until then it must not flash up.
         if (startsHidden) app.WindowState = WindowState.Minimized;
         TrayPresence? tray = null;
-        app.Icon = new WindowIcon(new MemoryStream(TrayPicture.Draw(64, isAwake: true)));
+        app.Icon = new WindowIcon(new MemoryStream(TrayPicture.Draw(64, true)));
         // Opened comes again each time the window returns from the tray.
         app.Opened += (_, _) => {
             if (tray is not null) return;

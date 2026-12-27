@@ -16,11 +16,11 @@ public sealed class ButtonActions(
 ) {
     private readonly TapHold _back = new();
 
-    /// <summary>The D-pad extends what is selected in the app in front, until B, or an action that edits, ends it.</summary>
-    public bool IsSelecting { get; private set; }
-
     // When LB was tapped, while a second tap may still follow.
     private double? _bumperTap;
+
+    /// <summary>The D-pad extends what is selected in the app in front, until B, or an action that edits, ends it.</summary>
+    public bool IsSelecting { get; private set; }
 
     public void Update(LayerArbiter input, double now, LabSettings settings) {
         const InputLayer layer = InputLayer.Base;
@@ -126,14 +126,17 @@ public sealed class ButtonActions(
                 Direction.Down => IsSelecting ? DesktopKey.SelectDown : DesktopKey.Down,
                 Direction.Left => !IsSelecting ? DesktopKey.Left :
                     isPrecise ? DesktopKey.SelectLeft : DesktopKey.SelectWordLeft,
-                _ => !IsSelecting ? DesktopKey.Right : isPrecise ? DesktopKey.SelectRight : DesktopKey.SelectWordRight,
+                _ => !IsSelecting ? DesktopKey.Right : isPrecise ? DesktopKey.SelectRight : DesktopKey.SelectWordRight
             }
         );
         // Keeps the mode visible while it is used.
         if (IsSelecting) tell(Texts.Of("button_actions.selecting_text"), NoticeKind.Info);
     }
 
-    /// <summary>Forgets buttons that are held, for example because a wheel opened. Selecting text goes on, so an action from the wheel can use it.</summary>
+    /// <summary>
+    ///     Forgets buttons that are held, for example because a wheel opened. Selecting text goes on, so an action from
+    ///     the wheel can use it.
+    /// </summary>
     public void Cancel() {
         _back.Cancel();
         _bumperTap = null;

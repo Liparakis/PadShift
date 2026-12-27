@@ -3,19 +3,19 @@ using PadShift.Core.Input;
 namespace PadShift.Core.Session;
 
 /// <summary>
-/// Decides whether PadShift may act. Holding View and Menu for one second always works here,
-/// because it is read before any layer or model. Holding them on for five seconds asks for the original controls.
+///     Decides whether PadShift may act. Holding View and Menu for one second always works here,
+///     because it is read before any layer or model. Holding them on for five seconds asks for the original controls.
 /// </summary>
 public sealed class SessionGate {
     private const double HoldSeconds = 1;
     private const double ResetSeconds = 5;
     private const PadButtons StopButtons = PadButtons.View | PadButtons.Menu;
-
-    private bool _stopped;
-    private bool _ignoreFullscreen;
     private bool _handled;
     private bool _hasReset;
     private double _heldSince = double.NaN;
+    private bool _ignoreFullscreen;
+
+    private bool _stopped;
 
     /// <summary>True for the one update in which the user asked for the original controls. PadShift then runs again.</summary>
     public bool WantsReset { get; private set; }

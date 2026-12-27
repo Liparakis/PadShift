@@ -22,16 +22,18 @@ internal sealed class OverlayState(
     private const double NoticeSeconds = 1.8;
     private const double StateSeconds = 2;
     private const double WelcomeSeconds = 5;
-    private double _noticeUntil;
-    private double _messageFrom;
+
+    public const double LeavingSeconds = 0.18;
+    private Guide _guide;
+    private double _guideFrom;
     private bool _hadMessage;
+    private double _menuFrom;
+    private double _messageFrom;
+    private long _noticeId;
+    private double _noticeUntil;
+    private SessionState? _state;
     private double _stateUntil;
     private double _welcomeUntil;
-    private double _guideFrom;
-    private long _noticeId;
-    private double _menuFrom;
-    private SessionState? _state;
-    private Guide _guide;
 
     public LabView View { get; private set; } = LabView.Initial;
     public SceneSnapshot Scene => scene();
@@ -55,7 +57,6 @@ internal sealed class OverlayState(
     /// <summary>Seconds until the hints go by themselves.</summary>
     public double GuideRest => _guide == Guide.Welcome ? _welcomeUntil - MonotonicClock.Now : double.PositiveInfinity;
 
-    public const double LeavingSeconds = 0.18;
     public double GuideAge => MonotonicClock.Now - _guideFrom;
 
     /// <summary>Stays for as long as it is true, such as that the microphone is on. It goes before every message.</summary>
@@ -87,7 +88,7 @@ internal sealed class OverlayState(
         SessionState.Running => Texts.Of("overlay_state.padshift_is_on", controller().Name),
         SessionState.Stopped => Texts.Of("overlay_state.padshift_is_stopped_hold_to", StopButtons),
         SessionState.NoController => Texts.Of("overlay_state.no_controller_connected"),
-        _ => null,
+        _ => null
     };
 
     // The stop gesture uses the real buttons, whatever they were remapped to.
@@ -111,8 +112,9 @@ internal sealed class OverlayState(
     }
 
     /// <summary>False when nothing needs drawing, so the overlay can be hidden and cost nothing.</summary>
-    public bool HasContent => Standing is not null || View.State != SessionState.Silent &&
-        (Message is not null || (View.State == SessionState.Running && HasInteraction));
+    public bool HasContent => Standing is not null || (View.State != SessionState.Silent &&
+                                                       (Message is not null || (View.State == SessionState.Running &&
+                                                           HasInteraction)));
 
     private bool HasInteraction => Guide != Guide.None ||
                                    View.WindowOutline is not null || View.Keyboard is not null ||
@@ -145,9 +147,10 @@ internal sealed class OverlayState(
         _guideFrom = guide is Guide.None or Guide.Welcome ? now : now + Settings.GuideDelayMs / 1000;
     }
 
-    private Guide CurrentGuide(double now) =>
-        View.State != SessionState.Running ? Guide.None
-        : View.Layer == InputLayer.Window ? Guide.Window
-        : View.Keyboard is not null || View.Menu is not null ? Guide.None
-        : now < _welcomeUntil ? Guide.Welcome : Guide.None;
+    private Guide CurrentGuide(double now) {
+        return View.State != SessionState.Running ? Guide.None
+            : View.Layer == InputLayer.Window ? Guide.Window
+            : View.Keyboard is not null || View.Menu is not null ? Guide.None
+            : now < _welcomeUntil ? Guide.Welcome : Guide.None;
+    }
 }

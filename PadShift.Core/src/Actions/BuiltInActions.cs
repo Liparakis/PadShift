@@ -115,18 +115,23 @@ public static class BuiltInActions {
         new(NextProfile, ActionGroup.PadShift),
         new(ToggleApp, ActionGroup.PadShift),
         new(DeveloperView, ActionGroup.PadShift),
-        new(MarkMoment, ActionGroup.PadShift),
+        new(MarkMoment, ActionGroup.PadShift)
     ];
 
+    // Below the list, since static fields are set in this order.
     private static readonly FrozenDictionary<string, BuiltInAction> ById = All.ToFrozenDictionary(a => a.Id);
 
-    public static BuiltInAction? Find(string? id) => id is null ? null : ById.GetValueOrDefault(id);
+    public static BuiltInAction? Find(string? id) {
+        return id is null ? null : ById.GetValueOrDefault(id);
+    }
 
     /// <summary>Whether a profile may hold this ID: an action of PadShift, known or not, or a custom one.</summary>
-    public static bool IsActionId(string? id) => CustomAction.IsId(id) ||
-                                                 id is { Length: <= LongestId } && id.Length > Prefix.Length &&
-                                                 id.StartsWith(Prefix, StringComparison.Ordinal)
-                                                 && id.AsSpan(Prefix.Length).IndexOfAnyExcept(
-                                                     "abcdefghijklmnopqrstuvwxyz0123456789_"
-                                                 ) < 0;
+    public static bool IsActionId(string? id) {
+        return CustomAction.IsId(id) ||
+               (id is { Length: <= LongestId } && id.Length > Prefix.Length &&
+                id.StartsWith(Prefix, StringComparison.Ordinal)
+                && id.AsSpan(Prefix.Length).IndexOfAnyExcept(
+                    "abcdefghijklmnopqrstuvwxyz0123456789_"
+                ) < 0);
+    }
 }

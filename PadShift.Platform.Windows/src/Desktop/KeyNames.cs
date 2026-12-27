@@ -1,7 +1,10 @@
 namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>Turns saved key combinations, such as <c>ctrl+shift+s</c>, into Windows key codes.</summary>
-/// <remarks>Codes: https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes. The names are saved, so they must never change.</remarks>
+/// <remarks>
+///     Codes: https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes. The names are saved, so they must
+///     never change.
+/// </remarks>
 public static class KeyNames {
     private const int MostKeys = 5;
 
@@ -13,7 +16,7 @@ public static class KeyNames {
         ["print_screen"] = 0x2C, ["insert"] = 0x2D, ["delete"] = 0x2E,
         ["plus"] = 0xBB, ["comma"] = 0xBC, ["minus"] = 0xBD, ["period"] = 0xBE,
         ["mute"] = 0xAD, ["volume_down"] = 0xAE, ["volume_up"] = 0xAF, ["next_track"] = 0xB0, ["previous_track"] = 0xB1,
-        ["stop_media"] = 0xB2, ["play_pause"] = 0xB3,
+        ["stop_media"] = 0xB2, ["play_pause"] = 0xB3
     };
 
     /// <summary>The keys in the order to press them, or null when the text is not a combination.</summary>

@@ -4,8 +4,9 @@ namespace PadShift.Platform.Windows.Actions;
 
 /// <summary>Mutes every microphone of Windows, for every app at once. Never records anything.</summary>
 /// <remarks>
-/// An app such as Discord can use another microphone than the default one, so muting only that would not be safe.
-/// Uses the Core Audio API: https://learn.microsoft.com/windows/win32/coreaudio/endpointvolume-api. May take a moment, so not for the input thread.
+///     An app such as Discord can use another microphone than the default one, so muting only that would not be safe.
+///     Uses the Core Audio API: https://learn.microsoft.com/windows/win32/coreaudio/endpointvolume-api. May take a moment,
+///     so not for the input thread.
 /// </remarks>
 internal static class Microphone {
     private static readonly Lock Gate = new();
@@ -41,14 +42,18 @@ internal static class Microphone {
         return isMuted;
     }
 
-    private static List<(string Id, IVolume Volume)> Open() => AudioDevices.Microphones().ConvertAll(device => {
-            device.GetId(out var id);
-            return (id, AudioDevices.Open<IVolume>(device));
-        }
-    );
+    private static List<(string Id, IVolume Volume)> Open() {
+        return AudioDevices.Microphones().ConvertAll(device => {
+                device.GetId(out var id);
+                return (id, AudioDevices.Open<IVolume>(device));
+            }
+        );
+    }
 
     // Only the last two are used. The others keep the order of the native interface.
-    [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("5CDF2C82-841E-4546-9722-0CF74078229A")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IVolume {
         void RegisterControlChangeNotify();
         void UnregisterControlChangeNotify();

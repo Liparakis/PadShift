@@ -6,12 +6,12 @@ namespace PadShift.Core.Calibration;
 /// <remarks>Each part keeps a change only when its own targets did not get harder, so a fix for one never costs the other.</remarks>
 public sealed class PointerRounds(LabSettings start, Abilities abilities) {
     public const int Most = 3;
+    private bool _isPrecisionDone;
+    private bool _isReachDone;
 
     private (LabSettings Settings, Abilities Abilities) _kept = (start, abilities);
     private IReadOnlyCollection<AimTry> _large = [];
     private IReadOnlyCollection<AimTry> _small = [];
-    private bool _isReachDone;
-    private bool _isPrecisionDone;
 
     /// <summary>What to try in the next round, and the result after the last.</summary>
     public LabSettings Settings { get; private set; } = start;
@@ -59,6 +59,7 @@ public sealed class PointerRounds(LabSettings start, Abilities abilities) {
         return (Settings, Abilities) != _kept;
     }
 
-    private static double Misses(IReadOnlyCollection<AimTry> tries) =>
-        tries.Count == 0 ? 0 : tries.Average(t => t.Overshoots);
+    private static double Misses(IReadOnlyCollection<AimTry> tries) {
+        return tries.Count == 0 ? 0 : tries.Average(t => t.Overshoots);
+    }
 }

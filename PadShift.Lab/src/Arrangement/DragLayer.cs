@@ -8,8 +8,8 @@ namespace PadShift.Lab.Arrangement;
 
 /// <summary>What is only seen while something is dragged: guide lines, and the action under the pointer.</summary>
 internal sealed class DragLayer : Canvas {
-    private readonly Line _vertical = Guide(new Point(0, 0), new Point(0, DeskLayout.Sheet.Height));
     private readonly Line _horizontal = Guide(new Point(0, 0), new Point(DeskLayout.Sheet.Width, 0));
+    private readonly Line _vertical = Guide(new Point(0, 0), new Point(0, DeskLayout.Sheet.Height));
     private Border? _ghost;
 
     public DragLayer() {
@@ -30,7 +30,7 @@ internal sealed class DragLayer : Canvas {
             _ghost = new Border {
                 Background = theme.Accent, CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 8),
                 Child = new TextBlock
-                    { Text = text, Foreground = theme.OnAccent, FontSize = 17, FontWeight = FontWeight.SemiBold },
+                    { Text = text, Foreground = theme.OnAccent, FontSize = 17, FontWeight = FontWeight.SemiBold }
             };
             Children.Add(_ghost);
         }
@@ -47,6 +47,8 @@ internal sealed class DragLayer : Canvas {
         _ghost = null;
     }
 
-    private static Line Guide(Point start, Point end) => new()
-        { StartPoint = start, EndPoint = end, StrokeThickness = 1, StrokeDashArray = [4, 4], IsVisible = false };
+    private static Line Guide(Point start, Point end) {
+        return new Line
+            { StartPoint = start, EndPoint = end, StrokeThickness = 1, StrokeDashArray = [4, 4], IsVisible = false };
+    }
 }

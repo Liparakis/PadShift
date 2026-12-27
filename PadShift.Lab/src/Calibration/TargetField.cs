@@ -8,6 +8,7 @@ using PadShift.Core.Scene;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Platform.Windows.Native;
+using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Calibration;
 
@@ -20,22 +21,25 @@ internal sealed class TargetField : Control {
     private static readonly (double X, double Y, double Size)[] Spots = [
         (0.5, 0.5, 60), (0.86, 0.24, 52), (0.66, 0.42, 20), (0.1, 0.72, 44), (0.2, 0.3, 24), (0.7, 0.8, 60),
         (0.93, 0.62, 16),
-        (0.36, 0.14, 40), (0.28, 0.32, 18), (0.9, 0.12, 48), (0.55, 0.86, 22), (0.07, 0.12, 56), (0.17, 0.2, 16),
+        (0.36, 0.14, 40), (0.28, 0.32, 18), (0.9, 0.12, 48), (0.55, 0.86, 22), (0.07, 0.12, 56), (0.17, 0.2, 16)
     ];
 
-    private readonly List<AimTry> _tries = [];
-    private readonly int _round;
     private readonly Action<IReadOnlyList<AimTry>> _done;
-    private int _index;
-    private Point _pointer;
-    private Point _from;
-    private double _since = MonotonicClock.Now;
-    private int _overshoots;
-    private bool _isInside;
-    private bool _hasSteered;
-    private double? _reachedAt;
+    private readonly int _round;
 
-    static TargetField() => AffectsRender<TargetField>(TextElement.ForegroundProperty);
+    private readonly List<AimTry> _tries = [];
+    private Point _from;
+    private bool _hasSteered;
+    private int _index;
+    private bool _isInside;
+    private int _overshoots;
+    private Point _pointer;
+    private double? _reachedAt;
+    private double _since = MonotonicClock.Now;
+
+    static TargetField() {
+        AffectsRender<TargetField>(TextElement.ForegroundProperty);
+    }
 
     /// <param name="done">Gets the tries once every target was clicked.</param>
     /// <param name="round">Later rounds are mirror images, so they are as hard but not familiar.</param>
@@ -57,12 +61,14 @@ internal sealed class TargetField : Control {
         if (TopLevel.GetTopLevel(this) is null) return null;
         var (from, to) = (this.PointToScreen(Spot - new Vector(Size / 2, Size / 2)),
             this.PointToScreen(Spot + new Vector(Size / 2, Size / 2)));
-        var box = new PadShift.Core.Geometry.PixelRect(from.X, from.Y, to.X, to.Y);
+        var box = new PixelRect(from.X, from.Y, to.X, to.Y);
         return new PracticeTarget(new Target($"practice {_index}", 0, box, box, "Button", ""), abilities);
     }
 
     /// <summary>Only a target reached with the stick says something about the stick.</summary>
-    public void Steered() => _hasSteered = true;
+    public void Steered() {
+        _hasSteered = true;
+    }
 
     public void Click() {
         if (!IsOver) {
@@ -73,13 +79,15 @@ internal sealed class TargetField : Control {
 
         // The first one only brings the pointer to a known place.
         if (_index > 0 && !_hasSteered) return;
-        if (_index > 0)
+        if (_index > 0) {
             _tries.Add(
                 new AimTry(
                     ((Vector) (Spot - _from)).Length, Size, MonotonicClock.Now - _since, _overshoots,
                     MonotonicClock.Now - (_reachedAt ?? MonotonicClock.Now)
                 )
             );
+        }
+
         if (_index == Spots.Length - 1) {
             _done(_tries);
             return;

@@ -7,7 +7,7 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Chooses which controller type's controls and profiles are shown, connected or not.</summary>
-internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app) {
+internal sealed class ControllersDialog(AppWindow app) : Screen(app) {
     private const string Prefix = "type:";
 
     public override string Title => Texts.Of("controllers.controllers");
@@ -18,14 +18,14 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app) {
         return isConnected ? Texts.Of("controllers.connected", profiles) : profiles;
     }
 
-    public override Control Build() => Column(
-        14, [
-            Heading(Title, 28), Column(8, [.. SetUp()]), new ScrollViewer {
+    public override Control Build() {
+        return Column(
+            14, Heading(Title, 28), Column(8, [.. SetUp()]), new ScrollViewer {
                 MaxHeight = 360,
-                Content = Column(6, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)]),
+                Content = Column(6, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)])
             }
-        ]
-    );
+        );
+    }
 
     // For a controller with paddles, or any that should have a name and profiles of its own.
     private IEnumerable<Control> SetUp() {

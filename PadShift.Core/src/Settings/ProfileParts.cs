@@ -84,9 +84,10 @@ public static class ProfileParts {
         return Take(follower, after, [.. Differences(before, after).Where(p => !own.Contains(p))]);
     }
 
-    private static IEnumerable<ProfilePart> Places(PartKind kind, QuickMenuLayout one, QuickMenuLayout other) =>
-        Enumerable.Range(0, QuickMenuLayout.Places).Where(i => one.Actions[i] != other.Actions[i])
-                  .Select(i => new ProfilePart(kind, i.ToString(CultureInfo.InvariantCulture)));
+    private static IEnumerable<ProfilePart> Places(PartKind kind, QuickMenuLayout one, QuickMenuLayout other) {
+        return Enumerable.Range(0, QuickMenuLayout.Places).Where(i => one.Actions[i] != other.Actions[i])
+                         .Select(i => new ProfilePart(kind, i.ToString(CultureInfo.InvariantCulture)));
+    }
 
     private static QuickMenuLayout TakePlace(QuickMenuLayout into, QuickMenuLayout from, string id) {
         var place = int.Parse(id, CultureInfo.InvariantCulture);
@@ -110,18 +111,22 @@ public static class ProfileParts {
         ) ?? into;
     }
 
-    private static Dictionary<PadControl, string> Buttons(ControlMap map) =>
-        map.Actions.ToDictionary(a => a.Control, a => a.Action);
+    private static Dictionary<PadControl, string> Buttons(ControlMap map) {
+        return map.Actions.ToDictionary(a => a.Control, a => a.Action);
+    }
 
-    private static Dictionary<PadGesture, string> Gestures(ControlMap map) =>
-        map.Gestures.ToDictionary(g => g.Gesture, g => g.Action);
+    private static Dictionary<PadGesture, string> Gestures(ControlMap map) {
+        return map.Gestures.ToDictionary(g => g.Gesture, g => g.Action);
+    }
 
-    private static Dictionary<PadCombo, string> Combos(ControlMap map) =>
-        map.Combos.ToDictionary(c => c.Combo, c => c.Action);
+    private static Dictionary<PadCombo, string> Combos(ControlMap map) {
+        return map.Combos.ToDictionary(c => c.Combo, c => c.Action);
+    }
 
     private static IEnumerable<T> Changed<T>(Dictionary<T, string> one, Dictionary<T, string> other)
-        where T : notnull =>
-        one.Keys.Union(other.Keys).Where(k => one.GetValueOrDefault(k) != other.GetValueOrDefault(k));
+        where T : notnull {
+        return one.Keys.Union(other.Keys).Where(k => one.GetValueOrDefault(k) != other.GetValueOrDefault(k));
+    }
 
     private static void Copy<T>(Dictionary<T, string> into, Dictionary<T, string> from, T key) where T : notnull {
         if (from.TryGetValue(key, out var action)) into[key] = action;

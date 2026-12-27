@@ -32,7 +32,7 @@ internal sealed record ModelFile(string Name, string Address, long Size, string 
 
             if (Convert.ToHexStringLower(hash.GetHashAndReset()) != Sha256)
                 throw new InvalidDataException("This is not the expected file.");
-            File.Move(unfinished, finished, overwrite: true);
+            File.Move(unfinished, finished, true);
         } finally {
             File.Delete(unfinished);
         }

@@ -6,12 +6,12 @@ namespace PadShift.Core.Settings;
 
 /// <summary>Turns a profile into a short text and back. The text is the whole profile, so nothing is stored anywhere.</summary>
 /// <remarks>
-/// The same profile always gives the same code, and a code always gives that exact profile. A code is the
-/// profile's JSON with only the values that differ from their defaults, then four bytes of its SHA-256, written
-/// in base 62. Letters and digits survive every chat app. It is not compressed, because a newer
-/// compressor could give another code for the same profile.
-/// A code relies on the defaults of <see cref="LabSettings"/>. Changing one needs a new prefix, with the old
-/// defaults kept for codes that have this one.
+///     The same profile always gives the same code, and a code always gives that exact profile. A code is the
+///     profile's JSON with only the values that differ from their defaults, then four bytes of its SHA-256, written
+///     in base 62. Letters and digits survive every chat app. It is not compressed, because a newer
+///     compressor could give another code for the same profile.
+///     A code relies on the defaults of <see cref="LabSettings" />. Changing one needs a new prefix, with the old
+///     defaults kept for codes that have this one.
 /// </remarks>
 public static class ShareCode {
     private const string Prefix = "PADSHIFT1";
@@ -25,7 +25,7 @@ public static class ShareCode {
     public static string Write(LabConfiguration configuration) {
         var content = Encoding.UTF8.GetBytes(ConfigurationFormat.WriteChanges(configuration));
         if (content.Length > LongestCode) throw TooLarge();
-        var number = new BigInteger((byte[]) [.. content, .. Checksum(content)], isUnsigned: true, isBigEndian: true);
+        var number = new BigInteger((byte[]) [.. content, .. Checksum(content)], true, true);
         var digits = new StringBuilder();
         while (!number.IsZero && digits.Length <= LongestCode) {
             number = BigInteger.DivRem(number, Digits.Length, out var digit);
@@ -57,15 +57,22 @@ public static class ShareCode {
             number = number * Digits.Length + digit;
         }
 
-        var bytes = number.ToByteArray(isUnsigned: true, isBigEndian: true);
+        var bytes = number.ToByteArray(true, true);
         if (bytes.Length <= ChecksumLength) throw Damaged();
         var content = bytes.AsSpan(0, bytes.Length - ChecksumLength);
         if (!Checksum(content).AsSpan().SequenceEqual(bytes.AsSpan(content.Length))) throw Damaged();
         return ConfigurationFormat.Read(Encoding.UTF8.GetString(content));
     }
 
-    private static byte[] Checksum(ReadOnlySpan<byte> content) => SHA256.HashData(content)[..ChecksumLength];
+    private static byte[] Checksum(ReadOnlySpan<byte> content) {
+        return SHA256.HashData(content)[..ChecksumLength];
+    }
 
-    private static ConfigurationFormatException TooLarge() => new(Texts.Of("share_code.this_profile_is_too_large"));
-    private static ConfigurationFormatException Damaged() => new(Texts.Of("share_code.part_of_this_code_is"));
+    private static ConfigurationFormatException TooLarge() {
+        return new ConfigurationFormatException(Texts.Of("share_code.this_profile_is_too_large"));
+    }
+
+    private static ConfigurationFormatException Damaged() {
+        return new ConfigurationFormatException(Texts.Of("share_code.part_of_this_code_is"));
+    }
 }

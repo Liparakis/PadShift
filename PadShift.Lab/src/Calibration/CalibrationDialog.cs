@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using PadShift.Core.Calibration;
@@ -13,31 +14,23 @@ namespace PadShift.Lab.Calibration;
 
 /// <summary>A minute of small tests that fits the sticks, the click, and the pointer to this controller and this user.</summary>
 /// <remarks>What was measured is tried out at once. The profile only changes when the user accepts the result.</remarks>
-internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app) {
-    private enum Step {
-        Rest,
-        Round,
-        Pull,
-        Aim,
-        Result
-    }
-
+internal sealed class CalibrationDialog(AppWindow app) : Screen(app) {
     private const int Pulls = 4;
     private const double Pulled = 0.15, LetGo = 0.08, Steering = 0.2;
-    private readonly StickGauge _left = new(), _right = new();
-    private readonly List<double> _peaks = [];
     private readonly LabSettings _before = app.Library.Current.Settings;
     private readonly Tuning _learned = app.Session.Habits.Coach.Tuning;
+    private readonly StickGauge _left = new(), _right = new();
+    private readonly List<double> _peaks = [];
+    private TargetField? _field;
+
+    private bool _isUsed;
+    private double _peak;
+    private PointerRounds? _rounds;
+    private Step _step;
 
     private LabSettings _trial = CalibrationAdvice.Learned(
         app.Library.Current.Settings, app.Session.Habits.Coach.Tuning
     );
-
-    private bool _isUsed;
-    private PointerRounds? _rounds;
-    private TargetField? _field;
-    private double _peak;
-    private Step _step;
 
     public override string Title => Texts.Of("calibration.calibrate");
     public override double Width => 980;
@@ -51,7 +44,7 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app) {
             Step.Round => (Texts.Of("calibration.roll_both_sticks_around_the"), Gauges()),
             Step.Pull => (
                 Texts.Of(
-                    "calibration.click_with_as_you_usually", Shell.Screen.Name(PadControl.RightTrigger, App), Pulls
+                    "calibration.click_with_as_you_usually", Name(PadControl.RightTrigger, App), Pulls
                 ), Dots()),
             Step.Aim => (
                 _rounds!.Round == 0
@@ -61,7 +54,7 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app) {
             _ => (
                 HasChanges
                     ? Texts.Of("calibration.this_fits_you_better")
-                    : Texts.Of("calibration.your_settings_already_fit_you"), Result()),
+                    : Texts.Of("calibration.your_settings_already_fit_you"), Result())
         };
         var (title, content) = shown;
         Detach(content);
@@ -195,10 +188,10 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app) {
         var row = Row(
             20, [
                 .. Enumerable.Range(0, Pulls).Select(i => new Border {
-                        Width = 44, Height = 44, CornerRadius = new Avalonia.CornerRadius(22),
+                        Width = 44, Height = 44, CornerRadius = new CornerRadius(22),
                         BorderBrush = Theme.Accent,
-                        BorderThickness = new Avalonia.Thickness(2.5),
-                        Background = i < _peaks.Count ? Theme.Accent : null,
+                        BorderThickness = new Thickness(2.5),
+                        Background = i < _peaks.Count ? Theme.Accent : null
                     }
                 )
             ]
@@ -211,17 +204,21 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app) {
     private IEnumerable<string> Changes() {
         foreach (var ability in AbilityTexts.All.Where(a => Added.HasFlag(a)))
             yield return Texts.Of("calibration.turned_on", AbilityTexts.NameOf(ability));
-        if (_trial.PointerSpeed != _before.PointerSpeed)
+        if (_trial.PointerSpeed != _before.PointerSpeed) {
             yield return _trial.PointerSpeed > _before.PointerSpeed
                 ? Texts.Of("calibration.faster_pointer")
                 : Texts.Of("calibration.slower_pointer");
+        }
+
         if (_trial.PointerCurve != _before.PointerCurve) yield return Texts.Of("calibration.finer_small_movements");
         if (_trial.MagnetPull != _before.MagnetPull || _trial.MagnetSlowdown != _before.MagnetSlowdown)
             yield return Texts.Of("calibration.items_hold_the_pointer_more");
-        if (_trial.ClickPressPoint != _before.ClickPressPoint)
+        if (_trial.ClickPressPoint != _before.ClickPressPoint) {
             yield return _trial.ClickPressPoint < _before.ClickPressPoint
                 ? Texts.Of("calibration.lighter_click")
                 : Texts.Of("calibration.firmer_click");
+        }
+
         if ((_trial.LeftInnerDeadzone, _trial.LeftOuterDeadzone, _trial.RightInnerDeadzone,
                 _trial.RightOuterDeadzone) !=
             (_before.LeftInnerDeadzone, _before.LeftOuterDeadzone, _before.RightInnerDeadzone,
@@ -252,11 +249,22 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app) {
             2, Text(name, 16, Theme.Quiet), Heading(before == after ? after : $"{before} → {after}", 34),
             Text(Texts.Of("calibration.misses_each"), 14, Theme.Quiet)
         );
-        static string Show(double each) => each.ToString("0.#", CultureInfo.InvariantCulture);
+
+        static string Show(double each) {
+            return each.ToString("0.#", CultureInfo.InvariantCulture);
+        }
     }
 
     private static void Detach(Control control) {
         if (control.Parent is Panel panel) panel.Children.Remove(control);
         else if (control.Parent is Border border) border.Child = null;
+    }
+
+    private enum Step {
+        Rest,
+        Round,
+        Pull,
+        Aim,
+        Result
     }
 }

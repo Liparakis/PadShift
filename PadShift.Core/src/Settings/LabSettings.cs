@@ -3,9 +3,9 @@ using PadShift.Core.Input;
 namespace PadShift.Core.Settings;
 
 /// <summary>
-/// Every value that can be tuned while the lab runs. Immutable, so the input thread can read one
-/// consistent set while the panel replaces it. <see cref="ParameterCatalog"/> gives each value its
-/// stable ID, range, and label.
+///     Every value that can be tuned while the lab runs. Immutable, so the input thread can read one
+///     consistent set while the panel replaces it. <see cref="ParameterCatalog" /> gives each value its
+///     stable ID, range, and label.
 /// </summary>
 public sealed record LabSettings {
     public static LabSettings Default { get; } = new();
@@ -91,7 +91,7 @@ public sealed record LabSettings {
     // Wheels
     public double WheelSize { get; init; } = 1;
 
-    /// <summary>A <see cref="WheelPlace"/>.</summary>
+    /// <summary>A <see cref="WheelPlace" />.</summary>
     public double WheelPlace { get; init; }
 
     // What only some controllers have. Off until chosen.
@@ -114,6 +114,7 @@ public sealed record LabSettings {
     public double SilentInFullscreen { get; init; } = 1;
 
     /// <summary>The same settings with other controls. Creates nothing when they are the same.</summary>
-    public LabSettings WithControls(ControlMap controls) =>
-        Controls.Equals(controls) ? this : this with { Controls = controls };
+    public LabSettings WithControls(ControlMap controls) {
+        return Controls.Equals(controls) ? this : this with { Controls = controls };
+    }
 }

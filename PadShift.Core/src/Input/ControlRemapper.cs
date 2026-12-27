@@ -3,8 +3,8 @@ using System.Numerics;
 namespace PadShift.Core.Input;
 
 /// <summary>
-/// Rewrites a reading so each input arrives as the role it plays. Runs before everything else except
-/// the stop gesture, which always uses the real buttons.
+///     Rewrites a reading so each input arrives as the role it plays. Runs before everything else except
+///     the stop gesture, which always uses the real buttons.
 /// </summary>
 public sealed class ControlRemapper {
     private const float DirectionPress = 0.55f;
@@ -20,18 +20,20 @@ public sealed class ControlRemapper {
     // In the order of Direction.
     private static readonly Vector2[] Ways = [new(0, -1), new(0, 1), new(-1, 0), new(1, 0)];
 
+    // Held controls that have an action, and whether that press runs it. Decided once, so letting go of a
+    // modifier never turns a held button into another one.
+    private readonly Dictionary<PadControl, bool> _acting = [];
+    private readonly ComboReader _combos;
+    private readonly GestureReader _gestures = new();
+    private readonly List<string> _started = [];
+
     // The direction a stick holds while it plays the D-pad. The gap between the two limits keeps a
     // stick near one of them from repeating presses.
     private PadButtons _direction;
 
-    // Held controls that have an action, and whether that press runs it. Decided once, so letting go of a
-    // modifier never turns a held button into another one.
-    private readonly Dictionary<PadControl, bool> _acting = [];
-    private readonly List<string> _started = [];
-    private readonly GestureReader _gestures = new();
-    private readonly ComboReader _combos;
-
-    public ControlRemapper() => _combos = new ComboReader(_gestures);
+    public ControlRemapper() {
+        _combos = new ComboReader(_gestures);
+    }
 
     /// <summary>Whether a combo took a button that is already in use. What uses it must let go of it.</summary>
     public bool TookOver => _combos.TookOver;
@@ -130,7 +132,7 @@ public sealed class ControlRemapper {
         var isExtra = PadControls.IsExtra(control);
 
         // These do something else while held. Only their tap is replaced, by ButtonActions.
-        if (map.RoleOf(control) is (PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu) &&
+        if (map.RoleOf(control) is PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu &&
             !isExtra) return state;
         var pull = control switch {
             PadControl.LeftTrigger => state.LeftTrigger, PadControl.RightTrigger => state.RightTrigger, _ => 0
@@ -149,7 +151,7 @@ public sealed class ControlRemapper {
             PadControl.LeftTrigger => state with { LeftTrigger = 0 },
             PadControl.RightTrigger => state with { RightTrigger = 0 },
             _ when isExtra => state with { Extras = state.Extras & ~PadControls.BitOf(control) },
-            _ => state with { Buttons = state.Buttons & ~PadControls.ButtonOf(control) },
+            _ => state with { Buttons = state.Buttons & ~PadControls.ButtonOf(control) }
         };
     }
 

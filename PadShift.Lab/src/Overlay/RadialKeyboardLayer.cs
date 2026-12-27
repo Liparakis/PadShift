@@ -31,11 +31,12 @@ internal static class RadialKeyboardLayer {
                 isChosen ? OverlayPalette.Chosen : OverlayPalette.Key, null, middle, GroupRadius, GroupRadius
             );
             for (var place = 0; place < Sides.Length; place++) {
-                if (LabelOf(view, group, place) is { } text)
+                if (LabelOf(view, group, place) is { } text) {
                     KeyboardLayer.DrawText(
                         context, text, 25, middle + Sides[place] * 31,
                         isChosen ? OverlayPalette.InkFill : OverlayPalette.Text
                     );
+                }
             }
         }
 
@@ -54,8 +55,9 @@ internal static class RadialKeyboardLayer {
         }
     }
 
-    private static string? LabelOf(KeyboardView view, int group, int place) =>
-        RadialKeys.At(group, place, view.IsNumbers, view.IsGreek) is { } code
+    private static string? LabelOf(KeyboardView view, int group, int place) {
+        return RadialKeys.At(group, place, view.IsNumbers, view.IsGreek) is { } code
             ? KeyLabels.Of(code, view.IsShifted)
             : null;
+    }
 }

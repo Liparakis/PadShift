@@ -13,9 +13,13 @@ public class WheelsTests {
     private readonly List<string> _said = [];
     private readonly Wheels _wheels;
 
-    public WheelsTests() => _wheels = new Wheels(_desktop, _menu, _said.Add);
+    public WheelsTests() {
+        _wheels = new Wheels(_desktop, _menu, _said.Add);
+    }
 
-    private void Show() => _menu.Update(new LayerArbiter(), Vector2.Zero, Vector2.Zero, false, true, null, 1, 0.2);
+    private void Show() {
+        _menu.Update(new LayerArbiter(), Vector2.Zero, Vector2.Zero, false, true, null, 1, 0.2);
+    }
 
     [Fact]
     public void TheWheelNamesOpenWindowsAndGoesToTheChosenOne() {
@@ -52,5 +56,7 @@ public class WheelsTests {
     }
 
     [Fact]
-    public void AProfileCannotNameAWindow() => Assert.False(BuiltInActions.IsActionId(Wheels.WindowPrefix + "7"));
+    public void AProfileCannotNameAWindow() {
+        Assert.False(BuiltInActions.IsActionId(Wheels.WindowPrefix + "7"));
+    }
 }

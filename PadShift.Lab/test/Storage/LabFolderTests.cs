@@ -1,6 +1,6 @@
 using PadShift.Core.Habits;
-using PadShift.Core.Scene;
 using PadShift.Core.Input;
+using PadShift.Core.Scene;
 using PadShift.Core.Settings;
 using PadShift.Lab.Arrangement;
 using PadShift.Lab.Storage;
@@ -8,10 +8,12 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Tests.Storage;
 
 public sealed class LabFolderTests : IDisposable {
-    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
+    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
 
     [Fact]
     public void ControllerTypesDoNotShareProfiles() {
@@ -56,7 +58,10 @@ public sealed class LabFolderTests : IDisposable {
     public void LastUsedProfileIsRememberedForEachType() {
         var folder = new LabFolder(_root);
         Assert.Empty(folder.LoadLastUsed(_problems));
-        folder.SaveLastUsed(new() { [ControllerType.DualSense.Id] = "Couch", [ControllerType.Xbox.Id] = "Desk" });
+        folder.SaveLastUsed(
+            new Dictionary<string, string>
+                { [ControllerType.DualSense.Id] = "Couch", [ControllerType.Xbox.Id] = "Desk" }
+        );
         Assert.Equal("Desk", new LabFolder(_root).LoadLastUsed(_problems)[ControllerType.Xbox.Id]);
         Assert.Empty(_problems);
     }
@@ -110,6 +115,7 @@ public sealed class LabFolderTests : IDisposable {
         Assert.Equal(content, File.ReadAllText(path));
     }
 
-    private static LabConfiguration Profile(string name, Abilities abilities) =>
-        new(name, abilities, LabSettings.Default);
+    private static LabConfiguration Profile(string name, Abilities abilities) {
+        return new LabConfiguration(name, abilities, LabSettings.Default);
+    }
 }

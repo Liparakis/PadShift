@@ -20,18 +20,20 @@ internal sealed class ValueSlider : Control {
 
     // Taking hold this close to the knob does not move it.
     private const double Reach = 10;
-    private readonly Parameter _parameter;
-    private readonly bool _isPercent;
-    private readonly Glide _slide;
     private readonly Glide _grip;
-
-    private double _value;
+    private readonly bool _isPercent;
+    private readonly Parameter _parameter;
+    private readonly Glide _slide;
 
     // The value before the pointer took hold, and how far from the knob's middle it did.
     private (double Value, double Offset)? _grabbed;
     private double _pressedAt;
 
-    static ValueSlider() => AffectsRender<ValueSlider>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    private double _value;
+
+    static ValueSlider() {
+        AffectsRender<ValueSlider>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    }
 
     /// <param name="isPercent">Shows a factor such as 0.35 as 35 %.</param>
     public ValueSlider(Parameter parameter, double value, bool isPercent) {
@@ -45,12 +47,6 @@ internal sealed class ValueSlider : Control {
             }
         );
     }
-
-    /// <summary>Raised for every step while the knob slides, before anything is changed.</summary>
-    public event Action? Slid;
-
-    /// <summary>Raised once, when the pointer lets go.</summary>
-    public event Action<double>? Moved;
 
     /// <summary>Whether the pointer moved while it had hold of the knob, and did not only press.</summary>
     public bool WasDragged { get; private set; }
@@ -71,6 +67,12 @@ internal sealed class ValueSlider : Control {
             $"{(_isPercent ? _value * 100 : _value):0.##} {(_isPercent ? "%" : _parameter.Unit)}"
         ).TrimEnd();
 
+    /// <summary>Raised for every step while the knob slides, before anything is changed.</summary>
+    public event Action? Slid;
+
+    /// <summary>Raised once, when the pointer lets go.</summary>
+    public event Action<double>? Moved;
+
     /// <param name="isHeld">True while the controller has hold of it.</param>
     public void Set(double value, bool isHeld, bool atOnce) {
         _value = value;
@@ -87,11 +89,13 @@ internal sealed class ValueSlider : Control {
         var standard = PlaceOf(PartOf(_parameter.Default));
         using (context.PushOpacity(0.16))
             context.DrawLine(LineOf(ink), new Point(Inset, middle), new Point(PlaceOf(1), middle));
-        using (context.PushOpacity(0.6))
+        using (context.PushOpacity(0.6)) {
             context.DrawLine(
                 new Pen(ink, 1.5, lineCap: PenLineCap.Round), new Point(standard, middle - 9),
                 new Point(standard, middle + 9)
             );
+        }
+
         context.DrawLine(LineOf(accent), new Point(Inset, middle), knob);
         using (context.PushOpacity(0.35 * _grip.Value)) context.DrawEllipse(accent, null, knob, 13, 13);
         context.DrawEllipse(ink, null, knob, 7.5, 7.5);
@@ -153,9 +157,15 @@ internal sealed class ValueSlider : Control {
         InvalidateVisual();
     }
 
-    private double PlaceOf(double part) => Inset + part * (Bounds.Width - NumberWidth - 2 * Inset);
+    private double PlaceOf(double part) {
+        return Inset + part * (Bounds.Width - NumberWidth - 2 * Inset);
+    }
 
-    private static Pen LineOf(IBrush? ink) => new(ink, Thickness, lineCap: PenLineCap.Round);
+    private static Pen LineOf(IBrush? ink) {
+        return new Pen(ink, Thickness, lineCap: PenLineCap.Round);
+    }
 
-    private double PartOf(double value) => (value - _parameter.Minimum) / (_parameter.Maximum - _parameter.Minimum);
+    private double PartOf(double value) {
+        return (value - _parameter.Minimum) / (_parameter.Maximum - _parameter.Minimum);
+    }
 }

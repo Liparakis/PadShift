@@ -14,12 +14,12 @@ internal sealed class ReadStoppedException(string reason, bool isTooSlow = false
 }
 
 /// <summary>
-/// Every call into another app goes through here. It times the call, spends the budget, waits when
-/// the budget is used up, and ends the pass when a call was too slow.
+///     Every call into another app goes through here. It times the call, spends the budget, waits when
+///     the budget is used up, and ends the pass when a call was too slow.
 /// </summary>
 /// <remarks>
-/// A budget cannot stop a call already sent. What it can do is keep each request small, notice a
-/// slow answer, and make sure the next request is smaller or never sent. Worker thread only.
+///     A budget cannot stop a call already sent. What it can do is keep each request small, notice a
+///     slow answer, and make sure the next request is smaller or never sent. Worker thread only.
 /// </remarks>
 internal sealed class ReadPacer(
     CostLedger ledger,
@@ -30,9 +30,9 @@ internal sealed class ReadPacer(
     private const int TimeoutError = unchecked((int) 0x80131505);
     private readonly WorkBudget _budget = new();
     private string _app = "";
+    private bool _firstContact;
     private string _page = "";
     private bool _tooSlow;
-    private bool _firstContact;
 
     public double BusyMs { get; private set; }
     public long Calls { get; private set; }
@@ -53,7 +53,7 @@ internal sealed class ReadPacer(
             return call();
         } catch (COMException e) when (e.HResult == TimeoutError) {
             timedOut = true;
-            throw new ReadStoppedException("The app did not answer in time", isTooSlow: true);
+            throw new ReadStoppedException("The app did not answer in time", true);
         } finally {
             var spent = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             Calls++;
@@ -68,7 +68,7 @@ internal sealed class ReadPacer(
     private void WaitForBudget() {
         if (_tooSlow) {
             _tooSlow = false;
-            throw new ReadStoppedException("Reading this app is slow", isTooSlow: true);
+            throw new ReadStoppedException("Reading this app is slow", true);
         }
 
         while (true) {

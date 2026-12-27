@@ -8,8 +8,8 @@ namespace PadShift.Core.Tests.Session;
 
 public class SequenceTests {
     private const string Mine = "user:action/01";
-    private readonly SessionHarness _lab = new();
     private readonly List<bool> _accepted = [];
+    private readonly SessionHarness _lab = new();
 
     private void Use(string steps) {
         var sequence = ActionSequence.Parse(steps)!;
@@ -69,7 +69,9 @@ public class SequenceTests {
     [InlineData("padshift:copy@")]
     [InlineData("padshift:copy@-5")]
     [InlineData("padshift:copy@10001")]
-    public void UnusualStepsAreRefused(string steps) => Assert.Null(ActionSequence.Parse(steps));
+    public void UnusualStepsAreRefused(string steps) {
+        Assert.Null(ActionSequence.Parse(steps));
+    }
 
     [Fact]
     public void ItIsReadBackAsWrittenAndHasALimit() {

@@ -3,7 +3,7 @@ using PadShift.Core.Scene;
 
 namespace PadShift.Core.Discovery;
 
-/// <summary>What navigation needs right now. Discovery does nothing while <see cref="Wanted"/> is false.</summary>
+/// <summary>What navigation needs right now. Discovery does nothing while <see cref="Wanted" /> is false.</summary>
 public readonly record struct DiscoveryDemand(bool Wanted, Vector2 Pointer);
 
 public enum CheckResult {
@@ -13,7 +13,7 @@ public enum CheckResult {
 }
 
 /// <summary>
-/// Supplies the scene. No member waits for another application, so all are safe on the input thread.
+///     Supplies the scene. No member waits for another application, so all are safe on the input thread.
 /// </summary>
 public interface IDiscovery {
     SceneSnapshot Current { get; }

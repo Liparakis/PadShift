@@ -6,7 +6,7 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Lists what the current profile sets differently from Default. Pressing one takes it from Default again.</summary>
-internal sealed class ChangesDialog(AppWindow app) : Shell.Screen(app) {
+internal sealed class ChangesDialog(AppWindow app) : Screen(app) {
     private const string Prefix = "part:";
 
     public override string Title => Texts.Of("changes.what_changes", App.Library.Current.Name);
@@ -15,22 +15,30 @@ internal sealed class ChangesDialog(AppWindow app) : Shell.Screen(app) {
     private LabConfiguration General => App.Library.Profiles.First(p => p.Name == ProfileLibrary.DefaultName);
     private IReadOnlyList<ProfilePart> Parts => ProfileParts.Differences(App.Library.Current, General);
 
-    public override void Back() => App.Open(new AppsDialog(App));
+    public override void Back() {
+        App.Open(new AppsDialog(App));
+    }
 
-    public override Control Build() => Column(
-        16,
-        Column(
-            3, Heading(Title, 28),
-            Text(
-                Parts.Count > 0 ? Texts.Of("changes.press_one_to_take_it") : Texts.Of("changes.nothing_it_is_the_same"),
-                16, Theme.Quiet
-            )
-        ),
-        new ScrollViewer { MaxHeight = 380, Content = Column(6, [.. Parts.Select(BuildPart)]) },
-        Row(0, Button("done", ButtonLook.Action, Texts.Of("common.done"), Back))
-    );
+    public override Control Build() {
+        return Column(
+            16,
+            Column(
+                3, Heading(Title, 28),
+                Text(
+                    Parts.Count > 0
+                        ? Texts.Of("changes.press_one_to_take_it")
+                        : Texts.Of("changes.nothing_it_is_the_same"),
+                    16, Theme.Quiet
+                )
+            ),
+            new ScrollViewer { MaxHeight = 380, Content = Column(6, [.. Parts.Select(BuildPart)]) },
+            Row(0, Button("done", ButtonLook.Action, Texts.Of("common.done"), Back))
+        );
+    }
 
-    private static string IdOf(ProfilePart part) => $"{Prefix}{part.Kind}:{part.Id}";
+    private static string IdOf(ProfilePart part) {
+        return $"{Prefix}{part.Kind}:{part.Id}";
+    }
 
     private ActionButton BuildPart(ProfilePart part) {
         var (name, own, general) = (PartTexts.Name(App, part), PartTexts.Value(App, part, App.Library.Current),

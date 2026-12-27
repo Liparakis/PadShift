@@ -6,17 +6,19 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Shows what a profile from outside does differently from PadShift's own settings, before it is added.</summary>
 /// <param name="add">Goes on with adding it.</param>
-internal sealed class PreviewDialog(AppWindow app, LabConfiguration incoming, Action add) : Shell.Screen(app) {
+internal sealed class PreviewDialog(AppWindow app, LabConfiguration incoming, Action add) : Screen(app) {
     // Its name comes from outside too, and can be long.
     private const int LongestTitle = 40;
 
     public override string Title => Texts.Of(
-        "preview.add", (incoming.Name.Length > LongestTitle ? incoming.Name[..LongestTitle] : incoming.Name)
+        "preview.add", incoming.Name.Length > LongestTitle ? incoming.Name[..LongestTitle] : incoming.Name
     );
 
     public override string FirstFocus => "add";
 
-    public override void Back() => App.Open(new ShareDialog(App));
+    public override void Back() {
+        App.Open(new ShareDialog(App));
+    }
 
     public override Control Build() {
         var parts = ProfileParts.Differences(incoming, new LabConfiguration("", Abilities.Jumps, LabSettings.Default));

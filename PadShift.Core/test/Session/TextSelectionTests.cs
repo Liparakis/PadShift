@@ -95,7 +95,7 @@ public class TextSelectionTests {
             "changed since it was read" => window with { IsSuspect = true },
             "not read" => window with { IsRead = false },
             "nothing found" => window with { Targets = [] },
-            _ => window,
+            _ => window
         };
         _lab.Discovery.Current = scene with { Windows = [window] };
         Tap(PadButtons.Menu);

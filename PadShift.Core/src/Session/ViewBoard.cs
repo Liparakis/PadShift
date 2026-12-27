@@ -7,7 +7,10 @@ using PadShift.Core.Windowing;
 
 namespace PadShift.Core.Session;
 
-/// <summary>What each reading decides anew, as a value, so a reading that changes nothing creates nothing. See <see cref="LabView"/>.</summary>
+/// <summary>
+///     What each reading decides anew, as a value, so a reading that changes nothing creates nothing. See
+///     <see cref="LabView" />.
+/// </summary>
 internal readonly record struct ViewUpdate(
     Abilities Abilities,
     InputLayer Layer,
@@ -22,11 +25,11 @@ internal readonly record struct ViewUpdate(
 
 /// <summary>Holds what the session shows, and tells when it changed. Written on the input thread, read on any.</summary>
 internal sealed class ViewBoard(Action changed) {
-    private LabView _view = LabView.Initial;
+    private double _noticeAt;
+    private long _noticeId;
     private LabView? _published;
     private ViewUpdate _update;
-    private long _noticeId;
-    private double _noticeAt;
+    private LabView _view = LabView.Initial;
 
     public LabView View {
         get => Volatile.Read(ref _view);
@@ -34,10 +37,12 @@ internal sealed class ViewBoard(Action changed) {
     }
 
     /// <summary>Takes away everything that belongs to an input. For when PadShift stops acting.</summary>
-    public void Clear() => View = View with {
-        Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null,
-        WindowEdges = WindowEdges.None, CloseProgress = 0
-    };
+    public void Clear() {
+        View = View with {
+            Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null,
+            WindowEdges = WindowEdges.None, CloseProgress = 0
+        };
+    }
 
     public void Notify(string text, NoticeKind kind, double now) {
         if (kind == NoticeKind.Warning && View.Notice?.Text == text && now - _noticeAt < 1) return;
@@ -61,7 +66,7 @@ internal sealed class ViewBoard(Action changed) {
                 HighlightState = update.HighlightState,
                 WindowOutline = update.WindowOutline,
                 WindowEdges = update.WindowEdges,
-                CloseProgress = update.CloseProgress,
+                CloseProgress = update.CloseProgress
             }, now
         );
     }

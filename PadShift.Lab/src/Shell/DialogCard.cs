@@ -2,8 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media.Immutable;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using PadShift.Lab.Arrangement;
 
 namespace PadShift.Lab.Shell;
@@ -28,14 +28,14 @@ internal sealed class DialogCard : Panel {
             Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(28),
             Background = theme.Panel, Child = dialog.Build(),
             BorderBrush = theme.Line, BorderThickness = new Thickness(1),
-            BoxShadow = new BoxShadows(new BoxShadow { Blur = 40, OffsetY = 12, Color = Color.FromArgb(120, 0, 0, 0) }),
+            BoxShadow = new BoxShadows(new BoxShadow { Blur = 40, OffsetY = 12, Color = Color.FromArgb(120, 0, 0, 0) })
         };
         AutomationProperties.SetName(card, dialog.Title);
         var x = new ActionButton(
             CloseId, ButtonLook.Label, theme, new IconView(Icons.CloseWindow, 14, 2), close, Texts.Of("common.close")
         ) {
             Width = CloseSize, Height = CloseSize, Margin = new Thickness(12),
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top
         };
 
         // Larger than the sheet, so the shade also covers a window of another shape.

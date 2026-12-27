@@ -8,6 +8,7 @@ internal static class Vibration {
     ];
 
     /// <summary>The level closest to a strength, since the lab tools can set anything between.</summary>
-    public static int Nearest(double strength) =>
-        Enumerable.Range(0, Levels.Length).MinBy(i => Math.Abs(Levels[i].Strength - strength));
+    public static int Nearest(double strength) {
+        return Enumerable.Range(0, Levels.Length).MinBy(i => Math.Abs(Levels[i].Strength - strength));
+    }
 }

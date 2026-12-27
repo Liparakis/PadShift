@@ -6,19 +6,22 @@ namespace PadShift.Core.Tests.Settings;
 public class ShareCodeTests {
     private static readonly LabConfiguration Plain = new("Couch", Abilities.Jumps, LabSettings.Default);
 
-    private static LabConfiguration Everything() => new(
-            "Everything", Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps,
-            ParameterCatalog.All.Aggregate(
-                LabSettings.Default, (s, p) => p.Apply(s, p.Minimum + (p.Maximum - p.Minimum) / 3)
-            ) with {
-                Controls = ControlMap.Default.Assign(PadControl.A, PadControl.B)
-                                     .Assign(PadControl.LeftPaddle1, PadControl.DPadUp),
-            }
-        )
-        { Unknown = new Dictionary<string, double> { ["future.thing"] = 0.1 } };
+    private static LabConfiguration Everything() {
+        return new LabConfiguration(
+                "Everything", Abilities.Magnet | Abilities.Slowdown | Abilities.Jumps,
+                ParameterCatalog.All.Aggregate(
+                    LabSettings.Default, (s, p) => p.Apply(s, p.Minimum + (p.Maximum - p.Minimum) / 3)
+                ) with {
+                    Controls = ControlMap.Default.Assign(PadControl.A, PadControl.B)
+                                         .Assign(PadControl.LeftPaddle1, PadControl.DPadUp)
+                }
+            )
+            { Unknown = new Dictionary<string, double> { ["future.thing"] = 0.1 } };
+    }
 
-    private static void AssertSame(LabConfiguration expected, LabConfiguration actual) =>
+    private static void AssertSame(LabConfiguration expected, LabConfiguration actual) {
         Assert.Equal(ConfigurationFormat.Write(expected), ConfigurationFormat.Write(actual));
+    }
 
     [Fact]
     public void ACodeGivesBackExactlyTheSameProfile() {
@@ -49,8 +52,9 @@ public class ShareCodeTests {
     }
 
     [Fact]
-    public void SpacesAndLineBreaksAreIgnored() =>
+    public void SpacesAndLineBreaksAreIgnored() {
         AssertSame(Plain, ShareCode.Read($" {ShareCode.Write(Plain).Insert(20, "\r\n ")}\n"));
+    }
 
     [Fact]
     public void AnyWrongMissingOrSwappedLetterIsNoticed() {
@@ -68,8 +72,9 @@ public class ShareCodeTests {
     [InlineData("PADSHIFT1")]
     [InlineData("PADSHIFT1!")]
     [InlineData("PADSHIFT2abc")]
-    public void OtherTextIsRefused(string text) =>
+    public void OtherTextIsRefused(string text) {
         Assert.Throws<ConfigurationFormatException>(() => ShareCode.Read(text));
+    }
 
     [Fact]
     public void HugeCodesAndProfilesAreRefused() {

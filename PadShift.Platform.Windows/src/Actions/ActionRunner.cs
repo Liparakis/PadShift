@@ -9,48 +9,57 @@ namespace PadShift.Platform.Windows.Actions;
 /// <summary>Carries out custom actions. Scripts and programs run on their own, with the same rights as PadShift.</summary>
 /// <param name="scripts">The folder with the script files.</param>
 /// <param name="report">Tells the user what went wrong. Called from any thread.</param>
-/// <remarks>Nothing runs inside PadShift, so a script can neither block the controller nor crash it. See <c>docs/ACTIONS.md</c>.</remarks>
+/// <remarks>
+///     Nothing runs inside PadShift, so a script can neither block the controller nor crash it. See
+///     <c>docs/ACTIONS.md</c>.
+/// </remarks>
 public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<string> report) {
     private const int MostRunning = 8;
     private int _running;
 
     /// <summary>Returns at once. Input thread only, since keys must not mix with the session's own input.</summary>
     public void Run(CustomAction action) {
-        if (action.Kind != ActionKind.Keys) ThreadPool.QueueUserWorkItem(_ => Start(action, isTrial: false));
+        if (action.Kind != ActionKind.Keys) ThreadPool.QueueUserWorkItem(_ => Start(action, false));
         else if (!desktop.PressKeys(action.Target))
             report(Texts.Of("action_runner.these_keys_are_not_known", action.Name));
     }
 
     /// <summary>Runs a script in a window that stays open, so its output and errors can be read.</summary>
-    public void Try(CustomAction action) => ThreadPool.QueueUserWorkItem(_ => Start(action, isTrial: true));
+    public void Try(CustomAction action) {
+        ThreadPool.QueueUserWorkItem(_ => Start(action, true));
+    }
 
     /// <summary>Mutes the microphone, or turns it on again, and says which. Returns at once.</summary>
-    public void ToggleMicrophone() => ThreadPool.QueueUserWorkItem(_ => {
-            try {
-                report(
-                    Microphone.Toggle()
-                        ? Texts.Of("action_runner.all_microphones_muted")
-                        : Texts.Of("action_runner.microphone_on")
-                );
-            } catch (Exception e) when (e is COMException or InvalidCastException) {
-                report(Texts.Of("action_runner.the_microphone_could_not_be"));
+    public void ToggleMicrophone() {
+        ThreadPool.QueueUserWorkItem(_ => {
+                try {
+                    report(
+                        Microphone.Toggle()
+                            ? Texts.Of("action_runner.all_microphones_muted")
+                            : Texts.Of("action_runner.microphone_on")
+                    );
+                } catch (Exception e) when (e is COMException or InvalidCastException) {
+                    report(Texts.Of("action_runner.the_microphone_could_not_be"));
+                }
             }
-        }
-    );
+        );
+    }
 
     /// <summary>Plays sound through the next speakers or headphones, and says which. Returns at once.</summary>
-    public void ChangeSoundOutput() => ThreadPool.QueueUserWorkItem(_ => {
-            try {
-                report(
-                    SoundOutput.Next() is { } name
-                        ? Texts.Of("action_runner.sound", name)
-                        : Texts.Of("action_runner.there_is_no_other_sound")
-                );
-            } catch (Exception e) when (e is COMException or InvalidCastException) {
-                report(Texts.Of("action_runner.the_sound_output_could_not"));
+    public void ChangeSoundOutput() {
+        ThreadPool.QueueUserWorkItem(_ => {
+                try {
+                    report(
+                        SoundOutput.Next() is { } name
+                            ? Texts.Of("action_runner.sound", name)
+                            : Texts.Of("action_runner.there_is_no_other_sound")
+                    );
+                } catch (Exception e) when (e is COMException or InvalidCastException) {
+                    report(Texts.Of("action_runner.the_sound_output_could_not"));
+                }
             }
-        }
-    );
+        );
+    }
 
     /// <summary>Makes the app in front louder or quieter, or mutes it, and says how loud it is. Returns at once.</summary>
     /// <param name="by">How much louder, or 0 to mute it or turn it on again. The full volume is 1.</param>
@@ -100,7 +109,7 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     private void StartScript(CustomAction action, string command, bool isTrial) {
         // With /s, cmd removes only the outer quotes, so the inner ones survive.
         var info = new ProcessStartInfo("cmd.exe", $"/d /s {(isTrial ? "/k" : "/c")} \"{command}\"") {
-            WorkingDirectory = scripts, UseShellExecute = isTrial, CreateNoWindow = !isTrial,
+            WorkingDirectory = scripts, UseShellExecute = isTrial, CreateNoWindow = !isTrial
         };
         if (isTrial) {
             using var window = Process.Start(info);
@@ -130,28 +139,32 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     }
 
     // The file name is made by PadShift from letters and digits, so it needs no escaping.
-    private static string? CommandFor(CustomAction action) => action.Kind switch {
-        ActionKind.Cmd => $@".\{action.Target}",
-        ActionKind.Bash => FindBash() is { } bash ? $"\"{bash}\" {action.Target}" : null,
-        _ => FindOnPath("dotnet.exe") is null ? null : $"dotnet run {action.Target}",
-    };
+    private static string? CommandFor(CustomAction action) {
+        return action.Kind switch {
+            ActionKind.Cmd => $@".\{action.Target}",
+            ActionKind.Bash => FindBash() is { } bash ? $"\"{bash}\" {action.Target}" : null,
+            _ => FindOnPath("dotnet.exe") is null ? null : $"dotnet run {action.Target}"
+        };
+    }
 
     // Not the bash.exe of Windows itself, which starts Linux and cannot open these files by the same path.
     private static string? FindBash() {
         var folders = new List<string?> {
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Git"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Git"),
-            Path.GetDirectoryName(Path.GetDirectoryName(FindOnPath("git.exe"))),
+            Path.GetDirectoryName(Path.GetDirectoryName(FindOnPath("git.exe")))
         };
         return folders.OfType<string>().Select(f => Path.Combine(f, @"bin\bash.exe")).FirstOrDefault(File.Exists);
     }
 
-    private static string? FindOnPath(string program) => (Environment.GetEnvironmentVariable("PATH") ?? "")
-                                                         .Split(
-                                                             Path.PathSeparator,
-                                                             StringSplitOptions.RemoveEmptyEntries |
-                                                             StringSplitOptions.TrimEntries
-                                                         )
-                                                         .Select(folder => Path.Combine(folder.Trim('"'), program))
-                                                         .FirstOrDefault(File.Exists);
+    private static string? FindOnPath(string program) {
+        return (Environment.GetEnvironmentVariable("PATH") ?? "")
+               .Split(
+                   Path.PathSeparator,
+                   StringSplitOptions.RemoveEmptyEntries |
+                   StringSplitOptions.TrimEntries
+               )
+               .Select(folder => Path.Combine(folder.Trim('"'), program))
+               .FirstOrDefault(File.Exists);
+    }
 }

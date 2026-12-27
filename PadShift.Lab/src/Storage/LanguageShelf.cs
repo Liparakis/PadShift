@@ -1,6 +1,9 @@
 namespace PadShift.Lab.Storage;
 
-/// <summary>The languages to choose from: those that come with PadShift, and files the user put into the languages folder. UI thread only.</summary>
+/// <summary>
+///     The languages to choose from: those that come with PadShift, and files the user put into the languages folder.
+///     UI thread only.
+/// </summary>
 /// <remarks>A file with the name of one that comes with PadShift takes its place, so a translator can try a change.</remarks>
 internal sealed class LanguageShelf {
     private const int MostFiles = 100;

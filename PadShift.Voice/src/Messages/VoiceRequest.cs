@@ -6,7 +6,7 @@ public enum VoiceRequestKind {
     /// <summary>Goes on listening, but finishes by itself once the user stops talking. For when no button is held.</summary>
     FinishAfterSilence,
     Finish,
-    Cancel,
+    Cancel
 }
 
 /// <summary>What PadShift asks of the voice process.</summary>

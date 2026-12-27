@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Reflection;
 using System.Text;
@@ -17,10 +18,14 @@ public sealed record ModelState(bool IsReady, int? Progress, bool IsPreparing, b
 /// <param name="Id">Stays the same for this kind of card.</param>
 public sealed record VoiceCard(string Id, string Name);
 
-/// <summary>The speech model and the voice program on this computer, which are not part of PadShift's own download. Nothing is downloaded until the user asks for it, and nothing is ever sent.</summary>
+/// <summary>
+///     The speech model and the voice program on this computer, which are not part of PadShift's own download.
+///     Nothing is downloaded until the user asks for it, and nothing is ever sent.
+/// </summary>
 /// <remarks>
-/// Safe from any thread. One download at a time. <see cref="Changed"/> is raised on a background thread. The voice program turns
-/// the downloaded model into the one it uses, which is larger but needs far less memory. The download is deleted then.
+///     Safe from any thread. One download at a time. <see cref="Changed" /> is raised on a background thread. The voice
+///     program turns
+///     the downloaded model into the one it uses, which is larger but needs far less memory. The download is deleted then.
 /// </remarks>
 public sealed class VoiceModels : IDisposable {
     private const string ProgramName = "PadShift.Platform.Windows.Voice.exe";
@@ -36,23 +41,24 @@ public sealed class VoiceModels : IDisposable {
             "decoder.int8.onnx", Parakeet, 11845274, "0222a86147299d4dee90edf95b6d13827edb42ad8b7c9cf0b2582f030937c0b5"
         ),
         new("joiner.int8.onnx", Parakeet, 6355277, "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"),
-        new("tokens.txt", Parakeet, 93939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
+        new("tokens.txt", Parakeet, 93939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d")
     ];
+
+    private readonly ModelFile? _archive;
+    private readonly ModelFile[] _files;
+    private readonly Lock _gate = new();
 
     private readonly Func<ModelFile, CancellationToken, Task<Stream>> _open;
     private readonly Func<string, string[], CancellationToken, Task<string>> _run;
-    private readonly ModelFile[] _files;
-    private readonly ModelFile? _archive;
-    private readonly Lock _gate = new();
-    private volatile bool _isReady;
     private volatile string? _card;
 
     private volatile IReadOnlyList<VoiceCard> _cards = [];
 
     // Guarded by _gate.
     private CancellationTokenSource? _download;
-    private int _progress;
     private bool _isPreparing, _hasFailed, _hasCardFailed;
+    private volatile bool _isReady;
+    private int _progress;
 
     /// <param name="folder">Made when it is needed.</param>
     /// <param name="besideApp">Where the voice program is when PadShift was built here, in which case it is not downloaded.</param>
@@ -61,7 +67,11 @@ public sealed class VoiceModels : IDisposable {
     ) {
     }
 
-    /// <param name="run">Runs the voice program with arguments, returns what it wrote, and throws when it fails. With "prepare" it makes the folder <c>prepared</c> out of <c>download</c>, with "graphics" the folder <c>graphics</c>. Until then it uses the same name with <c>.part</c>. With "cards" it lists the graphics cards.</param>
+    /// <param name="run">
+    ///     Runs the voice program with arguments, returns what it wrote, and throws when it fails. With
+    ///     "prepare" it makes the folder <c>prepared</c> out of <c>download</c>, with "graphics" the folder <c>graphics</c>.
+    ///     Until then it uses the same name with <c>.part</c>. With "cards" it lists the graphics cards.
+    /// </param>
     internal VoiceModels(
         string folder,
         ModelFile[] files,
@@ -81,8 +91,6 @@ public sealed class VoiceModels : IDisposable {
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PadShift Voice"
     );
 
-    public event Action? Changed;
-
     public string Folder { get; }
 
     /// <summary>The voice program, which may still have to be downloaded, or null when this version of PadShift has none.</summary>
@@ -91,10 +99,13 @@ public sealed class VoiceModels : IDisposable {
     /// <summary>Whether everything is here. It was looked up before, so this never reads the disk.</summary>
     public bool IsReady => _isReady;
 
-    /// <summary>The <see cref="VoiceCard.Id"/> of the graphics card in use, or null for the processor. Like <see cref="IsReady"/>, it was looked up before.</summary>
+    /// <summary>
+    ///     The <see cref="VoiceCard.Id" /> of the graphics card in use, or null for the processor. Like
+    ///     <see cref="IsReady" />, it was looked up before.
+    /// </summary>
     public string? Card => _card;
 
-    /// <summary>What <see cref="FindCards"/> found last.</summary>
+    /// <summary>What <see cref="FindCards" /> found last.</summary>
     public IReadOnlyList<VoiceCard> Cards => _cards;
 
     /// <summary>True after an update of PadShift, whose voice program is a new one. The user already chose to have voice.</summary>
@@ -102,11 +113,12 @@ public sealed class VoiceModels : IDisposable {
 
     public ModelState State {
         get {
-            lock (_gate)
-                return new(
+            lock (_gate) {
+                return new ModelState(
                     _isReady, _download is null || _isPreparing ? null : _progress, _isPreparing, _hasFailed,
                     _hasCardFailed
                 );
+            }
         }
     }
 
@@ -127,19 +139,34 @@ public sealed class VoiceModels : IDisposable {
     // The voice program moves it into place when it is complete.
     private bool HasModel => Directory.Exists(Model);
 
+    public void Dispose() {
+        Stop();
+    }
+
+    public event Action? Changed;
+
     /// <summary>Starts a download, unless one is going on.</summary>
-    public void Download() => _ = DownloadAsync();
+    public void Download() {
+        _ = DownloadAsync();
+    }
 
     /// <summary>Makes a second model, for graphics cards, and tries it on this one. Used from then on, if it works.</summary>
-    public void UseCard(string id) => _ = UseCardAsync(id);
+    public void UseCard(string id) {
+        _ = UseCardAsync(id);
+    }
 
     /// <summary>Looks up which graphics cards there are now. They can change, for example with one that is plugged in.</summary>
-    public void FindCards() => _ = FindCardsAsync();
+    public void FindCards() {
+        _ = FindCardsAsync();
+    }
 
-    internal Task DownloadAsync() => Work(FetchAll, isForCard: false);
+    internal Task DownloadAsync() {
+        return Work(FetchAll, false);
+    }
 
-    internal Task UseCardAsync(string id) =>
-        _isReady ? Work(stop => PrepareGraphics(id, stop), isForCard: true) : Task.CompletedTask;
+    internal Task UseCardAsync(string id) {
+        return _isReady ? Work(stop => PrepareGraphics(id, stop), true) : Task.CompletedTask;
+    }
 
     internal async Task FindCardsAsync() {
         if (!_isReady) return;
@@ -187,16 +214,22 @@ public sealed class VoiceModels : IDisposable {
     }
 
     public void Stop() {
-        lock (_gate) _download?.Cancel();
+        lock (_gate) {
+            _download?.Cancel();
+        }
     }
 
     /// <summary>Deletes the model. The program is small and stays.</summary>
     /// <exception cref="IOException">It is in use.</exception>
-    public void Remove() => Remove(Downloads, Unfinished, UnfinishedGraphics, Graphics, Model);
+    public void Remove() {
+        Remove(Downloads, Unfinished, UnfinishedGraphics, Graphics, Model);
+    }
 
     /// <summary>Deletes the model for graphics cards, so the processor is used again.</summary>
     /// <exception cref="IOException">It is in use.</exception>
-    public void UseProcessor() => Remove(Graphics);
+    public void UseProcessor() {
+        Remove(Graphics);
+    }
 
     private void Remove(params string[] folders) {
         try {
@@ -208,9 +241,10 @@ public sealed class VoiceModels : IDisposable {
     }
 
     private static void Delete(params string[] folders) {
-        foreach (var folder in folders)
+        foreach (var folder in folders) {
             if (Directory.Exists(folder))
-                Directory.Delete(folder, recursive: true);
+                Directory.Delete(folder, true);
+        }
     }
 
     // Windows lets go of the files of a program after it has ended, which takes seconds when the disk is busy.
@@ -230,8 +264,6 @@ public sealed class VoiceModels : IDisposable {
         _isReady = HasProgram && HasModel;
         _card = File.Exists(CardFile) ? File.ReadAllText(CardFile) : null;
     }
-
-    public void Dispose() => Stop();
 
     private async Task FetchAll(CancellationToken stop) {
         var files = Missing();
@@ -261,7 +293,10 @@ public sealed class VoiceModels : IDisposable {
     }
 
     private async Task Prepare(string unfinished, CancellationToken stop, params string[] arguments) {
-        lock (_gate) _isPreparing = true;
+        lock (_gate) {
+            _isPreparing = true;
+        }
+
         Changed?.Invoke();
         try {
             await _run(Program!, arguments, stop).ConfigureAwait(false);
@@ -271,16 +306,21 @@ public sealed class VoiceModels : IDisposable {
         }
     }
 
-    private string PathOf(ModelFile file) => Path.Combine(Downloads, file.Name);
+    private string PathOf(ModelFile file) {
+        return Path.Combine(Downloads, file.Name);
+    }
 
     // By name and size only, since checking half a gigabyte takes seconds. The fingerprint was checked when it arrived.
-    private bool IsHere(ModelFile file) =>
-        new FileInfo(PathOf(file)) is { Exists: true } there && there.Length == file.Size;
+    private bool IsHere(ModelFile file) {
+        return new FileInfo(PathOf(file)) is { Exists: true } there && there.Length == file.Size;
+    }
 
-    private List<ModelFile> Missing() => [
-        .. _archive is not null && !HasProgram ? [_archive] : Array.Empty<ModelFile>(),
-        .. HasModel ? [] : _files.Where(f => !IsHere(f))
-    ];
+    private List<ModelFile> Missing() {
+        return [
+            .. _archive is not null && !HasProgram ? [_archive] : Array.Empty<ModelFile>(),
+            .. HasModel ? [] : _files.Where(f => !IsHere(f))
+        ];
+    }
 
     // Its fingerprint was checked, so it is our own archive. Moved into place at the end, so half a program is never
     // started.
@@ -293,7 +333,7 @@ public sealed class VoiceModels : IDisposable {
         foreach (var old in Directory.GetDirectories(Path.GetDirectoryName(ProgramFolder)!)
                                      .Where(d => Path.GetFileName(d) != Path.GetFileName(ProgramFolder))) {
             try {
-                Directory.Delete(old, recursive: true);
+                Directory.Delete(old, true);
             } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
                 // Still running. The next version removes it.
             }
@@ -301,12 +341,13 @@ public sealed class VoiceModels : IDisposable {
     }
 
     // Written into the build by release.ps1. A build without it has no voice program to download.
-    private static ModelFile? ArchiveOfThisVersion() =>
-        typeof(VoiceModels).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                           .FirstOrDefault(a => a.Key == "VoiceArchive")?.Value?.Split('|') is
+    private static ModelFile? ArchiveOfThisVersion() {
+        return typeof(VoiceModels).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                                  .FirstOrDefault(a => a.Key == "VoiceArchive")?.Value?.Split('|') is
             [var address, var name, var size, var sha256]
-            ? new ModelFile(name, address, long.Parse(size, System.Globalization.CultureInfo.InvariantCulture), sha256)
+            ? new ModelFile(name, address, long.Parse(size, CultureInfo.InvariantCulture), sha256)
             : null;
+    }
 
     private void Report(int progress) {
         lock (_gate) {

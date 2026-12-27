@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using PadShift.Core.Geometry;
 using PadShift.Core.Session;
 using PadShift.Platform.Windows.Discovery;
@@ -25,27 +26,29 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         "snippingtool", "screenclippinghost"
     ];
 
-    private readonly InputSender _sender = new();
     private readonly PrivateFieldWatch _field = new();
-    private Vector2 _exact;
-    private (int X, int Y) _sent = (int.MinValue, 0);
-    private double _checkedAt = double.NegativeInfinity;
-    private bool _fullscreen;
-    private bool _available = true;
-    private (nint Window, int Tries) _wanted;
-    private nint _front;
-    private string? _frontApp;
+
+    private readonly InputSender _sender = new();
     private (nint Window, bool Allowed) _access;
+    private bool _available = true;
+    private double _checkedAt = double.NegativeInfinity;
+    private Vector2 _exact;
+    private nint _front;
+    private bool _fullscreen;
     private (nint Window, PixelRect From, PixelRect To, double At) _request;
+    private (int X, int Y) _sent = (int.MinValue, 0);
+    private (nint Window, int Tries) _wanted;
 
-    /// <summary>Another app came to the front. Null means PadShift itself. Raised on the input thread.</summary>
-    public event Action<string?>? AppInFrontChanged;
+    /// <summary>The app in front, see <see cref="AppWindows.NameOf" />, or null for PadShift. Input thread only.</summary>
+    internal string? AppInFront { get; private set; }
 
-    /// <summary>An app came to the front that Windows does not let PadShift control. Raised on the input thread.</summary>
-    public event Action? ProtectedAppInFront;
-
-    /// <summary>The app in front, see <see cref="AppWindows.NameOf"/>, or null for PadShift. Input thread only.</summary>
-    internal string? AppInFront => _frontApp;
+    /// <summary>False on the lock screen and on elevation prompts, where PadShift must not act.</summary>
+    public bool IsAvailable {
+        get {
+            RunSlowChecks();
+            return _available;
+        }
+    }
 
     public Vector2 PointerPosition {
         get {
@@ -64,14 +67,6 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         }
     }
 
-    /// <summary>False on the lock screen and on elevation prompts, where PadShift must not act.</summary>
-    public bool IsAvailable {
-        get {
-            RunSlowChecks();
-            return _available;
-        }
-    }
-
     public void MovePointer(Vector2 position) {
         _sender.MovePointer(position);
         Win32.GetCursorPos(out var actual);
@@ -80,20 +75,34 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         _exact = inside ? position : new Vector2(actual.X, actual.Y);
     }
 
-    public void WatchTextField(bool isTyping) => _field.Watch(isTyping);
-    public bool IsTextFieldPrivate => _field.IsPrivate;
-    public void SetButton(PointerButton button, bool down) => _sender.SetButton(button, down);
-    public void Scroll(int vertical, int horizontal) => _sender.Scroll(vertical, horizontal);
-    public void PressKey(DesktopKey key) => _sender.PressKey(key, _frontApp);
-    public void TypeKey(int scanCode, bool isShifted) => _sender.TypeKey(scanCode, isShifted);
-    public string? CharacterOf(int scanCode, bool isShifted) => KeyLabels.Of(scanCode, isShifted);
-    public void TypeText(string text) => _sender.TypeText(text);
+    public void WatchTextField(bool isTyping) {
+        _field.Watch(isTyping);
+    }
 
-    /// <summary>Presses a combination such as <c>ctrl+shift+s</c> once. Returns false when it is not one.</summary>
-    public bool PressKeys(string combination) {
-        if (KeyNames.Parse(combination) is not { } keys) return false;
-        _sender.PressKeys(keys);
-        return true;
+    public bool IsTextFieldPrivate => _field.IsPrivate;
+
+    public void SetButton(PointerButton button, bool down) {
+        _sender.SetButton(button, down);
+    }
+
+    public void Scroll(int vertical, int horizontal) {
+        _sender.Scroll(vertical, horizontal);
+    }
+
+    public void PressKey(DesktopKey key) {
+        _sender.PressKey(key, AppInFront);
+    }
+
+    public void TypeKey(int scanCode, bool isShifted) {
+        _sender.TypeKey(scanCode, isShifted);
+    }
+
+    public string? CharacterOf(int scanCode, bool isShifted) {
+        return KeyLabels.Of(scanCode, isShifted);
+    }
+
+    public void TypeText(string text) {
+        _sender.TypeText(text);
     }
 
     public ActiveWindow? GetActiveWindow() {
@@ -101,7 +110,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         if (window == 0 || IsShell(window)) return null;
         if (_access.Window != window) _access = (window, ProcessAccess.CanControl(window));
         if (!_access.Allowed) return null;
-        var maximized = ((long) Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
+        var maximized = (Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
         return new ActiveWindow(window, Win32.FrameBounds(window), maximized);
     }
 
@@ -131,11 +140,13 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     public PixelRect WorkAreaAt(Vector2 point) {
         const uint nearest = 2;
         var monitor = Win32.MonitorFromPoint(new Win32.Point { X = (int) point.X, Y = (int) point.Y }, nearest);
-        var info = new Win32.MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32.MonitorInfo>() };
+        var info = new Win32.MonitorInfo { Size = Marshal.SizeOf<Win32.MonitorInfo>() };
         return Win32.GetMonitorInfo(monitor, ref info) ? info.Work.ToPixelRect() : default;
     }
 
-    public IReadOnlyList<OpenWindow> OtherWindows(int most) => AppWindows.Others(most);
+    public IReadOnlyList<OpenWindow> OtherWindows(int most) {
+        return AppWindows.Others(most);
+    }
 
     public void ShowWindow(long windowId) {
         var window = (nint) windowId;
@@ -143,6 +154,38 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         if (Win32.IsIconic(window)) Win32.ShowWindowAsync(window, CommandRestore);
         _wanted = (window, MostFrontTries);
         BringToFront();
+    }
+
+    public void ToggleMaximized(long windowId) {
+        var maximized = (Win32.GetWindowLongPtr((nint) windowId, Win32.GwlStyle) & Win32.WsMaximize) != 0;
+        Win32.ShowWindowAsync((nint) windowId, maximized ? CommandRestore : CommandMaximize);
+    }
+
+    public void Minimize(long windowId) {
+        Win32.ShowWindowAsync((nint) windowId, CommandMinimize);
+    }
+
+    // A request, so the app can still ask about unsaved work.
+    public void Close(long windowId) {
+        Win32.PostMessageW((nint) windowId, CloseMessage, 0, 0);
+    }
+
+    public void Dispose() {
+        _field.Dispose();
+        _sender.Dispose();
+    }
+
+    /// <summary>Another app came to the front. Null means PadShift itself. Raised on the input thread.</summary>
+    public event Action<string?>? AppInFrontChanged;
+
+    /// <summary>An app came to the front that Windows does not let PadShift control. Raised on the input thread.</summary>
+    public event Action? ProtectedAppInFront;
+
+    /// <summary>Presses a combination such as <c>ctrl+shift+s</c> once. Returns false when it is not one.</summary>
+    public bool PressKeys(string combination) {
+        if (KeyNames.Parse(combination) is not { } keys) return false;
+        _sender.PressKeys(keys);
+        return true;
     }
 
     // Windows only lets a program change what is in front around a press of Alt. The second key keeps Alt from opening
@@ -163,21 +206,6 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         Win32.SetForegroundWindow(_wanted.Window);
     }
 
-    public void ToggleMaximized(long windowId) {
-        var maximized = ((long) Win32.GetWindowLongPtr((nint) windowId, Win32.GwlStyle) & Win32.WsMaximize) != 0;
-        Win32.ShowWindowAsync((nint) windowId, maximized ? CommandRestore : CommandMaximize);
-    }
-
-    public void Minimize(long windowId) => Win32.ShowWindowAsync((nint) windowId, CommandMinimize);
-
-    // A request, so the app can still ask about unsaved work.
-    public void Close(long windowId) => Win32.PostMessageW((nint) windowId, CloseMessage, 0, 0);
-
-    public void Dispose() {
-        _field.Dispose();
-        _sender.Dispose();
-    }
-
     private void RunSlowChecks() {
         var now = MonotonicClock.Now;
         if (now - _checkedAt < SlowCheckInterval) return;
@@ -196,8 +224,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         if (window == 0 || window == _front) return;
         _front = window;
         var app = AppWindows.NameOf(window);
-        if (app == _frontApp) return;
-        _frontApp = app;
+        if (app == AppInFront) return;
+        AppInFront = app;
         AppInFrontChanged?.Invoke(app);
         if (app is not null && _available && !_fullscreen && !ProcessAccess.CanControl(window))
             ProtectedAppInFront?.Invoke();
@@ -209,17 +237,18 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         var window = Win32.GetForegroundWindow();
         if (window == 0 || IsShell(window)) return false;
         var monitor = new Win32.MonitorInfo
-            { Size = System.Runtime.InteropServices.Marshal.SizeOf<Win32.MonitorInfo>() };
+            { Size = Marshal.SizeOf<Win32.MonitorInfo>() };
         if (!Win32.GetMonitorInfo(Win32.MonitorFromWindow(window, 2), ref monitor)) return false;
         if (!Win32.GetWindowRect(window, out var bounds)) return false;
         var covers = bounds.ToPixelRect().Intersect(monitor.Monitor.ToPixelRect()) == monitor.Monitor.ToPixelRect();
-        var maximized = ((long) Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
+        var maximized = (Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
         if (!covers || maximized) return false;
         Win32.GetWindowThreadProcessId(window, out var process);
         return !NotGames.Contains(Win32.ProcessName(process));
     }
 
-    private static bool IsShell(nint window) =>
-        window == Win32.GetShellWindow() ||
-        Win32.ClassName(window) is "WorkerW" or "Progman" or "Shell_TrayWnd" or "XamlExplorerHostIslandWindow";
+    private static bool IsShell(nint window) {
+        return window == Win32.GetShellWindow() ||
+               Win32.ClassName(window) is "WorkerW" or "Progman" or "Shell_TrayWnd" or "XamlExplorerHostIslandWindow";
+    }
 }

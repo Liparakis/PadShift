@@ -14,7 +14,10 @@ namespace PadShift.Lab.Dialogs;
 /// <param name="problem">Explains why a name cannot be used, or returns null.</param>
 /// <param name="back">Goes back to the step before, if there is one.</param>
 /// <param name="detail">What the name is for.</param>
-/// <param name="save">Uses the name and returns the ID of the control to focus next, or null when it opened another dialog itself.</param>
+/// <param name="save">
+///     Uses the name and returns the ID of the control to focus next, or null when it opened another dialog
+///     itself.
+/// </param>
 internal sealed class NameDialog(
     AppWindow app,
     string title,
@@ -23,11 +26,11 @@ internal sealed class NameDialog(
     Func<string, string?> save,
     Action? back = null,
     string? detail = null
-) : Shell.Screen(app) {
+) : Screen(app) {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890-_. ";
     private const int Columns = 10;
-    private readonly TextBlock _shown = Text("", 24);
     private readonly TextBlock _note = Text("", 16, Theme.Quiet);
+    private readonly TextBlock _shown = Text("", 24);
     private string _name = start;
     private bool _usesKeyboard;
 
@@ -36,12 +39,12 @@ internal sealed class NameDialog(
     // The suggested name is usable, so saving comes first.
     public override string FirstFocus => "save";
 
+    private string? Problem => problem(_name.Trim());
+
     public override void Back() {
         if (back is null) base.Back();
         else back();
     }
-
-    private string? Problem => problem(_name.Trim());
 
     public override Control Build() {
         var keys = new UniformGrid { Columns = Columns, ColumnSpacing = 7, RowSpacing = 7 };
@@ -116,8 +119,9 @@ internal sealed class NameDialog(
     }
 
     // Capitals only at the start of a word, which is what most names need.
-    private void Add(char letter) =>
+    private void Add(char letter) {
         Append(_name.Length > 0 && _name[^1] != ' ' ? char.ToLowerInvariant(letter) : letter);
+    }
 
     private void Append(char letter) {
         if (_name.Length >= ProfileLibrary.LongestName) return;

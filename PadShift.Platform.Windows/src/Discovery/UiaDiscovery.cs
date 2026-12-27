@@ -21,14 +21,18 @@ public sealed record DiscoveryActivity(
 );
 
 /// <summary>
-/// Keeps the scene current through UI Automation.
+///     Keeps the scene current through UI Automation.
 /// </summary>
 /// <remarks>
-/// <para>Discovery may get worse. The apps being read may not get slower. So nothing is read unless
-/// the user is navigating by target, only changed parts are read again, every request is small, and
-/// an app that answers slowly gets a lower <see cref="DiscoveryLevel"/>, which is remembered.</para>
-/// <para>One worker thread owns all windows. Other threads only set the demand, mark changes, and
-/// read the published snapshot. Click checks run on <see cref="TargetVerifier"/>'s thread.</para>
+///     <para>
+///         Discovery may get worse. The apps being read may not get slower. So nothing is read unless
+///         the user is navigating by target, only changed parts are read again, every request is small, and
+///         an app that answers slowly gets a lower <see cref="DiscoveryLevel" />, which is remembered.
+///     </para>
+///     <para>
+///         One worker thread owns all windows. Other threads only set the demand, mark changes, and
+///         read the published snapshot. Click checks run on <see cref="TargetVerifier" />'s thread.
+///     </para>
 /// </remarks>
 public sealed class UiaDiscovery : IDiscovery, IDisposable {
     private const double MaximumQuietWait = 0.3;
@@ -63,29 +67,29 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
     // With more new elements than this, one read of the window costs less than finding each one's place.
     private const int MostUnknown = 8;
     private const float FollowRadius = 200;
+    private readonly WindowCatalog _catalog = new();
+    private readonly Lock _demandGate = new();
 
     private readonly CostLedger _ledger;
-    private readonly LabTimings _timings;
     private readonly Func<LabSettings> _settings;
+    private readonly Thread _thread;
+    private readonly LabTimings _timings;
     private readonly TargetVerifier _verifier = new();
     private readonly AutoResetEvent _wake = new(false);
-    private readonly WindowCatalog _catalog = new();
     private readonly Dictionary<nint, TrackedWindow> _windows = [];
-    private readonly Thread _thread;
-    private readonly Lock _demandGate = new();
-    private DiscoveryDemand _demand;
-    private volatile SceneSnapshot _current = SceneSnapshot.Empty;
-    private volatile Dictionary<long, IReadOnlyDictionary<string, TargetHandle>> _handles = [];
     private volatile DiscoveryActivity _activity = new(0, 0, 0, "", DiscoveryLevel.Full, "Idle");
-    private volatile bool _stopping;
     private long _changedWindow;
-    private List<CatalogWindow> _order = [];
+    private volatile SceneSnapshot _current = SceneSnapshot.Empty;
+    private DiscoveryDemand _demand;
     private long _generation;
-    private long _reads;
-    private long _pastEvents;
-    private double _settledAt;
+    private volatile Dictionary<long, IReadOnlyDictionary<string, TargetHandle>> _handles = [];
     private double _movedAt = double.NegativeInfinity;
+    private List<CatalogWindow> _order = [];
+    private long _pastEvents;
     private CatalogWindow? _reading;
+    private long _reads;
+    private double _settledAt;
+    private volatile bool _stopping;
 
     public UiaDiscovery(CostLedger ledger, LabTimings timings, Func<LabSettings> settings) {
         _ledger = ledger;
@@ -97,11 +101,23 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
         _thread.Start();
     }
 
-    /// <summary>Raised on the worker thread after a new scene is available.</summary>
-    public event Action? SceneChanged;
+    public DiscoveryActivity Activity => _activity;
+
+    private DiscoveryDemand Demand {
+        get {
+            lock (_demandGate) {
+                return _demand;
+            }
+        }
+    }
+
+    private bool IsWanted => !_stopping && Demand.Wanted;
+
+    // Positions read before and after a move do not fit together, and an app that is being resized
+    // is busy enough. So a move ends the pass.
+    private bool HasReadWindowMoved => _reading is { } window && Win32.FrameBounds(window.Handle) != window.Bounds;
 
     public SceneSnapshot Current => _current;
-    public DiscoveryActivity Activity => _activity;
 
     public void SetDemand(DiscoveryDemand demand) {
         bool started;
@@ -118,10 +134,13 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
         _wake.Set();
     }
 
-    public void BeginCheck(Target target) =>
+    public void BeginCheck(Target target) {
         _verifier.Begin(target, _handles.GetValueOrDefault(target.WindowId)?.GetValueOrDefault(target.Id));
+    }
 
-    public CheckResult PollCheck() => _verifier.Poll();
+    public CheckResult PollCheck() {
+        return _verifier.Poll();
+    }
 
     public void Dispose() {
         _stopping = true;
@@ -130,17 +149,8 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
         _verifier.Dispose();
     }
 
-    private DiscoveryDemand Demand {
-        get {
-            lock (_demandGate) return _demand;
-        }
-    }
-
-    private bool IsWanted => !_stopping && Demand.Wanted;
-
-    // Positions read before and after a move do not fit together, and an app that is being resized
-    // is busy enough. So a move ends the pass.
-    private bool HasReadWindowMoved => _reading is { } window && Win32.FrameBounds(window.Handle) != window.Bounds;
+    /// <summary>Raised on the worker thread after a new scene is available.</summary>
+    public event Action? SceneChanged;
 
     private void Run() {
         var (automation, request) = UiaClient.Create();
@@ -233,7 +243,9 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
 
         if (publish) Publish();
 
-        static (nint, PixelRect, bool) Shape(CatalogWindow w) => (w.Handle, w.Bounds, w.IsActive);
+        static (nint, PixelRect, bool) Shape(CatalogWindow w) {
+            return (w.Handle, w.Bounds, w.IsActive);
+        }
     }
 
     // Only the window being used is read: the one under the pointer with its menus and dialogs, then
@@ -274,7 +286,10 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
         return 0;
     }
 
-    /// <summary>Locates the targets around the pointer again, so the highlight stays on them until the app is read. Returns seconds until the next time.</summary>
+    /// <summary>
+    ///     Locates the targets around the pointer again, so the highlight stays on them until the app is read. Returns
+    ///     seconds until the next time.
+    /// </summary>
     private double Follow(ReadPacer pacer, WindowReader reader, TrackedWindow window, Vector2 pointer) {
         var wait = window.LastFollowed + FollowInterval - MonotonicClock.Now;
         if (!window.IsRead || window.Root is not { } root || window.Level != DiscoveryLevel.Full) return FollowInterval;
@@ -317,7 +332,7 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
         var marks = window.Dirty.Take();
         window.Level = level;
         window.LastRead = MonotonicClock.Now;
-        window.ReadAround = new(x, y);
+        window.ReadAround = new Vector2(x, y);
         var note = "";
         _reading = info;
         pacer.Begin(info.App, info.Page, !window.IsRead);

@@ -10,13 +10,16 @@ public partial class VoiceBoundaryTests {
     [InlineData("PadShift.Voice", "")]
     [InlineData("PadShift.Platform.Windows.Voice", "PadShift.Voice")]
     [InlineData("PadShift.Platform.Windows", "PadShift.Core PadShift.Voice")]
-    public void APackageUsesOnlyWhatItMay(string package, string allowed) => Assert.Equal(
-        allowed, string.Join(' ', References(package).Order())
-    );
+    public void APackageUsesOnlyWhatItMay(string package, string allowed) {
+        Assert.Equal(
+            allowed, string.Join(' ', References(package).Order())
+        );
+    }
 
     [Fact]
-    public void NothingButItsTestsUsesTheVoiceProcess() =>
+    public void NothingButItsTestsUsesTheVoiceProcess() {
         Assert.DoesNotContain("PadShift.Platform.Windows.Voice", References("PadShift.Lab"));
+    }
 
     [Fact]
     public void TheSpeechEnginesStayInTheVoiceProcess() {
@@ -25,11 +28,13 @@ public partial class VoiceBoundaryTests {
             Assert.DoesNotMatch("(?i)whisper|sherpa|onnx", Project(package));
     }
 
-    private static IEnumerable<string> References(string package) =>
-        ProjectReference().Matches(Project(package)).Select(m => m.Groups[1].Value);
+    private static IEnumerable<string> References(string package) {
+        return ProjectReference().Matches(Project(package)).Select(m => m.Groups[1].Value);
+    }
 
-    private static string Project(string package, [CallerFilePath] string here = "") =>
-        File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "../../..", package, package + ".csproj"));
+    private static string Project(string package, [CallerFilePath] string here = "") {
+        return File.ReadAllText(Path.Combine(Path.GetDirectoryName(here)!, "../../..", package, package + ".csproj"));
+    }
 
     [GeneratedRegex(@"<ProjectReference Include=""[^""]*?([\w.]+)\.csproj""")]
     private static partial Regex ProjectReference();

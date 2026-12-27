@@ -10,12 +10,13 @@ internal sealed class AppAssignments(LabFolder folder, List<string> problems) {
     // Null when the file could not be read. It is then left as it is.
     private readonly Dictionary<string, ImmutableSortedDictionary<string, string>>? _saved = folder.LoadApps(problems);
 
-    public ImmutableSortedDictionary<string, string> Of(ControllerType type) =>
-        _saved?.GetValueOrDefault(type.Id) ?? ImmutableSortedDictionary<string, string>.Empty;
+    public ImmutableSortedDictionary<string, string> Of(ControllerType type) {
+        return _saved?.GetValueOrDefault(type.Id) ?? ImmutableSortedDictionary<string, string>.Empty;
+    }
 
     public void Save(ControllerType type, ImmutableSortedDictionary<string, string> apps) {
         if (_saved is null || apps == Of(type) || apps.SequenceEqual(Of(type))) return;
-        folder.SaveApps(new(_saved) { [type.Id] = apps });
+        folder.SaveApps(new Dictionary<string, ImmutableSortedDictionary<string, string>>(_saved) { [type.Id] = apps });
         _saved[type.Id] = apps;
     }
 }

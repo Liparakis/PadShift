@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Interop.UIAutomationClient;
 using PadShift.Core.Geometry;
@@ -5,12 +6,12 @@ using PadShift.Core.Geometry;
 namespace PadShift.Platform.Windows.Discovery;
 
 /// <summary>
-/// Reads one window's interface in many small requests, visible parts only.
+///     Reads one window's interface in many small requests, visible parts only.
 /// </summary>
 /// <remarks>
-/// A single request for a whole window, or for all children of a long list, freezes the app until it
-/// is answered. Children are therefore read one at a time until a container is known to be small.
-/// See docs/DISCOVERY.md for the measurements. Worker thread only.
+///     A single request for a whole window, or for all children of a long list, freezes the app until it
+///     is answered. Children are therefore read one at a time until a container is known to be small.
+///     See docs/DISCOVERY.md for the measurements. Worker thread only.
 /// </remarks>
 internal sealed class WindowReader {
     // Longer containers are read from the visible part outward.
@@ -35,12 +36,12 @@ internal sealed class WindowReader {
     private const int MaximumClimb = 25;
 
     private readonly IUIAutomation _automation;
-    private readonly IUIAutomationCacheRequest _request;
-    private readonly IUIAutomationTreeWalker _walker;
     private readonly ReadPacer _pacer;
+    private readonly IUIAutomationCacheRequest _request;
+    private readonly HashSet<string> _small = [];
+    private readonly IUIAutomationTreeWalker _walker;
     private PixelRect _area;
     private int _nodesLeft;
-    private readonly HashSet<string> _small = [];
 
     public WindowReader(IUIAutomation automation, IUIAutomationCacheRequest request, ReadPacer pacer) {
         _automation = automation;
@@ -77,7 +78,7 @@ internal sealed class WindowReader {
         for (var row = -GridReach; row <= GridReach; row++) {
             for (var column = -GridReach; column <= GridReach; column++) {
                 var (px, py) = (x + column * GridStep, y + row * GridStep);
-                if (!visible.Contains(new(px, py)) || HitTest(px, py) is not { } hit) continue;
+                if (!visible.Contains(new Vector2(px, py)) || HitTest(px, py) is not { } hit) continue;
                 found.TryAdd(hit.Id, hit);
             }
         }
@@ -133,11 +134,11 @@ internal sealed class WindowReader {
     }
 
     /// <summary>The part to read again for a change in an element that is not known yet, such as a dialog that just opened.</summary>
-    /// <returns>Null when nothing above it is known. <paramref name="isGone"/> is then true if the element no longer exists.</returns>
+    /// <returns>Null when nothing above it is known. <paramref name="isGone" /> is then true if the element no longer exists.</returns>
     public UiaNode? KnownPartAround(UiaNode root, IUIAutomationElement sender, out bool isGone) {
         isGone = false;
         try {
-            IUIAutomationElement? above = sender;
+            var above = sender;
             for (var step = 0; step < MaximumClimb; step++) {
                 var current = above;
                 above = _pacer.Call(() => _walker.GetParentElementBuildCache(current, _request));
@@ -165,8 +166,9 @@ internal sealed class WindowReader {
         }
     }
 
-    private UiaNode ReadRoot(nint window) =>
-        UiaElements.Copy(_pacer.Call(() => _automation.ElementFromHandleBuildCache(window, _request)));
+    private UiaNode ReadRoot(nint window) {
+        return UiaElements.Copy(_pacer.Call(() => _automation.ElementFromHandleBuildCache(window, _request)));
+    }
 
     private void ReadChildren(UiaNode node, int depth) {
         if (node.IsLeaf || depth > MaximumDepth) return;
@@ -184,8 +186,9 @@ internal sealed class WindowReader {
 
     // Menus and lists can extend past their parent, so each element is judged by its own bounds.
     // Some apps report empty bounds for a container whose children are visible.
-    private bool IsWorthReading(UiaNode node) =>
-        !node.IsOffscreen && (node.Bounds.IsEmpty || !node.Bounds.Intersect(_area).IsEmpty);
+    private bool IsWorthReading(UiaNode node) {
+        return !node.IsOffscreen && (node.Bounds.IsEmpty || !node.Bounds.Intersect(_area).IsEmpty);
+    }
 
     private List<UiaNode> ReadTogether(IUIAutomationElement parent) {
         var found = _pacer.Call(() => parent.FindAllBuildCache(
@@ -213,8 +216,8 @@ internal sealed class WindowReader {
     }
 
     /// <summary>
-    /// For a long list: finds an item that is on screen, then walks outward from it until the items
-    /// leave the screen. The cost depends on what is visible and not on the length of the list.
+    ///     For a long list: finds an item that is on screen, then walks outward from it until the items
+    ///     leave the screen. The cost depends on what is visible and not on the length of the list.
     /// </summary>
     private List<UiaNode> ReadVisibleRun(UiaNode container, List<UiaNode> first) {
         var nodes = first.Where(IsWorthReading).ToDictionary(n => n.Id);

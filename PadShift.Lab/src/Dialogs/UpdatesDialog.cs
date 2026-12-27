@@ -8,20 +8,24 @@ using PadShift.Platform.Windows.Updates;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Which new versions PadShift gets, and getting one right now.</summary>
-internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Shell.Screen(app) {
+internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Screen(app) {
     private const string ChannelId = "channel";
     private const string CheckId = "check";
-    private static string[] Channels => [Texts.Of("common.off"), Texts.Of("updates.release"), Texts.Of("updates.beta")];
     private SegmentView? _channels;
+    private static string[] Channels => [Texts.Of("common.off"), Texts.Of("updates.release"), Texts.Of("updates.beta")];
 
     public override string Title => Texts.Of("updates.updates");
     public override string FirstFocus => HasActions ? CheckId : ChannelId;
 
-    public static string NameOf(UpdateChannel channel) => Channels[(int) channel];
-
     private bool HasActions => updates.State is { CanUpdate: true, Channel: not UpdateChannel.Off };
 
-    public override void Back() => App.Open(new SettingsDialog(App, SettingsDialog.UpdatesId));
+    public static string NameOf(UpdateChannel channel) {
+        return Channels[(int) channel];
+    }
+
+    public override void Back() {
+        App.Open(new SettingsDialog(App, SettingsDialog.UpdatesId));
+    }
 
     public override bool Handle(AppCommand command, string focus) {
         if (command is not (AppCommand.Left or AppCommand.Right)) return false;
@@ -67,8 +71,9 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Shell
         return column;
     }
 
-    private Border BuildAction(string id, string name, string icon, Action press) =>
-        SettingRow(id, name, new IconView(icon, 20) { Margin = new Thickness(0, 0, 4, 0) }, press, name);
+    private Border BuildAction(string id, string name, string icon, Action press) {
+        return SettingRow(id, name, new IconView(icon, 20) { Margin = new Thickness(0, 0, 4, 0) }, press, name);
+    }
 
     private void Use(int channel) {
         updates.Use((UpdateChannel) channel);

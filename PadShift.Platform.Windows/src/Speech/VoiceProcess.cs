@@ -8,8 +8,9 @@ namespace PadShift.Platform.Windows.Speech;
 
 /// <summary>Starts the voice process when it is needed, and passes messages on. Everything about sound happens over there.</summary>
 /// <remarks>
-/// Safe from any thread, and never waits. A process that ends or does not answer in time counts as a failure of the request it
-/// had, and the next request starts a new one. <see cref="Received"/> is raised on a background thread.
+///     Safe from any thread, and never waits. A process that ends or does not answer in time counts as a failure of the
+///     request it
+///     had, and the next request starts a new one. <see cref="Received" /> is raised on a background thread.
 /// </remarks>
 /// <param name="program">The voice program. See <c>docs/VOICE.md</c>.</param>
 public sealed class VoiceProcess(string? program, string models) : IDisposable {
@@ -17,27 +18,16 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable {
     private static readonly TimeSpan LongestListening = TimeSpan.FromSeconds(75),
         LongestThinking = TimeSpan.FromSeconds(30);
 
-    private readonly Channel<VoiceRequest> _requests = Channel.CreateBounded<VoiceRequest>(16);
-
     private readonly Lock _gate = new();
+
+    private readonly Channel<VoiceRequest> _requests = Channel.CreateBounded<VoiceRequest>(16);
 
     // All guarded by _gate.
     private Connection? _connection;
     private Timer? _deadline;
-    private Task? _sending;
-    private int _open;
     private bool _isDisposed;
-
-    public event Action<VoiceEvent>? Received;
-
-    public void Send(VoiceRequest request) {
-        lock (_gate) {
-            if (_isDisposed) return;
-            _sending ??= Task.Run(SendAll);
-        }
-
-        _requests.Writer.TryWrite(request);
-    }
+    private int _open;
+    private Task? _sending;
 
     /// <summary>Closes the pipe, which ends the process.</summary>
     public void Dispose() {
@@ -49,6 +39,17 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable {
             _connection?.Dispose();
             _connection = null;
         }
+    }
+
+    public event Action<VoiceEvent>? Received;
+
+    public void Send(VoiceRequest request) {
+        lock (_gate) {
+            if (_isDisposed) return;
+            _sending ??= Task.Run(SendAll);
+        }
+
+        _requests.Writer.TryWrite(request);
     }
 
     /// <summary>Ends the process, so that its files can be deleted. The next request starts a new one. Waits for a moment.</summary>
@@ -139,7 +140,9 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable {
 
     // Reading then ends, which reports the failure.
     private void EndHanging() {
-        lock (_gate) _connection?.Kill();
+        lock (_gate) {
+            _connection?.Kill();
+        }
     }
 
     private void Close() {
@@ -148,8 +151,8 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable {
     }
 
     private sealed class Connection : IDisposable {
-        private readonly AnonymousPipeServerStream _requests = new(PipeDirection.Out, HandleInheritability.Inheritable);
         private readonly AnonymousPipeServerStream _events = new(PipeDirection.In, HandleInheritability.Inheritable);
+        private readonly AnonymousPipeServerStream _requests = new(PipeDirection.Out, HandleInheritability.Inheritable);
 
         public Connection(string program, string models) {
             try {
@@ -159,7 +162,7 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable {
                             "listen", _requests.GetClientHandleAsString(), _events.GetClientHandleAsString(), models
                         },
                         UseShellExecute = false,
-                        CreateNoWindow = true,
+                        CreateNoWindow = true
                     }
                 )!;
             } catch {
@@ -177,19 +180,19 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable {
         public Stream Requests => _requests;
         public Stream Events => _events;
 
+        // The process ends by itself once its pipe is closed.
+        public void Dispose() {
+            _requests.Dispose();
+            _events.Dispose();
+            Process.Dispose();
+        }
+
         public void Kill() {
             try {
                 Process.Kill();
             } catch (Exception e) when (e is Win32Exception or InvalidOperationException) {
                 // It has just ended.
             }
-        }
-
-        // The process ends by itself once its pipe is closed.
-        public void Dispose() {
-            _requests.Dispose();
-            _events.Dispose();
-            Process.Dispose();
         }
     }
 }

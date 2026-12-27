@@ -6,8 +6,8 @@ using PadShift.Core.Tests.Fixtures;
 namespace PadShift.Core.Tests.Session;
 
 public class StarterProfileTests {
-    private readonly SessionHarness _lab = new(StarterProfile.Abilities);
     private readonly List<LabCommand> _asked = [];
+    private readonly SessionHarness _lab = new(StarterProfile.Abilities);
 
     public StarterProfileTests() {
         _lab.Lab.Settings = StarterProfile.Settings;

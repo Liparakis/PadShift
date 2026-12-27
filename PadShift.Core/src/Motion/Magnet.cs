@@ -4,7 +4,10 @@ using PadShift.Core.Settings;
 
 namespace PadShift.Core.Motion;
 
-/// <summary>Draws the pointer onto a target, and on to the next one as soon as the stick pushes away from it. See <see cref="Abilities"/> for what is on.</summary>
+/// <summary>
+///     Draws the pointer onto a target, and on to the next one as soon as the stick pushes away from it. See
+///     <see cref="Abilities" /> for what is on.
+/// </summary>
 public sealed class Magnet {
     // Longer targets, such as a text line, keep the pointer where it is along their length.
     private const int LongTarget = 240;
@@ -16,12 +19,12 @@ public sealed class Magnet {
     private const float KeptShare = 0.4f;
 
     private const double SlowestShare = 0.1;
+    private Vector2 _expected;
+    private Vector2? _goal;
+    private Target? _heldFor;
 
     private double _settleUntil;
-    private Vector2? _goal;
-    private Vector2 _expected;
     private bool _wasMoving;
-    private Target? _heldFor;
 
     /// <param name="target">The target under the pointer, or the nearest one within the magnet radius.</param>
     /// <param name="next">The target the stick points to from there, if one is within the radius.</param>
@@ -94,8 +97,9 @@ public sealed class Magnet {
         return offset.X > box.Width * KeptShare / 2 || offset.Y > box.Height * KeptShare / 2;
     }
 
-    private static Vector2 Toward(Target target, Vector2 pointer) =>
-        Vector2.Normalize(RestingPlace(target, pointer) - pointer);
+    private static Vector2 Toward(Target target, Vector2 pointer) {
+        return Vector2.Normalize(RestingPlace(target, pointer) - pointer);
+    }
 
     private static Vector2 RestingPlace(Target target, Vector2 pointer) {
         var (center, rest) = (target.Visible.Center, target.Visible.Clamp(pointer));

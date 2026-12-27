@@ -10,10 +10,13 @@ namespace PadShift.Core.Tests.Session;
 public class QuickMenuTests {
     private readonly SessionHarness _lab = new();
 
-    private static PadState Menu(float x = 0, float y = 0, PadButtons more = PadButtons.None) =>
-        new() { Buttons = PadButtons.Menu | more, LeftStick = new Vector2(x, y) };
+    private static PadState Menu(float x = 0, float y = 0, PadButtons more = PadButtons.None) {
+        return new PadState { Buttons = PadButtons.Menu | more, LeftStick = new Vector2(x, y) };
+    }
 
-    private static PadState Stick(float x, float y) => new() { LeftStick = new Vector2(x, y) };
+    private static PadState Stick(float x, float y) {
+        return new PadState { LeftStick = new Vector2(x, y) };
+    }
 
     [Fact]
     public void ATapStillOpensStartAndAnEmptyHoldLeavesItOpen() {
@@ -118,7 +121,7 @@ public class QuickMenuTests {
         _lab.Lab.Settings = LabSettings.Default with {
             Controls = ControlMap.Default
                                  .WithGesture(new PadGesture(GestureKind.Hold, PadControl.View), "user:action/01")
-                                 .WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.View), "user:action/02"),
+                                 .WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.View), "user:action/02")
         };
         _lab.Desktop.Others.Add(new OpenWindow(7, "Mail"));
         _lab.Idle(0.05);

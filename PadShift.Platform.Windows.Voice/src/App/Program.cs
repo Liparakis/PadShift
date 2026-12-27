@@ -16,14 +16,16 @@ internal static class Program {
         Unused = TimeSpan.FromMinutes(10),
         UnusedOnGraphicsCard = TimeSpan.FromMinutes(1);
 
-    public static int Main(string[] arguments) => arguments switch {
-        // The two pipes, which only the process that started this one can use.
-        ["listen", var incoming, var outgoing, var models] => Listen(incoming, outgoing, models),
-        ["prepare", var downloaded, var models] => Try(() => ParakeetEngine.Prepare(downloaded, models)),
-        ["graphics", var models, var card] => Try(() => ParakeetEngine.PrepareGraphicsCard(models, card)),
-        ["cards"] => ListCards(),
-        _ => 2,
-    };
+    public static int Main(string[] arguments) {
+        return arguments switch {
+            // The two pipes, which only the process that started this one can use.
+            ["listen", var incoming, var outgoing, var models] => Listen(incoming, outgoing, models),
+            ["prepare", var downloaded, var models] => Try(() => ParakeetEngine.Prepare(downloaded, models)),
+            ["graphics", var models, var card] => Try(() => ParakeetEngine.PrepareGraphicsCard(models, card)),
+            ["cards"] => ListCards(),
+            _ => 2
+        };
+    }
 
     // One on each line: its ID, a space and its name.
     private static int ListCards() {
@@ -35,7 +37,7 @@ internal static class Program {
     private static int Listen(string incoming, string outgoing, string models) {
         using var requests = new AnonymousPipeClientStream(PipeDirection.In, incoming);
         using var events = new AnonymousPipeClientStream(PipeDirection.Out, outgoing);
-        using var waiting = new BlockingCollection<VoiceRequest>(boundedCapacity: 16);
+        using var waiting = new BlockingCollection<VoiceRequest>(16);
         var reader = new Thread(() => Read(requests, waiting))
             { IsBackground = true, Name = "PadShift voice requests" };
         reader.Start();

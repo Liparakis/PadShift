@@ -6,9 +6,9 @@ namespace PadShift.Lab.Updates;
 
 /// <summary>Which versions the user wants, kept between starts, and what the app says about it. UI thread only.</summary>
 internal sealed class UpdateChoice {
-    private readonly AppUpdates _updates;
     private readonly LabFolder _folder;
     private readonly List<string> _problems;
+    private readonly AppUpdates _updates;
 
     public UpdateChoice(AppUpdates updates, LabFolder folder, List<string> problems) {
         (_updates, _folder, _problems) = (updates, folder, problems);
@@ -27,20 +27,27 @@ internal sealed class UpdateChoice {
         }
     }
 
-    public void CheckNow() => _updates.CheckNow();
-    public void Install() => _updates.Install();
+    public void CheckNow() {
+        _updates.CheckNow();
+    }
 
-    internal static string Describe(UpdateState state) => state switch {
-        { CanUpdate: false } => Texts.Of("update_choice.only_works_in_a_padshift"),
-        { Channel: UpdateChannel.Off } => Texts.Of("update_choice.padshift_stays_as_it_is"),
-        { Progress: { } percent } => Texts.Of("update_choice.downloading", percent),
-        { IsChecking: true } => Texts.Of("update_choice.looking_for_a_new_version"),
-        { Ready: { } version } => Texts.Of("update_choice.is_ready_it_is_put", version),
-        { HasFailed: true } => Texts.Of("update_choice.github_could_not_be_reached"),
-        { LastCheck: { } time } => Texts.Of(
-            "update_choice.newest", time.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
-        ),
-        { Channel: UpdateChannel.Beta } => Texts.Of("update_choice.new_things_first_but_they"),
-        _ => Texts.Of("update_choice.finished_versions_downloaded_from_github"),
-    };
+    public void Install() {
+        _updates.Install();
+    }
+
+    internal static string Describe(UpdateState state) {
+        return state switch {
+            { CanUpdate: false } => Texts.Of("update_choice.only_works_in_a_padshift"),
+            { Channel: UpdateChannel.Off } => Texts.Of("update_choice.padshift_stays_as_it_is"),
+            { Progress: { } percent } => Texts.Of("update_choice.downloading", percent),
+            { IsChecking: true } => Texts.Of("update_choice.looking_for_a_new_version"),
+            { Ready: { } version } => Texts.Of("update_choice.is_ready_it_is_put", version),
+            { HasFailed: true } => Texts.Of("update_choice.github_could_not_be_reached"),
+            { LastCheck: { } time } => Texts.Of(
+                "update_choice.newest", time.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+            ),
+            { Channel: UpdateChannel.Beta } => Texts.Of("update_choice.new_things_first_but_they"),
+            _ => Texts.Of("update_choice.finished_versions_downloaded_from_github")
+        };
+    }
 }

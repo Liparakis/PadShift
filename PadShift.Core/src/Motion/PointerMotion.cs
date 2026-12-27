@@ -7,9 +7,9 @@ namespace PadShift.Core.Motion;
 public sealed class PointerMotion {
     // Tilt from which the extra speed builds up.
     private const float FullTilt = 0.95f;
+    private double _fullTiltSeconds;
 
     private Vector2 _velocity;
-    private double _fullTiltSeconds;
 
     /// <param name="stick">Filtered stick position.</param>
     /// <param name="precision">0 for normal speed, 1 for full precision slowdown.</param>
@@ -19,7 +19,7 @@ public sealed class PointerMotion {
         var wanted = Vector2.Zero;
         if (tilt > 0) {
             var ramp = settings.PointerAccelerationSeconds <= 0
-                ? (tilt >= FullTilt ? 1 : 0)
+                ? tilt >= FullTilt ? 1 : 0
                 : Math.Min(1, _fullTiltSeconds / settings.PointerAccelerationSeconds);
             var speed = settings.PointerSpeed * Math.Pow(tilt, settings.PointerCurve)
                                               * (1 + settings.PointerAccelerationBoost * ramp)

@@ -9,17 +9,21 @@ namespace PadShift.Core.Scene;
 /// <param name="Visible">The largest part not covered by other windows.</param>
 /// <param name="Name">Shown in the developer view. Never written to disk.</param>
 public sealed record Target(string Id, long WindowId, PixelRect Bounds, PixelRect Visible, string Kind, string Name) {
-    /// <summary>The list row whose hover bar this belongs to. Apps report such a bar all the time but show it only over its row.</summary>
+    /// <summary>
+    ///     The list row whose hover bar this belongs to. Apps report such a bar all the time but show it only over its
+    ///     row.
+    /// </summary>
     public PixelRect? HoverRow { get; init; }
 
     /// <summary>False for a part of a hover bar that is hidden while the pointer is here.</summary>
-    public bool IsShownAt(Vector2 pointer) =>
-        HoverRow is not { } row || row.Contains(pointer) || Visible.Contains(pointer);
+    public bool IsShownAt(Vector2 pointer) {
+        return HoverRow is not { } row || row.Contains(pointer) || Visible.Contains(pointer);
+    }
 }
 
 /// <summary>
-/// A visible top-level window. A suspect window has changed since it was read, so its targets may
-/// have moved.
+///     A visible top-level window. A suspect window has changed since it was read, so its targets may
+///     have moved.
 /// </summary>
 /// <param name="GroupId">Shared by a window and its own menus and dialogs.</param>
 public sealed record SceneWindow(
@@ -40,8 +44,8 @@ public sealed record SceneWindow(
 }
 
 /// <summary>
-/// An immutable picture of the desktop, front window first. Navigation reads the latest one and
-/// never waits for a newer one.
+///     An immutable picture of the desktop, front window first. Navigation reads the latest one and
+///     never waits for a newer one.
 /// </summary>
 /// <param name="CapturedAt">Session clock, in seconds.</param>
 public sealed record SceneSnapshot(long Generation, double CapturedAt, ImmutableArray<SceneWindow> Windows) {

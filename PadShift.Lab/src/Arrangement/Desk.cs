@@ -13,8 +13,8 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Arrangement;
 
 /// <summary>
-/// The sheet with the controller and the widgets. They only move, resize, and hide while arranging. Each is then a
-/// plain card below an invisible cover, for the pointer and the D-pad alike.
+///     The sheet with the controller and the widgets. They only move, resize, and hide while arranging. Each is then a
+///     plain card below an invisible cover, for the pointer and the D-pad alike.
 /// </summary>
 /// <remarks>UI thread only. The window decides what is focused; this decides where everything is.</remarks>
 internal sealed class Desk {
@@ -23,13 +23,13 @@ internal sealed class Desk {
     private const string ShowPrefix = "show:";
     private const string DoneId = "done";
     private readonly AppWindow _app;
-    private readonly LabFolder _folder;
     private readonly bool _canSave;
-    private readonly DeskLayout _layout;
-    private readonly Dictionary<Piece, Border> _roots = [];
+    private readonly LabFolder _folder;
     private readonly Dictionary<Piece, Control> _grips = [];
 
     private readonly Dictionary<Piece, Control> _hides = [];
+    private readonly DeskLayout _layout;
+    private readonly Dictionary<Piece, Border> _roots = [];
 
     // The widget that the D-pad moves, and where it was.
     private (Piece Piece, Place From)? _held;
@@ -55,7 +55,9 @@ internal sealed class Desk {
 
     public IEnumerable<Piece> Shown => Pieces.Where(p => !_layout.Of(p).IsHidden);
 
-    public Rect BoundsOf(Screen screen) => _layout.BoundsOf(Pieces.First(p => p.Screen == screen));
+    public Rect BoundsOf(Screen screen) {
+        return _layout.BoundsOf(Pieces.First(p => p.Screen == screen));
+    }
 
     public Piece? PieceOf(Visual? visual) {
         var root = visual?.GetSelfAndVisualAncestors().OfType<Border>().FirstOrDefault(_roots.ContainsValue);
@@ -63,13 +65,17 @@ internal sealed class Desk {
     }
 
     /// <summary>The widget whose resize corner this is.</summary>
-    public Piece? GripOf(Visual? visual) => Pieces.FirstOrDefault(p =>
-        _grips.TryGetValue(p, out var grip) && visual?.GetSelfAndVisualAncestors().Contains(grip) == true
-    );
+    public Piece? GripOf(Visual? visual) {
+        return Pieces.FirstOrDefault(p =>
+            _grips.TryGetValue(p, out var grip) && visual?.GetSelfAndVisualAncestors().Contains(grip) == true
+        );
+    }
 
-    public Piece? CoveredBy(string id) => IsArranging && id.StartsWith(CoverPrefix, StringComparison.Ordinal)
-        ? Pieces.First(p => p.Id == id[CoverPrefix.Length..])
-        : null;
+    public Piece? CoveredBy(string id) {
+        return IsArranging && id.StartsWith(CoverPrefix, StringComparison.Ordinal)
+            ? Pieces.First(p => p.Id == id[CoverPrefix.Length..])
+            : null;
+    }
 
     public void Build() {
         Sheet.Children.Clear();
@@ -113,10 +119,15 @@ internal sealed class Desk {
         Put(piece);
     }
 
-    public Place PlaceOf(Piece piece) => _layout.Of(piece);
+    public Place PlaceOf(Piece piece) {
+        return _layout.Of(piece);
+    }
 
-    public (Point Corner, double? Vertical, double? Horizontal) Snap(Piece piece, Place place) =>
-        DeskLayout.Snap(DeskLayout.BoundsAt(piece, place), [.. Shown.Where(p => p != piece).Select(_layout.BoundsOf)]);
+    public (Point Corner, double? Vertical, double? Horizontal) Snap(Piece piece, Place place) {
+        return DeskLayout.Snap(
+            DeskLayout.BoundsAt(piece, place), [.. Shown.Where(p => p != piece).Select(_layout.BoundsOf)]
+        );
+    }
 
     public void Save() {
         // A file that could not be read is kept as it is. That was reported when it was read.
@@ -141,7 +152,7 @@ internal sealed class Desk {
                         AppCommand.Up => place with { Y = place.Y - DeskLayout.Step },
                         AppCommand.Down => place with { Y = place.Y + DeskLayout.Step },
                         AppCommand.Left => place with { X = place.X - DeskLayout.Step },
-                        _ => place with { X = place.X + DeskLayout.Step },
+                        _ => place with { X = place.X + DeskLayout.Step }
                     }
                 );
                 return true;
@@ -182,7 +193,7 @@ internal sealed class Desk {
         var root = _roots[piece] = new Border {
             Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(26),
             BorderThickness = new Thickness(piece.HasFrame ? 1 : 0),
-            Background = Brushes.Transparent, Child = layers, RenderTransformOrigin = RelativePoint.TopLeft,
+            Background = Brushes.Transparent, Child = layers, RenderTransformOrigin = RelativePoint.TopLeft
         };
         AutomationProperties.SetName(root, piece.Screen.Title);
         Put(piece);
@@ -197,12 +208,14 @@ internal sealed class Desk {
         Canvas.SetTop(root, place.Y);
     }
 
-    private Control BuildGrip(Piece piece) => _grips[piece] = new Border {
-        Width = 26, Height = 26, Margin = piece.Inset, Background = Brushes.Transparent,
-        Cursor = new Cursor(StandardCursorType.BottomRightCorner),
-        HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-        Child = new IconView(Icons.Corner, 14, weight: 3), Opacity = 0,
-    };
+    private Control BuildGrip(Piece piece) {
+        return _grips[piece] = new Border {
+            Width = 26, Height = 26, Margin = piece.Inset, Background = Brushes.Transparent,
+            Cursor = new Cursor(StandardCursorType.BottomRightCorner),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+            Child = new IconView(Icons.Corner, 14, 3), Opacity = 0
+        };
+    }
 
     // Shows nothing itself, except a ring while focused.
     private Panel BuildCover(Piece piece) {
@@ -217,14 +230,14 @@ internal sealed class Desk {
             Margin = new Thickness(4),
             HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch
         };
         var hide = _hides[piece] = new ActionButton(
-            HidePrefix + piece.Id, ButtonLook.Label, _app.Skin, new IconView(Icons.Close, 15, weight: 2.4),
+            HidePrefix + piece.Id, ButtonLook.Label, _app.Skin, new IconView(Icons.Close, 15, 2.4),
             () => Hide(piece), Texts.Of("desk.hide", piece.Screen.Title)
         ) {
             Focusable = false, IsVisible = false, Width = 32, Height = 32, Margin = new Thickness(12),
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top
         };
         ToolTip.SetTip(hide, Texts.Of("desk.hide_2"));
         return new Panel { Margin = piece.Inset, Children = { cover, hide } };
@@ -237,7 +250,7 @@ internal sealed class Desk {
         foreach (var piece in Pieces.Where(p => _layout.Of(p).IsHidden)) {
             var content = new StackPanel {
                 Orientation = Orientation.Horizontal, Spacing = 7,
-                Children = { new IconView(Icons.Add, 13, weight: 2.6), new TextBlock { Text = piece.Screen.Title } }
+                Children = { new IconView(Icons.Add, 13, 2.6), new TextBlock { Text = piece.Screen.Title } }
             };
             row.Children.Add(
                 Press(ShowPrefix + piece.Id, content, () => Show(piece), Texts.Of("desk.show", piece.Screen.Title))
@@ -251,8 +264,9 @@ internal sealed class Desk {
             Width = DeskLayout.Sheet.Width - DeskLayout.Margin, Margin = new Thickness(0, 14, 0, 0), Children = { row }
         };
 
-        ActionButton Press(string id, object content, Action press, string label) =>
-            new(id, ButtonLook.Action, _app.Skin, content, press, label) { FontSize = 16 };
+        ActionButton Press(string id, object content, Action press, string label) {
+            return new ActionButton(id, ButtonLook.Action, _app.Skin, content, press, label) { FontSize = 16 };
+        }
     }
 
     private void ToggleHeld(Piece piece) {

@@ -8,23 +8,30 @@ using PadShift.Platform.Windows.Desktop;
 namespace PadShift.Lab.Tests.Actions;
 
 public sealed class UserActionsTests : IDisposable {
-    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
-
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
 
     private string FilePath => Path.Combine(_root, "actions.json");
-    private UserActions Open() => new(new LabFolder(_root), _problems);
+
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
+
+    private UserActions Open() {
+        return new UserActions(new LabFolder(_root), _problems);
+    }
 
     [Fact]
     public void ActionsAndTheirScriptsSurvive() {
         var actions = Open();
-        foreach (var kind in Enum.GetValues<ActionKind>())
+        foreach (var kind in Enum.GetValues<ActionKind>()) {
             Assert.NotNull(
                 actions.Add(
                     kind.ToString(), kind, kind == ActionKind.Sequence ? "padshift:copy padshift:paste@500" : "ctrl+s"
                 )
             );
+        }
+
         actions.Rename(actions.All[0].Id, "Save");
         var reopened = Open();
         Assert.Equal(actions.All, reopened.All);

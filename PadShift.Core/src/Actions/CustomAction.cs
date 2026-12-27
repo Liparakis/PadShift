@@ -8,11 +8,11 @@ public enum ActionKind {
     /// <summary>Opens a program, file, folder or link.</summary>
     Open,
 
-    /// <summary>Runs other actions one after the other. See <see cref="ActionSequence"/>.</summary>
+    /// <summary>Runs other actions one after the other. See <see cref="ActionSequence" />.</summary>
     Sequence,
     Cmd,
     Bash,
-    CSharp,
+    CSharp
 }
 
 /// <summary>Something the user made for a button to do.</summary>
@@ -26,9 +26,13 @@ public sealed record CustomAction(string Id, string Name, ActionKind Kind, strin
     public bool IsScript => Kind >= ActionKind.Cmd;
 
     /// <summary>Random, so a profile from someone else cannot name an action by guessing.</summary>
-    public static string NewId() => Prefix + Guid.NewGuid().ToString("N");
+    public static string NewId() {
+        return Prefix + Guid.NewGuid().ToString("N");
+    }
 
-    public static bool IsId(string? id) =>
-        id is { Length: <= LongestId } && id.Length > Prefix.Length && id.StartsWith(Prefix, StringComparison.Ordinal)
-        && id[Prefix.Length..].All(char.IsAsciiLetterOrDigit);
+    public static bool IsId(string? id) {
+        return id is { Length: <= LongestId } && id.Length > Prefix.Length &&
+               id.StartsWith(Prefix, StringComparison.Ordinal)
+               && id[Prefix.Length..].All(char.IsAsciiLetterOrDigit);
+    }
 }

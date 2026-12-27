@@ -4,7 +4,7 @@ using Path = Avalonia.Controls.Shapes.Path;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>Draws an outline. Its own corner belongs at the corner of <see cref="ButtonOutline.Box"/>.</summary>
+/// <summary>Draws an outline. Its own corner belongs at the corner of <see cref="ButtonOutline.Box" />.</summary>
 internal sealed class OutlineView : Canvas {
     public OutlineView(ButtonOutline outline, Theme theme) {
         IsHitTestVisible = false;

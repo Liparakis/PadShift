@@ -10,7 +10,7 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>How large the wheels are and where on the display they open, with a small picture of it.</summary>
 /// <param name="back">Opens the screen it came from.</param>
-internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Screen(app) {
+internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Screen(app) {
     private const double PictureWidth = 256, PictureHeight = 144;
 
     private static readonly double[] Sizes = [0.7, 0.85, 1];
@@ -20,9 +20,6 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Scree
         [WheelPlace.Left, WheelPlace.Middle, WheelPlace.Right, WheelPlace.Pointer];
 
     private readonly Dictionary<string, SegmentView> _segments = [];
-
-    /// <param name="Used">The choice in use, or the nearest one.</param>
-    private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
 
     private LabSettings Settings => App.Library.Current.Settings;
 
@@ -40,12 +37,15 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Scree
                 Texts.Of("wheel_place.at_the_pointer")
             ], Math.Max(0, Array.IndexOf(Places, (WheelPlace) (int) Settings.WheelPlace)),
             i => Change(s => s with { WheelPlace = (double) Places[i] })
-        ),
+        )
     ];
 
     public override string Title => Texts.Of("wheel_place.size_and_place");
     public override string FirstFocus => "size";
-    public override void Back() => back();
+
+    public override void Back() {
+        back();
+    }
 
     public override bool Handle(AppCommand command, string focus) {
         if (command is not (AppCommand.Left or AppCommand.Right)) return false;
@@ -55,12 +55,14 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Scree
         return true;
     }
 
-    public override Control Build() => Column(
-        18,
-        Column(3, Heading(Title, 28), Text(Texts.Of("wheel_place.for_the_quick_menu_and"), 16, Theme.Quiet)),
-        BuildPicture(),
-        Column(0, [.. All.Select(BuildSetting)])
-    );
+    public override Control Build() {
+        return Column(
+            18,
+            Column(3, Heading(Title, 28), Text(Texts.Of("wheel_place.for_the_quick_menu_and"), 16, Theme.Quiet)),
+            BuildPicture(),
+            Column(0, [.. All.Select(BuildSetting)])
+        );
+    }
 
     private Border BuildSetting(Setting setting) {
         if (!_segments.TryGetValue(setting.Id, out var view))
@@ -90,11 +92,16 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Scree
         return new Border {
             Width = PictureWidth, Height = PictureHeight, Background = Theme.Raised,
             CornerRadius = new CornerRadius(12), ClipToBounds = true,
-            Child = new Canvas { Children = { wheel, arrow } },
+            Child = new Canvas { Children = { wheel, arrow } }
         };
     }
 
-    private void Change(Func<LabSettings, LabSettings> change) => App.Library.Change(
-        Title, p => p with { Settings = change(p.Settings) }
-    );
+    private void Change(Func<LabSettings, LabSettings> change) {
+        App.Library.Change(
+            Title, p => p with { Settings = change(p.Settings) }
+        );
+    }
+
+    /// <param name="Used">The choice in use, or the nearest one.</param>
+    private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
 }

@@ -6,9 +6,6 @@ namespace PadShift.Core.Tests.Settings;
 public class ProfilePartsTests {
     private static readonly LabConfiguration General = new("Default", Abilities.Jumps, LabSettings.Default);
 
-    private static LabConfiguration With(LabConfiguration profile, Func<ControlMap, ControlMap> change) =>
-        profile with { Settings = profile.Settings with { Controls = change(profile.Settings.Controls) } };
-
     private static LabConfiguration Busy => With(
         General with {
             Abilities = Abilities.Magnet,
@@ -22,6 +19,10 @@ public class ProfilePartsTests {
                   PadCombo.Find("left_bumper+x+y")!, "padshift:paste"
               )
     );
+
+    private static LabConfiguration With(LabConfiguration profile, Func<ControlMap, ControlMap> change) {
+        return profile with { Settings = profile.Settings with { Controls = change(profile.Settings.Controls) } };
+    }
 
     [Fact]
     public void TakingEveryDifferenceMakesTwoProfilesTheSame() {

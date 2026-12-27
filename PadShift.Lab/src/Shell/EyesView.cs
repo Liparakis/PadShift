@@ -26,11 +26,12 @@ internal sealed class EyesView(double unit) : Control {
         for (var side = -1; side <= 1; side += 2) {
             var eye = center + new Vector(side * unit * 2.4, 0);
             if (IsOpen) context.DrawEllipse(ink, null, eye, unit * 0.72, unit);
-            else
+            else {
                 context.DrawLine(
                     new Pen(ink, unit * 0.45, lineCap: PenLineCap.Round), eye - new Vector(unit, 0),
                     eye + new Vector(unit, 0)
                 );
+            }
         }
     }
 }

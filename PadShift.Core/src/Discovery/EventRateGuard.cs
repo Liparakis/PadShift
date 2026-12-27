@@ -1,21 +1,23 @@
 namespace PadShift.Core.Discovery;
 
 /// <summary>
-/// Notices when an app sends so many change events that listening is itself a cost. Safe to count
-/// from event threads.
+///     Notices when an app sends so many change events that listening is itself a cost. Safe to count
+///     from event threads.
 /// </summary>
 public sealed class EventRateGuard(int limitPerSecond = 200) {
     private readonly Lock _gate = new();
-    private double _windowStart;
     private int _count;
-    private long _total;
     private bool _flooded;
+    private long _total;
+    private double _windowStart;
 
     public long Total => Interlocked.Read(ref _total);
 
     public bool IsFlooded {
         get {
-            lock (_gate) return _flooded;
+            lock (_gate) {
+                return _flooded;
+            }
         }
     }
 

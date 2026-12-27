@@ -29,8 +29,8 @@ internal sealed class UiaNode {
     public bool ContainsTarget => Children.Exists(c => c.IsTarget || c.ContainsTarget);
 
     /// <summary>
-    /// True when a large area has no content and no page fills the window. Browsers build a page's
-    /// contents only after someone first asks, and do not always announce when they are ready.
+    ///     True when a large area has no content and no page fills the window. Browsers build a page's
+    ///     contents only after someone first asks, and do not always announce when they are ready.
     /// </summary>
     public bool AwaitsPage(PixelRect visible, long minimumArea) {
         var blank = false;
@@ -51,8 +51,11 @@ internal sealed class UiaNode {
         foreach (var child in Children) child.Shift(dx, dy);
     }
 
-    public UiaNode? ParentOf(UiaNode node) =>
-        Children.Contains(node) ? this : Children.Select(c => c.ParentOf(node)).FirstOrDefault(p => p is not null);
+    public UiaNode? ParentOf(UiaNode node) {
+        return Children.Contains(node)
+            ? this
+            : Children.Select(c => c.ParentOf(node)).FirstOrDefault(p => p is not null);
+    }
 
     public UiaNode? Find(string id) {
         if (Id == id) return this;
@@ -120,7 +123,7 @@ internal static class UiaElements {
         [MenuItem] = "MenuItem", [RadioButton] = "RadioButton", [Slider] = "Slider", [TabItem] = "Tab",
         [Group] = "Group",
         [50003] = "ComboBox", [ListItem] = "ListItem", [TreeItem] = "TreeItem", [DataItem] = "DataItem",
-        [50031] = "SplitButton",
+        [50031] = "SplitButton"
     };
 
     public static IUIAutomationCacheRequest CreateRequest(IUIAutomation automation) {
@@ -151,21 +154,29 @@ internal static class UiaElements {
             IsTarget = interactive && !Containers.Contains(type) && element.CachedIsEnabled != 0,
             IsModal = element.GetCachedPropertyValue(WindowIsModal) is true,
             Element = element,
-            IsLeaf = Leaves.Contains(type),
+            IsLeaf = Leaves.Contains(type)
         };
     }
 
-    public static string IdOf(IUIAutomationElement element) =>
-        element.GetCachedPropertyValue(RuntimeId) is int[] id ? string.Join('.', id) : "";
+    public static string IdOf(IUIAutomationElement element) {
+        return element.GetCachedPropertyValue(RuntimeId) is int[] id ? string.Join('.', id) : "";
+    }
 
     /// <summary>True for native surfaces, which Windows reports when it knows nothing more exact at a point.</summary>
-    public static bool IsPlainSurface(int type) => type is Pane or Window or TitleBar;
+    public static bool IsPlainSurface(int type) {
+        return type is Pane or Window or TitleBar;
+    }
 
     /// <summary>True for the rows of lists, trees and tables.</summary>
-    public static bool IsRow(int type) => type is ListItem or TreeItem or DataItem;
+    public static bool IsRow(int type) {
+        return type is ListItem or TreeItem or DataItem;
+    }
 
-    public static bool CanHoldPage(int type) => type is Pane or Document;
+    public static bool CanHoldPage(int type) {
+        return type is Pane or Document;
+    }
 
-    public static string TypeName(int type) =>
-        TypeNames.GetValueOrDefault(type) ?? type.ToString(CultureInfo.InvariantCulture);
+    public static string TypeName(int type) {
+        return TypeNames.GetValueOrDefault(type) ?? type.ToString(CultureInfo.InvariantCulture);
+    }
 }

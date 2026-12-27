@@ -26,11 +26,11 @@ internal sealed class PadView : Panel {
     );
 
     private readonly ControllerArt _art;
-    private readonly ControllerType _type;
-    private readonly Theme _theme;
     private readonly ControllerImages _images;
-    private readonly Panel _parts = new();
     private readonly Part _leftShoulder, _rightShoulder, _leftStick, _rightStick, _buttons;
+    private readonly Panel _parts = new();
+    private readonly Theme _theme;
+    private readonly ControllerType _type;
     private PadState _reading;
 
     public PadView(ControllerType type, Theme theme, double width) {
@@ -62,7 +62,7 @@ internal sealed class PadView : Panel {
         set {
             var next = value with {
                 LeftStick = Rounded(value.LeftStick), RightStick = Rounded(value.RightStick),
-                LeftTrigger = MathF.Round(value.LeftTrigger, 2), RightTrigger = MathF.Round(value.RightTrigger, 2),
+                LeftTrigger = MathF.Round(value.LeftTrigger, 2), RightTrigger = MathF.Round(value.RightTrigger, 2)
             };
             if (next == _reading) return;
             var before = _reading;
@@ -128,13 +128,16 @@ internal sealed class PadView : Panel {
         }
     }
 
-    private static Rect PlaceOf(ControllerImages.Piece piece) =>
-        new(
+    private static Rect PlaceOf(ControllerImages.Piece piece) {
+        return new Rect(
             Sheet.X + piece.Area.X * Sheet.Width, Sheet.Y + piece.Area.Y * Sheet.Height, piece.Area.Width * Sheet.Width,
             piece.Area.Height * Sheet.Height
         );
+    }
 
-    private static Vector2 Rounded(Vector2 stick) => new(MathF.Round(stick.X, 2), MathF.Round(stick.Y, 2));
+    private static Vector2 Rounded(Vector2 stick) {
+        return new Vector2(MathF.Round(stick.X, 2), MathF.Round(stick.Y, 2));
+    }
 
     /// <summary>Draws one piece of an image, moved, and covered with ink as far as it is pressed.</summary>
     /// <param name="pressed">From 0 to 1. Fills from the bottom.</param>
@@ -253,22 +256,26 @@ internal sealed class PadView : Panel {
     }
 
     /// <summary>Some controllers have dark buttons on a light body, so their symbols are always light.</summary>
-    private Color SymbolInk(bool isDown) =>
-        isDown ? _theme.Background : _art.HasDarkButtons ? Shell.Theme.All[0].Foreground : _theme.Foreground;
+    private Color SymbolInk(bool isDown) {
+        return isDown ? _theme.Background : _art.HasDarkButtons ? Shell.Theme.All[0].Foreground : _theme.Foreground;
+    }
 
     private static void DrawLabel(DrawingContext context, string text, Point center, double size, Color ink) {
         var label = OverlayPalette.Strong(text, size, new ImmutableSolidColorBrush(ink));
         context.DrawText(label, center - new Vector(label.Width, label.Height) / 2);
     }
 
-    private DrawingContext.PushedState Fade(DrawingContext context, PadControl control) =>
-        context.PushOpacity(Clear is null || Clear.Contains(control) ? 1 : Faded);
+    private DrawingContext.PushedState Fade(DrawingContext context, PadControl control) {
+        return context.PushOpacity(Clear is null || Clear.Contains(control) ? 1 : Faded);
+    }
 
-    private bool IsDown(PadControl control) => (_reading.Buttons & control switch {
-        PadControl.LeftStick => PadButtons.LeftStick,
-        PadControl.RightStick => PadButtons.RightStick,
-        _ => PadControls.ButtonOf(control),
-    }) != 0;
+    private bool IsDown(PadControl control) {
+        return (_reading.Buttons & control switch {
+            PadControl.LeftStick => PadButtons.LeftStick,
+            PadControl.RightStick => PadButtons.RightStick,
+            _ => PadControls.ButtonOf(control)
+        }) != 0;
+    }
 
     // An arrow on the edge of the cap for each direction, lit as far as the stick goes that way.
     private void DrawWays(DrawingContext context, PadControl stick, Vector2 tilt) {
@@ -280,7 +287,7 @@ internal sealed class PadView : Panel {
                     Direction.Up => -tilt.Y,
                     Direction.Down => tilt.Y,
                     Direction.Left => -tilt.X,
-                    _ => tilt.X,
+                    _ => tilt.X
                 }, 0, 1
             );
             var box = BoxOf(control);
@@ -300,20 +307,27 @@ internal sealed class PadView : Panel {
         }
     }
 
-    private Rect BoxOf(PadControl control) => _art.BoxOf(control);
+    private Rect BoxOf(PadControl control) {
+        return _art.BoxOf(control);
+    }
 
-    private RadialGradientBrush Glow() => new() {
-        GradientStops = {
-            new GradientStop(_theme.Foreground, 0),
-            new GradientStop(Color.FromArgb(0, _theme.Foreground.R, _theme.Foreground.G, _theme.Foreground.B), 1)
-        },
-        Opacity = 0.5,
-    };
+    private RadialGradientBrush Glow() {
+        return new RadialGradientBrush {
+            GradientStops = {
+                new GradientStop(_theme.Foreground, 0),
+                new GradientStop(Color.FromArgb(0, _theme.Foreground.R, _theme.Foreground.G, _theme.Foreground.B), 1)
+            },
+            Opacity = 0.5
+        };
+    }
 
-    /// <summary>What moves together. Without the graphics card every pixel drawn again costs, so a stick must not draw the whole controller again.</summary>
+    /// <summary>
+    ///     What moves together. Without the graphics card every pixel drawn again costs, so a stick must not draw the
+    ///     whole controller again.
+    /// </summary>
     private sealed class Part : Control {
-        private readonly PadView _pad;
         private readonly Action<DrawingContext> _draw;
+        private readonly PadView _pad;
 
         public Part(PadView pad, Action<DrawingContext> draw) {
             (_pad, _draw) = (pad, draw);

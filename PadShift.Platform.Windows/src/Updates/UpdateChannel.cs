@@ -9,5 +9,5 @@ public enum UpdateChannel {
     Release,
 
     /// <summary>Also versions that are still being tested. A finished version that is newer replaces them.</summary>
-    Beta,
+    Beta
 }

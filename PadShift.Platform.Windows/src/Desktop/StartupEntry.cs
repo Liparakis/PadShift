@@ -3,7 +3,10 @@ using Microsoft.Win32;
 namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>Whether this copy of PadShift starts when the user signs in. Needs no administrator rights.</summary>
-/// <remarks>https://learn.microsoft.com/windows/win32/setupapi/run-and-runonce-registry-keys. The user can also turn it off in the Task Manager, which this does not see.</remarks>
+/// <remarks>
+///     https://learn.microsoft.com/windows/win32/setupapi/run-and-runonce-registry-keys. The user can also turn it
+///     off in the Task Manager, which this does not see.
+/// </remarks>
 public static class StartupEntry {
     /// <summary>Starts PadShift without showing its window.</summary>
     public const string HiddenArgument = "--hidden";
@@ -22,7 +25,7 @@ public static class StartupEntry {
         set {
             using var key = Registry.CurrentUser.CreateSubKey(Key);
             if (value) key.SetValue(Name, Command);
-            else key.DeleteValue(Name, throwOnMissingValue: false);
+            else key.DeleteValue(Name, false);
         }
     }
 }

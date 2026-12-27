@@ -1,16 +1,20 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform;
-using PadShift.Core.Geometry;
 using PadShift.Platform.Windows.Desktop;
+using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>A transparent window over the part of one display that shows something. Clicks pass through it. Hidden while there is nothing to show.</summary>
+/// <summary>
+///     A transparent window over the part of one display that shows something. Clicks pass through it. Hidden while
+///     there is nothing to show.
+/// </summary>
 internal sealed class OverlayWindow : Window {
     private readonly OverlayCanvas _canvas;
-    private readonly double _scaling;
     private readonly PixelRect _display;
+    private readonly double _scaling;
     private DimWindow? _dim;
     private bool _frameRequested;
 
@@ -56,14 +60,16 @@ internal sealed class OverlayWindow : Window {
 
     private void Cover(PixelRect area) {
         _canvas.Area = area;
-        Position = new Avalonia.PixelPoint(area.Left, area.Top);
+        Position = new PixelPoint(area.Left, area.Top);
         Width = area.Width / _scaling;
         Height = area.Height / _scaling;
     }
 
-    private static PixelRect Around(PixelRect a, PixelRect b) => new(
-        Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom)
-    );
+    private static PixelRect Around(PixelRect a, PixelRect b) {
+        return new PixelRect(
+            Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom)
+        );
+    }
 
     private void Redraw() {
         _canvas.Redraw();

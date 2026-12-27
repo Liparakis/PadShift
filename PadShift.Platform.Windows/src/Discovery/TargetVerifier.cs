@@ -7,8 +7,8 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Discovery;
 
 /// <summary>
-/// Asks an app whether a target is still where it was. Has its own thread, so a click never queues
-/// behind a read. The input thread only starts a check and polls for its result.
+///     Asks an app whether a target is still where it was. Has its own thread, so a click never queues
+///     behind a read. The input thread only starts a check and polls for its result.
 /// </summary>
 internal sealed class TargetVerifier : IDisposable {
     private const int Tolerance = 4;
@@ -21,17 +21,16 @@ internal sealed class TargetVerifier : IDisposable {
     private volatile Request? _latest;
     private volatile bool _stopping;
 
-    // The result lives in the request, so a late answer can never be taken for a newer check.
-    private sealed class Request(Target target, TargetHandle? handle) {
-        public Target Target { get; } = target;
-        public TargetHandle? Handle { get; } = handle;
-        public volatile CheckResult Result = CheckResult.Pending;
-    }
-
     public TargetVerifier() {
         _thread = new Thread(Run) { IsBackground = true, Name = "PadShift target check" };
         _thread.SetApartmentState(ApartmentState.MTA);
         _thread.Start();
+    }
+
+    public void Dispose() {
+        _stopping = true;
+        _signal.Set();
+        _thread.Join(500);
     }
 
     public void Begin(Target target, TargetHandle? handle) {
@@ -39,12 +38,8 @@ internal sealed class TargetVerifier : IDisposable {
         _signal.Set();
     }
 
-    public CheckResult Poll() => _latest?.Result ?? CheckResult.Changed;
-
-    public void Dispose() {
-        _stopping = true;
-        _signal.Set();
-        _thread.Join(500);
+    public CheckResult Poll() {
+        return _latest?.Result ?? CheckResult.Changed;
     }
 
     private void Run() {
@@ -85,8 +80,8 @@ internal sealed class TargetVerifier : IDisposable {
                 // Title bar buttons cannot always be found by position. Windows then reports the bare
                 // surface. Web pages often draw a label over the real control, right beside it.
                 // In both cases the target itself has the answer. Anything else is covering it.
-                if (i == 0 && UiaElements.IsPlainSurface(node.Type) ||
-                    node.Id == handle?.ParentId && IsLabel(below, target)) {
+                if ((i == 0 && UiaElements.IsPlainSurface(node.Type)) ||
+                    (node.Id == handle?.ParentId && IsLabel(below, target))) {
                     return handle is not null && Matches(
                         UiaElements.Copy(handle.Element.BuildUpdatedCache(request)), target
                     );
@@ -102,10 +97,19 @@ internal sealed class TargetVerifier : IDisposable {
         }
     }
 
-    private static bool IsLabel(UiaNode? covering, Target target) =>
-        covering is not null && covering.Bounds.Height <= target.Bounds.Height * 2 + 8;
+    private static bool IsLabel(UiaNode? covering, Target target) {
+        return covering is not null && covering.Bounds.Height <= target.Bounds.Height * 2 + 8;
+    }
 
-    private static bool Matches(UiaNode node, Target target) =>
-        !node.IsOffscreen && UiaElements.TypeName(node.Type) == target.Kind &&
-        node.Bounds.IsNear(target.Bounds, Tolerance);
+    private static bool Matches(UiaNode node, Target target) {
+        return !node.IsOffscreen && UiaElements.TypeName(node.Type) == target.Kind &&
+               node.Bounds.IsNear(target.Bounds, Tolerance);
+    }
+
+    // The result lives in the request, so a late answer can never be taken for a newer check.
+    private sealed class Request(Target target, TargetHandle? handle) {
+        public volatile CheckResult Result = CheckResult.Pending;
+        public Target Target { get; } = target;
+        public TargetHandle? Handle { get; } = handle;
+    }
 }

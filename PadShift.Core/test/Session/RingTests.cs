@@ -1,5 +1,6 @@
 using System.Numerics;
 using PadShift.Core.Input;
+using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Core.Tests.Fixtures;
 
@@ -18,7 +19,7 @@ public class RingTests {
             lab.Discovery.Current = i % 2 == 0 ? changed : scene;
             lab.Idle(0.02);
             Assert.Equal(
-                ("a", Core.Session.HighlightState.Current), (lab.Lab.View.Highlight?.Id, lab.Lab.View.HighlightState)
+                ("a", HighlightState.Current), (lab.Lab.View.Highlight?.Id, lab.Lab.View.HighlightState)
             );
         }
 

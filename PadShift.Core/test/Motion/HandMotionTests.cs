@@ -10,11 +10,12 @@ public class HandMotionTests {
     private static readonly LabSettings On = LabSettings.Default with { TouchpadSpeed = 1, GyroSpeed = 1 };
 
     [Fact]
-    public void BothAreOffUntilChosen() =>
+    public void BothAreOffUntilChosen() {
         Assert.Equal(
             Vector2.Zero,
             HandMotion.Step(new PadState { Touch = Vector2.One, Turn = Vector2.One }, 1, 0.01, LabSettings.Default)
         );
+    }
 
     [Fact]
     public void TurningOnlyAimsWhileTheTriggerIsHeldAndDriftDoesNothing() {
@@ -26,7 +27,7 @@ public class HandMotionTests {
 
     [Fact]
     public void AFingerMovesThePointerButNotWhileTyping() {
-        var lab = new SessionHarness(Abilities.None);
+        var lab = new SessionHarness();
         lab.Lab.Settings = On;
         lab.Idle(0.05);
         var before = lab.Desktop.PointerPosition;

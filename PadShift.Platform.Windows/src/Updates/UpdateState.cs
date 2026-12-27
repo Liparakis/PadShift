@@ -1,6 +1,6 @@
 namespace PadShift.Platform.Windows.Updates;
 
-/// <summary>What <see cref="AppUpdates"/> is doing and what it found, all from the same moment.</summary>
+/// <summary>What <see cref="AppUpdates" /> is doing and what it found, all from the same moment.</summary>
 /// <param name="CanUpdate">False for a copy that was built or unpacked instead of installed.</param>
 /// <param name="Version">The version that runs, or null for a copy that was not installed.</param>
 /// <param name="Ready">The downloaded version that waits for PadShift to close, or null.</param>

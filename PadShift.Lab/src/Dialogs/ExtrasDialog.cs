@@ -6,8 +6,11 @@ using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Every paddle and extra button of a controller, however many there are. Pressing one on the controller finds it.</summary>
-internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Shell.Screen(app) {
+/// <summary>
+///     Every paddle and extra button of a controller, however many there are. Pressing one on the controller finds
+///     it.
+/// </summary>
+internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Screen(app) {
     private const string Prefix = "extra:";
     private UInt128 _down;
 
@@ -18,21 +21,25 @@ internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Sh
     public override string FirstFocus =>
         (first ?? App.Library.Shown.Extras.Cast<PadControl?>().FirstOrDefault()) is { } extra ? Prefix + extra : "add";
 
-    public override Control Build() => Column(
-        14, Heading(Title, 28),
-        Text(
-            App.Library.Shown.Extras.Count == 0
-                ? Texts.Of("extras.none_yet")
-                : Texts.Of("extras.press_one_on_your_controller"), 16, Theme.Quiet
-        ), new ScrollViewer {
-            MaxHeight = 400,
-            Content = Column(6, [.. App.Library.Shown.Extras.Select(BuildExtra)]),
-        },
-        Row(
-            0,
-            Button("add", ButtonLook.Action, Texts.Of("extras.add_a_button"), () => App.Open(new AddExtraDialog(App)))
-        )
-    );
+    public override Control Build() {
+        return Column(
+            14, Heading(Title, 28),
+            Text(
+                App.Library.Shown.Extras.Count == 0
+                    ? Texts.Of("extras.none_yet")
+                    : Texts.Of("extras.press_one_on_your_controller"), 16, Theme.Quiet
+            ), new ScrollViewer {
+                MaxHeight = 400,
+                Content = Column(6, [.. App.Library.Shown.Extras.Select(BuildExtra)])
+            },
+            Row(
+                0,
+                Button(
+                    "add", ButtonLook.Action, Texts.Of("extras.add_a_button"), () => App.Open(new AddExtraDialog(App))
+                )
+            )
+        );
+    }
 
     public override void Live(in PadState reading) {
         var pressed = reading.Extras & ~_down;

@@ -19,14 +19,14 @@ public enum JumpOutcome {
     AtEdge,
 
     /// <summary>The window offers no targets, so plain arrow keys are the better choice.</summary>
-    NoTargets,
+    NoTargets
 }
 
 public readonly record struct Jump(JumpOutcome Outcome, Selection Selection);
 
 /// <summary>
-/// D-pad navigation between targets. Stays inside the current window until a second press at its
-/// edge. The opposite direction returns to the previous target.
+///     D-pad navigation between targets. Stays inside the current window until a second press at its
+///     edge. The opposite direction returns to the previous target.
 /// </summary>
 public sealed class JumpNavigator {
     /// <summary>Starts the ID of a stand-in target for a window that has not been read yet.</summary>
@@ -37,9 +37,9 @@ public sealed class JumpNavigator {
 
     // Items of one list line up this closely.
     private const int ListTolerance = 6;
+    private Direction? _edge;
 
     private (string From, string To, Direction Direction)? _last;
-    private Direction? _edge;
 
     /// <param name="current">The target the pointer rests on after a previous jump, if any.</param>
     /// <param name="isFirst">False for repeats of a held direction, which never leave the window.</param>
@@ -52,15 +52,18 @@ public sealed class JumpNavigator {
         LabSettings settings
     ) {
         var window = scene.WindowAt(pointer);
-        if (window is null)
+        if (window is null) {
             return new Jump(
                 JumpOutcome.Waiting, Selection.None(Texts.Of("jump_navigator.no_window_under_the_pointer"))
             );
-        if (window.Level == DiscoveryLevel.Off)
+        }
+
+        if (window.Level == DiscoveryLevel.Off) {
             return new Jump(
                 JumpOutcome.NoTargets,
                 Selection.None(Texts.Of("jump_navigator.is_too_slow_to_read", window.AppKey.Split('/')[0]))
             );
+        }
 
         var group = GroupTargets(scene, window.GroupId, pointer, out var isRead);
         if (!isRead) return new Jump(JumpOutcome.Waiting, Selection.None(Texts.Of("jump_navigator.reading_targets")));
@@ -195,7 +198,7 @@ public sealed class JumpNavigator {
             Direction.Up => new PixelRect(from.Left, to.Bottom, from.Right, from.Top),
             Direction.Down => new PixelRect(from.Left, from.Bottom, from.Right, to.Top),
             Direction.Left => new PixelRect(to.Right, from.Top, from.Left, from.Bottom),
-            _ => new PixelRect(from.Right, from.Top, to.Left, from.Bottom),
+            _ => new PixelRect(from.Right, from.Top, to.Left, from.Bottom)
         };
         if (way.IsEmpty) return null;
         return scene.Windows.Where(w => w.GroupId != groupId && w.VisibleRegions.Any(r => IsAcross(r.Intersect(way))))
@@ -204,15 +207,17 @@ public sealed class JumpNavigator {
                                 Direction.Up => way.Bottom - r.Bottom,
                                 Direction.Down => r.Top - way.Top,
                                 Direction.Left => way.Right - r.Right,
-                                _ => r.Left - way.Left,
+                                _ => r.Left - way.Left
                             }
                         )
                     );
 
         // Less than half of the item's own size is only a corner that sticks in.
-        bool IsAcross(PixelRect part) => !part.IsEmpty && (direction is Direction.Up or Direction.Down
-            ? part.Width * 2 >= way.Width
-            : part.Height * 2 >= way.Height);
+        bool IsAcross(PixelRect part) {
+            return !part.IsEmpty && (direction is Direction.Up or Direction.Down
+                ? part.Width * 2 >= way.Width
+                : part.Height * 2 >= way.Height);
+        }
     }
 
     private static PixelRect? Largest(ImmutableArray<PixelRect> regions) {
@@ -224,8 +229,10 @@ public sealed class JumpNavigator {
         return best.IsEmpty ? null : best;
     }
 
-    private static PixelRect AroundPointer(Vector2 pointer) => new(
-        (int) pointer.X - PointerHalfSize, (int) pointer.Y - PointerHalfSize,
-        (int) pointer.X + PointerHalfSize, (int) pointer.Y + PointerHalfSize
-    );
+    private static PixelRect AroundPointer(Vector2 pointer) {
+        return new PixelRect(
+            (int) pointer.X - PointerHalfSize, (int) pointer.Y - PointerHalfSize,
+            (int) pointer.X + PointerHalfSize, (int) pointer.Y + PointerHalfSize
+        );
+    }
 }

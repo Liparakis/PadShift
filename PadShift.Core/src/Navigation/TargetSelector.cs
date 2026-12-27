@@ -12,7 +12,9 @@ public readonly record struct Candidate(Target Target, double Score, double Dist
 
 /// <summary>The outcome of a choice, with the best alternatives first.</summary>
 public sealed record Selection(Target? Chosen, ImmutableArray<Candidate> Candidates, string Reason) {
-    public static Selection None(string reason) => new(null, [], reason);
+    public static Selection None(string reason) {
+        return new Selection(null, [], reason);
+    }
 }
 
 /// <summary>Chooses targets. Pure functions: the same scene and input always give the same answer.</summary>
@@ -55,7 +57,7 @@ public static class TargetSelector {
                     Direction.Up => origin.Top - box.Bottom,
                     Direction.Down => box.Top - origin.Bottom,
                     Direction.Left => origin.Left - box.Right,
-                    _ => box.Left - origin.Right,
+                    _ => box.Left - origin.Right
                 }
             );
             var (fromLow, fromHigh, toLow, toHigh) = horizontal

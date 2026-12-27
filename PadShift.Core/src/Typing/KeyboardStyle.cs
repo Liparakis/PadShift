@@ -9,5 +9,5 @@ public enum KeyboardStyle {
     TwoSticks,
 
     /// <summary>The left stick picks four letters, and one of the four main buttons types one.</summary>
-    Radial,
+    Radial
 }

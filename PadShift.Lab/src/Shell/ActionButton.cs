@@ -29,24 +29,25 @@ internal enum ButtonLook {
     Part,
 
     /// <summary>An action wired to a button of the controller drawing. A soft pill, in the accent while lit.</summary>
-    Label,
+    Label
 }
 
 /// <summary>Everything that can be focused and pressed in PadShift's own window.</summary>
 /// <remarks>
-/// Named by <see cref="Id"/>, so focus can return to it after a page was built again. The outline around the focused one is
-/// <see cref="FocusLight"/>; the button itself only gets a little lighter.
+///     Named by <see cref="Id" />, so focus can return to it after a page was built again. The outline around the focused
+///     one is
+///     <see cref="FocusLight" />; the button itself only gets a little lighter.
 /// </remarks>
 internal sealed class ActionButton : Button {
     // Capitals of this font sit above the middle of their line.
     private const double FontRise = 1.5;
-
-    private readonly ButtonLook _look;
-    private readonly Theme _theme;
     private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(90);
 
     private readonly Border _face = new()
         { Transitions = [new BrushTransition { Property = Border.BackgroundProperty, Duration = Fade }] };
+
+    private readonly ButtonLook _look;
+    private readonly Theme _theme;
 
     private OutlineView? _outline;
 
@@ -62,7 +63,7 @@ internal sealed class ActionButton : Button {
             ButtonLook.Item => new Thickness(14, 10),
             ButtonLook.Action => new Thickness(18, 9),
             ButtonLook.Quiet => new Thickness(10, 7),
-            _ => default,
+            _ => default
         };
         CornerRadius = look == ButtonLook.Item ? new CornerRadius(12) : new CornerRadius(100);
         if ((label ?? content as string) is { } name) AutomationProperties.SetName(this, name);
@@ -117,7 +118,9 @@ internal sealed class ActionButton : Button {
         }
     }
 
-    public void Press() => OnClick();
+    public void Press() {
+        OnClick();
+    }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
         base.OnPropertyChanged(change);
@@ -134,7 +137,7 @@ internal sealed class ActionButton : Button {
                 ? new Thickness(Padding.Left, Padding.Top + FontRise, Padding.Right, Padding.Bottom - FontRise)
                 : Padding,
             // A pill can be taller than its text, and the text belongs in the middle then.
-            VerticalAlignment = _look == ButtonLook.Action ? VerticalAlignment.Center : VerticalAlignment.Stretch,
+            VerticalAlignment = _look == ButtonLook.Action ? VerticalAlignment.Center : VerticalAlignment.Stretch
         };
         if (Outline is { } outline) {
             var area = new Path { Data = outline.Shape, Fill = Brushes.Transparent };
@@ -157,7 +160,7 @@ internal sealed class ActionButton : Button {
             : IsOpen || IsChosen
                 ? _theme.Open
                 // Focus shows the pointer everywhere else, but these never get it.
-                : _look != ButtonLook.Spot && IsFocused || _look == ButtonLook.Quiet && !Focusable && IsPointerOver
+                : (_look != ButtonLook.Spot && IsFocused) || (_look == ButtonLook.Quiet && !Focusable && IsPointerOver)
                     ? _theme.Hover
                     : IsFilled || _look is ButtonLook.Action or ButtonLook.Label
                         ? _theme.Raised

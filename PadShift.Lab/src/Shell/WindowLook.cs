@@ -13,7 +13,7 @@ internal static class WindowLook {
         window.Background = body.Background = theme.Paper;
         var wallpaper = body.Children.OfType<WallpaperView>().Single();
         (wallpaper.IsVisible, wallpaper.Veil) = (theme.IsGlass, theme.Veil);
-        OverlayPalette.Use(AccentColor.Of(theme.AccentHue, isDark: true), theme.IsGlass);
+        OverlayPalette.Use(AccentColor.Of(theme.AccentHue, true), theme.IsGlass);
     }
 
     /// <summary>Two strips along the top that nobody sees, to move and to resize the window with.</summary>

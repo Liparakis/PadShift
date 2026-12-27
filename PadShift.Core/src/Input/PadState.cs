@@ -19,7 +19,7 @@ public enum PadButtons {
     Down = 1 << 11,
     Left = 1 << 12,
     Right = 1 << 13,
-    DPad = Up | Down | Left | Right,
+    DPad = Up | Down | Left | Right
 }
 
 /// <summary>One normalized controller reading. Sticks are -1 to 1 with Y pointing down, like the screen.</summary>
@@ -30,7 +30,7 @@ public readonly record struct PadState(
     float LeftTrigger,
     float RightTrigger
 ) {
-    /// <summary>The extra buttons that are down, one bit each. See <see cref="PadControls.BitOf"/>.</summary>
+    /// <summary>The extra buttons that are down, one bit each. See <see cref="PadControls.BitOf" />.</summary>
     public UInt128 Extras { get; init; }
 
     /// <summary>How far the finger on the touchpad moved since the last reading. The touchpad is 1 wide, with Y pointing down.</summary>
@@ -40,7 +40,9 @@ public readonly record struct PadState(
     public Vector2 Turn { get; init; }
 
     /// <summary>Whether a button is down. False for a stick, its directions, and a trigger.</summary>
-    public bool IsDown(PadControl control) => PadControls.IsExtra(control)
-        ? (Extras & PadControls.BitOf(control)) != 0
-        : (Buttons & PadControls.ButtonOf(control)) != 0;
+    public bool IsDown(PadControl control) {
+        return PadControls.IsExtra(control)
+            ? (Extras & PadControls.BitOf(control)) != 0
+            : (Buttons & PadControls.ButtonOf(control)) != 0;
+    }
 }

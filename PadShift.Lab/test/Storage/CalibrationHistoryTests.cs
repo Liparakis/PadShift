@@ -7,9 +7,13 @@ public sealed class CalibrationHistoryTests : IDisposable {
     private static readonly DateTime Now = new(2026, 12, 26, 14, 5, 0);
     private readonly string _root = Directory.CreateTempSubdirectory("padshift-history-").FullName;
 
-    public void Dispose() => Directory.Delete(_root, true);
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
 
-    private static LabSettings Speed(double speed) => LabSettings.Default with { PointerSpeed = speed };
+    private static LabSettings Speed(double speed) {
+        return LabSettings.Default with { PointerSpeed = speed };
+    }
 
     [Fact]
     public void GoesBackToAnEarlierTestAndToTheStart() {
@@ -45,7 +49,9 @@ public sealed class CalibrationHistoryTests : IDisposable {
 
     [Fact]
     public void ADamagedNumberStaysWithinTheLimits() {
-        var damaged = new PastCalibration(Now, "a", false, new() { ["pointer.speed"] = 1e9, ["scroll.speed"] = 1 });
+        var damaged = new PastCalibration(
+            Now, "a", false, new Dictionary<string, double> { ["pointer.speed"] = 1e9, ["scroll.speed"] = 1 }
+        );
         Assert.Equal(Speed(5000), damaged.ApplyTo(LabSettings.Default));
     }
 }

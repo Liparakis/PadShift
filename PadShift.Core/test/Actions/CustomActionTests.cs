@@ -135,10 +135,11 @@ public class CustomActionTests {
     [InlineData("a", "user:action/")]
     [InlineData("left_stick", Mine)]
     [InlineData("extra_9999", Mine)]
-    public void AProfileCannotNameAnythingButAnAction(string control, string action) =>
+    public void AProfileCannotNameAnythingButAnAction(string control, string action) {
         Assert.Throws<ConfigurationFormatException>(() =>
             ConfigurationFormat.Read(
                 $$$"""{"version":4,"abilities":"hybrid","actions":{"{{{control}}}":"{{{action}}}"}}"""
             )
         );
+    }
 }

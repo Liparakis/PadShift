@@ -12,11 +12,14 @@ public enum Abilities {
     Slowdown = 2,
 
     /// <summary>The D-pad jumps from item to item. Without it the D-pad sends arrow keys.</summary>
-    Jumps = 4,
+    Jumps = 4
 }
 
 /// <summary>The saved names of abilities. They must not change.</summary>
 internal static class AbilityNames {
+    // Aiming was removed. Jumps are the closest to it.
+    private const string RemovedModel = "aim";
+
     // Files up to version 4 name one of these mixes. They are still written that way, so older builds can read them
     // and share codes stay the same.
     private static readonly (string Name, Abilities Mix)[] Models = [
@@ -24,22 +27,24 @@ internal static class AbilityNames {
         ("hybrid", Abilities.Jumps)
     ];
 
-    // Aiming was removed. Jumps are the closest to it.
-    private const string RemovedModel = "aim";
-
     private static readonly (string Name, Abilities Ability)[] Each =
         [("magnet", Abilities.Magnet), ("slowdown", Abilities.Slowdown), ("jumps", Abilities.Jumps)];
 
-    public static string? ModelOf(Abilities mix) => Array.Find(Models, m => m.Mix == mix).Name;
+    public static string? ModelOf(Abilities mix) {
+        return Array.Find(Models, m => m.Mix == mix).Name;
+    }
 
-    public static Abilities? FromModel(string? name) =>
-        string.Equals(name, RemovedModel, StringComparison.OrdinalIgnoreCase)
+    public static Abilities? FromModel(string? name) {
+        return string.Equals(name, RemovedModel, StringComparison.OrdinalIgnoreCase)
             ? Abilities.Jumps
             : Array.FindIndex(Models, m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is >= 0 and var i
                 ? Models[i].Mix
                 : null;
+    }
 
-    public static List<string> Of(Abilities mix) => [.. Each.Where(e => mix.HasFlag(e.Ability)).Select(e => e.Name)];
+    public static List<string> Of(Abilities mix) {
+        return [.. Each.Where(e => mix.HasFlag(e.Ability)).Select(e => e.Name)];
+    }
 
     public static Abilities? From(IEnumerable<string> names) {
         var mix = Abilities.None;

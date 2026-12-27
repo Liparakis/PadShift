@@ -1,8 +1,8 @@
 namespace PadShift.Core.Input;
 
 /// <summary>
-/// Turns an analog trigger into a button. Separate press and release points stop a trigger
-/// resting near the threshold from clicking repeatedly.
+///     Turns an analog trigger into a button. Separate press and release points stop a trigger
+///     resting near the threshold from clicking repeatedly.
 /// </summary>
 public sealed class TriggerSwitch {
     public bool IsDown { get; private set; }
@@ -12,5 +12,7 @@ public sealed class TriggerSwitch {
         IsDown = IsDown ? value > release : value >= pressPoint;
     }
 
-    public void Reset() => IsDown = false;
+    public void Reset() {
+        IsDown = false;
+    }
 }

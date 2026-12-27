@@ -32,8 +32,9 @@ internal static class Program {
                          .StartWithClassicDesktopLifetime([]);
     }
 
-    private static string DataFolder(string[] arguments) =>
-        arguments is ["--data", var folder]
+    private static string DataFolder(string[] arguments) {
+        return arguments is ["--data", var folder]
             ? Path.GetFullPath(folder)
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PadShift Lab");
+    }
 }

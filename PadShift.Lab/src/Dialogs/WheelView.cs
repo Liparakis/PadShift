@@ -61,7 +61,7 @@ internal sealed class WheelView : Canvas {
                 Matrix.CreateScale(Scale, Scale) * Matrix.CreateTranslation(Middle.X, Middle.Y)
             );
             QuickMenuLayer.DrawWheel(
-                context, new QuickMenuView(layout, _chosen, true), nameOf, symbols, map, Abilities.None, isEditing: true
+                context, new QuickMenuView(layout, _chosen, true), nameOf, symbols, map, Abilities.None, true
             );
         }
     }

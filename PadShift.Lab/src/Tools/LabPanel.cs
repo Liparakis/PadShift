@@ -15,25 +15,25 @@ using PadShift.Platform.Windows.Desktop;
 namespace PadShift.Lab.Tools;
 
 /// <summary>
-/// The lab's controls. Never takes focus, so the app being tested stays active while values change.
-/// Everything here can be used with the controller's pointer.
+///     The lab's controls. Never takes focus, so the app being tested stays active while values change.
+///     Everything here can be used with the controller's pointer.
 /// </summary>
 internal sealed class LabPanel : Window {
     private const int ShownProblems = 5;
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(500);
+    private readonly ImpactComparison _comparison;
+    private readonly TextBlock _comparisonText = CreateNumbers();
+    private readonly CheckBox _developerView = new() { Content = "Developer view (hold View)" };
 
     private readonly LabHost _host;
     private readonly ProfileLibrary _library;
-    private readonly OverlayState _state;
-    private readonly Action _redrawOverlay;
-    private readonly ParameterList _parameters;
-    private readonly ImpactComparison _comparison;
-    private readonly DispatcherTimer _timer;
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold };
-    private readonly TextBlock _problems = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Orange };
     private readonly TextBlock _numbers = CreateNumbers();
-    private readonly TextBlock _comparisonText = CreateNumbers();
-    private readonly CheckBox _developerView = new() { Content = "Developer view (hold View)" };
+    private readonly ParameterList _parameters;
+    private readonly TextBlock _problems = new() { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.Orange };
+    private readonly Action _redrawOverlay;
+    private readonly OverlayState _state;
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold };
+    private readonly DispatcherTimer _timer;
     private CancellationTokenSource? _comparing;
     private TimeSpan _lastCpu;
     private long _lastCpuTime;
@@ -66,7 +66,9 @@ internal sealed class LabPanel : Window {
 
     private LabSession Session => _host.Session;
 
-    public void ToggleDeveloperView() => _developerView.IsChecked = _developerView.IsChecked != true;
+    public void ToggleDeveloperView() {
+        _developerView.IsChecked = _developerView.IsChecked != true;
+    }
 
     // The window is kept, since measurements and the developer view belong to it.
     private void OnClosing(object? sender, WindowClosingEventArgs e) {
@@ -115,13 +117,13 @@ internal sealed class LabPanel : Window {
                             TextWrapping = TextWrapping.Wrap,
                             Text =
                                 "Jump to something in the app, choose Start, then keep navigating in it for about 70 seconds. " +
-                                "Discovery turns on and off by itself. D-pad jumps only work while it is on.",
+                                "Discovery turns on and off by itself. D-pad jumps only work while it is on."
                         },
                         CreateRow(CreateButton("Start", Compare), CreateButton("Stop", () => _comparing?.Cancel())),
                         _comparisonText
-                    ),
-                },
-            },
+                    )
+                }
+            }
         };
     }
 
@@ -167,7 +169,7 @@ internal sealed class LabPanel : Window {
             SessionState.NoController => "No controller connected",
             SessionState.Stopped => "Stopped. Press Ctrl+Alt+F12 to resume",
             SessionState.Silent => "Silent: a full-screen app has the controller",
-            _ => $"{_library.Connected.Name}: {_library.Active.Name}, {Session.Abilities}",
+            _ => $"{_library.Connected.Name}: {_library.Active.Name}, {Session.Abilities}"
         };
         var timings = Session.Timings;
         var activity = _host.Discovery.Activity;
@@ -201,8 +203,10 @@ internal sealed class LabPanel : Window {
         return share;
     }
 
-    private static TextBlock CreateNumbers() =>
-        new() { FontFamily = new FontFamily("Consolas"), FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    private static TextBlock CreateNumbers() {
+        return new TextBlock
+            { FontFamily = new FontFamily("Consolas"), FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    }
 
     private static Button CreateButton(string text, Action action) {
         var button = new Button { Content = text };

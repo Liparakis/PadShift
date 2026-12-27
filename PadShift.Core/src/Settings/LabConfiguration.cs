@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using PadShift.Core.Actions;
 using PadShift.Core.Input;
 
@@ -16,17 +17,20 @@ public sealed class ConfigurationFormatException(string message, Exception? inne
 
 /// <summary>Reads and writes the versioned JSON format for saved experiments.</summary>
 /// <remarks>
-/// Version 2 added "controls": the role of each remapped control. Version 3 added directions, stick clicks,
-/// and extra buttons to it. Version 4 added "actions", the ID of the custom action of a control, and extra buttons
-/// above the sixth. Older files stay valid as they are, and a profile that needs neither is still written as version 3,
-/// so older builds can read it and its share code stays the same. Version 5 added "abilities", for mixes that have no
-/// "model" name. The "aim" model and its values were removed. A file with them is read as the hybrid model.
-/// Version 6 added "menu", the action IDs of the quick menu clockwise from the top, and the actions of PadShift itself.
-/// Version 7 added "gestures", the action of each <see cref="PadGesture"/> by its ID.
-/// Version 8 added "combos", the action of each <see cref="PadCombo"/> by its ID. A "together" gesture, two buttons in any
-/// order, was removed. It is read as two combos, one for each order.
-/// Version 9 added "secondMenu", the actions of the second wheel in the same order.
-/// "follows" needs no version of its own. An older build leaves it out and keeps the values.
+///     Version 2 added "controls": the role of each remapped control. Version 3 added directions, stick clicks,
+///     and extra buttons to it. Version 4 added "actions", the ID of the custom action of a control, and extra buttons
+///     above the sixth. Older files stay valid as they are, and a profile that needs neither is still written as version
+///     3,
+///     so older builds can read it and its share code stays the same. Version 5 added "abilities", for mixes that have no
+///     "model" name. The "aim" model and its values were removed. A file with them is read as the hybrid model.
+///     Version 6 added "menu", the action IDs of the quick menu clockwise from the top, and the actions of PadShift
+///     itself.
+///     Version 7 added "gestures", the action of each <see cref="PadGesture" /> by its ID.
+///     Version 8 added "combos", the action of each <see cref="PadCombo" /> by its ID. A "together" gesture, two buttons
+///     in any
+///     order, was removed. It is read as two combos, one for each order.
+///     Version 9 added "secondMenu", the actions of the second wheel in the same order.
+///     "follows" needs no version of its own. An older build leaves it out and keeps the values.
 /// </remarks>
 public static class ConfigurationFormat {
     public const int Version = 9;
@@ -36,41 +40,29 @@ public static class ConfigurationFormat {
     private const int VersionWithoutMenu = 5;
     private const int VersionWithoutAbilities = 4;
     private const string RemovedPair = "together:";
-    private static readonly string[] RemovedValues = ["aim.", "button.together"];
     private const int VersionWithoutActions = 3;
     private const int ExtrasBeforeVersion4 = 6;
+    private static readonly string[] RemovedValues = ["aim.", "button.together"];
 
     private static readonly JsonSerializerOptions Options = new() {
         WriteIndented = true,
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     };
 
     private static readonly JsonSerializerOptions Compact = new(Options) { WriteIndented = false };
 
-    private sealed record Document(
-        int Version,
-        string? Name,
-        string? Model,
-        SortedDictionary<string, double>? Parameters,
-        SortedDictionary<string, string>? Controls,
-        SortedDictionary<string, string>? Actions,
-        List<string>? Abilities,
-        IReadOnlyList<string?>? Menu,
-        IReadOnlyList<string?>? SecondMenu,
-        SortedDictionary<string, string>? Gestures,
-        SortedDictionary<string, string>? Combos,
-        bool? Follows
-    );
-
-    public static string Write(LabConfiguration configuration) => Write(configuration, ParameterCatalog.All, Options);
+    public static string Write(LabConfiguration configuration) {
+        return Write(configuration, ParameterCatalog.All, Options);
+    }
 
     /// <summary>The shortest file that reads back as the same profile while the defaults stay the same.</summary>
-    internal static string WriteChanges(LabConfiguration configuration) =>
-        Write(
+    internal static string WriteChanges(LabConfiguration configuration) {
+        return Write(
             configuration with { Follows = false },
             ParameterCatalog.All.Where(p => p.Get(configuration.Settings) != p.Default), Compact
         );
+    }
 
     private static string Write(
         LabConfiguration configuration,
@@ -219,4 +211,19 @@ public static class ConfigurationFormat {
         return new LabConfiguration(document.Name ?? Texts.Of("lab_configuration.unnamed"), abilities, settings)
             { Unknown = unknown, Follows = document.Follows == true };
     }
+
+    private sealed record Document(
+        int Version,
+        string? Name,
+        string? Model,
+        SortedDictionary<string, double>? Parameters,
+        SortedDictionary<string, string>? Controls,
+        SortedDictionary<string, string>? Actions,
+        List<string>? Abilities,
+        IReadOnlyList<string?>? Menu,
+        IReadOnlyList<string?>? SecondMenu,
+        SortedDictionary<string, string>? Gestures,
+        SortedDictionary<string, string>? Combos,
+        bool? Follows
+    );
 }

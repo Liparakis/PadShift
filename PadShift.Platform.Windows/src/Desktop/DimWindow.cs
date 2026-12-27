@@ -5,7 +5,10 @@ using PadShift.Platform.Windows.Native;
 
 namespace PadShift.Platform.Windows.Desktop;
 
-/// <summary>Darkens one display. Windows blends it on the graphics card, so it costs PadShift no picture of the whole display.</summary>
+/// <summary>
+///     Darkens one display. Windows blends it on the graphics card, so it costs PadShift no picture of the whole
+///     display.
+/// </summary>
 /// <remarks>Use it from one thread that handles window messages. Clicks pass through it.</remarks>
 public sealed class DimWindow : IDisposable {
     private const string ClassName = "PadShiftDim";
@@ -35,6 +38,10 @@ public sealed class DimWindow : IDisposable {
         if (_window == 0) throw new Win32Exception();
     }
 
+    public void Dispose() {
+        Win32.DestroyWindow(_window);
+    }
+
     /// <param name="opacity">From 0, which hides it, to 255.</param>
     /// <param name="above">The window that stays in front of it.</param>
     public void Set(byte opacity, nint above) {
@@ -47,11 +54,10 @@ public sealed class DimWindow : IDisposable {
         }
 
         Win32.SetLayeredWindowAttributes(_window, 0, opacity, ByOpacity);
-        if (wasHidden)
+        if (wasHidden) {
             Win32.SetWindowPos(
                 _window, above, _display.Left, _display.Top, _display.Width, _display.Height, NoActivate | Show
             );
+        }
     }
-
-    public void Dispose() => Win32.DestroyWindow(_window);
 }

@@ -10,14 +10,18 @@ namespace PadShift.Lab.Shell;
 internal sealed class SwitchView : Control {
     private readonly Glide _knob;
 
-    static SwitchView() => AffectsRender<SwitchView>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    static SwitchView() {
+        AffectsRender<SwitchView>(TextElement.ForegroundProperty, Tint.AccentProperty);
+    }
 
     public SwitchView(bool isOn) {
         (Width, Height) = (44, 26);
         _knob = new Glide(this, isOn ? 1 : 0, InvalidateVisual);
     }
 
-    public void Set(bool isOn, bool isStill) => _knob.To(isOn ? 1 : 0, isStill);
+    public void Set(bool isOn, bool isStill) {
+        _knob.To(isOn ? 1 : 0, isStill);
+    }
 
     public override void Render(DrawingContext context) {
         var (ink, on) = (TextElement.GetForeground(this), _knob.Value);

@@ -3,12 +3,15 @@ using Avalonia.Controls;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>Where screens open over the window. A screen grows out of the button that opened it, and shrinks back when it closes.</summary>
+/// <summary>
+///     Where screens open over the window. A screen grows out of the button that opened it, and shrinks back when it
+///     closes.
+/// </summary>
 internal sealed class DialogStage : Panel {
     // Another screen in place of an open one only changes the content, so it moves less.
     private const double Swapped = 0.45;
-    private Screen? _dialog;
     private DialogCard? _card;
+    private Screen? _dialog;
     private Point _origin;
 
     /// <summary>What is in front. A screen that is closing no longer counts.</summary>

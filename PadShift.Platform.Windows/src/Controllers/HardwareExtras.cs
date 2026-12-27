@@ -7,10 +7,13 @@ using static SDL.SDL3;
 
 namespace PadShift.Platform.Windows.Controllers;
 
-/// <summary>The touchpad, gyro, battery, and trigger resistance of the active controller. What it lacks does nothing. Input thread only.</summary>
+/// <summary>
+///     The touchpad, gyro, battery, and trigger resistance of the active controller. What it lacks does nothing.
+///     Input thread only.
+/// </summary>
 /// <remarks>
-/// The gyro is only on while the profile uses it, since it costs battery. The resistance uses the DualSense's own
-/// report, whose layout is known from SDL's test program and not documented by Sony.
+///     The gyro is only on while the profile uses it, since it costs battery. The resistance uses the DualSense's own
+///     report, whose layout is known from SDL's test program and not documented by Sony.
 /// </remarks>
 internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession session) {
     private const double BatteryInterval = 15;
@@ -21,17 +24,17 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
 
     // The touchpad is about this much wider than high, and both sides are reported from 0 to 1.
     private const float TouchpadHeight = 0.5f;
+    private readonly TouchpadButton _touchpad = new();
+    private double _batteryAt;
+    private ControllerFeatures _features;
+    private Vector2? _finger;
+    private bool _hasWarned;
+    private bool _isGyroOn;
 
     private SDL_Gamepad* _pad;
-    private ControllerFeatures _features;
-    private readonly TouchpadButton _touchpad = new();
-    private Vector2? _finger;
-    private bool _isGyroOn;
-    private double _batteryAt;
-    private bool _hasWarned;
+    private double _pulseUntil;
     private Resistance _resistance = Resistance.None;
     private bool _wantsPulse;
-    private double _pulseUntil;
 
     public static ControllerFeatures FeaturesOf(SDL_Gamepad* pad) {
         var features = ControllerFeatures.None;
@@ -75,7 +78,10 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         return state with { Turn = new Vector2(-turn[1], -turn[0]) };
     }
 
-    /// <summary>Lets the trigger that clicks vibrate for a moment, if the user pulls it and wants that. Starts with the next <see cref="Update"/>.</summary>
+    /// <summary>
+    ///     Lets the trigger that clicks vibrate for a moment, if the user pulls it and wants that. Starts with the next
+    ///     <see cref="Update" />.
+    /// </summary>
     public void Pulse(in PadState state) {
         var settings = session.Settings;
         if (settings.TriggerVibration > 0 && _features.HasFlag(ControllerFeatures.TriggerVibration))
@@ -164,10 +170,13 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         return ClicksLeft(settings) ? Wanted(settings) with { Left = shake } : Wanted(settings) with { Right = shake };
     }
 
-    private static bool ClicksLeft(LabSettings settings) =>
-        settings.Controls.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger;
+    private static bool ClicksLeft(LabSettings settings) {
+        return settings.Controls.ControlFor(PadControl.RightTrigger) == PadControl.LeftTrigger;
+    }
 
-    private static byte Strength(double share) => (byte) (Math.Clamp(share, 0, 1) * 255);
+    private static byte Strength(double share) {
+        return (byte) (Math.Clamp(share, 0, 1) * 255);
+    }
 
     private void Resist(Resistance wanted) {
         if (wanted == _resistance) return;
@@ -182,8 +191,10 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         Put(bytes[left..], wanted.Left);
         SDL_SendGamepadEffect(_pad, (nint) report, length);
 
-        static void Put(Span<byte> place, Effect effect) => (place[0], place[1], place[2], place[3]) =
-            (effect.Mode, effect.First, effect.Second, effect.Third);
+        static void Put(Span<byte> place, Effect effect) {
+            (place[0], place[1], place[2], place[3]) =
+                (effect.Mode, effect.First, effect.Second, effect.Third);
+        }
     }
 
     /// <summary>What one trigger does. The meaning of the other values depends on the mode.</summary>

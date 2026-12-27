@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using PadShift.Platform.Windows.Native;
 
@@ -8,27 +9,30 @@ namespace PadShift.Platform.Windows.Diagnostics;
 public readonly record struct AppImpact(double CpuMs, double LongestStallMs, double MemoryMb);
 
 /// <summary>
-/// Measures how an app fares over a period. The stall check sends the window an empty message every
-/// few milliseconds, which is a small load itself, so it only exists while a measurement runs.
+///     Measures how an app fares over a period. The stall check sends the window an empty message every
+///     few milliseconds, which is a small load itself, so it only exists while a measurement runs.
 /// </summary>
 public sealed class AppImpactProbe : IDisposable {
     private const int CheckIntervalMs = 5;
-    private readonly nint _window;
-    private readonly string _process;
     private readonly double _cpuAtStart;
     private readonly Thread _thread;
-    private volatile bool _stopping;
+    private readonly nint _window;
     private double _longest;
+    private volatile bool _stopping;
 
     private AppImpactProbe(nint window, string process) {
         _window = window;
-        _process = process;
+        AppName = process;
         _cpuAtStart = Totals().Cpu;
         _thread = new Thread(CheckAnswers) { IsBackground = true, Name = "PadShift impact probe" };
         _thread.Start();
     }
 
-    public string AppName => _process;
+    public string AppName { get; }
+
+    public void Dispose() {
+        _stopping = true;
+    }
 
     public static AppImpactProbe? Start(long window) {
         if (!Win32.IsWindow((nint) window)) return null;
@@ -43,8 +47,6 @@ public sealed class AppImpactProbe : IDisposable {
         return new AppImpact(cpu - _cpuAtStart, _longest, memory);
     }
 
-    public void Dispose() => _stopping = true;
-
     private void CheckAnswers() {
         const uint abortIfHung = 0x0002;
         while (!_stopping) {
@@ -57,12 +59,12 @@ public sealed class AppImpactProbe : IDisposable {
 
     private (double Cpu, double Memory) Totals() {
         var (cpu, memory) = (0.0, 0.0);
-        foreach (var process in Process.GetProcessesByName(_process)) {
+        foreach (var process in Process.GetProcessesByName(AppName)) {
             using (process) {
                 try {
                     cpu += process.TotalProcessorTime.TotalMilliseconds;
                     memory += process.PrivateMemorySize64 / 1048576.0;
-                } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) {
+                } catch (Exception e) when (e is InvalidOperationException or Win32Exception) {
                     // It ended, or belongs to another user.
                 }
             }

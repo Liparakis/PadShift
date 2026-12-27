@@ -10,27 +10,33 @@ public enum Direction {
 }
 
 public static class Directions {
-    public static Vector2 ToVector(this Direction direction) => direction switch {
-        Direction.Up => -Vector2.UnitY,
-        Direction.Down => Vector2.UnitY,
-        Direction.Left => -Vector2.UnitX,
-        _ => Vector2.UnitX,
-    };
+    public static Vector2 ToVector(this Direction direction) {
+        return direction switch {
+            Direction.Up => -Vector2.UnitY,
+            Direction.Down => Vector2.UnitY,
+            Direction.Left => -Vector2.UnitX,
+            _ => Vector2.UnitX
+        };
+    }
 
-    public static Direction Opposite(this Direction direction) => direction switch {
-        Direction.Up => Direction.Down,
-        Direction.Down => Direction.Up,
-        Direction.Left => Direction.Right,
-        _ => Direction.Left,
-    };
+    public static Direction Opposite(this Direction direction) {
+        return direction switch {
+            Direction.Up => Direction.Down,
+            Direction.Down => Direction.Up,
+            Direction.Left => Direction.Right,
+            _ => Direction.Left
+        };
+    }
 
-    public static Direction? FromButtons(PadButtons buttons) => (buttons & PadButtons.DPad) switch {
-        PadButtons.Up => Direction.Up,
-        PadButtons.Down => Direction.Down,
-        PadButtons.Left => Direction.Left,
-        PadButtons.Right => Direction.Right,
-        _ => null,
-    };
+    public static Direction? FromButtons(PadButtons buttons) {
+        return (buttons & PadButtons.DPad) switch {
+            PadButtons.Up => Direction.Up,
+            PadButtons.Down => Direction.Down,
+            PadButtons.Left => Direction.Left,
+            PadButtons.Right => Direction.Right,
+            _ => null
+        };
+    }
 }
 
 public readonly record struct Repeat(Direction Direction, bool IsFirst);
@@ -38,8 +44,8 @@ public readonly record struct Repeat(Direction Direction, bool IsFirst);
 /// <summary>Repeats a held D-pad direction after a delay, optionally getting faster.</summary>
 public sealed class DirectionRepeater {
     private Direction? _held;
-    private double _next;
     private double _interval;
+    private double _next;
 
     public Repeat? Update(
         PadButtons held,
@@ -69,5 +75,7 @@ public sealed class DirectionRepeater {
         return new Repeat(direction.Value, false);
     }
 
-    public void Reset() => _held = null;
+    public void Reset() {
+        _held = null;
+    }
 }

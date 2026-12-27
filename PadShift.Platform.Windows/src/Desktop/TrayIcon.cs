@@ -5,8 +5,8 @@ namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>An icon next to the taskbar clock. UI thread only.</summary>
 /// <remarks>
-/// It reports to a window of the program, which passes its messages to <see cref="Handle"/>.
-/// See https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw.
+///     It reports to a window of the program, which passes its messages to <see cref="Handle" />.
+///     See https://learn.microsoft.com/windows/win32/api/shellapi/nf-shellapi-shell_notifyiconw.
 /// </remarks>
 public sealed class TrayIcon(nint window) : IDisposable {
     private const uint Message = 0x8000 + 77;
@@ -20,14 +20,21 @@ public sealed class TrayIcon(nint window) : IDisposable {
     private nint _image;
     private string _tip = "";
 
+    /// <summary>False while Windows shows no icon, so nothing may depend on it.</summary>
+    public bool IsShown { get; private set; }
+
+    public void Dispose() {
+        if (IsShown) Send(Delete);
+        IsShown = false;
+        if (_image != 0) Win32.DestroyIcon(_image);
+        _image = 0;
+    }
+
     /// <summary>Clicked, or chosen with the keyboard.</summary>
     public event Action? Chosen;
 
     /// <summary>Right-clicked, at this place on the screen.</summary>
     public event Action<int, int>? MenuRequested;
-
-    /// <summary>False while Windows shows no icon, so nothing may depend on it.</summary>
-    public bool IsShown { get; private set; }
 
     /// <param name="png">A square picture.</param>
     /// <param name="tip">Shown when the pointer rests on the icon.</param>
@@ -59,14 +66,9 @@ public sealed class TrayIcon(nint window) : IDisposable {
         return true;
     }
 
-    public void Dispose() {
-        if (IsShown) Send(Delete);
-        IsShown = false;
-        if (_image != 0) Win32.DestroyIcon(_image);
-        _image = 0;
+    private void Create() {
+        IsShown = Send(Add) && Send(SetVersion);
     }
-
-    private void Create() => IsShown = Send(Add) && Send(SetVersion);
 
     private bool Send(uint action) {
         var data = new Win32.NotifyIconData {
@@ -77,7 +79,7 @@ public sealed class TrayIcon(nint window) : IDisposable {
             Message = Message,
             Icon = _image,
             Tip = _tip,
-            Version = 4,
+            Version = 4
         };
         return Win32.ShellNotifyIcon(action, ref data);
     }

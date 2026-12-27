@@ -16,22 +16,25 @@ internal sealed class FocusRing {
     private const double BadgeWidth = 36;
     private const double BadgeHeight = 13;
     private static readonly ImmutableDashStyle Dots = new([1, 1.5], 0);
-
-    private Rect _shown;
     private Rect _from;
     private double _movedAt;
+
+    private Rect _shown;
     private string _target = "";
 
     /// <summary>True while the ring is still gliding, so another frame is needed.</summary>
     public bool IsMoving { get; private set; }
 
     /// <summary>Where the ring rests around a target. It leaves the target's own label free.</summary>
-    public static Rect Around(Target target, double unit) =>
-        new Rect(target.Visible.Left, target.Visible.Top, target.Visible.Width, target.Visible.Height).Inflate(
+    public static Rect Around(Target target, double unit) {
+        return new Rect(target.Visible.Left, target.Visible.Top, target.Visible.Width, target.Visible.Height).Inflate(
             Gap * unit
         );
+    }
 
-    public void Forget() => _target = "";
+    public void Forget() {
+        _target = "";
+    }
 
     public void Draw(DrawingContext context, LabView view, LabSettings settings, PixelRect display, double unit) {
         IsMoving = false;
@@ -75,7 +78,9 @@ internal sealed class FocusRing {
         );
         IsMoving = progress < 1;
 
-        double Mix(double a, double b) => a + (b - a) * eased;
+        double Mix(double a, double b) {
+            return a + (b - a) * eased;
+        }
     }
 
     // Widening translucent rings instead of a blur, which would cost more on every frame of a glide.

@@ -8,8 +8,8 @@ using PixelRect = PadShift.Core.Geometry.PixelRect;
 namespace PadShift.Lab.Overlay;
 
 /// <summary>
-/// The developer view: visible regions, every target with its type, and why the last target was
-/// chosen. Names appear on screen only. They are never saved.
+///     The developer view: visible regions, every target with its type, and why the last target was
+///     chosen. Names appear on screen only. They are never saved.
 /// </summary>
 internal static class DeveloperLayer {
     private static readonly Color Region = Color.FromArgb(120, 120, 160, 255);
@@ -22,7 +22,7 @@ internal static class DeveloperLayer {
         var scene = state.Scene;
         foreach (var window in scene.Windows) {
             foreach (var region in window.VisibleRegions) {
-                context.DrawRectangle(null, OverlayPalette.Line(Region, 1, dashed: true), ToRect(region));
+                context.DrawRectangle(null, OverlayPalette.Line(Region, 1, true), ToRect(region));
             }
 
             foreach (var target in window.Targets) {
@@ -30,7 +30,7 @@ internal static class DeveloperLayer {
 
                 // Both rectangles are drawn when something covers part of the target.
                 if (target.Visible != target.Bounds) {
-                    context.DrawRectangle(null, OverlayPalette.Line(Clipped, 1, dashed: true), ToRect(target.Bounds));
+                    context.DrawRectangle(null, OverlayPalette.Line(Clipped, 1, true), ToRect(target.Bounds));
                 }
 
                 context.DrawRectangle(null, OverlayPalette.Line(Element, 1), ToRect(target.Visible));
@@ -80,11 +80,15 @@ internal static class DeveloperLayer {
         OverlayPalette.Plate(context, string.Join('\n', lines), 13, new Point(display.Left + 16, display.Top + 175));
     }
 
-    private static string Shorten(string name) => name.Length switch {
-        0 => "(no name)",
-        > 28 => name[..27] + "…",
-        _ => name,
-    };
+    private static string Shorten(string name) {
+        return name.Length switch {
+            0 => "(no name)",
+            > 28 => name[..27] + "…",
+            _ => name
+        };
+    }
 
-    private static Rect ToRect(PixelRect r) => new(r.Left, r.Top, r.Width, r.Height);
+    private static Rect ToRect(PixelRect r) {
+        return new Rect(r.Left, r.Top, r.Width, r.Height);
+    }
 }

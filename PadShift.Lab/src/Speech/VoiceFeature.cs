@@ -11,8 +11,8 @@ internal sealed class VoiceFeature : IDisposable {
 
     private readonly VoiceProcess _process;
     private readonly Timer _timer;
-    private int _isUpdating;
     private volatile string? _card;
+    private int _isUpdating;
 
     /// <param name="models">Owned from here on.</param>
     public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, VoiceModels models) {
@@ -34,6 +34,12 @@ internal sealed class VoiceFeature : IDisposable {
     public VoiceModels Models { get; }
     public VoiceMicrophones Microphones { get; }
     public bool IsInstalled => Models.Program is not null;
+
+    public void Dispose() {
+        _timer.Dispose();
+        _process.Dispose();
+        Models.Dispose();
+    }
 
     /// <summary>Input thread only.</summary>
     public void Start(bool isDictation) {
@@ -63,14 +69,10 @@ internal sealed class VoiceFeature : IDisposable {
         _process.Stop();
     }
 
-    public void Dispose() {
-        _timer.Dispose();
-        _process.Dispose();
-        Models.Dispose();
+    private string? WhyNot() {
+        return !IsInstalled ? Texts.Of("voice.not_in_this_version") :
+            Models.IsReady ? null : Texts.Of("voice.not_downloaded");
     }
-
-    private string? WhyNot() =>
-        !IsInstalled ? Texts.Of("voice.not_in_this_version") : Models.IsReady ? null : Texts.Of("voice.not_downloaded");
 
     private void Update() {
         if (Interlocked.Exchange(ref _isUpdating, 1) != 0) return;

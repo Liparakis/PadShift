@@ -9,11 +9,11 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Records a combo: hold the button, press the others in order, let go of the first one.</summary>
 /// <remarks>The controller only records here. Circle alone, a mouse, or Escape leaves.</remarks>
-internal sealed class ComboDialog(AppWindow app, PadControl starter) : Shell.Screen(app) {
+internal sealed class ComboDialog(AppWindow app, PadControl starter) : Screen(app) {
+    private readonly TextBlock _note = Text("", 16, Theme.Quiet);
     private readonly PressReader _reader = new();
     private readonly List<PadControl> _recorded = [];
     private readonly WrapPanel _shown = new() { MinHeight = 60 };
-    private readonly TextBlock _note = Text("", 16, Theme.Quiet);
 
     private ControllerType Type => App.Library.Shown;
     private string Starter => ButtonNames.Of(starter, Type);
@@ -21,9 +21,11 @@ internal sealed class ComboDialog(AppWindow app, PadControl starter) : Shell.Scr
     public override string Title => Texts.Of("combo.hold_then_press_the_others", Starter);
     public override string FirstFocus => "cancel";
 
-    public override void Back() => App.Open(new ActionDialog(App, starter));
-
     public override bool IsRecording => true;
+
+    public override void Back() {
+        App.Open(new ActionDialog(App, starter));
+    }
 
     public override bool KeyPressed(Key key, KeyModifiers modifiers) {
         if (key == Key.Escape) Back();
@@ -78,7 +80,7 @@ internal sealed class ComboDialog(AppWindow app, PadControl starter) : Shell.Scr
         var combo = PadCombo.Of(_recorded);
         _recorded.Clear();
         if (combo is null) Show(Texts.Of("combo.keep_holding_while_you_press", Starter));
-        else App.Open(new ActionDialog(App, starter, ActionDialog.ComboPrefix + combo.Id, isChoosing: true));
+        else App.Open(new ActionDialog(App, starter, ActionDialog.ComboPrefix + combo.Id, true));
     }
 
     private void Show(string note) {

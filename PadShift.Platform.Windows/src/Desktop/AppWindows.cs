@@ -41,10 +41,11 @@ public static class AppWindows {
     }
 
     // A minimized window is still an open one.
-    private static bool CanSwitchTo(nint window) =>
-        ((long) Win32.GetWindowLongPtr(window, Win32.GwlExStyle) & Win32.WsExToolWindow) == 0 &&
-        Win32.Title(window).Length > 0 &&
-        window != Win32.GetShellWindow() && (Win32.IsIconic(window) || WindowCatalog.IsSeen(window));
+    private static bool CanSwitchTo(nint window) {
+        return (Win32.GetWindowLongPtr(window, Win32.GwlExStyle) & Win32.WsExToolWindow) == 0 &&
+               Win32.Title(window).Length > 0 &&
+               window != Win32.GetShellWindow() && (Win32.IsIconic(window) || WindowCatalog.IsSeen(window));
+    }
 
     /// <summary>The app of a window, or null for PadShift itself and for a window that is gone.</summary>
     internal static string? NameOf(nint window) {

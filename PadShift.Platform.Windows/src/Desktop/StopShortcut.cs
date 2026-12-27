@@ -8,8 +8,8 @@ public sealed class StopShortcut : IDisposable {
     private const uint QuitMessage = 0x0012;
     private const uint ControlAltNoRepeat = 0x0001 | 0x0002 | 0x4000;
     private const uint F12 = 0x7B;
-    private readonly Thread _thread;
     private readonly ManualResetEventSlim _ready = new();
+    private readonly Thread _thread;
     private uint _threadId;
 
     public StopShortcut(Action pressed) {

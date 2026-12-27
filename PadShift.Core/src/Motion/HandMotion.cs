@@ -4,7 +4,10 @@ using PadShift.Core.Settings;
 
 namespace PadShift.Core.Motion;
 
-/// <summary>Moves the pointer with a finger on the touchpad, and by turning the controller while LT is held. Pure functions.</summary>
+/// <summary>
+///     Moves the pointer with a finger on the touchpad, and by turning the controller while LT is held. Pure
+///     functions.
+/// </summary>
 public static class HandMotion {
     // For a finger that goes all the way across, at a speed of 1.
     private const float PixelsAcross = 1100;

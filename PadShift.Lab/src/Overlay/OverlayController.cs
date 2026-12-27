@@ -5,12 +5,12 @@ namespace PadShift.Lab.Overlay;
 
 /// <summary>Keeps one overlay window for each display and redraws them when the session's view changes.</summary>
 internal sealed class OverlayController {
-    private readonly OverlayState _state;
     private readonly DispatcherTimer _expiry = new();
-    private readonly List<OverlayWindow> _windows = [];
     private readonly DispatcherTimer _rest = new() { Interval = TimeSpan.FromSeconds(10) };
-    private IReadOnlyList<Screen> _screens = [];
+    private readonly OverlayState _state;
+    private readonly List<OverlayWindow> _windows = [];
     private int _pending;
+    private IReadOnlyList<Screen> _screens = [];
 
     public OverlayController(OverlayState state) {
         _state = state;

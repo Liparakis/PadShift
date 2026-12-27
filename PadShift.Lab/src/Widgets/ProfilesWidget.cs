@@ -11,7 +11,7 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>The profiles of the shown controller type.</summary>
-internal sealed class ProfilesWidget(AppWindow app) : Shell.Screen(app) {
+internal sealed class ProfilesWidget(AppWindow app) : Screen(app) {
     private const string Prefix = "profile:";
 
     public override string Title => Texts.Of("profiles.profiles");
@@ -65,7 +65,7 @@ internal sealed class ProfilesWidget(AppWindow app) : Shell.Screen(app) {
         var row = Choice(
             Prefix + profile.Name, Row(10, Text(profile.Name, 18), note), profile == App.Library.Current,
             () => App.Library.Select(profile.Name),
-            apps.Length > 0 ? Texts.Of("profiles.for", profile.Name, apps) : profile.Name, isFilled: false
+            apps.Length > 0 ? Texts.Of("profiles.for", profile.Name, apps) : profile.Name, false
         );
         row.Padding = new Thickness(12, 5);
         return row;

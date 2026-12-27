@@ -14,7 +14,9 @@ internal sealed class IconView : Control {
     private readonly Geometry? _solid;
     private readonly double _weight;
 
-    static IconView() => AffectsRender<IconView>(TextElement.ForegroundProperty);
+    static IconView() {
+        AffectsRender<IconView>(TextElement.ForegroundProperty);
+    }
 
     /// <param name="solid">The part that is filled, if any.</param>
     public IconView(string path, double size, double weight = 1.55, string? solid = null) {
@@ -37,7 +39,9 @@ internal sealed class GlyphView : Control {
     private readonly PadControl _control;
     private readonly ButtonSymbols _symbols;
 
-    static GlyphView() => AffectsRender<GlyphView>(TextElement.ForegroundProperty);
+    static GlyphView() {
+        AffectsRender<GlyphView>(TextElement.ForegroundProperty);
+    }
 
     public GlyphView(PadControl control, ButtonSymbols symbols, double height) {
         (_control, _symbols) = (control, symbols);
@@ -45,9 +49,11 @@ internal sealed class GlyphView : Control {
         Width = ButtonGlyphs.Width(control, height);
     }
 
-    public override void Render(DrawingContext context) => ButtonGlyphs.Draw(
-        context, _control, default, Height, _symbols, (TextElement.GetForeground(this) as ISolidColorBrush)?.Color
-    );
+    public override void Render(DrawingContext context) {
+        ButtonGlyphs.Draw(
+            context, _control, default, Height, _symbols, (TextElement.GetForeground(this) as ISolidColorBrush)?.Color
+        );
+    }
 }
 
 internal static class Icons {

@@ -8,9 +8,9 @@ namespace PadShift.Core.Windowing;
 
 /// <summary>The LB layer: move, resize, snap, maximize, minimize, and close the focused window.</summary>
 /// <remarks>
-/// The first right stick push chooses an edge or corner. After the stick returns to rest, further
-/// pushes move it until LB is released. A window is moved by its title bar, as with a mouse, and the
-/// pointer stays on it. A window pushed past a screen edge snaps there once the stick is let go.
+///     The first right stick push chooses an edge or corner. After the stick returns to rest, further
+///     pushes move it until LB is released. A window is moved by its title bar, as with a mouse, and the
+///     pointer stays on it. A window pushed past a screen edge snaps there once the stick is let go.
 /// </remarks>
 public sealed class WindowManipulation {
     // A new size makes the app lay itself out again, so sizes are sent less often than positions.
@@ -19,18 +19,18 @@ public sealed class WindowManipulation {
     private const float ChooseTilt = 0.6f;
 
     private readonly TapHold _close = new();
-    private ActiveWindow? _window;
-    private Vector2 _pending;
+    private bool _carriesPointer;
     private bool _choosing;
-    private bool _restoring;
-    private double _nextResize;
 
     private WindowEdges _dragZone;
 
     // Where the window is held, from its top left corner. Null while it is not being moved.
     private Vector2? _grip;
-    private bool _carriesPointer;
+    private double _nextResize;
+    private Vector2 _pending;
     private (long Window, PixelRect Bounds, double Deadline)? _placing;
+    private bool _restoring;
+    private ActiveWindow? _window;
 
     public WindowEdges Edges { get; private set; }
 
@@ -219,20 +219,23 @@ public sealed class WindowManipulation {
         if (Vector2.Distance(held, desktop.PointerPosition) >= 1) desktop.MovePointer(held);
     }
 
-    private static PixelRect At(PixelRect bounds, Vector2 corner) =>
-        bounds.Offset((int) MathF.Round(corner.X) - bounds.Left, (int) MathF.Round(corner.Y) - bounds.Top);
+    private static PixelRect At(PixelRect bounds, Vector2 corner) {
+        return bounds.Offset((int) MathF.Round(corner.X) - bounds.Left, (int) MathF.Round(corner.Y) - bounds.Top);
+    }
 
     private void SnapDragged(double now, IDesktop desktop, LabSettings settings) {
-        if (_window is { } window)
+        if (_window is { } window) {
             Place(
                 window, _dragZone, desktop.WorkAreaAt(_carriesPointer ? desktop.PointerPosition : window.Bounds.Center),
                 now, desktop, settings
             );
+        }
+
         Forget();
     }
 
     private void Snap(ActiveWindow window, WindowEdges press, double now, IDesktop desktop, LabSettings settings) {
-        if (window.IsMaximized && press is (WindowEdges.Top or WindowEdges.Bottom)) {
+        if (window.IsMaximized && press is WindowEdges.Top or WindowEdges.Bottom) {
             if (press == WindowEdges.Bottom) desktop.ToggleMaximized(window.Id);
             return;
         }
@@ -241,7 +244,7 @@ public sealed class WindowManipulation {
         var current = window.IsMaximized ? WindowEdges.None : WindowSnap.ZoneOf(work, window.Bounds);
         var next = WindowSnap.Next(current, press);
         if (next == WindowEdges.None) return;
-        if (next == current && press is (WindowEdges.Left or WindowEdges.Right)) {
+        if (next == current && press is WindowEdges.Left or WindowEdges.Right) {
             // Already on that side, so continue onto the display beyond it, if there is one.
             var beyond = desktop.WorkAreaAt(
                 new Vector2(press == WindowEdges.Left ? work.Left - 1 : work.Right + 1, work.Center.Y)

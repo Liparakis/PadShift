@@ -6,12 +6,12 @@ using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Speech;
-using PadShift.Platform.Windows.Speech;
 using PadShift.Lab.Storage;
 using PadShift.Platform.Windows.Actions;
 using PadShift.Platform.Windows.Controllers;
 using PadShift.Platform.Windows.Desktop;
 using PadShift.Platform.Windows.Discovery;
+using PadShift.Platform.Windows.Speech;
 using PadShift.Platform.Windows.Updates;
 
 namespace PadShift.Lab.App;
@@ -55,17 +55,29 @@ internal sealed class LabHost : IDisposable {
     public AppUpdates Updates { get; }
     public VoiceFeature Voice { get; }
 
-    /// <summary>See <see cref="WindowsDesktop.AppInFrontChanged"/>.</summary>
-    public event Action<string?>? AppInFrontChanged {
-        add => _desktop.AppInFrontChanged += value;
-        remove => _desktop.AppInFrontChanged -= value;
-    }
-
     /// <summary>Safe from any thread.</summary>
     public Vector2 PointerPosition => _desktop.PointerPosition;
 
     /// <summary>Things that did not work, for the panel to show.</summary>
     public List<string> Problems { get; } = [];
+
+    public void Dispose() {
+        // Input first, since stopping it releases whatever is held.
+        Input.Dispose();
+        Voice.Dispose();
+        _shortcut.Dispose();
+        Discovery.Dispose();
+        _desktop.Dispose();
+        Folder.SaveCosts(Ledger);
+        // Last, since it puts a new version in place once this program has ended.
+        Updates.Dispose();
+    }
+
+    /// <summary>See <see cref="WindowsDesktop.AppInFrontChanged" />.</summary>
+    public event Action<string?>? AppInFrontChanged {
+        add => _desktop.AppInFrontChanged += value;
+        remove => _desktop.AppInFrontChanged -= value;
+    }
 
     // On the input thread.
     private void Run(string id) {
@@ -81,17 +93,5 @@ internal sealed class LabHost : IDisposable {
         } else if (action.Kind != ActionKind.Sequence) Runner.Run(action);
         else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence))
             Session.Announce(Texts.Of("lab_host.a_sequence_cannot_run_another"));
-    }
-
-    public void Dispose() {
-        // Input first, since stopping it releases whatever is held.
-        Input.Dispose();
-        Voice.Dispose();
-        _shortcut.Dispose();
-        Discovery.Dispose();
-        _desktop.Dispose();
-        Folder.SaveCosts(Ledger);
-        // Last, since it puts a new version in place once this program has ended.
-        Updates.Dispose();
     }
 }

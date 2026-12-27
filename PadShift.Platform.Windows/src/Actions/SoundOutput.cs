@@ -4,8 +4,9 @@ namespace PadShift.Platform.Windows.Actions;
 
 /// <summary>Chooses which speakers or headphones Windows plays through. May take a moment, so not for the input thread.</summary>
 /// <remarks>
-/// Windows documents no way to choose the default device. This is the interface its own sound settings use. It has stayed
-/// the same since Windows 7, but a later version may change it. The call then fails, and nothing else depends on it.
+///     Windows documents no way to choose the default device. This is the interface its own sound settings use. It has
+///     stayed
+///     the same since Windows 7, but a later version may change it. The call then fails, and nothing else depends on it.
 /// </remarks>
 internal static class SoundOutput {
     // What Windows calls console, multimedia, and communications.
@@ -27,13 +28,18 @@ internal static class SoundOutput {
         return AudioDevices.NameOf(next.Device);
     }
 
-    internal static void Use(string id, int role) => ((IPolicy) new Policy()).SetDefaultEndpoint(id, role);
+    internal static void Use(string id, int role) {
+        ((IPolicy) new Policy()).SetDefaultEndpoint(id, role);
+    }
 
-    [ComImport, Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")]
+    [ComImport]
+    [Guid("870AF99C-171D-4F9E-AF0D-E63DF40C2BC9")]
     private class Policy;
 
     // Methods that are not used only keep the order of the native interface.
-    [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("F8679F50-850A-41CF-9C72-430F290290C8")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IPolicy {
         void GetMixFormat();
         void GetDeviceFormat();

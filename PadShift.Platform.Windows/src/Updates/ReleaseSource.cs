@@ -4,10 +4,14 @@ using Velopack.Sources;
 namespace PadShift.Platform.Windows.Updates;
 
 /// <summary>
-/// The newest versions on GitHub. Velopack itself looks at the newest ten only, so ten betas would hide the last finished
-/// version from everyone who wants no betas.
+///     The newest versions on GitHub. Velopack itself looks at the newest ten only, so ten betas would hide the last
+///     finished
+///     version from everyone who wants no betas.
 /// </summary>
-/// <remarks>https://docs.github.com/rest/releases/releases#list-releases, at most 100 at once. Their order is not by date: beta.10 came after beta.7.</remarks>
+/// <remarks>
+///     https://docs.github.com/rest/releases/releases#list-releases, at most 100 at once. Their order is not by date:
+///     beta.10 came after beta.7.
+/// </remarks>
 internal sealed class ReleaseSource(string repository, bool includesBetas, IFileDownloader? downloader = null)
     : GithubSource(repository, null, includesBetas, downloader) {
     // Each one costs a request, and GitHub allows 60 an hour without an account.

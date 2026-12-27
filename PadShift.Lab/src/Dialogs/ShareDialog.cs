@@ -12,10 +12,10 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Gives the current profile to someone else, or takes one in, as a code or a file.</summary>
-/// <remarks>What comes in is hostile until <see cref="ShareCode"/> or <see cref="ConfigurationFormat"/> has read it.</remarks>
-internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app) {
-    private static FilePickerFileType FileType => new(Texts.Of("share.padshift_profile")) { Patterns = ["*.json"] };
+/// <remarks>What comes in is hostile until <see cref="ShareCode" /> or <see cref="ConfigurationFormat" /> has read it.</remarks>
+internal sealed class ShareDialog(AppWindow app) : Screen(app) {
     private readonly TextBlock _note = Text("", 16);
+    private static FilePickerFileType FileType => new(Texts.Of("share.padshift_profile")) { Patterns = ["*.json"] };
 
     public override string Title => Texts.Of("share.share", App.Library.Current.Name);
     public override string FirstFocus => "copy";
@@ -70,7 +70,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app) {
         using var file = await App.StorageProvider.SaveFilePickerAsync(
             new FilePickerSaveOptions {
                 Title = Title, SuggestedFileName = profile.Name, DefaultExtension = "json",
-                FileTypeChoices = [FileType],
+                FileTypeChoices = [FileType]
             }
         );
         if (file is null) return;
@@ -90,7 +90,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app) {
         using (file) {
             await using var stream = await file.OpenReadAsync();
             var content = new byte[LabFolder.LargestFile + 1];
-            var length = await stream.ReadAtLeastAsync(content, content.Length, throwOnEndOfStream: false);
+            var length = await stream.ReadAtLeastAsync(content, content.Length, false);
             if (length > LabFolder.LargestFile)
                 throw new ConfigurationFormatException(Texts.Of("share.the_file_is_too_large"));
             using var reader = new StreamReader(new MemoryStream(content, 0, length));
@@ -98,7 +98,9 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app) {
         }
     }
 
-    private void Add(LabConfiguration incoming) => App.Open(new PreviewDialog(App, incoming, () => Approve(incoming)));
+    private void Add(LabConfiguration incoming) {
+        App.Open(new PreviewDialog(App, incoming, () => Approve(incoming)));
+    }
 
     private void Approve(LabConfiguration incoming) {
         if (ApproveDialog.Known(App, incoming).Any() && !App.Library.Profiles.Any(p =>

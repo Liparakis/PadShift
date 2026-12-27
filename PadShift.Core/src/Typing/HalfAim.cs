@@ -24,11 +24,11 @@ internal sealed class HalfAim(bool isRight) {
     private const double PullStart = 0.12;
 
     private readonly int _home = isRight ? 7 : 2;
-    private bool _wasTyped;
-    private double _row = HomeRow;
     private double _column = isRight ? 7 : 2;
+    private double _row = HomeRow;
+    private bool _wasTyped;
 
-    /// <summary>The key pointed at, in <see cref="KeyboardLayout.Rows"/>.</summary>
+    /// <summary>The key pointed at, in <see cref="KeyboardLayout.Rows" />.</summary>
     public (int Row, int Index) At { get; private set; } = (HomeRow, isRight ? 7 : 2);
 
     /// <param name="depth">How far this side's trigger is pulled.</param>
@@ -53,10 +53,12 @@ internal sealed class HalfAim(bool isRight) {
         At = (Nearest(_row, At.Row), Nearest(_column, At.Index));
     }
 
-    private static double Place(double tilt, int first, int home, int last) =>
-        home + Math.Sign(tilt) * Math.Pow(Math.Min(1, Math.Abs(tilt) / FullTilt), Curve) *
-        (tilt < 0 ? home - first : last - home);
+    private static double Place(double tilt, int first, int home, int last) {
+        return home + Math.Sign(tilt) * Math.Pow(Math.Min(1, Math.Abs(tilt) / FullTilt), Curve) *
+            (tilt < 0 ? home - first : last - home);
+    }
 
-    private static int Nearest(double place, int current) =>
-        Math.Abs(place - current) < 0.5 + Stickiness ? current : (int) Math.Round(place);
+    private static int Nearest(double place, int current) {
+        return Math.Abs(place - current) < 0.5 + Stickiness ? current : (int) Math.Round(place);
+    }
 }

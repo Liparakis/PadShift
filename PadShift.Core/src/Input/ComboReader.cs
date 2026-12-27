@@ -1,10 +1,12 @@
 namespace PadShift.Core.Input;
 
-/// <summary>Finds combos, before any other reading of the buttons. See <see cref="PadCombo"/>.</summary>
+/// <summary>Finds combos, before any other reading of the buttons. See <see cref="PadCombo" />.</summary>
 /// <remarks>
-/// From the second button of a combo on, its buttons are taken: nothing else sees them until they are let go. A combo runs
-/// on its last button. One that a longer combo starts with runs after a pause, on another button, or when the first button is
-/// let go. The first button stays ready for the next combo while it is held. Input thread only.
+///     From the second button of a combo on, its buttons are taken: nothing else sees them until they are let go. A combo
+///     runs
+///     on its last button. One that a longer combo starts with runs after a pause, on another button, or when the first
+///     button is
+///     let go. The first button stays ready for the next combo while it is held. Input thread only.
 /// </remarks>
 /// <param name="gestures">Keeps most first buttons back until it is clear that no combo follows.</param>
 internal sealed class ComboReader(GestureReader gestures) {
@@ -17,13 +19,15 @@ internal sealed class ComboReader(GestureReader gestures) {
     // Both bounded by the number of controls.
     private readonly List<PadControl> _pressed = [];
     private readonly List<PadControl> _starters = [];
-    private ControlMap? _map;
     private PadControl? _held;
+    private ControlMap? _map;
     private ComboNode? _node;
     private double _since;
 
     /// <summary>Whether a button was taken that something else already uses. It must let go without doing what a release does.</summary>
     public bool TookOver { get; private set; }
+
+    private ComboNode? Root => _held is { } held ? _map!.ComboStarts.GetValueOrDefault(held) : null;
 
     /// <param name="may">Whether combos count now.</param>
     /// <param name="started">Gets the actions to run.</param>
@@ -96,8 +100,6 @@ internal sealed class ComboReader(GestureReader gestures) {
         }
     }
 
-    private ComboNode? Root => _held is { } held ? _map!.ComboStarts.GetValueOrDefault(held) : null;
-
     private void Forget() {
         Array.Clear(_isTaken);
         _starters.Clear();
@@ -116,7 +118,9 @@ internal sealed class ComboReader(GestureReader gestures) {
     }
 
     // These do nothing yet when they are pressed, so they are not kept back.
-    private bool IsLate(PadControl control) => _map!.IsLate(control);
+    private bool IsLate(PadControl control) {
+        return _map!.IsLate(control);
+    }
 
     private PadState Hide(in PadState reading) {
         var state = reading;

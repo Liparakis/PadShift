@@ -13,9 +13,9 @@ internal sealed class StepSlider {
     private const double Room = 10;
     private readonly AppWindow _app;
     private readonly Parameter _parameter;
+    private readonly ValueSlider _slider;
     private readonly double _step;
     private readonly string _what;
-    private readonly ValueSlider _slider;
 
     /// <param name="what">What is changed, for undo and screen readers.</param>
     /// <param name="step">How far one press goes.</param>
@@ -56,7 +56,7 @@ internal sealed class StepSlider {
             }, FormattableString.Invariant($"{_what}: {Value * 100:0} %")
         ) {
             IsFilled = true, Padding = new Thickness(Room, 0), CornerRadius = new CornerRadius(16),
-            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
 
@@ -66,9 +66,11 @@ internal sealed class StepSlider {
         return true;
     }
 
-    private double After(int steps) => Math.Clamp(
-        Math.Round(Value + steps * _step, 6), _parameter.Minimum, _parameter.Maximum
-    );
+    private double After(int steps) {
+        return Math.Clamp(
+            Math.Round(Value + steps * _step, 6), _parameter.Minimum, _parameter.Maximum
+        );
+    }
 
     private void Set(double value) {
         value = Math.Max(Least, value);

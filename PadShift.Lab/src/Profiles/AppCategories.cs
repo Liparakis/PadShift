@@ -6,7 +6,10 @@ internal sealed record AppCategory(string Id, IReadOnlySet<string> Apps) {
     public string Name => Texts.Of("app_kind." + Id[(Id.IndexOf(':') + 1)..]);
 }
 
-/// <summary>The kinds of apps PadShift knows, by program file name. An app of its own profile never uses the one of its kind.</summary>
+/// <summary>
+///     The kinds of apps PadShift knows, by program file name. An app of its own profile never uses the one of its
+///     kind.
+/// </summary>
 internal static class AppCategories {
     public static IReadOnlyList<AppCategory> All { get; } = [
         Of(
@@ -25,13 +28,20 @@ internal static class AppCategories {
         Of(
             "stores", "steam", "steamwebhelper", "epicgameslauncher", "galaxyclient", "eadesktop", "upc", "battle.net",
             "playnite.desktopapp", "playnite.fullscreenapp"
-        ),
+        )
     ];
 
-    public static AppCategory? Find(string id) => All.FirstOrDefault(c => c.Id == id);
-    public static AppCategory? OfApp(string app) => All.FirstOrDefault(c => c.Apps.Contains(app));
+    public static AppCategory? Find(string id) {
+        return All.FirstOrDefault(c => c.Id == id);
+    }
 
-    private static AppCategory Of(string id, params string[] apps) => new(
-        "category:" + id, apps.ToHashSet(StringComparer.Ordinal)
-    );
+    public static AppCategory? OfApp(string app) {
+        return All.FirstOrDefault(c => c.Apps.Contains(app));
+    }
+
+    private static AppCategory Of(string id, params string[] apps) {
+        return new AppCategory(
+            "category:" + id, apps.ToHashSet(StringComparer.Ordinal)
+        );
+    }
 }

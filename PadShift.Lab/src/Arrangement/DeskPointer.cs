@@ -9,29 +9,21 @@ using PadShift.Lab.Widgets;
 namespace PadShift.Lab.Arrangement;
 
 /// <summary>
-/// Dragging on the desk with a mouse, or with the left stick and RT. While arranging: a widget, or its corner to
-/// resize it. Otherwise: an action from one button to another.
+///     Dragging on the desk with a mouse, or with the left stick and RT. While arranging: a widget, or its corner to
+///     resize it. Otherwise: an action from one button to another.
 /// </summary>
 /// <remarks>
-/// The sheet holds the pointer during a drag, not the control that was pressed, since that one may be built again
-/// at any moment. Nothing happens until the pointer has moved a little, so a click stays a click.
+///     The sheet holds the pointer during a drag, not the control that was pressed, since that one may be built again
+///     at any moment. Nothing happens until the pointer has moved a little, so a click stays a click.
 /// </remarks>
 internal sealed class DeskPointer {
     private const double Slack = 5;
     private readonly AppWindow _app;
-    private readonly Desk _desk;
     private readonly ControllerWidget _controller;
+    private readonly Desk _desk;
     private Gesture? _gesture;
-    private Point _start;
     private bool _hasMoved;
-
-    private abstract record Gesture;
-
-    private sealed record Moving(Piece Piece, Place From) : Gesture;
-
-    private sealed record Resizing(Piece Piece, Place From) : Gesture;
-
-    private sealed record Carrying(PadControl Control) : Gesture;
+    private Point _start;
 
     public DeskPointer(AppWindow app, Desk desk, ControllerWidget controller) {
         (_app, _desk, _controller) = (app, desk, controller);
@@ -133,8 +125,17 @@ internal sealed class DeskPointer {
         _desk.Drag.Clear();
     }
 
-    private PadControl? Below(Point at) =>
-        (_desk.Sheet.InputHitTest(at) as Visual)?.FindAncestorOfType<ActionButton>(true) is { } button
+    private PadControl? Below(Point at) {
+        return (_desk.Sheet.InputHitTest(at) as Visual)?.FindAncestorOfType<ActionButton>(true) is { } button
             ? ControllerWidget.PartOf(button.Id)
             : null;
+    }
+
+    private abstract record Gesture;
+
+    private sealed record Moving(Piece Piece, Place From) : Gesture;
+
+    private sealed record Resizing(Piece Piece, Place From) : Gesture;
+
+    private sealed record Carrying(PadControl Control) : Gesture;
 }

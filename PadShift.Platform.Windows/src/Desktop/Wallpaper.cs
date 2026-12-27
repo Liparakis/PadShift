@@ -15,7 +15,10 @@ public sealed record WallpaperPicture(string Path, PixelRect Display, bool IsStr
 public static class Wallpaper {
     private const int Stretched = 2;
 
-    /// <summary>The picture on the display with this point, or null for a plain color. May wait for Windows, so not for the UI thread.</summary>
+    /// <summary>
+    ///     The picture on the display with this point, or null for a plain color. May wait for Windows, so not for the UI
+    ///     thread.
+    /// </summary>
     /// <exception cref="COMException">Windows could not tell.</exception>
     public static WallpaperPicture? At(Vector2 point) {
         var desktop = (IDesktopWallpaper) new DesktopWallpaper();
@@ -39,11 +42,14 @@ public static class Wallpaper {
         }
     }
 
-    [ComImport, Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")]
+    [ComImport]
+    [Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")]
     private class DesktopWallpaper;
 
     // The order is the contract. What PadShift does not use is only here to keep the place.
-    [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDesktopWallpaper {
         void SetWallpaper(
             [MarshalAs(UnmanagedType.LPWStr)] string? display,

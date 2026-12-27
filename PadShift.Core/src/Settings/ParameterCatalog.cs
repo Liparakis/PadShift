@@ -19,8 +19,9 @@ public sealed record Parameter(
     public bool IsSwitch => Minimum == 0 && Maximum == 1 && Step == 1;
 
     /// <summary>Applies a value, limited to the allowed range. A value that is not a number is ignored.</summary>
-    public LabSettings Apply(LabSettings settings, double value) =>
-        double.IsNaN(value) ? settings : Set(settings, Math.Clamp(value, Minimum, Maximum));
+    public LabSettings Apply(LabSettings settings, double value) {
+        return double.IsNaN(value) ? settings : Set(settings, Math.Clamp(value, Minimum, Maximum));
+    }
 }
 
 public static class ParameterCatalog {
@@ -242,10 +243,13 @@ public static class ParameterCatalog {
         new(
             "safety.fullscreen", "safety", "", 0, 1, 1, s => s.SilentInFullscreen,
             (s, v) => s with { SilentInFullscreen = v }
-        ),
+        )
     ];
 
+    // Below the list, since static fields are set in this order.
     private static readonly FrozenDictionary<string, Parameter> ById = All.ToFrozenDictionary(p => p.Id);
 
-    public static Parameter? Find(string id) => ById.GetValueOrDefault(id);
+    public static Parameter? Find(string id) {
+        return ById.GetValueOrDefault(id);
+    }
 }

@@ -6,15 +6,15 @@ namespace PadShift.Lab.Shell;
 /// <summary>A number that eases to its target. A new target takes over from wherever it is.</summary>
 /// <remarks>UI thread only. It asks for frames only while it moves, so it costs nothing at rest.</remarks>
 internal sealed class Glide {
+    private const double Close = 0.001;
     private static readonly TimeSpan Usual = TimeSpan.FromMilliseconds(65);
     private static readonly TimeSpan LongestStep = TimeSpan.FromMilliseconds(50);
-    private const double Close = 0.001;
     private readonly Visual _host;
     private readonly Action _moved;
     private readonly TimeSpan _pace;
+    private bool _isRunning;
     private TimeSpan? _last;
     private double _target;
-    private bool _isRunning;
 
     /// <param name="host">What is animated. A page that is built again may remove it and put it back.</param>
     /// <param name="moved">Called after every step.</param>

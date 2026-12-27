@@ -15,7 +15,7 @@ public enum ControllerFeatures {
     TriggerResistance = 4,
 
     /// <summary>Its triggers have motors, or can act like it.</summary>
-    TriggerVibration = 8,
+    TriggerVibration = 8
 }
 
 /// <param name="Percent">0 to 100.</param>

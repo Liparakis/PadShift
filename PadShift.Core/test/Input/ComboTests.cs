@@ -8,7 +8,7 @@ public class ComboTests {
     private const PadButtons Lb = PadButtons.LeftBumper;
 
     private static (SessionHarness Lab, List<string> Ran) Start(params string[] combos) {
-        var lab = new SessionHarness(Abilities.None);
+        var lab = new SessionHarness();
         var ran = new List<string>();
         lab.Lab.ActionRequested += id => ran.Add(id["user:action/".Length..]);
         lab.Lab.Settings = LabSettings.Default with {
@@ -20,8 +20,9 @@ public class ComboTests {
         return (lab, ran);
     }
 
-    private static PadState Down(PadButtons buttons, float leftTrigger = 0) =>
-        new() { Buttons = buttons, LeftTrigger = leftTrigger };
+    private static PadState Down(PadButtons buttons, float leftTrigger = 0) {
+        return new PadState { Buttons = buttons, LeftTrigger = leftTrigger };
+    }
 
     [Fact]
     public void ALongComboRunsOnItsLastButtonAndNothingElseHappens() {
@@ -193,11 +194,12 @@ public class ComboTests {
     [InlineData("a+nope")]
     [InlineData("a+")]
     [InlineData("a+b+b+b+b+b+b+b+b+b+b+b+b+b+b+b+b")]
-    public void ImpossibleOnesAreRefused(string combo) =>
+    public void ImpossibleOnesAreRefused(string combo) {
         Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read(
                 """{"version":8,"model":"hybrid","combos":{"COMBO":"padshift:copy"}}""".Replace("COMBO", combo)
             )
         );
+    }
 
     [Fact]
     public void TheLargestProfileFitsInAFile() {

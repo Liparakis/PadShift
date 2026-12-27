@@ -11,25 +11,24 @@ public enum ClickResult {
 }
 
 /// <summary>
-/// Sends clicks. A click on a target the user jumped to is checked with the app first, because the
-/// target may have moved since it was read. A click placed by hand is sent at once.
+///     Sends clicks. A click on a target the user jumped to is checked with the app first, because the
+///     target may have moved since it was read. A click placed by hand is sent at once.
 /// </summary>
 public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabTimings timings) {
-    private PointerButton _waitingButton;
-    private bool _waiting;
     private bool _releaseWhenPressed;
+    private PointerButton _waitingButton;
     private double _waitingSince;
 
     /// <summary>True while the primary button is held on the desktop.</summary>
     public bool IsHeld { get; private set; }
 
-    public bool IsWaiting => _waiting;
+    public bool IsWaiting { get; private set; }
 
     public ClickResult Press(PointerButton button, Target? jumpedTo, double now) {
-        if (_waiting) return ClickResult.None;
+        if (IsWaiting) return ClickResult.None;
         if (jumpedTo is null) return Send(button);
         discovery.BeginCheck(jumpedTo);
-        _waiting = true;
+        IsWaiting = true;
         _waitingButton = button;
         _waitingSince = now;
         _releaseWhenPressed = false;
@@ -38,17 +37,17 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
 
     public void Release() {
         // A quick pull can end before the check does. The click still completes.
-        if (_waiting && _waitingButton == PointerButton.Primary) _releaseWhenPressed = true;
+        if (IsWaiting && _waitingButton == PointerButton.Primary) _releaseWhenPressed = true;
         else ReleaseHeld();
     }
 
     public ClickResult Update(double now, double timeoutSeconds) {
-        if (!_waiting) return ClickResult.None;
+        if (!IsWaiting) return ClickResult.None;
         var result = discovery.PollCheck();
         var expired = now - _waitingSince >= timeoutSeconds;
         if (result == CheckResult.Pending && !expired) return ClickResult.None;
 
-        _waiting = false;
+        IsWaiting = false;
         timings.Verification.Add((now - _waitingSince) * 1000);
         if (result != CheckResult.Confirmed) return ClickResult.Refused;
         Send(_waitingButton);
@@ -58,7 +57,7 @@ public sealed class ClickController(IDesktop desktop, IDiscovery discovery, LabT
 
     /// <summary>Drops any waiting click and releases the button. Safe to call at any time.</summary>
     public void Cancel() {
-        _waiting = false;
+        IsWaiting = false;
         ReleaseHeld();
     }
 

@@ -11,7 +11,9 @@ public class WindowManipulationTests {
     private readonly SessionHarness _lab = new();
 
     // On the title bar of the test window, which starts at 100, 100.
-    public WindowManipulationTests() => _lab.Desktop.PointerPosition = new Vector2(500, 110);
+    public WindowManipulationTests() {
+        _lab.Desktop.PointerPosition = new Vector2(500, 110);
+    }
 
     [Fact]
     public void EveryPressSnapsTheSameWindowAgain() {

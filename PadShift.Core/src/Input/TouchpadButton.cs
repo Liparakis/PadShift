@@ -1,8 +1,9 @@
 namespace PadShift.Core.Input;
 
 /// <summary>
-/// Turns the one press of a touchpad into a press of its left or right half, by where the finger is. A finger that slides
-/// on while it presses keeps the half it started on. Input thread only.
+///     Turns the one press of a touchpad into a press of its left or right half, by where the finger is. A finger that
+///     slides
+///     on while it presses keeps the half it started on. Input thread only.
 /// </summary>
 public sealed class TouchpadButton {
     private PadControl? _held;
@@ -22,11 +23,15 @@ public sealed class TouchpadButton {
     }
 
     // Profiles from before there were halves can use the touchpad as one button, and keep doing so.
-    private static bool HasOwnJob(ControlMap map) =>
-        map.RoleOf(PadControls.Touchpad) != PadControls.Touchpad || map.ActionOf(PadControls.Touchpad) is not null
-                                                                 || map.Gestures.Any(g =>
-                                                                     g.Gesture.Uses(PadControls.Touchpad)
-                                                                 ) || map.Combos.Any(c =>
-                                                                     c.Combo.Buttons.Contains(PadControls.Touchpad)
-                                                                 );
+    private static bool HasOwnJob(ControlMap map) {
+        return map.RoleOf(PadControls.Touchpad) != PadControls.Touchpad || map.ActionOf(PadControls.Touchpad) is not
+                                                                            null
+                                                                        || map.Gestures.Any(g =>
+                                                                            g.Gesture.Uses(PadControls.Touchpad)
+                                                                        ) || map.Combos.Any(c =>
+                                                                            c.Combo.Buttons.Contains(
+                                                                                PadControls.Touchpad
+                                                                            )
+                                                                        );
+    }
 }

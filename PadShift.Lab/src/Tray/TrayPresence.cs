@@ -14,11 +14,11 @@ internal sealed class TrayPresence : IDisposable {
     // Windows makes it as small as the taskbar needs.
     private const int PictureSize = 64;
     private readonly AppWindow _app;
-    private readonly Action _quit;
     private readonly TrayIcon _icon;
+    private readonly Action _quit;
+    private bool _hasExplained;
     private TrayMenu? _menu;
     private volatile Tuple<SessionState>? _shown;
-    private bool _hasExplained;
 
     /// <param name="app">An opened window.</param>
     /// <param name="quit">Ends PadShift.</param>
@@ -59,7 +59,9 @@ internal sealed class TrayPresence : IDisposable {
         );
     }
 
-    private static bool IsAwake(SessionState state) => state == SessionState.Running;
+    private static bool IsAwake(SessionState state) {
+        return state == SessionState.Running;
+    }
 
     private void OpenMenu(PixelPoint place) {
         _menu?.Close();

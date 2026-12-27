@@ -5,6 +5,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using PadShift.Core.Calibration;
 using PadShift.Platform.Windows.Native;
+using Vector = Avalonia.Vector;
 
 namespace PadShift.Lab.Calibration;
 
@@ -21,13 +22,17 @@ internal sealed class StickGauge : Control {
     // Tilts below this do not say how far the stick can go.
     private const float Round = 0.6f;
     private readonly float[] _reach = new float[Sectors];
-    private Vector2 _tilt;
     private float _rest;
     private double _restingSince = MonotonicClock.Now;
+    private Vector2 _tilt;
 
-    static StickGauge() => AffectsRender<StickGauge>(TextElement.ForegroundProperty);
+    static StickGauge() {
+        AffectsRender<StickGauge>(TextElement.ForegroundProperty);
+    }
 
-    public StickGauge() => (Width, Height) = (2 * Radius + 12, 2 * Radius + 12);
+    public StickGauge() {
+        (Width, Height) = (2 * Radius + 12, 2 * Radius + 12);
+    }
 
     public bool IsRested => MonotonicClock.Now - _restingSince >= RestSeconds;
     public bool IsRound => Array.TrueForAll(_reach, r => r >= Round);
@@ -60,10 +65,14 @@ internal sealed class StickGauge : Control {
             context.DrawLine(new Pen(ink, 5, lineCap: PenLineCap.Round), At(middle - 0.17), At(middle + 0.17));
         }
 
-        context.DrawEllipse(ink, null, center + new Avalonia.Vector(_tilt.X, _tilt.Y) * (Radius - 18), 13, 13);
-        Point At(double angle) => center + new Avalonia.Vector(Math.Cos(angle), Math.Sin(angle)) * Radius;
+        context.DrawEllipse(ink, null, center + new Vector(_tilt.X, _tilt.Y) * (Radius - 18), 13, 13);
+
+        Point At(double angle) {
+            return center + new Vector(Math.Cos(angle), Math.Sin(angle)) * Radius;
+        }
     }
 
-    private static int SectorOf(Vector2 tilt) =>
-        (int) Math.Round((Math.Atan2(tilt.Y, tilt.X) + Math.Tau) / (Math.Tau / Sectors)) % Sectors;
+    private static int SectorOf(Vector2 tilt) {
+        return (int) Math.Round((Math.Atan2(tilt.Y, tilt.X) + Math.Tau) / (Math.Tau / Sectors)) % Sectors;
+    }
 }

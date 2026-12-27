@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using PadShift.Core.Geometry;
 
@@ -5,6 +6,8 @@ namespace PadShift.Platform.Windows.Native;
 
 /// <summary>Windows functions used by this package. None of them waits for another process unless noted.</summary>
 internal static class Win32 {
+    public delegate bool EnumWindowsCallback(nint window, nint parameter);
+
     public const long WsCaption = 0xC00000;
     public const int GwlExStyle = -20;
     public const int GwlStyle = -16;
@@ -16,96 +19,7 @@ internal static class Win32 {
     public const uint GaRoot = 2;
     public const uint GaRootOwner = 3;
 
-    public delegate bool EnumWindowsCallback(nint window, nint parameter);
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Rect {
-        public int Left, Top, Right, Bottom;
-        public readonly PixelRect ToPixelRect() => new(Left, Top, Right, Bottom);
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Point {
-        public int X, Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Message {
-        public nint Window;
-        public uint Id;
-        public nint WParam, LParam;
-        public uint Time;
-        public Point Position;
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    public struct WindowClass {
-        public uint Style;
-        public nint Procedure;
-        public int ClassExtra, WindowExtra;
-        public nint Instance, Icon, Cursor, Background;
-        public string? Menu;
-        public string Name;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct MonitorInfo {
-        public int Size;
-        public Rect Monitor, Work;
-        public uint Flags;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct MouseInput {
-        public int X, Y;
-        public int Data;
-        public uint Flags, Time;
-        public nuint Extra;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct KeyInput {
-        public ushort Key, Scan;
-        public uint Flags, Time;
-        public nuint Extra;
-    }
-
-    [StructLayout(LayoutKind.Explicit)]
-    public struct InputData {
-        [FieldOffset(0)] public MouseInput Mouse;
-        [FieldOffset(0)] public KeyInput Key;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    public struct Input {
-        public uint Type;
-        public InputData Data;
-    }
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    public struct NotifyIconData {
-        public uint Size;
-        public nint Window;
-        public uint Id, Flags, Message;
-        public nint Icon;
-
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
-        public string Tip;
-
-        public uint State, StateMask;
-
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
-        public string? Info;
-
-        public uint Version;
-
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
-        public string? InfoTitle;
-
-        public uint InfoFlags;
-        public Guid Item;
-        public nint BalloonIcon;
-    }
+    private const int LongestTitle = 256;
 
     [DllImport("shell32", CharSet = CharSet.Unicode, EntryPoint = "Shell_NotifyIconW")]
     public static extern bool ShellNotifyIcon(uint action, ref NotifyIconData data);
@@ -304,8 +218,6 @@ internal static class Win32 {
         return GetWindowRect(window, out frame) ? frame.ToPixelRect() : default;
     }
 
-    private const int LongestTitle = 256;
-
     public static unsafe string ClassName(nint window) {
         const int longest = 128;
         var text = stackalloc char[longest];
@@ -325,10 +237,102 @@ internal static class Win32 {
 
     public static string ProcessName(uint process) {
         try {
-            using var found = System.Diagnostics.Process.GetProcessById((int) process);
+            using var found = Process.GetProcessById((int) process);
             return found.ProcessName.ToLowerInvariant();
         } catch (Exception e) when (e is ArgumentException or InvalidOperationException) {
             return "unknown";
         }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Rect {
+        public int Left, Top, Right, Bottom;
+
+        public readonly PixelRect ToPixelRect() {
+            return new PixelRect(Left, Top, Right, Bottom);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Point {
+        public int X, Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Message {
+        public nint Window;
+        public uint Id;
+        public nint WParam, LParam;
+        public uint Time;
+        public Point Position;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct WindowClass {
+        public uint Style;
+        public nint Procedure;
+        public int ClassExtra, WindowExtra;
+        public nint Instance, Icon, Cursor, Background;
+        public string? Menu;
+        public string Name;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MonitorInfo {
+        public int Size;
+        public Rect Monitor, Work;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct MouseInput {
+        public int X, Y;
+        public int Data;
+        public uint Flags, Time;
+        public nuint Extra;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct KeyInput {
+        public ushort Key, Scan;
+        public uint Flags, Time;
+        public nuint Extra;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    public struct InputData {
+        [FieldOffset(0)] public MouseInput Mouse;
+        [FieldOffset(0)] public KeyInput Key;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct Input {
+        public uint Type;
+        public InputData Data;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct NotifyIconData {
+        public uint Size;
+        public nint Window;
+        public uint Id, Flags, Message;
+        public nint Icon;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+        public string Tip;
+
+        public uint State, StateMask;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 256)]
+        public string? Info;
+
+        public uint Version;
+
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 64)]
+        public string? InfoTitle;
+
+        public uint InfoFlags;
+        public Guid Item;
+        public nint BalloonIcon;
     }
 }

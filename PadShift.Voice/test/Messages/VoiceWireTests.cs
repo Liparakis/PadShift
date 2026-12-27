@@ -21,23 +21,27 @@ public class VoiceWireTests {
     [InlineData("""{"Id":1,"Kind":"Format"}""")]
     [InlineData("""{"Id":1,"Kind":0}""")]
     [InlineData("""{"Id":1,"Kind":"Listen","Run":"calc"}""")]
-    public void AnythingElseIsRefused(string body) =>
+    public void AnythingElseIsRefused(string body) {
         Assert.Throws<InvalidDataException>(() =>
             VoiceWire.Read<VoiceRequest>(Frame(Encoding.UTF8.GetByteCount(body), body))
         );
+    }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
     [InlineData(int.MaxValue)]
     [InlineData(VoiceWire.LongestMessage + 1)]
-    public void AWrongLengthIsRefusedBeforeAnythingIsReserved(int length) =>
+    public void AWrongLengthIsRefusedBeforeAnythingIsReserved(int length) {
         Assert.Throws<InvalidDataException>(() => VoiceWire.Read<VoiceRequest>(Frame(length, "")));
+    }
 
     [Fact]
-    public void AMessageThatStopsHalfwayMeansTheOtherSideIsGone() =>
+    public void AMessageThatStopsHalfwayMeansTheOtherSideIsGone() {
         Assert.Null(VoiceWire.Read<VoiceRequest>(Frame(50, "{")));
+    }
 
-    private static MemoryStream Frame(int length, string body) =>
-        new([.. BitConverter.GetBytes(length), .. Encoding.UTF8.GetBytes(body)]);
+    private static MemoryStream Frame(int length, string body) {
+        return new MemoryStream([.. BitConverter.GetBytes(length), .. Encoding.UTF8.GetBytes(body)]);
+    }
 }

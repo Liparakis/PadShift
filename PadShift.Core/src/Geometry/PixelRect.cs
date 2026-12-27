@@ -10,26 +10,35 @@ public readonly record struct PixelRect(int Left, int Top, int Right, int Bottom
     public long Area => IsEmpty ? 0 : (long) Width * Height;
     public Vector2 Center => new((Left + Right) / 2f, (Top + Bottom) / 2f);
 
-    public bool Contains(Vector2 p) => p.X >= Left && p.X < Right && p.Y >= Top && p.Y < Bottom;
+    public bool Contains(Vector2 p) {
+        return p.X >= Left && p.X < Right && p.Y >= Top && p.Y < Bottom;
+    }
 
-    public PixelRect Offset(int dx, int dy) => new(Left + dx, Top + dy, Right + dx, Bottom + dy);
+    public PixelRect Offset(int dx, int dy) {
+        return new PixelRect(Left + dx, Top + dy, Right + dx, Bottom + dy);
+    }
 
-    public PixelRect Intersect(PixelRect other) => new(
-        Math.Max(Left, other.Left), Math.Max(Top, other.Top),
-        Math.Min(Right, other.Right), Math.Min(Bottom, other.Bottom)
-    );
+    public PixelRect Intersect(PixelRect other) {
+        return new PixelRect(
+            Math.Max(Left, other.Left), Math.Max(Top, other.Top),
+            Math.Min(Right, other.Right), Math.Min(Bottom, other.Bottom)
+        );
+    }
 
     /// <summary>Closest point inside the rectangle, which is the point itself when already inside.</summary>
-    public Vector2 Clamp(Vector2 p) => new(
-        Math.Clamp(p.X, Left, Math.Max(Left, Right - 1)),
-        Math.Clamp(p.Y, Top, Math.Max(Top, Bottom - 1))
-    );
+    public Vector2 Clamp(Vector2 p) {
+        return new Vector2(
+            Math.Clamp(p.X, Left, Math.Max(Left, Right - 1)),
+            Math.Clamp(p.Y, Top, Math.Max(Top, Bottom - 1))
+        );
+    }
 
-    public bool IsNear(PixelRect other, int tolerance) =>
-        Math.Abs(Left - other.Left) <= tolerance && Math.Abs(Top - other.Top) <= tolerance &&
-        Math.Abs(Right - other.Right) <= tolerance && Math.Abs(Bottom - other.Bottom) <= tolerance;
+    public bool IsNear(PixelRect other, int tolerance) {
+        return Math.Abs(Left - other.Left) <= tolerance && Math.Abs(Top - other.Top) <= tolerance &&
+               Math.Abs(Right - other.Right) <= tolerance && Math.Abs(Bottom - other.Bottom) <= tolerance;
+    }
 
-    /// <summary>Adds the parts of this rectangle that <paramref name="cover"/> does not hide.</summary>
+    /// <summary>Adds the parts of this rectangle that <paramref name="cover" /> does not hide.</summary>
     public void SubtractInto(PixelRect cover, ICollection<PixelRect> output) {
         var hidden = Intersect(cover);
         if (hidden.IsEmpty) {

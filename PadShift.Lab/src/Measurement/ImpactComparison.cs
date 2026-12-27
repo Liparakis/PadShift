@@ -6,15 +6,13 @@ using PadShift.Platform.Windows.Diagnostics;
 namespace PadShift.Lab.Measurement;
 
 /// <summary>
-/// Compares an app with discovery on and off while the user navigates in it. The two alternate, so
-/// that warm-up and other programs affect both equally.
+///     Compares an app with discovery on and off while the user navigates in it. The two alternate, so
+///     that warm-up and other programs affect both equally.
 /// </summary>
 internal sealed class ImpactComparison(LabSession session) {
     private const int Rounds = 5;
     private static readonly TimeSpan PhaseLength = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan Pause = TimeSpan.FromSeconds(1);
-
-    private sealed record Sample(AppImpact App, double OwnCpuMs);
 
     /// <summary>Runs on the UI thread and yields between phases. Always restores the original setting.</summary>
     public async Task<string> Run(long window, Action<string> progress, CancellationToken stop) {
@@ -53,8 +51,9 @@ internal sealed class ImpactComparison(LabSession session) {
         Row("PadShift processor time, ms", s => s.OwnCpuMs);
         return report.ToString();
 
-        void Row(string label, Func<Sample, double> value) =>
+        void Row(string label, Func<Sample, double> value) {
             report.Append($"{label}\n   off {Describe(without, value)}\n   on  {Describe(with, value)}\n");
+        }
     }
 
     private static string Describe(List<Sample> samples, Func<Sample, double> value) {
@@ -66,4 +65,6 @@ internal sealed class ImpactComparison(LabSession session) {
         using var self = Process.GetCurrentProcess();
         return self.TotalProcessorTime.TotalMilliseconds;
     }
+
+    private sealed record Sample(AppImpact App, double OwnCpuMs);
 }

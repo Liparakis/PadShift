@@ -4,7 +4,10 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Actions;
 
 /// <summary>Changes how loud one app is, like the volume mixer of Windows. May take a moment, so not for the input thread.</summary>
-/// <remarks>https://learn.microsoft.com/windows/win32/api/audiopolicy. Finds an app by its program name, since browsers play sound from a helper process.</remarks>
+/// <remarks>
+///     https://learn.microsoft.com/windows/win32/api/audiopolicy. Finds an app by its program name, since browsers
+///     play sound from a helper process.
+/// </remarks>
 internal static class AppVolume {
     /// <returns>The new volume from 0 to 1, or null when the app has no sound.</returns>
     public static float? Change(string app, float by) {
@@ -46,20 +49,26 @@ internal static class AppVolume {
     }
 
     // Methods that are not used only keep the order of the native interfaces.
-    [ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface ISessions {
         void GetAudioSessionControl();
         void GetSimpleAudioVolume();
         void GetSessionEnumerator(out ISessionList sessions);
     }
 
-    [ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface ISessionList {
         void GetCount(out int count);
         void GetSession(int index, [MarshalAs(UnmanagedType.IUnknown)] out object session);
     }
 
-    [ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface ISession {
         void GetState();
         void GetDisplayName();
@@ -77,7 +86,9 @@ internal static class AppVolume {
         int GetProcessId(out uint process);
     }
 
-    [ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IVolume {
         void SetMasterVolume(float level, nint context);
         void GetMasterVolume(out float level);

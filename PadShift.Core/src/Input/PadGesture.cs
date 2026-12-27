@@ -10,15 +10,19 @@ public readonly record struct PadGesture(GestureKind Kind, PadControl Control) {
     // Saved in files, so these names must never change.
     private static readonly string[] Kinds = ["hold", "double"];
 
-    public bool Uses(PadControl control) => Control == control;
-
-    /// <summary>The same gesture after some buttons got the place of others.</summary>
-    public PadGesture Moved(Func<PadControl, PadControl> to) => this with { Control = to(Control) };
-
     /// <summary>Such as "hold:x".</summary>
     public string Id => $"{Kinds[(int) Kind]}:{PadControls.IdOf(Control)}";
 
-    /// <summary>Reads an <see cref="Id"/>.</summary>
+    public bool Uses(PadControl control) {
+        return Control == control;
+    }
+
+    /// <summary>The same gesture after some buttons got the place of others.</summary>
+    public PadGesture Moved(Func<PadControl, PadControl> to) {
+        return this with { Control = to(Control) };
+    }
+
+    /// <summary>Reads an <see cref="Id" />.</summary>
     public static PadGesture? Find(string id) {
         var parts = id.Split(':');
         return parts.Length == 2 && Array.IndexOf(Kinds, parts[0]) is >= 0 and var kind &&

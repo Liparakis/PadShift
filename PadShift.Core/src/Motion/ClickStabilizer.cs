@@ -4,17 +4,17 @@ using PadShift.Core.Settings;
 namespace PadShift.Core.Motion;
 
 /// <summary>
-/// Holds the pointer still for a moment while the trigger is pulled, since pulling it can nudge the
-/// stick. A clear stick movement overrides the hold. A hold time of zero turns this off.
+///     Holds the pointer still for a moment while the trigger is pulled, since pulling it can nudge the
+///     stick. A clear stick movement overrides the hold. A hold time of zero turns this off.
 /// </summary>
 public sealed class ClickStabilizer {
     // Trigger travel that signals a pull has begun, before the click point is reached.
     private const double PullStart = 0.06;
+    private double _holdUntil;
 
     private bool _pulling;
-    private bool _wasDown;
-    private double _holdUntil;
     private Vector2 _stickAtStart;
+    private bool _wasDown;
 
     /// <summary>Returns true while pointer movement should be ignored.</summary>
     public bool Update(double trigger, bool isDown, Vector2 stick, double now, LabSettings settings) {

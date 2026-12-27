@@ -6,20 +6,22 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using PadShift.Platform.Windows.Desktop;
+using Vector = Avalonia.Vector;
 
 namespace PadShift.Lab.Shell;
 
 /// <summary>
-/// The user's wallpaper behind the window, blurred like frosted glass and in its true place. Windows only blurs when its
-/// transparency effects are on, and sharp shapes behind text are hard to look at. The picture stays in memory.
+///     The user's wallpaper behind the window, blurred like frosted glass and in its true place. Windows only blurs when
+///     its
+///     transparency effects are on, and sharp shapes behind text are hard to look at. The picture stays in memory.
 /// </summary>
 /// <remarks>UI thread only. Read again when the window is activated or reaches another display, so a rest costs nothing.</remarks>
 internal sealed class WallpaperView : Control {
     private const int BlurredWidth = 256, Radius = 7, Passes = 3;
     private readonly Window _window;
-    private (WallpaperPicture Picture, DateTime Written)? _source;
     private Bitmap? _blurred;
     private bool _isLoading;
+    private (WallpaperPicture Picture, DateTime Written)? _source;
 
     public WallpaperView(Window window) {
         _window = window;
@@ -80,7 +82,9 @@ internal sealed class WallpaperView : Control {
             }
         }
 
-        int At(int i) => line[Math.Clamp(i, 0, count - 1)];
+        int At(int i) {
+            return line[Math.Clamp(i, 0, count - 1)];
+        }
     }
 
     private bool Redraw() {
@@ -119,7 +123,7 @@ internal sealed class WallpaperView : Control {
     private static WriteableBitmap Blur(Bitmap picture) {
         var (width, height) = (picture.PixelSize.Width, picture.PixelSize.Height);
         var result = new WriteableBitmap(
-            picture.PixelSize, new Avalonia.Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul
+            picture.PixelSize, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul
         );
         using var target = result.Lock();
         picture.CopyPixels(new PixelRect(picture.PixelSize), target.Address, target.RowBytes * height, target.RowBytes);

@@ -2,13 +2,21 @@ using System.Runtime.InteropServices;
 
 namespace PadShift.Platform.Windows.Actions;
 
-/// <summary>The sound devices of Windows, through the Core Audio API: https://learn.microsoft.com/windows/win32/coreaudio/mmdevice-api.</summary>
+/// <summary>
+///     The sound devices of Windows, through the Core Audio API:
+///     https://learn.microsoft.com/windows/win32/coreaudio/mmdevice-api.
+/// </summary>
 internal static class AudioDevices {
     private const int Playback = 0, Capture = 1, Active = 1, InProcess = 1, ForMultimedia = 1;
     private const ushort TextType = 31;
 
-    public static List<IDevice> Microphones() => Connected(Capture);
-    public static List<IDevice> Speakers() => Connected(Playback);
+    public static List<IDevice> Microphones() {
+        return Connected(Capture);
+    }
+
+    public static List<IDevice> Speakers() {
+        return Connected(Playback);
+    }
 
     public static string IdOf(IDevice device) {
         device.GetId(out var id);
@@ -50,23 +58,28 @@ internal static class AudioDevices {
         return (T) opened;
     }
 
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
+    [DllImport("ole32")]
+    private static extern int PropVariantClear(ref PropertyValue value);
+
+    [ComImport]
+    [Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
     private class Devices;
 
-    [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDevices {
         void EnumAudioEndpoints(int flow, int states, out IDeviceList devices);
         void GetDefaultAudioEndpoint(int flow, int role, out IDevice device);
     }
 
-    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IDeviceList {
         void GetCount(out int count);
         void Item(int index, out IDevice device);
     }
-
-    [DllImport("ole32")]
-    private static extern int PropVariantClear(ref PropertyValue value);
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct PropertyKey {
@@ -81,14 +94,18 @@ internal static class AudioDevices {
         [FieldOffset(8)] public nint Data;
     }
 
-    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IProperties {
         void GetCount();
         void GetAt();
         void GetValue(in PropertyKey key, out PropertyValue value);
     }
 
-    [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport]
+    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IDevice {
         void Activate(
             in Guid type,

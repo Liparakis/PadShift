@@ -1,44 +1,52 @@
 using System.Text;
+using PadShift.Platform.Windows.Voice.Listening;
 
 namespace PadShift.Platform.Windows.Voice.Engines;
 
-/// <summary>NVIDIA Parakeet TDT 0.6b v3. Its encoder listens to everything at once and does nearly all the work, on the processor or a graphics card. Then the words are read off step by step, always on the processor.</summary>
-/// <remarks>Chosen by comparison, see <c>docs/VOICE.md</c>. Its buffers are made once and cleared after use, since they hold speech.</remarks>
+/// <summary>
+///     NVIDIA Parakeet TDT 0.6b v3. Its encoder listens to everything at once and does nearly all the work, on the
+///     processor or a graphics card. Then the words are read off step by step, always on the processor.
+/// </summary>
+/// <remarks>
+///     Chosen by comparison, see <c>docs/VOICE.md</c>. Its buffers are made once and cleared after use, since they
+///     hold speech.
+/// </remarks>
 internal sealed unsafe class ParakeetEngine : ISpeechEngine {
     private const int EncoderSize = 1024, StateSize = 640, StateLayers = 2, Jumps = 5;
 
     // As in the training of the model. Without it the same moment could be read forever.
     private const int MostTokensAtOnce = 5;
-    private const int WarmUpSamples = Listening.VoiceSession.Rate / 4;
+    private const int WarmUpSamples = VoiceSession.Rate / 4;
     private const string Prepared = "prepared", Graphics = "graphics", Tokens = "tokens.txt", Card = "card.txt";
     private static readonly string[] Parts = ["encoder", "decoder", "joiner"];
 
     // A graphics card has to set itself up again for each new length, which takes longer than the work. So there are
     // only these, in frames.
     private static readonly int[] LengthsOnGraphicsCard =
-        [1000, 2000, SpeechFeatures.FramesOf(Listening.VoiceSession.LongestParts * Listening.VoiceSession.PartSamples)];
+        [1000, 2000, SpeechFeatures.FramesOf(VoiceSession.LongestParts * VoiceSession.PartSamples)];
 
-    private readonly bool _usesGraphicsCard;
-
-    // The rest always uses the one of the processor.
-    private readonly OnnxRuntime _runtime = OnnxRuntime.Processor, _encoderRuntime;
+    private readonly OnnxModel _decoder, _joiner;
 
     // Null only when opening it failed.
     private readonly OnnxModel? _encoder;
-    private readonly OnnxModel _decoder, _joiner;
-    private readonly string[] _tokens;
     private readonly SpeechFeatures _features = new();
 
     private readonly float[] _heard = new float[SpeechFeatures.Bands *
                                                 SpeechFeatures.FramesOf(
-                                                    Listening.VoiceSession.LongestParts *
-                                                    Listening.VoiceSession.PartSamples
+                                                    VoiceSession.LongestParts *
+                                                    VoiceSession.PartSamples
                                                 )];
 
     private readonly float[] _moment = new float[EncoderSize], _start = new float[StateLayers * StateSize];
-    private readonly StringBuilder _text = new();
 
-    /// <param name="models">Where <see cref="Prepare"/> put its files.</param>
+    // The rest always uses the one of the processor.
+    private readonly OnnxRuntime _runtime = OnnxRuntime.Processor, _encoderRuntime;
+    private readonly StringBuilder _text = new();
+    private readonly string[] _tokens;
+
+    private readonly bool _usesGraphicsCard;
+
+    /// <param name="models">Where <see cref="Prepare" /> put its files.</param>
     /// <exception cref="FileNotFoundException">There are none.</exception>
     /// <exception cref="GraphicsCardException">It should be used, but cannot.</exception>
     public ParakeetEngine(string models) {
@@ -74,33 +82,6 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine {
         }
     }
 
-    public static bool UsesGraphicsCard(string models) => File.Exists(Path.Combine(models, Graphics, Card));
-
-    /// <summary>Makes a second encoder, for graphics cards, unless there is one, and tries it on this card. From then on it is used. Deleting its folder ends that.</summary>
-    /// <param name="card">See <see cref="GraphicsCard.Id"/>.</param>
-    /// <exception cref="GraphicsCardException">It does not work here. Then the folder has to be deleted, as after a driver that ended the whole program.</exception>
-    public static void PrepareGraphicsCard(string models, string card) {
-        var (unfinished, finished) = (Path.Combine(models, Graphics + ".part"), Path.Combine(models, Graphics));
-        if (!UsesGraphicsCard(models)) {
-            MakeFolder(unfinished, finished);
-            GraphicsModel.Convert(PathOf(Path.Combine(models, Prepared), 0), PathOf(unfinished, 0));
-            Directory.Move(unfinished, finished);
-        }
-
-        File.WriteAllText(Path.Combine(finished, Card), card);
-        new ParakeetEngine(models).Dispose();
-    }
-
-    /// <summary>Makes what was downloaded ready for this processor. Needed once. A folder that is complete appears at the end, or none.</summary>
-    public static void Prepare(string downloaded, string models) {
-        var (unfinished, finished) = (Path.Combine(models, Prepared + ".part"), Path.Combine(models, Prepared));
-        MakeFolder(unfinished, finished);
-        for (var i = 0; i < Parts.Length; i++)
-            OnnxModel.Prepare(Path.Combine(downloaded, Parts[i] + ".int8.onnx"), PathOf(unfinished, i));
-        File.Copy(Path.Combine(downloaded, Tokens), Path.Combine(unfinished, Tokens));
-        Directory.Move(unfinished, finished);
-    }
-
     public string Transcribe(ReadOnlySpan<float> sound) {
         var frames = SpeechFeatures.FramesOf(sound.Length);
         if (frames == 0) return "";
@@ -130,11 +111,51 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine {
         _joiner.Dispose();
     }
 
+    public static bool UsesGraphicsCard(string models) {
+        return File.Exists(Path.Combine(models, Graphics, Card));
+    }
+
+    /// <summary>
+    ///     Makes a second encoder, for graphics cards, unless there is one, and tries it on this card. From then on it is
+    ///     used. Deleting its folder ends that.
+    /// </summary>
+    /// <param name="card">See <see cref="GraphicsCard.Id" />.</param>
+    /// <exception cref="GraphicsCardException">
+    ///     It does not work here. Then the folder has to be deleted, as after a driver
+    ///     that ended the whole program.
+    /// </exception>
+    public static void PrepareGraphicsCard(string models, string card) {
+        var (unfinished, finished) = (Path.Combine(models, Graphics + ".part"), Path.Combine(models, Graphics));
+        if (!UsesGraphicsCard(models)) {
+            MakeFolder(unfinished, finished);
+            GraphicsModel.Convert(PathOf(Path.Combine(models, Prepared), 0), PathOf(unfinished, 0));
+            Directory.Move(unfinished, finished);
+        }
+
+        File.WriteAllText(Path.Combine(finished, Card), card);
+        new ParakeetEngine(models).Dispose();
+    }
+
+    /// <summary>
+    ///     Makes what was downloaded ready for this processor. Needed once. A folder that is complete appears at the end,
+    ///     or none.
+    /// </summary>
+    public static void Prepare(string downloaded, string models) {
+        var (unfinished, finished) = (Path.Combine(models, Prepared + ".part"), Path.Combine(models, Prepared));
+        MakeFolder(unfinished, finished);
+        for (var i = 0; i < Parts.Length; i++)
+            OnnxModel.Prepare(Path.Combine(downloaded, Parts[i] + ".int8.onnx"), PathOf(unfinished, i));
+        File.Copy(Path.Combine(downloaded, Tokens), Path.Combine(unfinished, Tokens));
+        Directory.Move(unfinished, finished);
+    }
+
     // An earlier try may have ended halfway.
     private static void MakeFolder(string unfinished, string finished) {
-        foreach (var old in (string[]) [unfinished, finished])
+        foreach (var old in (string[]) [unfinished, finished]) {
             if (Directory.Exists(old))
-                Directory.Delete(old, recursive: true);
+                Directory.Delete(old, true);
+        }
+
         Directory.CreateDirectory(unfinished);
     }
 
@@ -154,7 +175,9 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine {
         }
     }
 
-    private static string PathOf(string folder, int part) => Path.Combine(folder, Parts[part] + ".onnx");
+    private static string PathOf(string folder, int part) {
+        return Path.Combine(folder, Parts[part] + ".onnx");
+    }
 
     private void Encode(int frames, int width, Span<nint> outputs) {
         long length = frames;
@@ -230,9 +253,11 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine {
 
     private static int LargestOf(ReadOnlySpan<float> scores) {
         var largest = 0;
-        for (var i = 1; i < scores.Length; i++)
+        for (var i = 1; i < scores.Length; i++) {
             if (scores[i] > scores[largest])
                 largest = i;
+        }
+
         return largest;
     }
 

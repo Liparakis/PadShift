@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
@@ -10,22 +11,28 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Makes a custom action: first its kind, then what it does, then its name.</summary>
 /// <param name="slot">Where the new action is wanted.</param>
-internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Screen(app) {
+internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Screen(app) {
     private readonly TextBlock _note = Text("", 16);
 
     public override string Title => Texts.Of("new_action.make_your_own_action");
     public override string FirstFocus => "kind:" + ActionKind.Keys;
 
-    public override void Back() => slot.Back();
+    private static string Script => ActionIcons.PathOf(BuiltInActions.DeveloperView);
 
-    public static string NameOf(ActionKind kind) => kind switch {
-        ActionKind.Keys => Texts.Of("new_action.shortcut"),
-        ActionKind.Open => Texts.Of("new_action.opens_something"),
-        ActionKind.Sequence => Texts.Of("new_action.several_in_a_row"),
-        ActionKind.Cmd => Texts.Of("new_action.cmd_script"),
-        ActionKind.Bash => Texts.Of("new_action.bash_script"),
-        _ => Texts.Of("new_action.c_script"),
-    };
+    public override void Back() {
+        slot.Back();
+    }
+
+    public static string NameOf(ActionKind kind) {
+        return kind switch {
+            ActionKind.Keys => Texts.Of("new_action.shortcut"),
+            ActionKind.Open => Texts.Of("new_action.opens_something"),
+            ActionKind.Sequence => Texts.Of("new_action.several_in_a_row"),
+            ActionKind.Cmd => Texts.Of("new_action.cmd_script"),
+            ActionKind.Bash => Texts.Of("new_action.bash_script"),
+            _ => Texts.Of("new_action.c_script")
+        };
+    }
 
     public override Control Build() {
         (_note.Parent as Panel)?.Children.Remove(_note);
@@ -59,7 +66,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
                 () => AskName(ActionKind.CSharp, "", Texts.Of("new_action.my_script"))
             )
         );
-        if (!slot.IsStep)
+        if (!slot.IsStep) {
             kinds.Children.Insert(
                 1,
                 Kind(
@@ -67,23 +74,27 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
                     Texts.Of("new_action.such_as_copy_last_window"), () => App.Open(new SequenceDialog(App, slot))
                 )
             );
+        }
+
         return Column(14, BindingBoard.Header(slot, Title), kinds, _note);
     }
 
-    private static string Script => ActionIcons.PathOf(BuiltInActions.DeveloperView);
+    private ActionButton Kind(ActionKind kind, string icon, string name, string detail, Action press) {
+        return Row(kind.ToString(), icon, name, detail, press);
+    }
 
-    private ActionButton Kind(ActionKind kind, string icon, string name, string detail, Action press) =>
-        Row(kind.ToString(), icon, name, detail, press);
-
-    private ActionButton Row(string id, string icon, string name, string detail, Action press) =>
-        Choice(
+    private ActionButton Row(string id, string icon, string name, string detail, Action press) {
+        return Choice(
             "kind:" + id, Row(12, new IconView(icon, 22), Text(name, 18), Text(detail, 15, Theme.Quiet)), false, press,
             $"{name}. {detail}"
         );
+    }
 
-    private void Finish(string keys) => AskName(ActionKind.Keys, keys, KeyText.Show(keys));
+    private void Finish(string keys) {
+        AskName(ActionKind.Keys, keys, KeyText.Show(keys));
+    }
 
-    private void AskName(ActionKind kind, string target, string suggestion) =>
+    private void AskName(ActionKind kind, string target, string suggestion) {
         App.Open(
             new NameDialog(
                 App, Texts.Of("common.name_your_action"), UserActions.Shorten(suggestion), UserActions.NameProblem,
@@ -95,6 +106,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
                 }, () => App.Open(new NewActionDialog(App, slot)), Texts.Of("new_action.for", slot.Title)
             )
         );
+    }
 
     private async Task PickFile() {
         if (await App.StorageProvider.OpenFilePickerAsync(
@@ -124,7 +136,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Shell.Sc
         try {
             await action();
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException
-                                        or System.Runtime.InteropServices.ExternalException or TimeoutException) {
+                                        or ExternalException or TimeoutException) {
             _note.Text = e.Message;
         }
     }

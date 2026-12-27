@@ -5,17 +5,23 @@ using PadShift.Platform.Windows.Updates;
 namespace PadShift.Lab.Tests.Updates;
 
 public sealed class UpdateChoiceTests : IDisposable {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "padshift-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _problems = [];
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "padshift-" + Guid.NewGuid().ToString("N"));
 
-    public UpdateChoiceTests() => Directory.CreateDirectory(_root);
+    public UpdateChoiceTests() {
+        Directory.CreateDirectory(_root);
+    }
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
 
     [Fact]
-    public void NobodyIsUpdatedWithoutAskingForIt() => Assert.Equal(
-        UpdateChannel.Off, new LabFolder(_root).LoadUpdates(_problems)
-    );
+    public void NobodyIsUpdatedWithoutAskingForIt() {
+        Assert.Equal(
+            UpdateChannel.Off, new LabFolder(_root).LoadUpdates(_problems)
+        );
+    }
 
     [Fact]
     public void TheChoiceIsKeptBesideTheTheme() {

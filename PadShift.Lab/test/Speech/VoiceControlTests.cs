@@ -7,10 +7,10 @@ using PadShift.Voice.Messages;
 namespace PadShift.Lab.Tests.Speech;
 
 public class VoiceControlTests {
-    private readonly SessionHarness _lab = new();
-    private readonly List<VoiceRequest> _sent = [];
-    private readonly List<string> _ran = [];
     private readonly List<CustomAction> _custom = [];
+    private readonly SessionHarness _lab = new();
+    private readonly List<string> _ran = [];
+    private readonly List<VoiceRequest> _sent = [];
     private readonly VoiceControl _voice;
     private double _now;
 
@@ -41,8 +41,9 @@ public class VoiceControlTests {
         _lab.Idle();
     }
 
-    private void Answer(VoiceEventKind kind, string text = "", VoiceProblem problem = VoiceProblem.None) =>
+    private void Answer(VoiceEventKind kind, string text = "", VoiceProblem problem = VoiceProblem.None) {
         _voice.Receive(new VoiceEvent(_sent[^1].Id, kind, text, problem));
+    }
 
     [Fact]
     public void LettingGoFinishesAndATapWaitsForSilence() {
@@ -50,7 +51,7 @@ public class VoiceControlTests {
         Assert.Equal([VoiceRequestKind.Listen, VoiceRequestKind.Finish], Kinds);
         Answer(VoiceEventKind.Final, "x");
         _sent.Clear();
-        Press(true, seconds: 0.1);
+        Press(true, 0.1);
         Assert.Equal([VoiceRequestKind.Listen, VoiceRequestKind.FinishAfterSilence], Kinds);
     }
 

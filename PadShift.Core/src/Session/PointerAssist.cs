@@ -9,8 +9,8 @@ namespace PadShift.Core.Session;
 
 /// <summary>Knows which item the pointer is on, and helps it there with the magnet and by slowing down. Input thread only.</summary>
 internal sealed class PointerAssist(IDiscovery discovery, HabitTracker habits) {
-    private readonly Magnet _magnet = new();
     private readonly HoverFinder _hover = new();
+    private readonly Magnet _magnet = new();
 
     /// <summary>What the pointer is on or near, which can be a title bar.</summary>
     public Target? Nearby { get; private set; }
@@ -18,7 +18,9 @@ internal sealed class PointerAssist(IDiscovery discovery, HabitTracker habits) {
     /// <summary>The same without title bars, which are no items.</summary>
     public Target? Item => TitleBar.Is(Nearby) ? null : Nearby;
 
-    public void Forget() => Nearby = null;
+    public void Forget() {
+        Nearby = null;
+    }
 
     /// <param name="abilities">What helps with items of apps.</param>
     /// <param name="practice">Takes the place of the items during a calibration.</param>
@@ -41,11 +43,12 @@ internal sealed class PointerAssist(IDiscovery discovery, HabitTracker habits) {
 
         // Once reading has stopped, what was read is too old to say what the pointer has moved onto.
         if (abilities == Abilities.None) Nearby = null;
-        else if (idle < settings.DiscoveryIdleSeconds)
+        else if (idle < settings.DiscoveryIdleSeconds) {
             Nearby = _hover.Find(
                 discovery.Current, pointer, isHelped ? settings.MagnetRadius : 0, settings.WindowHandleHeight
             );
-        else if (Nearby?.Visible.Contains(pointer) != true) Nearby = null;
+        } else if (Nearby?.Visible.Contains(pointer) != true) Nearby = null;
+
         var strength = habits.Follow(discovery.Current, Item, pointer, stick != Vector2.Zero && mayLearn, seconds);
         if (!isHelped) return velocity;
         var near = practice is null ? Item : practice.Near(pointer, settings.MagnetRadius);

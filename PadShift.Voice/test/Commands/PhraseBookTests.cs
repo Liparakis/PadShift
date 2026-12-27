@@ -16,11 +16,14 @@ public class PhraseBookTests {
     [InlineData("Go", null)] // Stands for two things.
     [InlineData("", null)]
     [InlineData("...", null)]
-    public void OnlyAWholePhraseWithOneMeaningCounts(string spoken, string? expected) =>
+    public void OnlyAWholePhraseWithOneMeaningCounts(string spoken, string? expected) {
         Assert.Equal(expected, Book.Find(spoken));
+    }
 
     [Fact]
-    public void TheSameMeaningTwiceIsStillOneMeaning() => Assert.Equal(
-        "a", new PhraseBook([("Copy", "a"), ("copy", "a")]).Find("copy")
-    );
+    public void TheSameMeaningTwiceIsStillOneMeaning() {
+        Assert.Equal(
+            "a", new PhraseBook([("Copy", "a"), ("copy", "a")]).Find("copy")
+        );
+    }
 }

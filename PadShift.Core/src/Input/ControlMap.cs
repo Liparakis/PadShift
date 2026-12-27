@@ -3,7 +3,10 @@ using PadShift.Core.Actions;
 namespace PadShift.Core.Input;
 
 /// <summary>A control named by its place on an Xbox controller. Its number is never saved.</summary>
-/// <remarks>Any number of extra buttons follows after <see cref="Extra1"/>, see <see cref="PadControls.Extra"/>. They come last, since <see cref="ControlMap"/> finds the first control with a role.</remarks>
+/// <remarks>
+///     Any number of extra buttons follows after <see cref="Extra1" />, see <see cref="PadControls.Extra" />. They
+///     come last, since <see cref="ControlMap" /> finds the first control with a role.
+/// </remarks>
 public enum PadControl {
     A,
     B,
@@ -36,21 +39,27 @@ public enum PadControl {
     RightPaddle1,
     LeftPaddle2,
     RightPaddle2,
-    Extra1,
+    Extra1
 }
 
 /// <summary>
-/// Which control plays which role. A role is named after the control that has it by default, so
-/// <see cref="PadControl.A"/> as a role means what A does until it is remapped.
+///     Which control plays which role. A role is named after the control that has it by default, so
+///     <see cref="PadControl.A" /> as a role means what A does until it is remapped.
 /// </summary>
 /// <remarks>
-/// Roles are only ever swapped between controls of the same kind. Every role therefore always has
-/// exactly one control, and nothing can become unreachable. Extra buttons are the exception: each
-/// repeats the role of another button, or has its own, which does nothing. A direction's role is a
-/// direction of the same stick or D-pad. A button can also run a custom action. It keeps its role
-/// underneath, so taking the action away brings everything back. Immutable, with value equality.
+///     Roles are only ever swapped between controls of the same kind. Every role therefore always has
+///     exactly one control, and nothing can become unreachable. Extra buttons are the exception: each
+///     repeats the role of another button, or has its own, which does nothing. A direction's role is a
+///     direction of the same stick or D-pad. A button can also run a custom action. It keeps its role
+///     underneath, so taking the action away brings everything back. Immutable, with value equality.
 /// </remarks>
 public sealed class ControlMap : IEquatable<ControlMap> {
+    /// <summary>More than anyone can remember. It bounds the work for a profile from outside.</summary>
+    public const int MostGestures = 256;
+
+    /// <summary>Together with <see cref="PadCombo.Longest" />, it keeps a profile small enough to be read again.</summary>
+    public const int MostCombos = 500;
+
     private static readonly PadControl[][] Kinds = [
         [PadControl.A, PadControl.B, PadControl.X, PadControl.Y],
         [PadControl.LeftBumper, PadControl.RightBumper],
@@ -60,7 +69,7 @@ public sealed class ControlMap : IEquatable<ControlMap> {
         [PadControl.LeftStickUp, PadControl.LeftStickDown, PadControl.LeftStickLeft, PadControl.LeftStickRight],
         [PadControl.RightStickUp, PadControl.RightStickDown, PadControl.RightStickLeft, PadControl.RightStickRight],
         [PadControl.DPadUp, PadControl.DPadDown, PadControl.DPadLeft, PadControl.DPadRight],
-        [PadControl.LeftStickClick], [PadControl.RightStickClick],
+        [PadControl.LeftStickClick], [PadControl.RightStickClick]
     ];
 
     private readonly PadControl[] _roles;
@@ -93,12 +102,6 @@ public sealed class ControlMap : IEquatable<ControlMap> {
 
     public static ControlMap Default { get; } = new([.. PadControls.All], [], [], []);
 
-    /// <summary>More than anyone can remember. It bounds the work for a profile from outside.</summary>
-    public const int MostGestures = 256;
-
-    /// <summary>Together with <see cref="PadCombo.Longest"/>, it keeps a profile small enough to be read again.</summary>
-    public const int MostCombos = 500;
-
     /// <summary>The actions of holds and double taps.</summary>
     public IReadOnlyList<(PadGesture Gesture, string Action)> Gestures { get; }
 
@@ -119,19 +122,33 @@ public sealed class ControlMap : IEquatable<ControlMap> {
         PadControl.A, PadControl.B, PadControl.X, PadControl.Y, PadControl.LeftBumper, PadControl.RightBumper,
         PadControl.LeftTrigger, PadControl.RightTrigger,
         PadControl.View, PadControl.Menu, PadControl.LeftStickClick, PadControl.RightStickClick,
-        PadControl.DPadUp, PadControl.DPadDown, PadControl.DPadLeft, PadControl.DPadRight,
+        PadControl.DPadUp, PadControl.DPadDown, PadControl.DPadLeft, PadControl.DPadRight
     ];
 
-    /// <summary>The controls a role can move between, including its own. Not for extra buttons.</summary>
-    public static IReadOnlyList<PadControl> SameKind(PadControl control) => Kinds.First(k => k.Contains(control));
+    public bool Equals(ControlMap? other) {
+        return ReferenceEquals(this, other) ||
+               (other is not null && _roles.AsSpan().SequenceEqual(other._roles) &&
+                Actions.SequenceEqual(other.Actions) &&
+                Gestures.SequenceEqual(other.Gestures) &&
+                Combos.SequenceEqual(other.Combos));
+    }
 
-    private static bool CanTake(PadControl control, PadControl role) =>
-        PadControls.IsExtra(control) ? role == control || ExtraRoles.Contains(role) : SameKind(control).Contains(role);
+    /// <summary>The controls a role can move between, including its own. Not for extra buttons.</summary>
+    public static IReadOnlyList<PadControl> SameKind(PadControl control) {
+        return Kinds.First(k => k.Contains(control));
+    }
+
+    private static bool CanTake(PadControl control, PadControl role) {
+        return PadControls.IsExtra(control)
+            ? role == control || ExtraRoles.Contains(role)
+            : SameKind(control).Contains(role);
+    }
 
     /// <summary>Whether a control can run a custom action. A stick and a whole D-pad cannot, since they are not pressed.</summary>
-    public static bool CanRun(PadControl control) =>
-        control is not (PadControl.LeftStick or PadControl.RightStick or PadControl.DPad
-            or (>= PadControl.LeftStickUp and <= PadControl.RightStickRight));
+    public static bool CanRun(PadControl control) {
+        return control is not (PadControl.LeftStick or PadControl.RightStick or PadControl.DPad
+            or >= PadControl.LeftStickUp and <= PadControl.RightStickRight);
+    }
 
     public string? ActionOf(PadControl control) {
         foreach (var (from, action) in Actions) {
@@ -141,43 +158,59 @@ public sealed class ControlMap : IEquatable<ControlMap> {
         return null;
     }
 
-    /// <summary>What holding a control does when its hold has no action of the user, see <see cref="UsualHolds"/>.</summary>
-    public string? UsualHoldOf(PadControl control) => UsualHolds.Of(JobOf(control));
-
-    /// <summary>The role a control plays in the end. Differs from <see cref="RoleOf"/> for a stick click, which goes along when the sticks are swapped,
-    /// and for the halves of a touchpad, which click and right-click like on a laptop until they get another role.</summary>
-    public PadControl JobOf(PadControl control) => control switch {
-        PadControl.LeftStickClick when RoleOf(PadControl.LeftStick) == PadControl.RightStick => PadControl
-            .RightStickClick,
-        PadControl.RightStickClick when RoleOf(PadControl.RightStick) == PadControl.LeftStick => PadControl
-            .LeftStickClick,
-        _ when RoleOf(control) == control && PadControls.IsTouchpadHalf(control) => control == PadControls.TouchpadLeft
-            ? PadControl.A
-            : PadControl.X,
-        _ => RoleOf(control),
-    };
-
-    public string? ActionOf(PadGesture gesture) => Gestures.FirstOrDefault(g => g.Gesture == gesture).Action;
+    /// <summary>What holding a control does when its hold has no action of the user, see <see cref="UsualHolds" />.</summary>
+    public string? UsualHoldOf(PadControl control) {
+        return UsualHolds.Of(JobOf(control));
+    }
 
     /// <summary>
-    /// Whether a control can have a kind of gesture. LB, wherever it is, only has the double tap, since holding it controls
-    /// windows at once. An extra button that repeats it can have all, since it only gets the role when it was no gesture.
+    ///     The role a control plays in the end. Differs from <see cref="RoleOf" /> for a stick click, which goes along when
+    ///     the sticks are swapped,
+    ///     and for the halves of a touchpad, which click and right-click like on a laptop until they get another role.
     /// </summary>
-    public bool Allows(PadControl control, GestureKind kind) =>
-        CanRun(control) && (kind == GestureKind.DoubleTap || !IsWindowButton(control));
+    public PadControl JobOf(PadControl control) {
+        return control switch {
+            PadControl.LeftStickClick when RoleOf(PadControl.LeftStick) == PadControl.RightStick => PadControl
+                .RightStickClick,
+            PadControl.RightStickClick when RoleOf(PadControl.RightStick) == PadControl.LeftStick => PadControl
+                .LeftStickClick,
+            _ when RoleOf(control) == control && PadControls.IsTouchpadHalf(control) => control ==
+                PadControls.TouchpadLeft
+                    ? PadControl.A
+                    : PadControl.X,
+            _ => RoleOf(control)
+        };
+    }
 
-    private bool IsWindowButton(PadControl control) =>
-        RoleOf(control) == PadControl.LeftBumper && !PadControls.IsExtra(control);
+    public string? ActionOf(PadGesture gesture) {
+        return Gestures.FirstOrDefault(g => g.Gesture == gesture).Action;
+    }
+
+    /// <summary>
+    ///     Whether a control can have a kind of gesture. LB, wherever it is, only has the double tap, since holding it
+    ///     controls
+    ///     windows at once. An extra button that repeats it can have all, since it only gets the role when it was no gesture.
+    /// </summary>
+    public bool Allows(PadControl control, GestureKind kind) {
+        return CanRun(control) && (kind == GestureKind.DoubleTap || !IsWindowButton(control));
+    }
+
+    private bool IsWindowButton(PadControl control) {
+        return RoleOf(control) == PadControl.LeftBumper && !PadControls.IsExtra(control);
+    }
 
     /// <summary>Whether pressing a control does nothing until it is let go or held, because it has two jobs of its own.</summary>
-    internal bool IsLate(PadControl control) =>
-        !PadControls.IsExtra(control) &&
-        RoleOf(control) is PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu;
+    internal bool IsLate(PadControl control) {
+        return !PadControls.IsExtra(control) &&
+               RoleOf(control) is PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu;
+    }
 
-    public string? ActionOf(PadCombo combo) => Combos.FirstOrDefault(c => c.Combo.Equals(combo)).Action;
+    public string? ActionOf(PadCombo combo) {
+        return Combos.FirstOrDefault(c => c.Combo.Equals(combo)).Action;
+    }
 
     /// <summary>Gives a combo an action, or takes the combo away when the action is null.</summary>
-    /// <returns>The same map when there are <see cref="MostCombos"/> already.</returns>
+    /// <returns>The same map when there are <see cref="MostCombos" /> already.</returns>
     public ControlMap WithCombo(PadCombo combo, string? action) {
         var others = Combos.Where(c => !c.Combo.Equals(combo)).ToList();
         if (action is not null && others.Count == MostCombos) return this;
@@ -185,12 +218,14 @@ public sealed class ControlMap : IEquatable<ControlMap> {
     }
 
     /// <summary>Takes away every combo that starts with a control.</summary>
-    public ControlMap WithoutCombos(PadControl starter) => new(
-        _roles, Actions, Gestures, Combos.Where(c => c.Combo.Starter != starter)
-    );
+    public ControlMap WithoutCombos(PadControl starter) {
+        return new ControlMap(
+            _roles, Actions, Gestures, Combos.Where(c => c.Combo.Starter != starter)
+        );
+    }
 
     /// <summary>Gives a gesture an action, or takes it away when the action is null.</summary>
-    /// <returns>The same map when there are <see cref="MostGestures"/> already.</returns>
+    /// <returns>The same map when there are <see cref="MostGestures" /> already.</returns>
     public ControlMap WithGesture(PadGesture gesture, string? action) {
         if (!Allows(gesture.Control, gesture.Kind))
             throw new ArgumentException($"{gesture.Id} is not possible.", nameof(gesture));
@@ -206,23 +241,33 @@ public sealed class ControlMap : IEquatable<ControlMap> {
         return new ControlMap(_roles, action is null ? others : others.Append((control, action)), Gestures, Combos);
     }
 
-    /// <summary>Whether a control runs the same actions in another map: when pressed, in gestures, and in the combos it starts.</summary>
-    public bool RunsTheSame(PadControl control, ControlMap other) => ActionOf(control) == other.ActionOf(control)
-                                                                     && Gestures.Where(g => g.Gesture.Control == control
-                                                                     ).SequenceEqual(
-                                                                         other.Gestures.Where(g =>
-                                                                             g.Gesture.Control == control
-                                                                         )
-                                                                     )
-                                                                     && Combos.Where(c => c.Combo.Starter == control)
-                                                                              .SequenceEqual(
-                                                                                  other.Combos.Where(c =>
-                                                                                      c.Combo.Starter == control
-                                                                                  )
-                                                                              );
+    /// <summary>
+    ///     Whether a control runs the same actions in another map: when pressed, in gestures, and in the combos it
+    ///     starts.
+    /// </summary>
+    public bool RunsTheSame(PadControl control, ControlMap other) {
+        return ActionOf(control) == other.ActionOf(control)
+               && Gestures.Where(g => g.Gesture.Control == control
+               ).SequenceEqual(
+                   other.Gestures.Where(g =>
+                       g.Gesture.Control == control
+                   )
+               )
+               && Combos.Where(c => c.Combo.Starter == control)
+                        .SequenceEqual(
+                            other.Combos.Where(c =>
+                                c.Combo.Starter == control
+                            )
+                        );
+    }
 
-    public PadControl RoleOf(PadControl control) => _roles[(int) control];
-    public PadControl ControlFor(PadControl role) => (PadControl) Array.IndexOf(_roles, role);
+    public PadControl RoleOf(PadControl control) {
+        return _roles[(int) control];
+    }
+
+    public PadControl ControlFor(PadControl role) {
+        return (PadControl) Array.IndexOf(_roles, role);
+    }
 
     /// <summary>Builds a map from changed controls only, or returns null when a role is missing, doubled, or of another kind.</summary>
     public static ControlMap? FromChanges(
@@ -249,8 +294,9 @@ public sealed class ControlMap : IEquatable<ControlMap> {
     }
 
     /// <summary>
-    /// Gives a role to a control. The control that had it takes over everything the other one did, except for an extra button,
-    /// which only repeats the role.
+    ///     Gives a role to a control. The control that had it takes over everything the other one did, except for an extra
+    ///     button,
+    ///     which only repeats the role.
     /// </summary>
     public ControlMap Assign(PadControl control, PadControl role) {
         if (!CanTake(control, role))
@@ -270,16 +316,14 @@ public sealed class ControlMap : IEquatable<ControlMap> {
             Combos.Select(c => (c.Combo.Moved(Moved), c.Action))
         );
 
-        PadControl Moved(PadControl from) => from == control ? other : from == other ? control : from;
+        PadControl Moved(PadControl from) {
+            return from == control ? other : from == other ? control : from;
+        }
     }
 
-    public bool Equals(ControlMap? other) => ReferenceEquals(this, other) ||
-                                             other is not null && _roles.AsSpan().SequenceEqual(other._roles) &&
-                                             Actions.SequenceEqual(other.Actions) &&
-                                             Gestures.SequenceEqual(other.Gestures) &&
-                                             Combos.SequenceEqual(other.Combos);
-
-    public override bool Equals(object? obj) => Equals(obj as ControlMap);
+    public override bool Equals(object? obj) {
+        return Equals(obj as ControlMap);
+    }
 
     public override int GetHashCode() {
         var hash = new HashCode();

@@ -9,21 +9,21 @@ namespace PadShift.Lab.Widgets;
 
 /// <summary>The five values that change the pointer most, beside the curve they make.</summary>
 /// <remarks>With a controller, a value is taken hold of before it moves, so passing over it never changes anything.</remarks>
-internal sealed class FeelWidget(AppWindow app) : Shell.Screen(app) {
+internal sealed class FeelWidget(AppWindow app) : Screen(app) {
     private const string Prefix = "value:";
     private const double RowHeight = 30;
+
+    // Kept between builds, so they can slide to a new value.
+    private readonly Dictionary<string, ValueSlider> _sliders = [];
+    private bool _isHeld;
+    private string _last = Prefix + Values[0].Id;
+    private ResponsePlot? _plot;
 
     private static (string Id, string Label, bool IsPercent)[] Values => [
         ("pointer.speed", Texts.Of("feel.speed"), false), ("pointer.curve", Texts.Of("feel.curve"), false),
         ("stick.left_inner", Texts.Of("feel.deadzone"), true),
-        ("magnet.pull", Texts.Of("feel.snapping"), true), ("pointer.smoothing", Texts.Of("feel.smoothing"), false),
+        ("magnet.pull", Texts.Of("feel.snapping"), true), ("pointer.smoothing", Texts.Of("feel.smoothing"), false)
     ];
-
-    // Kept between builds, so they can slide to a new value.
-    private readonly Dictionary<string, ValueSlider> _sliders = [];
-    private ResponsePlot? _plot;
-    private string _last = Prefix + Values[0].Id;
-    private bool _isHeld;
 
     public override string Title => Texts.Of("feel.pointer");
     public override string FirstFocus => _last;
@@ -70,7 +70,9 @@ internal sealed class FeelWidget(AppWindow app) : Shell.Screen(app) {
         return row;
     }
 
-    private static Parameter Find(string focus) => ParameterCatalog.Find(focus[Prefix.Length..])!;
+    private static Parameter Find(string focus) {
+        return ParameterCatalog.Find(focus[Prefix.Length..])!;
+    }
 
     private ActionButton BuildSlider(string id, string label, bool isPercent) {
         var parameter = ParameterCatalog.Find(id)!;
@@ -89,15 +91,17 @@ internal sealed class FeelWidget(AppWindow app) : Shell.Screen(app) {
             Prefix + id, ButtonLook.Part, Theme, Row(0, name, slider), () => Hold(Prefix + id, !_isHeld),
             $"{label}, {slider.Reading}"
         ) {
-            Width = 346, Height = RowHeight, CornerRadius = new CornerRadius(10),
+            Width = 346, Height = RowHeight, CornerRadius = new CornerRadius(10)
         };
     }
 
     // Follows the sliders while they move, so the curve bends with them.
-    private void ShowCurve() => _plot!.Settings = _sliders.Aggregate(
-        App.Library.Current.Settings,
-        (settings, slider) => ParameterCatalog.Find(slider.Key)!.Apply(settings, slider.Value.Shown)
-    );
+    private void ShowCurve() {
+        _plot!.Settings = _sliders.Aggregate(
+            App.Library.Current.Settings,
+            (settings, slider) => ParameterCatalog.Find(slider.Key)!.Apply(settings, slider.Value.Shown)
+        );
+    }
 
     private void Hold(string focus, bool isHeld) {
         _isHeld = isHeld;

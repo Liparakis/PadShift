@@ -6,19 +6,20 @@ namespace PadShift.Core.Tests.Calibration;
 public class CalibrationAdviceTests {
     private static readonly LabSettings Before = LabSettings.Default;
 
-    private static AimTry[] Tries(double seconds, int overshoots) =>
-        [.. Enumerable.Repeat(new AimTry(400, 40, seconds, overshoots), 8)];
+    private static AimTry[] Tries(double seconds, int overshoots) {
+        return [.. Enumerable.Repeat(new AimTry(400, 40, seconds, overshoots), 8)];
+    }
 
     [Fact]
     public void ADriftingStickGetsALargerDeadzoneAndASteadyOneASmaller() {
-        var after = CalibrationAdvice.Sticks(Before, new(0.2, 0.9), new(0.02, 1));
+        var after = CalibrationAdvice.Sticks(Before, new StickRange(0.2, 0.9), new StickRange(0.02, 1));
         Assert.Equal((0.24, 0.87), (after.LeftInnerDeadzone, after.LeftOuterDeadzone));
         Assert.Equal((0.06, 0.97), (after.RightInnerDeadzone, after.RightOuterDeadzone));
     }
 
     [Fact]
     public void ABrokenOrUnpushedStickGivesUsableValues() {
-        var after = CalibrationAdvice.Sticks(Before, new(0.9, 0.1), new(0, 0));
+        var after = CalibrationAdvice.Sticks(Before, new StickRange(0.9, 0.1), new StickRange(0, 0));
         Assert.Equal((0.35, Before.LeftOuterDeadzone), (after.LeftInnerDeadzone, after.LeftOuterDeadzone));
         Assert.True(after.RightInnerDeadzone < after.RightOuterDeadzone);
     }
@@ -35,8 +36,11 @@ public class CalibrationAdviceTests {
         );
     }
 
-    private static AimTry[] Mixed(int largeMisses, int smallMisses, double seconds = 0.9) =>
-        [.. Tries(seconds, largeMisses).Take(6), .. Enumerable.Repeat(new AimTry(400, 18, seconds, smallMisses), 6)];
+    private static AimTry[] Mixed(int largeMisses, int smallMisses, double seconds = 0.9) {
+        return [
+            .. Tries(seconds, largeMisses).Take(6), .. Enumerable.Repeat(new AimTry(400, 18, seconds, smallMisses), 6)
+        ];
+    }
 
     [Fact]
     public void MissingOnlySmallTargetsImprovesPrecisionAndKeepsTheSpeed() {

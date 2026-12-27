@@ -11,14 +11,14 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class WheelMark : Control {
     private const double Side = 52;
 
+    private readonly int _place;
+
     private readonly Geometry[] _slices = [
         .. Enumerable.Range(0, QuickMenuLayout.Places).Select(p => QuickMenuLayer.Slice(
                 p, Side / (2 * QuickMenuLayer.Radius), new Point(Side / 2, Side / 2)
             )
         )
     ];
-
-    private readonly int _place;
 
     public WheelMark(int place) {
         _place = place;

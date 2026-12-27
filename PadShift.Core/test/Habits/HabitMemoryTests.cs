@@ -48,9 +48,11 @@ public class HabitMemoryTests {
     public void TheCoachTakesSmallStepsAndTakesBackOneThatDidNotHelp() {
         var coach = new PointerCoach();
 
-        bool Feed(double seconds, int overshoots) => Enumerable.Range(0, PointerCoach.Batch).Aggregate(
-            false, (c, _) => coach.Add(new AimTry(400, 40, seconds, overshoots)) || c
-        );
+        bool Feed(double seconds, int overshoots) {
+            return Enumerable.Range(0, PointerCoach.Batch).Aggregate(
+                false, (c, _) => coach.Add(new AimTry(400, 40, seconds, overshoots)) || c
+            );
+        }
 
         Assert.True(Feed(1.2, 2));
         Assert.InRange(coach.Tuning.Speed, 0.95, 0.999);

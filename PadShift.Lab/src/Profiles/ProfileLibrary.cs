@@ -8,12 +8,12 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Profiles;
 
 /// <summary>
-/// All profiles of every controller type. The connected type drives the session, while the app may
-/// show and edit another one.
+///     All profiles of every controller type. The connected type drives the session, while the app may
+///     show and edit another one.
 /// </summary>
 /// <remarks>
-/// UI thread only. Changes live in memory at once. <see cref="Flush()"/> writes the difference to disk,
-/// so holding a direction does not write a file for every step.
+///     UI thread only. Changes live in memory at once. <see cref="Flush()" /> writes the difference to disk,
+///     so holding a direction does not write a file for every step.
 /// </remarks>
 internal sealed class ProfileLibrary {
     public const string DefaultName = "Default";
@@ -29,42 +29,15 @@ internal sealed class ProfileLibrary {
         StringComparer.OrdinalIgnoreCase
     );
 
-    // Current is what the app shows. Base is used in every app without a profile of its own, and never has apps itself.
-    private sealed record Contents(
-        ImmutableList<LabConfiguration> Profiles,
-        string CurrentName,
-        string BaseName,
-        ImmutableSortedDictionary<string, string> Apps
-    ) {
-        public LabConfiguration Current => Named(CurrentName);
-        public LabConfiguration Named(string name) => Profiles.Find(p => p.Name == name) ?? Profiles[0];
-
-        /// <summary>The profile for an app: its own, or else the one for its kind of app.</summary>
-        public string? OwnerOf(string app) => Apps.GetValueOrDefault(app) ??
-                                              (AppCategories.OfApp(app) is { } kind
-                                                  ? Apps.GetValueOrDefault(kind.Id)
-                                                  : null);
-
-        public bool HasApps(string name) => Apps.ContainsValue(name);
-
-        public Contents WithChosen(string name) =>
-            this with { CurrentName = name, BaseName = HasApps(name) ? BaseName : name };
-    }
-
-    // Saved holds what is on disk, so only differences are written and only known files are deleted.
-    private sealed class Shelf(Contents contents, Dictionary<string, LabConfiguration> saved) {
-        public Contents Contents { get; set; } = contents;
-        public Dictionary<string, LabConfiguration> Saved { get; } = saved;
-    }
+    private readonly AppAssignments _apps;
 
     private readonly LabFolder _folder;
-    private readonly LabSession _session;
-    private readonly List<string> _problems;
-    private readonly Dictionary<ControllerType, Shelf> _shelves = [];
-    private readonly Dictionary<string, string> _lastUsed;
-    private readonly AppAssignments _apps;
-    private string? _appInFront;
     private readonly List<(Contents Before, string What)> _history = [];
+    private readonly Dictionary<string, string> _lastUsed;
+    private readonly List<string> _problems;
+    private readonly LabSession _session;
+    private readonly Dictionary<ControllerType, Shelf> _shelves = [];
+    private string? _appInFront;
     private string? _lastFailure;
 
     public ProfileLibrary(LabFolder folder, LabSession session, ControllerType connected, List<string> problems) {
@@ -96,11 +69,14 @@ internal sealed class ProfileLibrary {
     public event Action? Changed;
 
     /// <summary>The apps that use a profile of the shown controller.</summary>
-    public IEnumerable<string> AppsOf(string profile) =>
-        ShelfOf(Shown).Contents.Apps.Where(a => a.Value == profile).Select(a => a.Key);
+    public IEnumerable<string> AppsOf(string profile) {
+        return ShelfOf(Shown).Contents.Apps.Where(a => a.Value == profile).Select(a => a.Key);
+    }
 
     /// <summary>The profile that an app, or a kind of apps, has of its own, or null.</summary>
-    public string? ProfileOf(string app) => ShelfOf(Shown).Contents.Apps.GetValueOrDefault(app);
+    public string? ProfileOf(string app) {
+        return ShelfOf(Shown).Contents.Apps.GetValueOrDefault(app);
+    }
 
     /// <summary>Uses the profile of the app that came to the front. Null means PadShift itself.</summary>
     public void Follow(string? app) {
@@ -110,20 +86,27 @@ internal sealed class ProfileLibrary {
         Apply();
     }
 
-    /// <summary>Gives the current profile to an app or a kind of apps, or takes it back. A profile with apps is only used in them.</summary>
-    public void ToggleApp(string app) => Edit(
-        Texts.Of("profile_library.apps_of_the_profile"), c => {
-            var name = c.CurrentName;
-            if (name == DefaultName) return c;
-            var apps = c.Apps.GetValueOrDefault(app) == name ? c.Apps.Remove(app) : c.Apps.SetItem(app, name);
-            var isBase = c.BaseName == name;
-            return c with {
-                Apps = apps, BaseName = !apps.ContainsValue(name) ? name : isBase ? DefaultName : c.BaseName
-            };
-        }
-    );
+    /// <summary>
+    ///     Gives the current profile to an app or a kind of apps, or takes it back. A profile with apps is only used in
+    ///     them.
+    /// </summary>
+    public void ToggleApp(string app) {
+        Edit(
+            Texts.Of("profile_library.apps_of_the_profile"), c => {
+                var name = c.CurrentName;
+                if (name == DefaultName) return c;
+                var apps = c.Apps.GetValueOrDefault(app) == name ? c.Apps.Remove(app) : c.Apps.SetItem(app, name);
+                var isBase = c.BaseName == name;
+                return c with {
+                    Apps = apps, BaseName = !apps.ContainsValue(name) ? name : isBase ? DefaultName : c.BaseName
+                };
+            }
+        );
+    }
 
-    public int CountOf(ControllerType type) => ShelfOf(type).Contents.Profiles.Count;
+    public int CountOf(ControllerType type) {
+        return ShelfOf(type).Contents.Profiles.Count;
+    }
 
     public void Connect(ControllerType type) {
         if (type == Connected) return;
@@ -167,10 +150,13 @@ internal sealed class ProfileLibrary {
         _session.Abilities = Active.Abilities;
     }
 
-    public void Select(string name) => Edit(Texts.Of("profile_library.profile_selected"), c => c.WithChosen(name));
+    public void Select(string name) {
+        Edit(Texts.Of("profile_library.profile_selected"), c => c.WithChosen(name));
+    }
 
-    public void Change(string what, Func<LabConfiguration, LabConfiguration> change) =>
+    public void Change(string what, Func<LabConfiguration, LabConfiguration> change) {
         Edit(what, c => c with { Profiles = c.Profiles.Replace(c.Current, change(c.Current)) });
+    }
 
     /// <summary>Gives the profile in use everything PadShift comes with. Works however badly it is set up, and can be undone.</summary>
     public void ResetActive() {
@@ -189,7 +175,7 @@ internal sealed class ProfileLibrary {
         Put(
             Connected, WithFollowers(
                 contents, contents with {
-                    Profiles = contents.Profiles.Replace(Active, Active with { Settings = change(Active.Settings) }),
+                    Profiles = contents.Profiles.Replace(Active, Active with { Settings = change(Active.Settings) })
                 }
             )
         );
@@ -213,12 +199,17 @@ internal sealed class ProfileLibrary {
         _session.Announce(Texts.Of("profile_library.profile", Active.Name));
     }
 
-    public void Create(string name, LabConfiguration source) => Edit(
-        Texts.Of("profile_library.profile_created"),
-        c => (c with { Profiles = Sort(c.Profiles.Add(source with { Name = name })) }).WithChosen(name)
-    );
+    public void Create(string name, LabConfiguration source) {
+        Edit(
+            Texts.Of("profile_library.profile_created"),
+            c => (c with { Profiles = Sort(c.Profiles.Add(source with { Name = name })) }).WithChosen(name)
+        );
+    }
 
-    /// <summary>Adds a profile from outside to the shown controller and selects it. One with the same content is not added twice.</summary>
+    /// <summary>
+    ///     Adds a profile from outside to the shown controller and selects it. One with the same content is not added
+    ///     twice.
+    /// </summary>
     public (string Name, bool IsNew) Import(LabConfiguration incoming) {
         incoming = incoming with { Follows = false };
         if (Shown == Connected) Sync();
@@ -231,8 +222,9 @@ internal sealed class ProfileLibrary {
         Create(name, incoming);
         return (name, true);
 
-        static string Content(LabConfiguration profile) =>
-            ConfigurationFormat.Write(profile with { Name = "", Follows = false });
+        static string Content(LabConfiguration profile) {
+            return ConfigurationFormat.Write(profile with { Name = "", Follows = false });
+        }
     }
 
     // The name becomes a file name, so one from outside is cleaned first.
@@ -247,15 +239,19 @@ internal sealed class ProfileLibrary {
         }
     }
 
-    private static bool IsAllowedInName(char letter) => char.IsLetterOrDigit(letter) || "-_. ".Contains(letter);
+    private static bool IsAllowedInName(char letter) {
+        return char.IsLetterOrDigit(letter) || "-_. ".Contains(letter);
+    }
 
-    public void Rename(string from, string to) => Edit(
-        Texts.Of("profile_library.profile_renamed"), c => new Contents(
-            Sort(c.Profiles.ConvertAll(p => p.Name == from ? p with { Name = to } : p)),
-            c.CurrentName == from ? to : c.CurrentName, c.BaseName == from ? to : c.BaseName,
-            c.Apps.SetItems(c.Apps.Where(a => a.Value == from).Select(a => KeyValuePair.Create(a.Key, to)))
-        )
-    );
+    public void Rename(string from, string to) {
+        Edit(
+            Texts.Of("profile_library.profile_renamed"), c => new Contents(
+                Sort(c.Profiles.ConvertAll(p => p.Name == from ? p with { Name = to } : p)),
+                c.CurrentName == from ? to : c.CurrentName, c.BaseName == from ? to : c.BaseName,
+                c.Apps.SetItems(c.Apps.Where(a => a.Value == from).Select(a => KeyValuePair.Create(a.Key, to)))
+            )
+        );
+    }
 
     public void Delete(string name) {
         if (name == DefaultName) return;
@@ -390,8 +386,11 @@ internal sealed class ProfileLibrary {
         if (type == Connected) Apply();
     }
 
-    private LabConfiguration InUse(Contents contents) =>
-        _appInFront is null ? contents.Current : contents.Named(contents.OwnerOf(_appInFront) ?? contents.BaseName);
+    private LabConfiguration InUse(Contents contents) {
+        return _appInFront is null
+            ? contents.Current
+            : contents.Named(contents.OwnerOf(_appInFront) ?? contents.BaseName);
+    }
 
     private Shelf ShelfOf(ControllerType type) {
         if (_shelves.TryGetValue(type, out var known)) return known;
@@ -416,6 +415,43 @@ internal sealed class ProfileLibrary {
         return _shelves[type] = new Shelf(new Contents(Sort([.. profiles]), name, name, apps), saved);
     }
 
-    private static ImmutableList<LabConfiguration> Sort(ImmutableList<LabConfiguration> profiles) =>
-        [.. profiles.OrderBy(p => p.Name != DefaultName).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+    private static ImmutableList<LabConfiguration> Sort(ImmutableList<LabConfiguration> profiles) {
+        return [.. profiles.OrderBy(p => p.Name != DefaultName).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    // Current is what the app shows. Base is used in every app without a profile of its own, and never has apps itself.
+    private sealed record Contents(
+        ImmutableList<LabConfiguration> Profiles,
+        string CurrentName,
+        string BaseName,
+        ImmutableSortedDictionary<string, string> Apps
+    ) {
+        public LabConfiguration Current => Named(CurrentName);
+
+        public LabConfiguration Named(string name) {
+            return Profiles.Find(p => p.Name == name) ?? Profiles[0];
+        }
+
+        /// <summary>The profile for an app: its own, or else the one for its kind of app.</summary>
+        public string? OwnerOf(string app) {
+            return Apps.GetValueOrDefault(app) ??
+                   (AppCategories.OfApp(app) is { } kind
+                       ? Apps.GetValueOrDefault(kind.Id)
+                       : null);
+        }
+
+        public bool HasApps(string name) {
+            return Apps.ContainsValue(name);
+        }
+
+        public Contents WithChosen(string name) {
+            return this with { CurrentName = name, BaseName = HasApps(name) ? BaseName : name };
+        }
+    }
+
+    // Saved holds what is on disk, so only differences are written and only known files are deleted.
+    private sealed class Shelf(Contents contents, Dictionary<string, LabConfiguration> saved) {
+        public Contents Contents { get; set; } = contents;
+        public Dictionary<string, LabConfiguration> Saved { get; } = saved;
+    }
 }

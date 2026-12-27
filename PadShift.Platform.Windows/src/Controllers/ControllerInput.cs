@@ -11,13 +11,13 @@ using static SDL.SDL3;
 namespace PadShift.Platform.Windows.Controllers;
 
 /// <summary>
-/// Owns the input thread: reads the controller, runs the session, and plays rumble.
+///     Owns the input thread: reads the controller, runs the session, and plays rumble.
 /// </summary>
 /// <remarks>
-/// SDL gives one layout for all controllers. Sticks need regular updates while held, so this polls
-/// while in use, slower at rest, and only looks for a new controller a few times a second when there is none. One
-/// controller is active at a time. Another takes over when it presses a button while the active one
-/// is at rest.
+///     SDL gives one layout for all controllers. Sticks need regular updates while held, so this polls
+///     while in use, slower at rest, and only looks for a new controller a few times a second when there is none. One
+///     controller is active at a time. Another takes over when it presses a button while the active one
+///     is at rest.
 /// </remarks>
 public sealed unsafe class ControllerInput : IDisposable {
     private const int ActiveIntervalMs = 4;
@@ -34,6 +34,11 @@ public sealed unsafe class ControllerInput : IDisposable {
     private const uint RumbleMs = 45;
     private const float RestingStick = 0.25f;
 
+    // Buttons that SDL has no name for follow after the named ones, by their number on the device. That number is
+    // saved as part of the button's ID, so it must not depend on which other buttons there are.
+    private const int NamedExtras = 6;
+    private const ushort SteamVendor = 0x28DE, SteamVirtualPad = 0x11FF;
+
     private static readonly (SDL_GamepadButton Source, PadButtons Button)[] ButtonMap = [
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_SOUTH, PadButtons.A),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_EAST, PadButtons.B),
@@ -48,7 +53,7 @@ public sealed unsafe class ControllerInput : IDisposable {
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_UP, PadButtons.Up),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_DOWN, PadButtons.Down),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_LEFT, PadButtons.Left),
-        (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PadButtons.Right),
+        (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_RIGHT, PadButtons.Right)
     ];
 
     private static readonly (SDL_GamepadButton Source, PadControl Extra)[] ExtraMap = [
@@ -62,13 +67,8 @@ public sealed unsafe class ControllerInput : IDisposable {
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC4, PadControls.Extra(4)),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC5, PadControls.Extra(5)),
         (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_MISC6, PadControls.Extra(6)),
-        (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_TOUCHPAD, PadControls.Touchpad),
+        (SDL_GamepadButton.SDL_GAMEPAD_BUTTON_TOUCHPAD, PadControls.Touchpad)
     ];
-
-    // Buttons that SDL has no name for follow after the named ones, by their number on the device. That number is
-    // saved as part of the button's ID, so it must not depend on which other buttons there are.
-    private const int NamedExtras = 6;
-    private const ushort SteamVendor = 0x28DE, SteamVirtualPad = 0x11FF;
 
     // Everything else counts as an Xbox controller. The user can set one up as their own.
     private static readonly Dictionary<SDL_GamepadType, ControllerType> KnownTypes = new() {
@@ -77,19 +77,20 @@ public sealed unsafe class ControllerInput : IDisposable {
         [SDL_GamepadType.SDL_GAMEPAD_TYPE_PS3] = ControllerType.DualShock4,
         [SDL_GamepadType.SDL_GAMEPAD_TYPE_XBOX360] = ControllerType.Xbox360,
         [SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO] = ControllerType.SwitchPro,
-        [SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR] = ControllerType.JoyCons,
+        [SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR] = ControllerType.JoyCons
     };
 
-    private readonly LabSession _session;
-    private readonly WindowsDesktop _desktop;
-    private readonly Thread _thread;
-    private readonly Dictionary<SDL_JoystickID, nint> _pads = [];
-    private readonly List<(int Source, UInt128 Bit)> _unnamed = [];
-    private readonly HardwareExtras _hardware;
     private readonly ControllerChoice _choice = new();
+    private readonly WindowsDesktop _desktop;
+    private readonly HardwareExtras _hardware;
+    private readonly Dictionary<SDL_JoystickID, nint> _pads = [];
+
+    private readonly LabSession _session;
+    private readonly Thread _thread;
+    private readonly List<(int Source, UInt128 Bit)> _unnamed = [];
     private SDL_JoystickID _active;
-    private volatile bool _stopping;
     private bool _isTimerFine;
+    private volatile bool _stopping;
 
     public ControllerInput(LabSession session, WindowsDesktop desktop) {
         _session = session;
@@ -104,16 +105,16 @@ public sealed unsafe class ControllerInput : IDisposable {
     /// <summary>Which controller is active and what it is doing right now.</summary>
     public PadMonitor Monitor { get; } = new();
 
+    public void Dispose() {
+        _stopping = true;
+        _thread.Join(1000);
+    }
+
     /// <summary>Raised on the input thread after another controller became active. Handlers must return at once.</summary>
     public event Action? DeviceChanged;
 
     /// <summary>The error that ended the input thread, if any.</summary>
     public event Action<Exception>? Failed;
-
-    public void Dispose() {
-        _stopping = true;
-        _thread.Join(1000);
-    }
 
     private void Run() {
         try {
@@ -150,10 +151,11 @@ public sealed unsafe class ControllerInput : IDisposable {
         }
     }
 
-    private int IntervalFor(double rested) =>
-        _pads.Count == 0 ? DisconnectedIntervalMs
-        : _session.View.State != SessionState.Running || rested > AwayAfterSeconds ? SlowIntervalMs
-        : rested > RestAfterSeconds ? RestIntervalMs : ActiveIntervalMs;
+    private int IntervalFor(double rested) {
+        return _pads.Count == 0 ? DisconnectedIntervalMs
+            : _session.View.State != SessionState.Running || rested > AwayAfterSeconds ? SlowIntervalMs
+            : rested > RestAfterSeconds ? RestIntervalMs : ActiveIntervalMs;
+    }
 
     // It makes Windows wake the processor more often, so it is only on while the controller is in use, and never during
     // a game.
@@ -196,9 +198,10 @@ public sealed unsafe class ControllerInput : IDisposable {
     }
 
     // Steam Input makes a second, virtual controller that repeats the real one.
-    private static bool IsSteamCopy(SDL_Gamepad* pad) =>
-        SDL_GetGamepadSteamHandle(pad) != 0 ||
-        (SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad)) == (SteamVendor, SteamVirtualPad);
+    private static bool IsSteamCopy(SDL_Gamepad* pad) {
+        return SDL_GetGamepadSteamHandle(pad) != 0 ||
+               (SDL_GetGamepadVendor(pad), SDL_GetGamepadProduct(pad)) == (SteamVendor, SteamVirtualPad);
+    }
 
     private void Activate() {
         var id = (SDL_JoystickID) (_choice.Active ?? 0);
@@ -281,7 +284,9 @@ public sealed unsafe class ControllerInput : IDisposable {
             Axis(SDL_GamepadAxis.SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
         ) { Extras = extras };
 
-        float Axis(SDL_GamepadAxis axis) => Math.Max(-1, SDL_GetGamepadAxis(pad, axis) / 32767f);
+        float Axis(SDL_GamepadAxis axis) {
+            return Math.Max(-1, SDL_GetGamepadAxis(pad, axis) / 32767f);
+        }
     }
 
     // A gentle push already moves the pointer, so it gets the full rate too.
@@ -291,10 +296,11 @@ public sealed unsafe class ControllerInput : IDisposable {
                state.RightStick.Length() > settings.RightInnerDeadzone;
     }
 
-    private static bool IsAtRest(PadState state) =>
-        state.Buttons == PadButtons.None && state.Extras == 0 && state.LeftStick.Length() < RestingStick &&
-        state.RightStick.Length() < RestingStick &&
-        state.LeftTrigger < 0.1f && state.RightTrigger < 0.1f && state.Touch == Vector2.Zero;
+    private static bool IsAtRest(PadState state) {
+        return state.Buttons == PadButtons.None && state.Extras == 0 && state.LeftStick.Length() < RestingStick &&
+               state.RightStick.Length() < RestingStick &&
+               state is { LeftTrigger: < 0.1f, RightTrigger: < 0.1f } && state.Touch == Vector2.Zero;
+    }
 
     // Fixed length, so a motor can never be left running.
     private void Rumble(double strength) {

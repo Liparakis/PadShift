@@ -2,7 +2,10 @@ using PadShift.Core.Input;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Tells which real buttons went down or up between two readings. What is held at the start counts for nothing until it was let go.</summary>
+/// <summary>
+///     Tells which real buttons went down or up between two readings. What is held at the start counts for nothing
+///     until it was let go.
+/// </summary>
 internal sealed class PressReader {
     private const float Pull = 0.5f;
     private static readonly PadControl[] Buttons = [.. PadControls.All.Where(ControlMap.CanRun)];
@@ -14,7 +17,9 @@ internal sealed class PressReader {
     public List<PadControl> Released { get; } = [];
 
     /// <summary>Whether a button is down. A trigger counts from half way.</summary>
-    public bool IsDown(PadControl button) => _isReady && _down.Contains(button);
+    public bool IsDown(PadControl button) {
+        return _isReady && _down.Contains(button);
+    }
 
     public void Read(in PadState reading) {
         Pressed.Clear();

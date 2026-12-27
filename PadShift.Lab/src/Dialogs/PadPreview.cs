@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Lab.Shell;
@@ -15,8 +16,8 @@ internal sealed class PadPreview : Viewbox {
     private readonly TranslateTransform _shift = new();
     private PadButtons _lit;
     private PadView? _pad;
-    private double _strength;
     private long _shakeStart;
+    private double _strength;
 
     public PadPreview() {
         Child = _sheet;
@@ -32,7 +33,7 @@ internal sealed class PadPreview : Viewbox {
             { IsAwake = isAwake, Clear = lit.Count > 0 ? lit : null, Reading = new PadState { Buttons = _lit } };
         var eyes = new EyesView(Math.Min(9, Math.Min(face.Width / 14, face.Height / 5)))
             { IsOpen = isAwake, Width = face.Width, Height = face.Height };
-        Avalonia.Controls.Documents.TextElement.SetForeground(eyes, theme.Ink);
+        TextElement.SetForeground(eyes, theme.Ink);
         Canvas.SetLeft(eyes, face.X);
         Canvas.SetTop(eyes, face.Y + PadView.Headroom);
         _sheet.Height = _pad.Height;
@@ -41,7 +42,9 @@ internal sealed class PadPreview : Viewbox {
     }
 
     /// <summary>Shakes it once, as strongly as the real one.</summary>
-    public void Shake(double strength) => (_strength, _shakeStart) = (strength, Environment.TickCount64);
+    public void Shake(double strength) {
+        (_strength, _shakeStart) = (strength, Environment.TickCount64);
+    }
 
     public void Live(in PadState reading) {
         if (_pad is not null) _pad.Reading = reading with { Buttons = reading.Buttons | _lit };

@@ -7,6 +7,9 @@ internal static class WordList {
     // One letter fits nearly everything, so guessing would only distract.
     private const int ShortestStart = 2;
 
+    // PadShift runs without the language data of .NET, which could do this.
+    private const string Accented = "άέήίόύώϊϋΐΰ", Unaccented = "αεηιουωιυιυ";
+
     // Each language is ordered roughly by how common its words are, which is how they are suggested. Their letters
     // differ, so a start only fits one of them.
     private static readonly (string Word, string Plain)[] Words =
@@ -22,9 +25,6 @@ internal static class WordList {
         ];
     }
 
-    // PadShift runs without the language data of .NET, which could do this.
-    private const string Accented = "άέήίόύώϊϋΐΰ", Unaccented = "αεηιουωιυιυ";
-
     /// <summary>The Greek letter with an accent, or null when it cannot have one.</summary>
     public static char? WithAccent(char letter) {
         var place = Unaccented.IndexOf(char.ToLowerInvariant(letter), StringComparison.Ordinal);
@@ -32,14 +32,16 @@ internal static class WordList {
     }
 
     // As long as the word itself, so places in both match.
-    private static string Plain(string word) => string.Concat(
-        word.Select(c =>
-            char.ToLowerInvariant(c) is var lower &&
-            Accented.IndexOf(lower, StringComparison.Ordinal) is >= 0 and var place
-                ? Unaccented[place]
-                : lower
-        )
-    );
+    private static string Plain(string word) {
+        return string.Concat(
+            word.Select(c =>
+                char.ToLowerInvariant(c) is var lower &&
+                Accented.IndexOf(lower, StringComparison.Ordinal) is >= 0 and var place
+                    ? Unaccented[place]
+                    : lower
+            )
+        );
+    }
 
     private static IEnumerable<string> Load(string name) {
         using var stream = typeof(WordList).Assembly.GetManifestResourceStream(name) ??

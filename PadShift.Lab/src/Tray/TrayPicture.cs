@@ -19,7 +19,7 @@ internal static class TrayPicture {
             Background = new SolidColorBrush(Color.Parse("#101014")),
             BorderBrush = new SolidColorBrush(Colors.White, 0.28),
             BorderThickness = new Thickness(size / 32.0),
-            Child = new EyesView(size * 0.13) { IsOpen = isAwake },
+            Child = new EyesView(size * 0.13) { IsOpen = isAwake }
         };
         TextElement.SetForeground(tile, Brushes.White);
         tile.Measure(new Size(size, size));

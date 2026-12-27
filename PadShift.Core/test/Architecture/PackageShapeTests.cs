@@ -7,7 +7,9 @@ namespace PadShift.Core.Tests.Architecture;
 public partial class PackageShapeTests {
     private const int MaximumLines = 500;
 
-    public static TheoryData<string> SourceFiles() => [.. FindSources()];
+    public static TheoryData<string> SourceFiles() {
+        return [.. FindSources()];
+    }
 
     public static IEnumerable<string> FindSources() {
         var root = RepositoryRoot();
@@ -30,10 +32,13 @@ public partial class PackageShapeTests {
         Assert.True(text.Count(c => c == '\n') < MaximumLines, $"Split this file. The limit is {MaximumLines} lines.");
     }
 
-    public static string ReadSource(string file) => File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    public static string ReadSource(string file) {
+        return File.ReadAllText(Path.Combine(RepositoryRoot(), file));
+    }
 
-    private static string RepositoryRoot([CallerFilePath] string here = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../../.."));
+    private static string RepositoryRoot([CallerFilePath] string here = "") {
+        return Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "../../.."));
+    }
 
     [GeneratedRegex(@"^namespace ([\w.]+);", RegexOptions.Multiline)]
     private static partial Regex NamespaceLine();

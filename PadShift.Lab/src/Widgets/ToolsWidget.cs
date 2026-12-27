@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using PadShift.Lab.Dialogs;
@@ -6,7 +7,7 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>Undo, the quick menu, and everything that is not needed every day.</summary>
-internal sealed class ToolsWidget(AppWindow app) : Shell.Screen(app) {
+internal sealed class ToolsWidget(AppWindow app) : Screen(app) {
     public override string Title => Texts.Of("tools.tools");
     public override string FirstFocus => "settings";
 
@@ -21,7 +22,7 @@ internal sealed class ToolsWidget(AppWindow app) : Shell.Screen(app) {
 
     private ActionButton Pill(string id, string name, Action press) {
         var pill = Button(id, ButtonLook.Action, name, press);
-        (pill.FontSize, pill.Padding) = (16, new Avalonia.Thickness(15, 8));
+        (pill.FontSize, pill.Padding) = (16, new Thickness(15, 8));
         return pill;
     }
 }

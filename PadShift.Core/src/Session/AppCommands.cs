@@ -24,7 +24,7 @@ public static class AppCommands {
     private static readonly (PadButtons Button, AppCommand Command)[] Buttons = [
         (PadButtons.A, AppCommand.Accept), (PadButtons.B, AppCommand.Back), (PadButtons.X, AppCommand.Reset),
         (PadButtons.Y, AppCommand.New), (PadButtons.RightBumper, AppCommand.NextWidget),
-        (PadButtons.LeftStick, AppCommand.Undo),
+        (PadButtons.LeftStick, AppCommand.Undo)
     ];
 
     public static void Send(LayerArbiter input, Action<AppCommand>? send) {
@@ -36,23 +36,27 @@ public static class AppCommands {
         if (input.Released(InputLayer.Base, PadButtons.Menu)) send?.Invoke(AppCommand.Controllers);
     }
 
-    public static AppCommand Of(Direction direction) => direction switch {
-        Direction.Up => AppCommand.Up,
-        Direction.Down => AppCommand.Down,
-        Direction.Left => AppCommand.Left,
-        _ => AppCommand.Right,
-    };
+    public static AppCommand Of(Direction direction) {
+        return direction switch {
+            Direction.Up => AppCommand.Up,
+            Direction.Down => AppCommand.Down,
+            Direction.Left => AppCommand.Left,
+            _ => AppCommand.Right
+        };
+    }
 
     /// <summary>The role that gives a command.</summary>
-    public static PadControl RoleOf(AppCommand command) => command switch {
-        AppCommand.Accept => PadControl.A,
-        AppCommand.Back => PadControl.B,
-        AppCommand.Reset => PadControl.X,
-        AppCommand.New => PadControl.Y,
-        AppCommand.PreviousWidget => PadControl.LeftBumper,
-        AppCommand.NextWidget => PadControl.RightBumper,
-        AppCommand.Controllers => PadControl.Menu,
-        AppCommand.Undo => PadControl.LeftStick,
-        _ => PadControl.DPad,
-    };
+    public static PadControl RoleOf(AppCommand command) {
+        return command switch {
+            AppCommand.Accept => PadControl.A,
+            AppCommand.Back => PadControl.B,
+            AppCommand.Reset => PadControl.X,
+            AppCommand.New => PadControl.Y,
+            AppCommand.PreviousWidget => PadControl.LeftBumper,
+            AppCommand.NextWidget => PadControl.RightBumper,
+            AppCommand.Controllers => PadControl.Menu,
+            AppCommand.Undo => PadControl.LeftStick,
+            _ => PadControl.DPad
+        };
+    }
 }

@@ -19,14 +19,14 @@ internal sealed record CatalogWindow(
 );
 
 /// <summary>
-/// Lists the windows a user can see, front first. Uses only information Windows already holds, so
-/// it costs other apps nothing.
+///     Lists the windows a user can see, front first. Uses only information Windows already holds, so
+///     it costs other apps nothing.
 /// </summary>
 internal sealed class WindowCatalog {
     private const int CloakedAttribute = 14;
     private readonly Dictionary<nint, (uint Process, string App, nint Content)> _apps = [];
-    private readonly Dictionary<nint, (int Title, string Page)> _pages = [];
     private readonly List<nint> _handles = [];
+    private readonly Dictionary<nint, (int Title, string Page)> _pages = [];
 
     public List<CatalogWindow> Read() {
         var handles = _handles;
@@ -78,8 +78,9 @@ internal sealed class WindowCatalog {
     }
 
     // Apps that draw their own title bar keep this style too, since Windows needs it to move and snap them.
-    private static bool HasTitleBar(nint window) =>
-        ((long) Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsCaption) == Win32.WsCaption;
+    private static bool HasTitleBar(nint window) {
+        return (Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsCaption) == Win32.WsCaption;
+    }
 
     public static bool IsSeen(nint window) {
         if (!Win32.IsWindowVisible(window) || Win32.IsIconic(window)) return false;

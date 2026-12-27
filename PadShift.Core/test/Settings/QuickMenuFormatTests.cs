@@ -5,8 +5,11 @@ using PadShift.Core.Settings;
 namespace PadShift.Core.Tests.Settings;
 
 public class QuickMenuFormatTests {
-    private static LabConfiguration With(QuickMenuLayout menu, ControlMap? map = null) =>
-        new("x", Abilities.Jumps, LabSettings.Default with { Menu = menu, Controls = map ?? ControlMap.Default });
+    private static LabConfiguration With(QuickMenuLayout menu, ControlMap? map = null) {
+        return new LabConfiguration(
+            "x", Abilities.Jumps, LabSettings.Default with { Menu = menu, Controls = map ?? ControlMap.Default }
+        );
+    }
 
     [Fact]
     public void AMenuAndUnknownActionsSurviveFilesAndCodes() {
@@ -31,10 +34,11 @@ public class QuickMenuFormatTests {
     [InlineData("""["padshift:mute"]""")]
     [InlineData("""["calc.exe",null,null,null,null,null,null,null]""")]
     [InlineData("""["padshift:../x",null,null,null,null,null,null,null]""")]
-    public void AWrongMenuIsRefused(string menu) =>
+    public void AWrongMenuIsRefused(string menu) {
         Assert.Throws<ConfigurationFormatException>(() =>
             ConfigurationFormat.Read($$"""{"version":6,"model":"hybrid","menu":{{menu}}}""")
         );
+    }
 
     [Fact]
     public void TheSecondWheelSurvivesFilesAndCodesAndOnlyThenNeedsTheNewFormat() {
@@ -57,18 +61,22 @@ public class QuickMenuFormatTests {
 
     // A code leaves out a menu that was not changed, so another default would change codes that people already shared.
     [Fact]
-    public void TheMenuOfSharedCodesNeverChanges() => Assert.Equal(
-        "padshift:volume_up padshift:play_pause padshift:next_track padshift:screenshot " +
-        "padshift:volume_down padshift:show_desktop padshift:previous_track padshift:mute_microphone",
-        string.Join(' ', QuickMenuLayout.Default.Actions)
-    );
+    public void TheMenuOfSharedCodesNeverChanges() {
+        Assert.Equal(
+            "padshift:volume_up padshift:play_pause padshift:next_track padshift:screenshot " +
+            "padshift:volume_down padshift:show_desktop padshift:previous_track padshift:mute_microphone",
+            string.Join(' ', QuickMenuLayout.Default.Actions)
+        );
+    }
 
     [Fact]
-    public void TheSecondWheelOfSharedCodesNeverChanges() => Assert.Equal(
-        "padshift:copy padshift:new_tab padshift:redo padshift:find " +
-        "padshift:paste padshift:close_tab padshift:undo padshift:select_all",
-        string.Join(' ', QuickMenuLayout.SecondDefault.Actions)
-    );
+    public void TheSecondWheelOfSharedCodesNeverChanges() {
+        Assert.Equal(
+            "padshift:copy padshift:new_tab padshift:redo padshift:find " +
+            "padshift:paste padshift:close_tab padshift:undo padshift:select_all",
+            string.Join(' ', QuickMenuLayout.SecondDefault.Actions)
+        );
+    }
 
     [Fact]
     public void EveryActionHasAValidIdOfItsOwn() {

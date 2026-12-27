@@ -4,18 +4,24 @@ using Avalonia.Media;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>One outline for the whole window, which slides to whatever is focused. The eye can follow it, instead of searching for it.</summary>
-/// <remarks>UI thread only. It lies over everything and follows its button when that moves, for example in a list that scrolls.</remarks>
+/// <summary>
+///     One outline for the whole window, which slides to whatever is focused. The eye can follow it, instead of
+///     searching for it.
+/// </summary>
+/// <remarks>
+///     UI thread only. It lies over everything and follows its button when that moves, for example in a list that
+///     scrolls.
+/// </remarks>
 internal sealed class FocusLight : Control {
     private const double Gap = 4;
     private const double Weight = 2.5;
     private static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(48);
+    private readonly Glide _strength;
 
     private readonly Glide _way;
-    private readonly Glide _strength;
     private ActionButton? _button;
-    private Visual? _layer;
     private (Rect Box, double Round, double Scale) _from, _goal, _shown;
+    private Visual? _layer;
 
     public FocusLight() {
         IsHitTestVisible = false;
@@ -30,7 +36,9 @@ internal sealed class FocusLight : Control {
     }
 
     /// <summary>The middle of the outline, seen from another part of the window.</summary>
-    public Point? CenterIn(Visual other) => _button is null ? null : this.TranslatePoint(_goal.Box.Center, other);
+    public Point? CenterIn(Visual other) {
+        return _button is null ? null : this.TranslatePoint(_goal.Box.Center, other);
+    }
 
     /// <param name="layer">What the button lies on. The outline never slides from one layer to another.</param>
     /// <param name="isStill">Goes there at once.</param>
@@ -72,8 +80,10 @@ internal sealed class FocusLight : Control {
         return (new Rect(size).TransformToAABB(place).Inflate(Gap * scale), (round + Gap) * scale, scale);
     }
 
-    private static Rect Between(Rect from, Rect to, double part) => new(
-        double.Lerp(from.X, to.X, part), double.Lerp(from.Y, to.Y, part), double.Lerp(from.Width, to.Width, part),
-        double.Lerp(from.Height, to.Height, part)
-    );
+    private static Rect Between(Rect from, Rect to, double part) {
+        return new Rect(
+            double.Lerp(from.X, to.X, part), double.Lerp(from.Y, to.Y, part), double.Lerp(from.Width, to.Width, part),
+            double.Lerp(from.Height, to.Height, part)
+        );
+    }
 }

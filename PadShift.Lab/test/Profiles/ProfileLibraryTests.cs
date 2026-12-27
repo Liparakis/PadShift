@@ -8,22 +8,29 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Tests.Profiles;
 
 public sealed class ProfileLibraryTests : IDisposable {
-    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
+    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
 
     // The session is never updated here, so it needs neither a desktop nor discovery.
     private readonly LabSession _session = new(null!, null!, new LabTimings());
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
 
-    private string FolderOf(string slug) => Path.Combine(_root, "configurations", slug);
+    private string FolderOf(string slug) {
+        return Path.Combine(_root, "configurations", slug);
+    }
 
-    private ProfileLibrary Open(ControllerType? type = null) => new(
-        new LabFolder(_root), _session, type ?? ControllerType.DualSense, _problems
-    );
+    private ProfileLibrary Open(ControllerType? type = null) {
+        return new ProfileLibrary(
+            new LabFolder(_root), _session, type ?? ControllerType.DualSense, _problems
+        );
+    }
 
-    private static LabConfiguration Speed(LabConfiguration profile, double speed) =>
-        profile with { Settings = profile.Settings with { PointerSpeed = speed } };
+    private static LabConfiguration Speed(LabConfiguration profile, double speed) {
+        return profile with { Settings = profile.Settings with { PointerSpeed = speed } };
+    }
 
     [Fact]
     public void AnAppUsesItsOwnProfileAndEverythingElseTheGeneralOne() {
@@ -88,7 +95,11 @@ public sealed class ProfileLibraryTests : IDisposable {
                 }
             }
         );
-        LabConfiguration Named(ProfileLibrary from, string name) => from.Profiles.Single(p => p.Name == name);
+
+        LabConfiguration Named(ProfileLibrary from, string name) {
+            return from.Profiles.Single(p => p.Name == name);
+        }
+
         var browsing = Named(library, "Browsing");
         Assert.Equal(
             (2000, 90, Abilities.Magnet),
@@ -272,7 +283,9 @@ public sealed class ProfileLibraryTests : IDisposable {
     [InlineData("com1.x")]
     [InlineData("ends.")]
     [InlineData("a name that is far too long")]
-    public void NamesThatCannotBeFilesOrAreTakenAreRefused(string name) => Assert.NotNull(Open().NameProblem(name));
+    public void NamesThatCannotBeFilesOrAreTakenAreRefused(string name) {
+        Assert.NotNull(Open().NameProblem(name));
+    }
 
     [Fact]
     public void AFailedWriteIsReportedOnceAndTriedAgain() {

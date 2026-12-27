@@ -4,17 +4,17 @@ public enum InputLayer {
     Base,
 
     /// <summary>LB held: window manipulation.</summary>
-    Window,
+    Window
 }
 
 /// <summary>
-/// Decides which layer owns each input. An input belongs to the layer in which it was engaged until
-/// it is released, so pressing or releasing LB never redirects a stick or button already in use.
+///     Decides which layer owns each input. An input belongs to the layer in which it was engaged until
+///     it is released, so pressing or releasing LB never redirects a stick or button already in use.
 /// </summary>
 /// <remarks>
-/// A modifier has no hold threshold. The first other input engaged while it is held activates the
-/// layer in the same update. LB released soon with nothing else engaged reports a tap.
-/// Released later it does nothing, since a hold is not a tap.
+///     A modifier has no hold threshold. The first other input engaged while it is held activates the
+///     layer in the same update. LB released soon with nothing else engaged reports a tap.
+///     Released later it does nothing, since a hold is not a tap.
 /// </remarks>
 public sealed class LayerArbiter {
     // A stick must fall well below the claim threshold to count as released. Otherwise it could
@@ -25,12 +25,12 @@ public sealed class LayerArbiter {
     private readonly PadButtons[] _pressed = new PadButtons[2];
     private readonly PadButtons[] _released = new PadButtons[2];
     private InputLayer? _leftOwner;
-    private InputLayer? _rightOwner;
-    private PadButtons _previous;
-    private bool _modifierUsed;
     private double _modifierSince;
+    private bool _modifierUsed;
+    private PadButtons _previous;
+    private InputLayer? _rightOwner;
 
-    /// <summary>The layer whose modifier is held, or <see cref="InputLayer.Base"/>.</summary>
+    /// <summary>The layer whose modifier is held, or <see cref="InputLayer.Base" />.</summary>
     public InputLayer Modifier { get; private set; }
 
     /// <summary>True once another input was engaged under the held modifier.</summary>
@@ -38,12 +38,29 @@ public sealed class LayerArbiter {
 
     public bool LeftBumperTapped { get; private set; }
 
-    public bool Pressed(InputLayer layer, PadButtons button) => (_pressed[(int) layer] & button) != 0;
-    public bool Released(InputLayer layer, PadButtons button) => (_released[(int) layer] & button) != 0;
-    public bool Held(InputLayer layer, PadButtons button) => (_held[(int) layer] & button) != 0;
-    public PadButtons HeldButtons(InputLayer layer) => _held[(int) layer];
-    public bool OwnsLeftStick(InputLayer layer) => _leftOwner == layer;
-    public bool OwnsRightStick(InputLayer layer) => _rightOwner == layer;
+    public bool Pressed(InputLayer layer, PadButtons button) {
+        return (_pressed[(int) layer] & button) != 0;
+    }
+
+    public bool Released(InputLayer layer, PadButtons button) {
+        return (_released[(int) layer] & button) != 0;
+    }
+
+    public bool Held(InputLayer layer, PadButtons button) {
+        return (_held[(int) layer] & button) != 0;
+    }
+
+    public PadButtons HeldButtons(InputLayer layer) {
+        return _held[(int) layer];
+    }
+
+    public bool OwnsLeftStick(InputLayer layer) {
+        return _leftOwner == layer;
+    }
+
+    public bool OwnsRightStick(InputLayer layer) {
+        return _rightOwner == layer;
+    }
 
     /// <param name="tapSeconds">How long LB can be held and still be a tap.</param>
     /// <param name="hasWindowLayer">False while LB is an ordinary button, such as during typing.</param>

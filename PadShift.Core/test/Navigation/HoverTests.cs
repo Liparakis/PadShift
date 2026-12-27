@@ -10,6 +10,10 @@ namespace PadShift.Core.Tests.Navigation;
 
 /// <summary>What the ring is on while the pointer moves between items and along a title bar.</summary>
 public sealed class HoverTests {
+    // Two keys side by side, as on the on-screen keyboard.
+    private static readonly Target Key = SessionHarness.MakeTarget("key", 400, 480, 70, 70);
+    private static readonly Target NextKey = SessionHarness.MakeTarget("next", 470, 480, 70, 70);
+
     private static SceneSnapshot WithTitleBar(params Target[] targets) {
         var scene = SessionHarness.MakeScene(targets);
         return scene with { Windows = [scene.Windows[0] with { HasTitleBar = true }] };
@@ -90,10 +94,6 @@ public sealed class HoverTests {
         lab.Tap(PadButtons.Down);
         Assert.Equal("near", lab.Lab.View.Highlight?.Id);
     }
-
-    // Two keys side by side, as on the on-screen keyboard.
-    private static readonly Target Key = SessionHarness.MakeTarget("key", 400, 480, 70, 70);
-    private static readonly Target NextKey = SessionHarness.MakeTarget("next", 470, 480, 70, 70);
 
     [Fact]
     public void PushingAwayFromAnItemPullsTowardTheNextOne() {

@@ -6,7 +6,7 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Names a controller that the user set up, and chooses which drawing stands for it.</summary>
-internal sealed class CustomControllerDialog(AppWindow app) : Shell.Screen(app) {
+internal sealed class CustomControllerDialog(AppWindow app) : Screen(app) {
     private const string LookPrefix = "look:";
 
     // Read again on every build, since each choice replaces it.

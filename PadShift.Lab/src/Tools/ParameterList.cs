@@ -10,9 +10,9 @@ namespace PadShift.Lab.Tools;
 
 /// <summary>One slider or switch for every entry in the parameter catalog. Changes apply at once.</summary>
 internal sealed class ParameterList : StackPanel {
-    private readonly LabSession _session;
     private readonly Action<Func<LabSettings, LabSettings>> _change;
     private readonly List<Action> _refresh = [];
+    private readonly LabSession _session;
     private bool _refreshing;
 
     /// <param name="change">Changes the active profile, which also changes the session.</param>
@@ -62,7 +62,7 @@ internal sealed class ParameterList : StackPanel {
             SmallChange = parameter.Step,
             LargeChange = parameter.Step * 5,
             TickFrequency = parameter.Step,
-            IsSnapToTickEnabled = true,
+            IsSnapToTickEnabled = true
         };
         AutomationProperties.SetName(slider, parameter.Label);
         AutomationProperties.SetName(reset, $"Reset {parameter.Label}");

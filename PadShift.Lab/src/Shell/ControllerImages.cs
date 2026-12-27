@@ -9,8 +9,9 @@ using PadShift.Core.Input;
 namespace PadShift.Lab.Shell;
 
 /// <summary>
-/// The rendered pieces of a controller, from back to front. Each file covers the whole sheet with its headroom,
-/// so the pieces fit together. In memory only the part that shows something is kept. Made by <c>design/controllers</c>.
+///     The rendered pieces of a controller, from back to front. Each file covers the whole sheet with its headroom,
+///     so the pieces fit together. In memory only the part that shows something is kept. Made by <c>design/controllers</c>
+///     .
 /// </summary>
 internal sealed record ControllerImages(
     ControllerImages.Piece Triggers,
@@ -18,11 +19,16 @@ internal sealed record ControllerImages(
     ControllerImages.Piece Body,
     ControllerImages.Piece Parts
 ) {
-    /// <param name="Area">Where the image lies on the sheet, from 0 to 1 in both directions.</param>
-    /// <param name="Lit">The same shape filled with the theme's ink, for what is pressed. A mask instead would be worked out again for every frame.</param>
-    internal sealed record Piece(Bitmap Image, Bitmap Lit, Rect Area);
-
     private const int SmallWidth = 240;
+
+    /// <summary>
+    ///     Decoded images, because the window is rebuilt on every change. Files in the app never change, so
+    ///     nothing goes stale. Only the last large set is kept, and one small set per type and theme.
+    ///     Used on the UI thread only.
+    /// </summary>
+    private static readonly Dictionary<string, ControllerImages> Small = [];
+
+    private static (string Name, ControllerImages Images)? _large;
 
     private void Free() {
         foreach (var piece in new[] { Triggers, Bumpers, Body, Parts }) {
@@ -30,15 +36,6 @@ internal sealed record ControllerImages(
             piece.Lit.Dispose();
         }
     }
-
-    /// <summary>
-    /// Decoded images, because the window is rebuilt on every change. Files in the app never change, so
-    /// nothing goes stale. Only the last large set is kept, and one small set per type and theme.
-    /// Used on the UI thread only.
-    /// </summary>
-    private static readonly Dictionary<string, ControllerImages> Small = [];
-
-    private static (string Name, ControllerImages Images)? _large;
 
     public static ControllerImages Of(ControllerType type, Theme theme, bool isSmall) {
         var name =
@@ -53,7 +50,7 @@ internal sealed record ControllerImages(
     }
 
     private static ControllerImages Load(string name, Theme theme, bool isSmall) {
-        return new(Open("triggers"), Open("bumpers"), Open("body", false), Open("parts"));
+        return new ControllerImages(Open("triggers"), Open("bumpers"), Open("body", false), Open("parts"));
 
         // A small controller only shows the type. Nothing on it is ever pressed, like the body of a large one.
         Piece Open(string piece, bool canBePressed = true) {
@@ -120,11 +117,20 @@ internal sealed record ControllerImages(
                 new PixelSize(right - left, bottom - top), whole.Dpi, format, AlphaFormat.Premul
             );
             using var target = part.Lock();
-            for (var y = top; y < bottom; y++)
+            for (var y = top; y < bottom; y++) {
                 Marshal.Copy(
                     pixels, y * stride + left * 4, target.Address + (y - top) * target.RowBytes, (right - left) * 4
                 );
+            }
+
             return part;
         }
     }
+
+    /// <param name="Area">Where the image lies on the sheet, from 0 to 1 in both directions.</param>
+    /// <param name="Lit">
+    ///     The same shape filled with the theme's ink, for what is pressed. A mask instead would be worked out
+    ///     again for every frame.
+    /// </param>
+    internal sealed record Piece(Bitmap Image, Bitmap Lit, Rect Area);
 }

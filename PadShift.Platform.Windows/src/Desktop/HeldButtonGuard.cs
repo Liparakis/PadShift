@@ -6,8 +6,8 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>
-/// Releases the mouse button if PadShift dies while holding it. This runs in a second copy of the
-/// program that only waits for the first to end, so it does not depend on the code that crashed.
+///     Releases the mouse button if PadShift dies while holding it. This runs in a second copy of the
+///     program that only waits for the first to end, so it does not depend on the code that crashed.
 /// </summary>
 public static class HeldButtonGuard {
     private const string Argument = "--release-guard";
@@ -19,7 +19,7 @@ public static class HeldButtonGuard {
             new ProcessStartInfo(path) {
                 ArgumentList = { Argument, Environment.ProcessId.ToString(CultureInfo.InvariantCulture) },
                 UseShellExecute = false,
-                CreateNoWindow = true,
+                CreateNoWindow = true
             }
         );
     }
@@ -40,10 +40,13 @@ public static class HeldButtonGuard {
         return true;
     }
 
-    internal static EventWaitHandle CreateFlag() =>
-        new(false, EventResetMode.ManualReset, FlagName(Environment.ProcessId));
+    internal static EventWaitHandle CreateFlag() {
+        return new EventWaitHandle(false, EventResetMode.ManualReset, FlagName(Environment.ProcessId));
+    }
 
-    private static string FlagName(int process) => $@"Local\PadShift.ButtonHeld.{process}";
+    private static string FlagName(int process) {
+        return $@"Local\PadShift.ButtonHeld.{process}";
+    }
 
     private static void ReleasePrimary() {
         const uint leftUp = 0x0004;

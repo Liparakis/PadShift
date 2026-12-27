@@ -1,38 +1,38 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <ApplicationIcon>padshift.ico</ApplicationIcon>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ServerGarbageCollection>false</ServerGarbageCollection>
-    <!-- Compiled ahead for what is given to users, which halves the time to start. Only publishing with a runtime identifier does it. -->
-    <PublishReadyToRun>true</PublishReadyToRun>
-    <!-- One thread and its memory less. Little garbage is made, so a collection is short without it. -->
-    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
-    <!-- Measuring its own code to compile it better takes memory and processor time that PadShift never earns back. -->
-    <TieredPGO>false</TieredPGO>
-  </PropertyGroup>
-  <ItemGroup>
-    <Using Include="PadShift.Core.Languages" />
-    <!-- Not Avalonia.Desktop, which brings the parts for Linux and macOS too. -->
-    <PackageReference Include="Avalonia.Win32" Version="12.2.2" />
-    <!-- For drawing with the graphics card, which PadShift does not do. See Program. -->
-    <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="2.1.27548.20260419" ExcludeAssets="all" />
-    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
-    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
-    <ProjectReference Include="../PadShift.Core/PadShift.Core.csproj" />
-    <ProjectReference Include="../PadShift.Platform.Windows/PadShift.Platform.Windows.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <AvaloniaResource Include="assets/**" Exclude="assets/controllers/outlines.txt" />
-    <EmbeddedResource Include="assets/controllers/outlines.txt" LogicalName="outlines.txt" />
-  </ItemGroup>
-  <ItemGroup>
-    <InternalsVisibleTo Include="PadShift.Lab.Tests" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Collect after 2 MB of new objects. By itself .NET waits for as much as the processor's cache holds, 16 MB and more. -->
-    <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="2097152" />
-  </ItemGroup>
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <ApplicationIcon>padshift.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <!-- Compiled ahead for what is given to users, which halves the time to start. Only publishing with a runtime identifier does it. -->
+        <PublishReadyToRun>true</PublishReadyToRun>
+        <!-- One thread and its memory less. Little garbage is made, so a collection is short without it. -->
+        <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+        <!-- Measuring its own code to compile it better takes memory and processor time that PadShift never earns back. -->
+        <TieredPGO>false</TieredPGO>
+    </PropertyGroup>
+    <ItemGroup>
+        <Using Include="PadShift.Core.Languages"/>
+        <!-- Not Avalonia.Desktop, which brings the parts for Linux and macOS too. -->
+        <PackageReference Include="Avalonia.Win32" Version="12.2.2"/>
+        <!-- For drawing with the graphics card, which PadShift does not do. See Program. -->
+        <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="2.1.27548.20260419" ExcludeAssets="all"/>
+        <PackageReference Include="Avalonia.Skia" Version="12.2.2"/>
+        <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2"/>
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2"/>
+        <ProjectReference Include="../PadShift.Core/PadShift.Core.csproj"/>
+        <ProjectReference Include="../PadShift.Platform.Windows/PadShift.Platform.Windows.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <AvaloniaResource Include="assets/**" Exclude="assets/controllers/outlines.txt"/>
+        <EmbeddedResource Include="assets/controllers/outlines.txt" LogicalName="outlines.txt"/>
+    </ItemGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="PadShift.Lab.Tests"/>
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Collect after 2 MB of new objects. By itself .NET waits for as much as the processor's cache holds, 16 MB and more. -->
+        <RuntimeHostConfigurationOption Include="System.GC.Gen0MaxBudget" Value="2097152"/>
+    </ItemGroup>
 </Project>

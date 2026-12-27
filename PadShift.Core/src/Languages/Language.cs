@@ -6,7 +6,10 @@ using System.Text.RegularExpressions;
 
 namespace PadShift.Core.Languages;
 
-/// <summary>Every text of PadShift in one language. Read from a file that anyone can write, so it is checked and holds only text.</summary>
+/// <summary>
+///     Every text of PadShift in one language. Read from a file that anyone can write, so it is checked and holds
+///     only text.
+/// </summary>
 /// <remarks>Immutable, so any thread can read it.</remarks>
 public sealed partial class Language {
     public const int LargestFile = 512 * 1024;
@@ -19,10 +22,9 @@ public sealed partial class Language {
 
     private readonly FrozenDictionary<string, string> _texts;
 
-    private Language(string id, string name, Dictionary<string, string> texts, int left) =>
+    private Language(string id, string name, Dictionary<string, string> texts, int left) {
         (Id, Name, _texts, Left) = (id, name, texts.ToFrozenDictionary(StringComparer.Ordinal), left);
-
-    private sealed record LanguageFile(int Format, string? Language, Dictionary<string, string?>? Texts);
+    }
 
     /// <summary>The name of its file, which is what gets saved.</summary>
     public string Id { get; }
@@ -35,7 +37,9 @@ public sealed partial class Language {
 
     public IEnumerable<string> Keys => _texts.Keys;
 
-    public string? Find(string key) => _texts.GetValueOrDefault(key);
+    public string? Find(string key) {
+        return _texts.GetValueOrDefault(key);
+    }
 
     /// <param name="english">Has every text. Null only while reading English itself.</param>
     /// <exception cref="FormatException">The file as a whole cannot be used.</exception>
@@ -61,7 +65,10 @@ public sealed partial class Language {
         return new Language(id, name.Trim(), usable, (english?._texts.Count ?? texts.Count) - usable.Count);
     }
 
-    /// <summary>Fills the numbered gaps. Not <see cref="string.Format(string, object?[])"/>, since a file could ask that for a huge padding.</summary>
+    /// <summary>
+    ///     Fills the numbered gaps. Not <see cref="string.Format(string, object?[])" />, since a file could ask that for
+    ///     a huge padding.
+    /// </summary>
     public static string Fill(string text, params ReadOnlySpan<object?> values) {
         // One pass, so a value that looks like a gap stays as it is.
         var filled = new StringBuilder(text.Length + 16);
@@ -76,11 +83,17 @@ public sealed partial class Language {
         return filled.ToString();
     }
 
-    private static bool IsUsable(string text) => text.Length is > 0 and <= LongestText &&
-                                                 !string.IsNullOrWhiteSpace(text) && !text.Any(char.IsControl);
+    private static bool IsUsable(string text) {
+        return text.Length is > 0 and <= LongestText &&
+               !string.IsNullOrWhiteSpace(text) && !text.Any(char.IsControl);
+    }
 
-    private static HashSet<string> Gaps(string text) => [.. Gap().Matches(text).Select(m => m.Value)];
+    private static HashSet<string> Gaps(string text) {
+        return [.. Gap().Matches(text).Select(m => m.Value)];
+    }
 
     [GeneratedRegex(@"\{\d\}")]
     private static partial Regex Gap();
+
+    private sealed record LanguageFile(int Format, string? Language, Dictionary<string, string?>? Texts);
 }

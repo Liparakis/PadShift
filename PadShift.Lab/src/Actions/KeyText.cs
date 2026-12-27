@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia.Input;
 
 namespace PadShift.Lab.Actions;
@@ -13,16 +14,16 @@ internal static class KeyText {
         [Key.OemPlus] = "plus", [Key.OemComma] = "comma", [Key.OemMinus] = "minus", [Key.OemPeriod] = "period",
         [Key.VolumeMute] = "mute", [Key.VolumeDown] = "volume_down", [Key.VolumeUp] = "volume_up",
         [Key.MediaNextTrack] = "next_track", [Key.MediaPreviousTrack] = "previous_track",
-        [Key.MediaStop] = "stop_media", [Key.MediaPlayPause] = "play_pause",
+        [Key.MediaStop] = "stop_media", [Key.MediaPlayPause] = "play_pause"
     };
 
     /// <summary>The combination, or null while only Ctrl, Alt, Shift or Windows is down, and for a key without a name.</summary>
     public static string? Of(Key key, KeyModifiers modifiers) {
         var name = key switch {
             >= Key.A and <= Key.Z => key.ToString().ToLowerInvariant(),
-            >= Key.D0 and <= Key.D9 => (key - Key.D0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            >= Key.D0 and <= Key.D9 => (key - Key.D0).ToString(CultureInfo.InvariantCulture),
             >= Key.F1 and <= Key.F24 => key.ToString().ToLowerInvariant(),
-            _ => Names.GetValueOrDefault(key),
+            _ => Names.GetValueOrDefault(key)
         };
         if (name is null) return null;
         var parts = new List<string>();
@@ -34,6 +35,9 @@ internal static class KeyText {
     }
 
     /// <summary>A combination as people write it, such as Ctrl + Shift + S.</summary>
-    public static string Show(string combination) =>
-        string.Join(" + ", combination.Split('+').Select(k => char.ToUpperInvariant(k[0]) + k[1..].Replace('_', ' ')));
+    public static string Show(string combination) {
+        return string.Join(
+            " + ", combination.Split('+').Select(k => char.ToUpperInvariant(k[0]) + k[1..].Replace('_', ' '))
+        );
+    }
 }

@@ -8,8 +8,8 @@ using Avalonia.Platform;
 namespace PadShift.Lab.Shell;
 
 /// <summary>
-/// The background mist: layered noise folded around two banks. Never animated. It lies behind everything that is drawn
-/// again, so it is a ready picture: as a mask over a color it cost more than all the rest together.
+///     The background mist: layered noise folded around two banks. Never animated. It lies behind everything that is drawn
+///     again, so it is a ready picture: as a mask over a color it cost more than all the rest together.
 /// </summary>
 /// <remarks>UI thread only.</remarks>
 internal sealed class Mist : Image {
@@ -50,10 +50,11 @@ internal sealed class Mist : Image {
         var strengths = new byte[Columns * Rows];
         Parallel.For(
             0, Rows, row => {
-                for (var column = 0; column < Columns; column++)
+                for (var column = 0; column < Columns; column++) {
                     strengths[row * Columns + column] = (byte) (Strength(
                         grid, column / (double) Columns - 0.5, row / (double) Rows - 0.5
                     ) * 121);
+                }
             }
         );
         return strengths;
@@ -92,8 +93,9 @@ internal sealed class Mist : Image {
         );
     }
 
-    private static double Bank(double edge, double center, double sharpness) =>
-        Math.Exp(-(edge - center) * (edge - center) * sharpness);
+    private static double Bank(double edge, double center, double sharpness) {
+        return Math.Exp(-(edge - center) * (edge - center) * sharpness);
+    }
 
     private static double Layers(float[] grid, double x, double y) {
         var (sum, weight) = (0.0, 0.53);
@@ -113,6 +115,8 @@ internal sealed class Mist : Image {
         y *= y * (3 - 2 * y);
         return double.Lerp(double.Lerp(At(0, 0), At(1, 0), x), double.Lerp(At(0, 1), At(1, 1), x), y);
 
-        double At(int right, int down) => grid[(column + right + 256 * (row + down)) & (Cells - 1)];
+        double At(int right, int down) {
+            return grid[(column + right + 256 * (row + down)) & (Cells - 1)];
+        }
     }
 }

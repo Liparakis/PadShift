@@ -27,13 +27,16 @@ public sealed record QuickMenuView(
 public readonly record struct QuickMenuStep(string? Run, bool HasMoved, PadControl? Tapped, bool IsOver);
 
 /// <summary>
-/// The two wheels: hold Menu for the quick menu, or View for the movement of the pointer. Let go while pointing to run it. Let
-/// go without pointing and the wheel stays open, so nobody has to hold a button and point with the same thumb. Then A or RT
-/// runs the choice, and B, View, or Menu closes it. Either stick points, and so does the D-pad.
+///     The two wheels: hold Menu for the quick menu, or View for the movement of the pointer. Let go while pointing to run
+///     it. Let
+///     go without pointing and the wheel stays open, so nobody has to hold a button and point with the same thumb. Then A
+///     or RT
+///     runs the choice, and B, View, or Menu closes it. Either stick points, and so does the D-pad.
 /// </summary>
 /// <remarks>
-/// Pointing counts from the first moment, before the menu is drawn, so a practiced flick never waits for it. A stick that
-/// was already in use keeps moving the pointer until it returns to the middle.
+///     Pointing counts from the first moment, before the menu is drawn, so a practiced flick never waits for it. A stick
+///     that
+///     was already in use keeps moving the pointer until it returns to the middle.
 /// </remarks>
 public sealed class QuickMenu {
     private const float ChooseTilt = 0.6f;
@@ -44,27 +47,21 @@ public sealed class QuickMenu {
     private const double FlickSeconds = 0.25;
     private const double RepeatDelay = 0.4;
     private const double RepeatInterval = 0.09;
-
-    private enum Mode {
-        Closed,
-        Held,
-        StaysOpen
-    }
-
-    private Mode _mode;
-    private PadButtons _opener;
-    private QuickMenuLayout _layout = QuickMenuLayout.Default;
-    private double _since;
+    private double _centeredAt;
+    private int? _chosen;
+    private bool _hasRepeated;
+    private bool _isByStick;
     private bool _isStickFree;
     private float _lastTilt;
-    private bool _wasUsed;
-    private int? _chosen;
-    private double _centeredAt;
-    private bool _isByStick;
-    private double _nextRepeat;
-    private bool _hasRepeated;
-    private QuickMenuView? _view;
+    private QuickMenuLayout _layout = QuickMenuLayout.Default;
+
+    private Mode _mode;
     private IReadOnlyDictionary<string, string>? _names;
+    private double _nextRepeat;
+    private PadButtons _opener;
+    private double _since;
+    private QuickMenuView? _view;
+    private bool _wasUsed;
 
     public bool IsOpen => _mode != Mode.Closed;
 
@@ -75,7 +72,7 @@ public sealed class QuickMenu {
     public QuickMenuView? View { get; private set; }
 
     /// <summary>Opens it to stay.</summary>
-    /// <param name="names">See <see cref="QuickMenuView.Names"/>.</param>
+    /// <param name="names">See <see cref="QuickMenuView.Names" />.</param>
     public void Open(QuickMenuLayout layout, double now, IReadOnlyDictionary<string, string>? names = null) {
         if (_mode != Mode.Closed) return;
         Begin(Mode.StaysOpen, PadButtons.None, layout, now, _lastTilt < RestTilt);
@@ -173,16 +170,19 @@ public sealed class QuickMenu {
         else if (_mode == Mode.Held && _isByStick && now - _centeredAt > FlickSeconds) _chosen = null;
     }
 
-    private void Choose(int place, bool isByStick) =>
+    private void Choose(int place, bool isByStick) {
         (_chosen, _isByStick, _wasUsed) = (_layout.Actions[place] is null ? null : place, isByStick, true);
+    }
 
     private QuickMenuStep Hold(LayerArbiter input, double now, double holdSeconds) {
         var action = _chosen is { } place ? _layout.Actions[place] : null;
         if (!input.Held(InputLayer.Base, _opener)) {
             if (_wasUsed) return new QuickMenuStep { IsOver = true, Run = _hasRepeated ? null : action };
-            if (now - _since < holdSeconds)
+            if (now - _since < holdSeconds) {
                 return new QuickMenuStep
                     { IsOver = true, Tapped = _opener == PadButtons.View ? PadControl.View : PadControl.Menu };
+            }
+
             _mode = Mode.StaysOpen;
             return default;
         }
@@ -209,5 +209,11 @@ public sealed class QuickMenu {
         if (_view is null || _view.Chosen != _chosen || _view.StaysOpen != staysOpen || _view.WillClose != willClose)
             _view = new QuickMenuView(_layout, _chosen, staysOpen, willClose, _names);
         View = _view;
+    }
+
+    private enum Mode {
+        Closed,
+        Held,
+        StaysOpen
     }
 }

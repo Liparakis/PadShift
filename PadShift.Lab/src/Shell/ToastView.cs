@@ -11,14 +11,15 @@ namespace PadShift.Lab.Shell;
 internal sealed class ToastView : Border {
     private const double Slide = 16;
     private static readonly TimeSpan ShownFor = TimeSpan.FromSeconds(1.7);
-    private readonly TextBlock _text = new() { FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
 
     private readonly Border _dot = new()
         { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center };
 
-    private readonly DispatcherTimer _timer = new() { Interval = ShownFor };
     private readonly TranslateTransform _offset = new();
     private readonly Glide _shown;
+    private readonly TextBlock _text = new() { FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
+
+    private readonly DispatcherTimer _timer = new() { Interval = ShownFor };
     private bool _isStill;
 
     public ToastView() {
@@ -40,9 +41,10 @@ internal sealed class ToastView : Border {
         _timer.Tick += (_, _) => Hide();
     }
 
-    public void Use(Theme theme, bool isStill) =>
+    public void Use(Theme theme, bool isStill) {
         (Background, BorderBrush, _dot.Background, _text.Foreground, _isStill) =
-        (theme.Panel, theme.Line, theme.Accent, theme.Ink, isStill);
+            (theme.Panel, theme.Line, theme.Accent, theme.Ink, isStill);
+    }
 
     public void Show(string text) {
         _text.Text = text;

@@ -7,7 +7,7 @@ namespace PadShift.Lab.Shell;
 /// <summary>Colors of PadShift's own window. The name is saved, so it must not change.</summary>
 /// <param name="Highlight">Only for what is on, chosen, or focused, so it always means something.</param>
 /// <param name="Variant">The matching look for the window buttons and scroll bars.</param>
-/// <param name="AccentHue">What the user picked. See <see cref="AccentColor"/>.</param>
+/// <param name="AccentHue">What the user picked. See <see cref="AccentColor" />.</param>
 /// <param name="IsGlass">Whether what is behind shows through.</param>
 internal sealed record Theme(
     string Name,
@@ -57,23 +57,27 @@ internal sealed record Theme(
 
     public bool IsDark => Variant == ThemeVariant.Dark;
 
-    /// <summary>An opaque shade between the background (0) and the foreground (1), slightly warmed by the accent.</summary>
-    public Color Mix(double amount) => Lerp(Lerp(Background, Foreground, amount), Highlight, amount > 0 ? 0.03 : 0);
-
     /// <summary>Over the blurred wallpaper. Enough to keep text readable on any of them.</summary>
     public IBrush Veil => new ImmutableSolidColorBrush(Background, IsDark ? 0.62 : 0.74);
+
+    /// <summary>An opaque shade between the background (0) and the foreground (1), slightly warmed by the accent.</summary>
+    public Color Mix(double amount) {
+        return Lerp(Lerp(Background, Foreground, amount), Highlight, amount > 0 ? 0.03 : 0);
+    }
 
     /// <summary>The theme with this name and look, or the usual value for what is missing or unknown.</summary>
     public static Theme Of(string? name, int? accent, bool? isGlass) {
         var (hue, glass) = (accent is { } a && AccentColor.IsValid(a) ? a : AccentColor.Default, isGlass ?? true);
         return name == "Light"
-            ? new("Light", Colors.White, Dark, AccentColor.Of(hue, false), ThemeVariant.Light, hue, glass)
-            : new("Void", Colors.Black, Bright, AccentColor.Of(hue, true), ThemeVariant.Dark, hue, glass);
+            ? new Theme("Light", Colors.White, Dark, AccentColor.Of(hue, false), ThemeVariant.Light, hue, glass)
+            : new Theme("Void", Colors.Black, Bright, AccentColor.Of(hue, true), ThemeVariant.Dark, hue, glass);
     }
 
     private static Color Lerp(Color from, Color to, double part) {
         return Color.FromRgb(Blend(from.R, to.R), Blend(from.G, to.G), Blend(from.B, to.B));
 
-        byte Blend(byte a, byte b) => (byte) Math.Round(double.Lerp(a, b, part));
+        byte Blend(byte a, byte b) {
+            return (byte) Math.Round(double.Lerp(a, b, part));
+        }
     }
 }

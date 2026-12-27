@@ -12,15 +12,19 @@ public sealed class CustomControllersTests : IDisposable {
     );
 
     private static readonly ControllerType Mine = ControllerType.Custom(Scuf.Key, "Mine", Scuf.Kind, Scuf.Extras);
-    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly List<string> _problems = [];
+    private readonly string _root = Directory.CreateTempSubdirectory("padshift-test-").FullName;
     private readonly LabSession _session = new(null!, null!, new LabTimings());
-
-    public void Dispose() => Directory.Delete(_root, recursive: true);
 
     private string FilePath => Path.Combine(_root, "controllers.json");
 
-    private ProfileLibrary Open(ControllerType type) => new(new LabFolder(_root), _session, type, _problems);
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
+
+    private ProfileLibrary Open(ControllerType type) {
+        return new ProfileLibrary(new LabFolder(_root), _session, type, _problems);
+    }
 
     [Fact]
     public void SetUpControllerIsRecognizedAgainWithItsOwnProfiles() {

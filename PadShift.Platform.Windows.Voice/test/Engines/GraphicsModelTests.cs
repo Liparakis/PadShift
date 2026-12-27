@@ -7,7 +7,9 @@ namespace PadShift.Platform.Windows.Voice.Tests.Engines;
 public sealed class GraphicsModelTests : IDisposable {
     private readonly string _folder = Directory.CreateTempSubdirectory("padshift-model-").FullName;
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_folder, true);
+    }
 
     [Fact]
     public void WeightsGetTheirMeaningBackAndNothingUnusedIsLeft() {
@@ -20,13 +22,13 @@ public sealed class GraphicsModelTests : IDisposable {
                 Node("MatMulIntegerToFloat", ["x_quantized", "w", "x_scale", "scale", "x_zero", "zero"], "y"),
                 Node("Relu", ["y"], "outputs"),
                 Node("Relu", ["y"], "nobody"),
-                Node("Identity", ["length"], "encoded_lengths"),
+                Node("Identity", ["length"], "encoded_lengths")
             ],
             [
                 Tensor("w", 2, [2048], [Entry("location", "a.weights"), Entry("offset", "2"), Entry("length", "2048")]),
-                Tensor("scale", 1, [], [new(9, 2, 0, BitConverter.GetBytes(0.5f))]),
-                Tensor("zero", 2, [], [new(9, 2, 0, new byte[] { 128 })]),
-                Tensor("bias", 1, [1], [new(4, 2, 0, BitConverter.GetBytes(-1e9f))]),
+                Tensor("scale", 1, [], [new ProtobufField(9, 2, 0, BitConverter.GetBytes(0.5f))]),
+                Tensor("zero", 2, [], [new ProtobufField(9, 2, 0, new byte[] { 128 })]),
+                Tensor("bias", 1, [1], [new ProtobufField(4, 2, 0, BitConverter.GetBytes(-1e9f))])
             ]
         );
 
@@ -67,34 +69,40 @@ public sealed class GraphicsModelTests : IDisposable {
     [InlineData(new byte[] { 0x08 })]
     [InlineData(new byte[] { 0x0F, 1 })]
     [InlineData(new byte[] { 0x0A, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x01 })]
-    public void ADamagedFileIsRefused(byte[] message) =>
+    public void ADamagedFileIsRefused(byte[] message) {
         Assert.Throws<InvalidDataException>(() => Protobuf.Read(message));
+    }
 
-    private void Write(ProtobufField[] nodes, ProtobufField[] tensors) =>
+    private void Write(ProtobufField[] nodes, ProtobufField[] tensors) {
         File.WriteAllBytes(
             Path.Combine(_folder, "a.onnx"),
             Protobuf.Write([ProtobufField.Of(1, 8), ProtobufField.Of(7, [.. nodes, .. tensors])])
         );
+    }
 
-    private static ProtobufField Node(string operation, string[] inputs, params string[] outputs) =>
-        ProtobufField.Of(
+    private static ProtobufField Node(string operation, string[] inputs, params string[] outputs) {
+        return ProtobufField.Of(
             1,
             [
                 .. inputs.Select(i => ProtobufField.Of(1, i)), .. outputs.Select(o => ProtobufField.Of(2, o)),
                 ProtobufField.Of(4, operation)
             ]
         );
+    }
 
-    private static ProtobufField Tensor(string name, int type, long[] sizes, ProtobufField[] data) =>
-        ProtobufField.Of(
+    private static ProtobufField Tensor(string name, int type, long[] sizes, ProtobufField[] data) {
+        return ProtobufField.Of(
             5,
             [
                 .. sizes.Select(s => ProtobufField.Of(1, s)), ProtobufField.Of(2, type), ProtobufField.Of(8, name),
                 .. data
             ]
         );
+    }
 
-    private static ProtobufField Entry(string key, string value) => ProtobufField.Of(
-        13, [ProtobufField.Of(1, key), ProtobufField.Of(2, value)]
-    );
+    private static ProtobufField Entry(string key, string value) {
+        return ProtobufField.Of(
+            13, [ProtobufField.Of(1, key), ProtobufField.Of(2, value)]
+        );
+    }
 }

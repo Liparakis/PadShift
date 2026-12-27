@@ -1,12 +1,12 @@
 <Project>
-  <PropertyGroup>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- Only .NET SDK 11 writes this file. Building with it on top of what SDK 10 built would fail, as Rider and a terminal can use different ones. -->
-    <GenerateRuntimeConfigDevFile>false</GenerateRuntimeConfigDevFile>
-    <!-- Each package keeps its tests in its own test folder, compiled by a separate project. -->
-    <DefaultItemExcludes>$(DefaultItemExcludes);test/**</DefaultItemExcludes>
-  </PropertyGroup>
+    <PropertyGroup>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+        <InvariantGlobalization>true</InvariantGlobalization>
+        <!-- Only .NET SDK 11 writes this file. Building with it on top of what SDK 10 built would fail, as Rider and a terminal can use different ones. -->
+        <GenerateRuntimeConfigDevFile>false</GenerateRuntimeConfigDevFile>
+        <!-- Each package keeps its tests in its own test folder, compiled by a separate project. -->
+        <DefaultItemExcludes>$(DefaultItemExcludes);test/**</DefaultItemExcludes>
+    </PropertyGroup>
 </Project>

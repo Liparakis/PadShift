@@ -6,14 +6,24 @@ namespace PadShift.Platform.Windows.Voice.Engines;
 /// <param name="Data">For everything else: text, bytes, or a message of its own.</param>
 internal readonly record struct ProtobufField(int Number, int Kind, ulong Value, ReadOnlyMemory<byte> Data) {
     public string Text => Encoding.UTF8.GetString(Data.Span);
-    public static ProtobufField Of(int number, long value) => new(number, 0, (ulong) value, default);
-    public static ProtobufField Of(int number, string text) => new(number, 2, 0, Encoding.UTF8.GetBytes(text));
 
-    public static ProtobufField Of(int number, IEnumerable<ProtobufField> message) =>
-        new(number, 2, 0, Protobuf.Write(message));
+    public static ProtobufField Of(int number, long value) {
+        return new ProtobufField(number, 0, (ulong) value, default);
+    }
+
+    public static ProtobufField Of(int number, string text) {
+        return new ProtobufField(number, 2, 0, Encoding.UTF8.GetBytes(text));
+    }
+
+    public static ProtobufField Of(int number, IEnumerable<ProtobufField> message) {
+        return new ProtobufField(number, 2, 0, Protobuf.Write(message));
+    }
 }
 
-/// <summary>Reads and writes the format model files are in, without knowing what the fields mean: https://protobuf.dev/programming-guides/encoding/</summary>
+/// <summary>
+///     Reads and writes the format model files are in, without knowing what the fields mean:
+///     https://protobuf.dev/programming-guides/encoding/
+/// </summary>
 internal static class Protobuf {
     /// <exception cref="InvalidDataException">This is no such message.</exception>
     public static List<ProtobufField> Read(ReadOnlyMemory<byte> message) {
@@ -23,7 +33,7 @@ internal static class Protobuf {
                 var key = ReadNumber(message.Span, ref at);
                 var (number, kind) = ((int) (key >> 3), (int) (key & 7));
                 if (kind == 0) {
-                    fields.Add(new(number, kind, ReadNumber(message.Span, ref at), default));
+                    fields.Add(new ProtobufField(number, kind, ReadNumber(message.Span, ref at), default));
                     continue;
                 }
 
@@ -31,7 +41,7 @@ internal static class Protobuf {
                     1 => 8, 5 => 4, 2 => checked((int) ReadNumber(message.Span, ref at)),
                     _ => throw new InvalidDataException("Unknown kind of field.")
                 };
-                fields.Add(new(number, kind, 0, message.Slice(at, length)));
+                fields.Add(new ProtobufField(number, kind, 0, message.Slice(at, length)));
                 at += length;
             }
         } catch (Exception e) when (e is ArgumentOutOfRangeException or IndexOutOfRangeException or OverflowException) {
@@ -44,7 +54,7 @@ internal static class Protobuf {
     public static byte[] Write(IEnumerable<ProtobufField> fields) {
         using var message = new MemoryStream();
         foreach (var field in fields) {
-            WriteNumber(message, (ulong) field.Number << 3 | (uint) field.Kind);
+            WriteNumber(message, ((ulong) field.Number << 3) | (uint) field.Kind);
             if (field.Kind == 0) WriteNumber(message, field.Value);
             if (field.Kind == 2) WriteNumber(message, (ulong) field.Data.Length);
             message.Write(field.Data.Span);

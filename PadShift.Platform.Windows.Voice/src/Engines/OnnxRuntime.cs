@@ -5,9 +5,10 @@ namespace PadShift.Platform.Windows.Voice.Engines;
 
 /// <summary>The few functions of ONNX Runtime that are needed, called through its table of functions.</summary>
 /// <remarks>
-/// The places in the table never change, new functions are only added at its end:
-/// https://github.com/microsoft/onnxruntime/blob/v1.28.2/include/onnxruntime/core/session/onnxruntime_c_api.h, <c>struct OrtApi</c>.
-/// Every function returns null, or a status that says what went wrong.
+///     The places in the table never change, new functions are only added at its end:
+///     https://github.com/microsoft/onnxruntime/blob/v1.28.2/include/onnxruntime/core/session/onnxruntime_c_api.h,
+///     <c>struct OrtApi</c>.
+///     Every function returns null, or a status that says what went wrong.
 /// </remarks>
 internal sealed unsafe class OnnxRuntime {
     private const uint ApiVersion = 17;
@@ -40,19 +41,20 @@ internal sealed unsafe class OnnxRuntime {
         FindProvider = 195;
 
     private static readonly Lazy<OnnxRuntime> OfPadShift = new(() => new OnnxRuntime(
-            AppContext.BaseDirectory, usesGraphicsCard: false
+            AppContext.BaseDirectory, false
         )
     );
 
     // Every Windows since 1809 has it, for its own use of models. It is older, but the only one that can use every
     // graphics card.
     private static readonly Lazy<OnnxRuntime> OfWindows = new(() => new OnnxRuntime(
-            Environment.SystemDirectory, usesGraphicsCard: true
+            Environment.SystemDirectory, true
         )
     );
 
-    private readonly void** _table;
     private readonly nint _environment, _cpuMemory;
+
+    private readonly void** _table;
     private readonly bool _usesGraphicsCard;
 
     private OnnxRuntime(string folder, bool usesGraphicsCard) {
@@ -71,7 +73,7 @@ internal sealed unsafe class OnnxRuntime {
 
     /// <param name="threads">0 for one on every core of the processor, each kept on its own.</param>
     /// <param name="saveAs">Where to write the optimized model, or null.</param>
-    /// <param name="card">See <see cref="GraphicsCard.Place"/>. Only for <see cref="Graphics"/>.</param>
+    /// <param name="card">See <see cref="GraphicsCard.Place" />. Only for <see cref="Graphics" />.</param>
     /// <exception cref="InvalidOperationException">The model cannot be used.</exception>
     public nint Open(
         string path,
@@ -106,12 +108,14 @@ internal sealed unsafe class OnnxRuntime {
             }
 
             fixed (char* source =
-                       path)
+                       path) {
                 Check(
                     ((delegate* unmanaged<nint, char*, nint, nint*, nint>) _table[CreateSession])(
                         _environment, source, options, &session
                     )
                 );
+            }
+
             return session;
         } finally {
             ((delegate* unmanaged<nint, void>) _table[ReleaseOptions])(options);
@@ -121,14 +125,18 @@ internal sealed unsafe class OnnxRuntime {
     private void UseGraphicsCard(nint options, int card) {
         void** graphics;
         Check(((delegate* unmanaged<nint, nint>) _table[DisableMemoryPattern])(options));
-        fixed (byte* name = "DML\0"u8)
+        fixed (byte* name = "DML\0"u8) {
             Check(
                 ((delegate* unmanaged<byte*, uint, void***, nint>) _table[FindProvider])(name, ApiVersion, &graphics)
             );
+        }
+
         Check(((delegate* unmanaged<nint, int, nint>) graphics[0])(options, card));
     }
 
-    public void Close(nint session) => ((delegate* unmanaged<nint, void>) _table[ReleaseSession])(session);
+    public void Close(nint session) {
+        ((delegate* unmanaged<nint, void>) _table[ReleaseSession])(session);
+    }
 
     public void Run(
         nint session,
@@ -138,12 +146,13 @@ internal sealed unsafe class OnnxRuntime {
         byte** outputNames,
         nint* outputs,
         int outputCount
-    ) =>
+    ) {
         Check(
             ((delegate* unmanaged<nint, nint, byte**, nint*, nuint, byte**, nuint, nint*, nint>) _table[RunSession])(
                 session, 0, inputNames, inputs, (nuint) inputCount, outputNames, (nuint) outputCount, outputs
             )
         );
+    }
 
     /// <summary>A tensor on top of memory that stays the caller's, and must not move or go before the tensor is freed.</summary>
     public nint MakeTensor<T>(T* data, params ReadOnlySpan<long> shape) where T : unmanaged {
@@ -154,12 +163,14 @@ internal sealed unsafe class OnnxRuntime {
             typeof(T) == typeof(int) ? 6 :
             typeof(T) == typeof(long) ? 7 : throw new NotSupportedException();
         fixed (long* sizes =
-                   shape)
+                   shape) {
             Check(
                 ((delegate* unmanaged<nint, void*, nuint, long*, nuint, int, nint*, nint>) _table[CreateTensor])(
                     _cpuMemory, data, (nuint) bytes, sizes, (nuint) shape.Length, type, &tensor
                 )
             );
+        }
+
         return tensor;
     }
 
@@ -186,7 +197,9 @@ internal sealed unsafe class OnnxRuntime {
         tensor = 0;
     }
 
-    private static byte[] Text(string text) => Encoding.UTF8.GetBytes(text + '\0');
+    private static byte[] Text(string text) {
+        return Encoding.UTF8.GetBytes(text + '\0');
+    }
 
     private static void** LoadTable(string library) {
         var start = (delegate* unmanaged<void**>) NativeLibrary.GetExport(NativeLibrary.Load(library), "OrtGetApiBase");
@@ -196,12 +209,14 @@ internal sealed unsafe class OnnxRuntime {
 
     private nint MakeEnvironment() {
         nint environment;
-        fixed (byte* name = "PadShift\0"u8)
+        fixed (byte* name = "PadShift\0"u8) {
             Check(
                 ((delegate* unmanaged<int, byte*, nint*, nint>) _table[CreateEnvironment])(
                     OnlyErrors, name, &environment
                 )
             );
+        }
+
         // Nothing about the use of voice leaves this process.
         Check(((delegate* unmanaged<nint, nint>) _table[DisableTelemetry])(environment));
         return environment;

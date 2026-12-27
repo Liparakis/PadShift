@@ -5,7 +5,10 @@ using PadShift.Core.Tests.Fixtures;
 
 namespace PadShift.Core.Tests.Session;
 
-/// <summary>A reading comes up to 250 times a second, so one that changes nothing on screen must create nothing. Garbage would pause the input thread.</summary>
+/// <summary>
+///     A reading comes up to 250 times a second, so one that changes nothing on screen must create nothing. Garbage
+///     would pause the input thread.
+/// </summary>
 public sealed class AllocationTests {
     public static TheoryData<string> Uses => [
         "rest", "rest on an item", "move between items", "move along a title bar", "keyboard", "wheel", "stopped"

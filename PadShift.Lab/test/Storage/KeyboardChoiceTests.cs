@@ -5,11 +5,13 @@ using PadShift.Lab.Storage;
 namespace PadShift.Lab.Tests.Storage;
 
 public sealed class KeyboardChoiceTests : IDisposable {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "padshift-" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _problems = [];
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "padshift-" + Guid.NewGuid().ToString("N"));
     private string AppFile => Path.Combine(_root, "app.json");
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_root, true);
+    }
 
     [Fact]
     public void TheChoiceAndTheThemeAreKeptTogether() {

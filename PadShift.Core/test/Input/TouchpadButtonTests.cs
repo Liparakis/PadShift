@@ -37,7 +37,7 @@ public class TouchpadButtonTests {
         var remapper = new ControlRemapper();
         Assert.Equal(
             PadButtons.None,
-            remapper.Apply(_button.Read(Pressed, map, 0.1f), map, mayRun: true, mayReplace: true).Buttons
+            remapper.Apply(_button.Read(Pressed, map, 0.1f), map, true, true).Buttons
         );
         Assert.Equal(["padshift:copy"], remapper.Started);
     }

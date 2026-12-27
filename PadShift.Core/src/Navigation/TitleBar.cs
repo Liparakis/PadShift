@@ -12,8 +12,10 @@ public static class TitleBar {
     // A smaller gap lies between two buttons and is not a place to hold the window.
     private const int NarrowestPart = 24;
 
-    /// <summary>True for the stand-in that <see cref="At"/> returns. It is shown, but nothing jumps to it or is drawn to it.</summary>
-    public static bool Is(Target? target) => target?.Id.StartsWith(Prefix, StringComparison.Ordinal) == true;
+    /// <summary>True for the stand-in that <see cref="At" /> returns. It is shown, but nothing jumps to it or is drawn to it.</summary>
+    public static bool Is(Target? target) {
+        return target?.Id.StartsWith(Prefix, StringComparison.Ordinal) == true;
+    }
 
     /// <param name="targets">The elements that may lie on the title bar.</param>
     /// <param name="height">How much of the window counts as its title bar, in pixels.</param>

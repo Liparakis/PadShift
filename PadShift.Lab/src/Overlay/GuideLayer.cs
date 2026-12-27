@@ -14,14 +14,6 @@ internal enum Guide {
 
 /// <summary>Messages and button hints. Drawn on the display with the pointer.</summary>
 internal static class GuideLayer {
-    // Controls are roles, shown as the control that plays them, except where IsFixed says otherwise.
-    private sealed record Hint(string Label, params PadControl[] Controls) {
-        public bool IsFixed { get; init; }
-    }
-
-    /// <summary>What an island shows: the controls that play a role, and what they do.</summary>
-    private sealed record Entry(PadControl[] Controls, FormattedText Label);
-
     // A message is read once and in passing, so it is larger.
     private const double MessageSize = 23;
 
@@ -36,18 +28,25 @@ internal static class GuideLayer {
     // What belongs together shares an island.
     private static Hint[][] WindowHints => [
         [
-            new(Texts.Of("guide.move"), PadControl.LeftStick), new(Texts.Of("guide.resize"), PadControl.RightStick),
-            new(Texts.Of("guide.snap"), PadControl.DPad)
+            new Hint(Texts.Of("guide.move"), PadControl.LeftStick),
+            new Hint(Texts.Of("guide.resize"), PadControl.RightStick),
+            new Hint(Texts.Of("guide.snap"), PadControl.DPad)
         ],
-        [new(Texts.Of("guide.maximize"), PadControl.Y), new(Texts.Of("guide.minimize"), PadControl.X)],
-        [new(Texts.Of("guide.hold_to_close"), PadControl.B)],
+        [new Hint(Texts.Of("guide.maximize"), PadControl.Y), new Hint(Texts.Of("guide.minimize"), PadControl.X)],
+        [new Hint(Texts.Of("guide.hold_to_close"), PadControl.B)]
     ];
 
     private static Hint[][] WelcomeHints => [
-        [new(Texts.Of("guide.click"), PadControl.RightTrigger), new(Texts.Of("guide.slow"), PadControl.LeftTrigger)],
-        [new(Texts.Of("guide.window"), PadControl.LeftBumper)],
-        [new(Texts.Of("guide.switch_window"), PadControl.View), new(Texts.Of("common.quick_menu"), PadControl.Menu)],
-        [new(Texts.Of("guide.hold_to_stop"), PadControl.View, PadControl.Menu) { IsFixed = true }],
+        [
+            new Hint(Texts.Of("guide.click"), PadControl.RightTrigger),
+            new Hint(Texts.Of("guide.slow"), PadControl.LeftTrigger)
+        ],
+        [new Hint(Texts.Of("guide.window"), PadControl.LeftBumper)],
+        [
+            new Hint(Texts.Of("guide.switch_window"), PadControl.View),
+            new Hint(Texts.Of("common.quick_menu"), PadControl.Menu)
+        ],
+        [new Hint(Texts.Of("guide.hold_to_stop"), PadControl.View, PadControl.Menu) { IsFixed = true }]
     ];
 
     /// <param name="part">How far it has come down from the top edge, from 0 to 1.</param>
@@ -76,7 +75,7 @@ internal static class GuideLayer {
                 OverlayPalette.Line(OverlayPalette.Light, 3), spot - new Vector(0, 8), spot + new Vector(0, 2.5)
             );
             context.DrawEllipse(Brushes.White, null, spot + new Vector(0, 7.5), 1.9, 1.9);
-        } else Eyes.Draw(context, spot, 1, message.IsAwake, isTinted: true);
+        } else Eyes.Draw(context, spot, 1, message.IsAwake, true);
 
         context.DrawText(label, new Point(room + mark + Gap, box.Center.Y - label.Height / 2));
     }
@@ -137,20 +136,36 @@ internal static class GuideLayer {
         }
     }
 
-    private static double WidthOf(Entry[] entries) => 2 * Margin + Between * (entries.Length - 1) +
-                                                      entries.Sum(e =>
-                                                          e.Label.Width + e.Controls.Sum(c =>
-                                                              ButtonGlyphs.Width(c, GlyphSize) + Gap
-                                                          )
-                                                      );
+    private static double WidthOf(Entry[] entries) {
+        return 2 * Margin + Between * (entries.Length - 1) +
+               entries.Sum(e =>
+                   e.Label.Width + e.Controls.Sum(c =>
+                       ButtonGlyphs.Width(c, GlyphSize) + Gap
+                   )
+               );
+    }
 
-    public static int CountOf(Guide guide) => IslandsOf(guide).Length;
+    public static int CountOf(Guide guide) {
+        return IslandsOf(guide).Length;
+    }
 
-    private static Hint[][] IslandsOf(Guide guide) => guide switch {
-        Guide.Window => WindowHints,
-        Guide.Welcome => WelcomeHints,
-        _ => [],
-    };
+    private static Hint[][] IslandsOf(Guide guide) {
+        return guide switch {
+            Guide.Window => WindowHints,
+            Guide.Welcome => WelcomeHints,
+            _ => []
+        };
+    }
 
-    private static double Middle(PixelRect display) => (display.Left + display.Right) / 2.0;
+    private static double Middle(PixelRect display) {
+        return (display.Left + display.Right) / 2.0;
+    }
+
+    // Controls are roles, shown as the control that plays them, except where IsFixed says otherwise.
+    private sealed record Hint(string Label, params PadControl[] Controls) {
+        public bool IsFixed { get; init; }
+    }
+
+    /// <summary>What an island shows: the controls that play a role, and what they do.</summary>
+    private sealed record Entry(PadControl[] Controls, FormattedText Label);
 }

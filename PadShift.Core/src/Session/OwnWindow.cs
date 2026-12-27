@@ -3,10 +3,10 @@ using System.Numerics;
 namespace PadShift.Core.Session;
 
 /// <summary>
-/// The one place that decides whether the buttons and D-pad belong to PadShift's own window. They do while
-/// it is in front and the pointer is on it, so moving the pointer off it hands them to whatever is there.
+///     The one place that decides whether the buttons and D-pad belong to PadShift's own window. They do while
+///     it is in front and the pointer is on it, so moving the pointer off it hands them to whatever is there.
 /// </summary>
-/// <remarks>Used only from the input thread, except <see cref="IsInFront"/>.</remarks>
+/// <remarks>Used only from the input thread, except <see cref="IsInFront" />.</remarks>
 internal sealed class OwnWindow {
     // The window can come to the front with the pointer elsewhere. A bump of the desk must not take the controller away
     // then.
@@ -14,10 +14,10 @@ internal sealed class OwnWindow {
 
     private volatile bool _isInFront;
     private volatile bool _isRecording;
-    private bool _wasInFront;
     private bool _owns;
-    private Vector2? _start;
     private Vector2 _pointer;
+    private Vector2? _start;
+    private bool _wasInFront;
 
     /// <summary>Safe from any thread.</summary>
     public bool IsInFront {

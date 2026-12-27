@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using PadShift.Core.Actions;
 using PadShift.Core.Session;
 using PadShift.Lab.Overlay;
@@ -8,18 +9,17 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>
-/// What can be set on the left, and every action on the right. The right side is always about one target on the left, which
-/// stays softly filled. A direction moves it along with the focus. A pointer has to click, since it only passes over most of them.
+///     What can be set on the left, and every action on the right. The right side is always about one target on the left,
+///     which
+///     stays softly filled. A direction moves it along with the focus. A pointer has to click, since it only passes over
+///     most of them.
 /// </summary>
 /// <param name="target">The ID of the target to start with.</param>
 /// <param name="isChoosing">Whether to start among the actions.</param>
-internal abstract class BindingBoard(AppWindow app, string target, bool isChoosing = false) : Shell.Screen(app) {
-    public static string Nothing => Texts.Of("binding_board.nothing");
+internal abstract class BindingBoard(AppWindow app, string target, bool isChoosing = false) : Screen(app) {
     private const string ActionPrefix = "action:";
 
     private const string GroupPrefix = "group:";
-    private static string Popular => Texts.Of("binding_board.popular");
-    private static string Own => Texts.Of("binding_board.your_own");
     private const int TilesPerRow = 3;
 
     // What most people want on a button. It is shown first, so most never need another group.
@@ -27,20 +27,23 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         BuiltInActions.Click, BuiltInActions.RightClick, BuiltInActions.Back, "padshift:copy", "padshift:paste",
         "padshift:undo", BuiltInActions.Keyboard,
         BuiltInActions.StartMenu, BuiltInActions.OpenWindows, "padshift:play_pause", "padshift:volume_up",
-        "padshift:volume_down",
+        "padshift:volume_down"
     ];
 
     // Only for finding faults, so nobody has to wonder about them. They can still be used where they already are.
     private static readonly string[] Uncommon = [BuiltInActions.DeveloperView, BuiltInActions.MarkMoment];
     private static readonly string[] Groups = [Popular, .. Enum.GetValues<ActionGroup>().Select(NameOf), Own];
 
+    private string _focused = target;
+
     // The group the user went to, or null for the one with the current action.
     private string? _group;
 
-    private string _focused = target;
-
     // The direction that is moving the focus right now, or null.
     private AppCommand? _way;
+    public static string Nothing => Texts.Of("binding_board.nothing");
+    private static string Popular => Texts.Of("binding_board.popular");
+    private static string Own => Texts.Of("binding_board.your_own");
 
     protected string Target {
         get;
@@ -111,11 +114,15 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     }
 
     // Everything on the right.
-    private static bool IsAction(string id) => id.StartsWith(ActionPrefix, StringComparison.Ordinal) ||
-                                               id.StartsWith(GroupPrefix, StringComparison.Ordinal) ||
-                                               id is "new" or "usual" or "edit";
+    private static bool IsAction(string id) {
+        return id.StartsWith(ActionPrefix, StringComparison.Ordinal) ||
+               id.StartsWith(GroupPrefix, StringComparison.Ordinal) ||
+               id is "new" or "usual" or "edit";
+    }
 
-    private static string? Shown(ActionSlot slot) => slot.Current ?? slot.UsualAction;
+    private static string? Shown(ActionSlot slot) {
+        return slot.Current ?? slot.UsualAction;
+    }
 
     private StackPanel BuildActions(ActionSlot slot) {
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 56 };
@@ -130,14 +137,16 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
             )
         );
         var tools = Row(8);
-        tools.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
-        if (App.Actions.Find(slot.Current) is { } own)
+        tools.VerticalAlignment = VerticalAlignment.Top;
+        if (App.Actions.Find(slot.Current) is { } own) {
             tools.Children.Add(
                 Button(
                     "edit", ButtonLook.Action, Texts.Of("binding_board.edit", own.Name),
                     () => App.Open(new EditActionDialog(App, slot, own.Id))
                 )
             );
+        }
+
         if (slot.Reset is { } reset)
             tools.Children.Add(Button("usual", ButtonLook.Action, reset, () => slot.Put(null)));
         Grid.SetColumn(tools, 1);
@@ -150,13 +159,15 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         var board = new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 10, RowSpacing = 10 };
         var tiles = IdsIn(group, slot).Select(id => BuildTile(slot, id)).ToList();
-        if (group == Own)
+        if (group == Own) {
             tiles.Add(
                 Tile(
                     "new", Icons.Add, Texts.Of("binding_board.make_your_own"), false,
                     () => App.Open(new NewActionDialog(App, slot))
                 )
             );
+        }
+
         for (var i = 0; i < tiles.Count; i++) {
             if (i % TilesPerRow == 0) board.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             Grid.SetRow(tiles[i], i / TilesPerRow);
@@ -173,40 +184,50 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         App.Draw(GroupPrefix + group);
     }
 
-    private ActionButton BuildTab(string group, bool isShown) => new(
-        GroupPrefix + group, ButtonLook.Label, Theme, Text(group, 16, isShown ? 1 : Theme.Quiet), () => Go(group), group
-    ) {
-        Padding = new Thickness(14, 8), IsOpen = isShown, IsChosen = isShown,
-    };
+    private ActionButton BuildTab(string group, bool isShown) {
+        return new ActionButton(
+            GroupPrefix + group, ButtonLook.Label, Theme, Text(group, 16, isShown ? 1 : Theme.Quiet), () => Go(group),
+            group
+        ) {
+            Padding = new Thickness(14, 8), IsOpen = isShown, IsChosen = isShown
+        };
+    }
 
     private IEnumerable<string> IdsIn(string group, ActionSlot slot) {
         if (group == Popular) return PopularIds;
-        if (group == Own)
+        if (group == Own) {
             return (slot.Current is { } id && App.Actions.IsMissing(id) ? [id] : Array.Empty<string>()).Concat(
                 App.Actions.All.Where(a => !slot.IsStep || a.Kind != ActionKind.Sequence).Select(a => a.Id)
             );
+        }
+
         return BuiltInActions.All.Where(a =>
             NameOf(a.Group) == group && a.Id != slot.Hidden && (a.Id == slot.Current || !Uncommon.Contains(a.Id))
         ).Select(a => a.Id);
     }
 
-    private static string GroupOf(ActionSlot slot) => Shown(slot) is not { } id || PopularIds.Contains(id) ? Popular :
-        BuiltInActions.Find(id) is { } action ? NameOf(action.Group) : Own;
+    private static string GroupOf(ActionSlot slot) {
+        return Shown(slot) is not { } id || PopularIds.Contains(id) ? Popular :
+            BuiltInActions.Find(id) is { } action ? NameOf(action.Group) : Own;
+    }
 
-    private static string NameOf(ActionGroup group) => group switch {
-        ActionGroup.Basics => Texts.Of("binding_board.basics"),
-        ActionGroup.Sound => Texts.Of("binding_board.sound"),
-        ActionGroup.Windows => Texts.Of("binding_board.windows"),
-        ActionGroup.Editing => Texts.Of("binding_board.text"),
-        ActionGroup.Browser => Texts.Of("binding_board.browser"),
-        _ => "PadShift",
-    };
+    private static string NameOf(ActionGroup group) {
+        return group switch {
+            ActionGroup.Basics => Texts.Of("binding_board.basics"),
+            ActionGroup.Sound => Texts.Of("binding_board.sound"),
+            ActionGroup.Windows => Texts.Of("binding_board.windows"),
+            ActionGroup.Editing => Texts.Of("binding_board.text"),
+            ActionGroup.Browser => Texts.Of("binding_board.browser"),
+            _ => "PadShift"
+        };
+    }
 
-    private ActionButton BuildTile(ActionSlot slot, string id) =>
-        Tile(
+    private ActionButton BuildTile(ActionSlot slot, string id) {
+        return Tile(
             ActionPrefix + id, ActionIcons.PathOf(id), App.Actions.NameOf(id), id == Shown(slot),
             () => slot.Put(id == slot.UsualAction ? null : id)
         );
+    }
 
     private ActionButton Tile(string id, string icon, string name, bool isChosen, Action press) {
         var text = Text(name, 18);
@@ -214,18 +235,18 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         var face = new Grid {
             ColumnDefinitions = new ColumnDefinitions("40,*,Auto"),
             Children = {
-                new IconView(icon, 26) { HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left }, text
+                new IconView(icon, 26) { HorizontalAlignment = HorizontalAlignment.Left }, text
             }
         };
         if (isChosen) {
-            var tick = new IconView(Icons.Tick, 20, weight: 2.4);
+            var tick = new IconView(Icons.Tick, 20, 2.4);
             Grid.SetColumn(tick, 2);
             face.Children.Add(tick);
         }
 
         return new ActionButton(id, ButtonLook.Item, Theme, face, press, name) {
             IsChosen = isChosen, IsFilled = true, MinHeight = 72, Padding = new Thickness(18, 10),
-            CornerRadius = new CornerRadius(16), HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+            CornerRadius = new CornerRadius(16), HorizontalAlignment = HorizontalAlignment.Stretch
         };
     }
 }

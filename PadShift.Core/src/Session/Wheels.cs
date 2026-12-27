@@ -1,9 +1,13 @@
+using System.Globalization;
 using PadShift.Core.Actions;
 using PadShift.Core.Settings;
 
 namespace PadShift.Core.Session;
 
-/// <summary>Opens the wheels that an action asks for, and carries out what lies on the wheel of open windows. Input thread only.</summary>
+/// <summary>
+///     Opens the wheels that an action asks for, and carries out what lies on the wheel of open windows. Input thread
+///     only.
+/// </summary>
 /// <param name="say">Tells the user why nothing opened.</param>
 public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say) {
     /// <summary>Starts the ID of an open window on the wheel. No profile can hold such an ID.</summary>
@@ -15,11 +19,12 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
         else if (action == BuiltInActions.SecondMenu) menu.Open(settings.SecondMenu, now);
         else if (action == BuiltInActions.MovementMenu) menu.Open(LabCommands.Movement, now);
         else if (action == BuiltInActions.OpenWindows) OpenWindows(now);
-        else if (action.StartsWith(WindowPrefix, StringComparison.Ordinal))
+        else if (action.StartsWith(WindowPrefix, StringComparison.Ordinal)) {
             desktop.ShowWindow(
-                long.Parse(action.AsSpan(WindowPrefix.Length), System.Globalization.CultureInfo.InvariantCulture)
+                long.Parse(action.AsSpan(WindowPrefix.Length), CultureInfo.InvariantCulture)
             );
-        else return false;
+        } else return false;
+
         return true;
     }
 

@@ -8,12 +8,16 @@ namespace PadShift.Core.Habits;
 /// <summary>How often an item was clicked, and how often the pointer only passed it.</summary>
 public sealed record Habit(int Clicked, int Passed);
 
-/// <summary>Learns gradually what the user clicks and in which order, so those items hold the pointer more and others less.</summary>
+/// <summary>
+///     Learns gradually what the user clicks and in which order, so those items hold the pointer more and others
+///     less.
+/// </summary>
 /// <remarks>
-/// An item is remembered as a keyed hash of its app, kind, and name, never as text. That keeps names out of the file, but
-/// someone with the file could still test a guess. Items without a name are not remembered. What often follows
-/// another click is kept the same way, under both hashes. Bounded by
-/// <see cref="Most"/> items. The least used go first. Safe from any thread.
+///     An item is remembered as a keyed hash of its app, kind, and name, never as text. That keeps names out of the file,
+///     but
+///     someone with the file could still test a guess. Items without a name are not remembered. What often follows
+///     another click is kept the same way, under both hashes. Bounded by
+///     <see cref="Most" /> items. The least used go first. Safe from any thread.
 /// </remarks>
 public sealed class HabitMemory {
     public const int Most = 2000;
@@ -42,8 +46,8 @@ public sealed class HabitMemory {
 
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Habit> _habits = [];
-    private byte[] _key = RandomNumberGenerator.GetBytes(KeyLength);
     private volatile bool _isOn = true;
+    private byte[] _key = RandomNumberGenerator.GetBytes(KeyLength);
 
     /// <summary>While off nothing is learned and nothing changes.</summary>
     public bool IsOn {
@@ -59,7 +63,9 @@ public sealed class HabitMemory {
 
     public int Count {
         get {
-            lock (_gate) return _habits.Count;
+            lock (_gate) {
+                return _habits.Count;
+            }
         }
     }
 
@@ -91,7 +97,9 @@ public sealed class HabitMemory {
         if (after is not null && after != key) Add(Routine(after, key), 1, 0);
     }
 
-    public void Passed(string key) => Add(key, 0, 1);
+    public void Passed(string key) {
+        Add(key, 0, 1);
+    }
 
     public void Learn(AimTry one) {
         if (Coach.Add(one)) Version++;
@@ -107,7 +115,9 @@ public sealed class HabitMemory {
     }
 
     public (byte[] Key, Dictionary<string, Habit> Habits) Export() {
-        lock (_gate) return ([.. _key], new(_habits));
+        lock (_gate) {
+            return ([.. _key], new Dictionary<string, Habit>(_habits));
+        }
     }
 
     /// <exception cref="ArgumentException">The key has the wrong length.</exception>
@@ -121,7 +131,9 @@ public sealed class HabitMemory {
         }
     }
 
-    private static string Routine(string after, string key) => $"{after}>{key}";
+    private static string Routine(string after, string key) {
+        return $"{after}>{key}";
+    }
 
     // From -1 for something always passed to 1 for something always clicked, and near 0 while little is known.
     private static double Lean(Habit? habit) {

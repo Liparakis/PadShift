@@ -8,7 +8,10 @@ using PadShift.Core.Settings;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>Draws the wheel of the quick menu and of the movement menu: a slice lies exactly where the stick points, and the middle says what happens next.</summary>
+/// <summary>
+///     Draws the wheel of the quick menu and of the movement menu: a slice lies exactly where the stick points, and
+///     the middle says what happens next.
+/// </summary>
 internal static class QuickMenuLayer {
     private const double Outer = 330,
         Inner = 142,
@@ -37,7 +40,7 @@ internal static class QuickMenuLayer {
 
     /// <param name="nameOf">The name of an action, by its ID.</param>
     /// <param name="abilities">The abilities that are on.</param>
-    /// <param name="middle">See <see cref="PlaceOn"/>, like the scale.</param>
+    /// <param name="middle">See <see cref="PlaceOn" />, like the scale.</param>
     public static void Draw(
         DrawingContext context,
         Point middle,
@@ -51,7 +54,7 @@ internal static class QuickMenuLayer {
         using var _ = context.PushTransform(
             Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X, middle.Y)
         );
-        DrawWheel(context, view, nameOf, symbols, map, abilities, isEditing: false);
+        DrawWheel(context, view, nameOf, symbols, map, abilities, false);
 
         // How to get out without doing anything.
         if (view.StaysOpen) DrawIsland(context, Texts.Of("common.close"), map.ControlFor(PadControl.B), symbols);
@@ -70,7 +73,7 @@ internal static class QuickMenuLayer {
             WheelPlace.Left => usual.WithX(display.Left + 1.12 * side),
             WheelPlace.Right => usual.WithX(display.Right - 1.12 * side),
             WheelPlace.Pointer => pointer,
-            _ => usual,
+            _ => usual
         };
         return (
             new Point(
@@ -79,16 +82,23 @@ internal static class QuickMenuLayer {
             ), scale);
 
         // On a display that is too small for both ends, the first one wins.
-        static double Between(double value, double first, double last) => Math.Max(first, Math.Min(value, last));
+        static double Between(double value, double first, double last) {
+            return Math.Max(first, Math.Min(value, last));
+        }
     }
 
-    /// <summary>Everything that <see cref="Draw"/> covers.</summary>
-    public static Rect AreaOf(Point middle, double scale) => new(
-        middle.X - (Outer + Pushed) * scale, middle.Y - (Outer + Pushed) * scale, 2 * (Outer + Pushed) * scale,
-        (Outer + Pushed + Lowest) * scale
-    );
+    /// <summary>Everything that <see cref="Draw" /> covers.</summary>
+    public static Rect AreaOf(Point middle, double scale) {
+        return new Rect(
+            middle.X - (Outer + Pushed) * scale, middle.Y - (Outer + Pushed) * scale, 2 * (Outer + Pushed) * scale,
+            (Outer + Pushed + Lowest) * scale
+        );
+    }
 
-    /// <summary>Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks like what opens.</summary>
+    /// <summary>
+    ///     Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks like
+    ///     what opens.
+    /// </summary>
     public static void DrawWheel(
         DrawingContext context,
         QuickMenuView view,
@@ -103,16 +113,17 @@ internal static class QuickMenuLayer {
         context.DrawEllipse(isEditing ? EditedMiddle : OverlayPalette.Shade, Edge, default, Inner - Gap, Inner - Gap);
         var choice = view.Chosen is { } chosen ? view.Layout.Actions[chosen] : null;
         if (isEditing) {
-            if (view.Chosen is null)
+            if (view.Chosen is null) {
                 DrawHint(
                     context, 0, Texts.Of("common.hold"), map.ControlFor(PadControl.Menu), symbols, 25,
                     OverlayPalette.Text
                 );
-            else
+            } else {
                 DrawChoice(
                     context, choice is null ? Texts.Of("quick_menu.empty") : nameOf(choice),
                     Texts.Of("quick_menu.change"), null, symbols, map
                 );
+            }
         } else if (choice is not null) {
             var ability = LabCommands.AbilityOf(choice);
             var verb = view.Names is not null ? "go_there" :
@@ -131,12 +142,13 @@ internal static class QuickMenuLayer {
                 context, view.StaysOpen ? 0 : -17, Texts.Of("quick_menu.point"), map.ControlFor(stick), symbols, 27,
                 OverlayPalette.Text
             );
-            if (!view.StaysOpen)
+            if (!view.StaysOpen) {
                 DrawLine(
                     context, 24,
                     view.WillClose ? Texts.Of("quick_menu.let_go_to_close") : Texts.Of("quick_menu.or_let_go_it_stays"),
                     19, OverlayPalette.QuietText
                 );
+            }
         }
     }
 
@@ -186,11 +198,12 @@ internal static class QuickMenuLayer {
         }
 
         context.DrawText(text, new Point(middle.X - text.MaxTextWidth / 2, top + IconSize + 6));
-        if (hasSwitch)
+        if (hasSwitch) {
             DrawSwitch(
                 context, new Point(middle.X, top + IconSize + 14 + text.Height + SwitchHeight / 2),
                 abilities.HasFlag(ability), ink
             );
+        }
     }
 
     // The knob shows the state by its place too, not only by brightness.
@@ -258,7 +271,7 @@ internal static class QuickMenuLayer {
         var (middle, half) = (place * 2 * Math.PI / QuickMenuLayout.Places, Math.PI / QuickMenuLayout.Places);
         var slice = new StreamGeometry();
         using var path = slice.Open();
-        path.BeginFigure(At(Inner, -1), true);
+        path.BeginFigure(At(Inner, -1));
         path.LineTo(At(Outer, -1));
         path.ArcTo(At(Outer, 1), new Size(Outer * scale, Outer * scale), 0, false, SweepDirection.Clockwise);
         path.LineTo(At(Inner, 1));

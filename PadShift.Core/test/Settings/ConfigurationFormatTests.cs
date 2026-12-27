@@ -94,6 +94,7 @@ public class ConfigurationFormatTests {
     [InlineData("""{"version":2,"model":"hybrid","controls":{"a":null}}""")]
     [InlineData("""{"version":3,"model":"hybrid","controls":{"a":"left_paddle_1"}}""")]
     [InlineData("""{"version":3,"model":"hybrid","controls":{"left_stick_up":"d_pad_up"}}""")]
-    public void InvalidFilesAreRefusedClearly(string json) =>
+    public void InvalidFilesAreRefusedClearly(string json) {
         Assert.Throws<ConfigurationFormatException>(() => ConfigurationFormat.Read(json));
+    }
 }

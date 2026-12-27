@@ -11,7 +11,9 @@ internal static class AccentColor {
     public const int Hues = 360;
     private const double DarkContrast = 7, LightContrast = 4.6;
 
-    public static bool IsValid(int accent) => accent is >= Neutral and < Hues;
+    public static bool IsValid(int accent) {
+        return accent is >= Neutral and < Hues;
+    }
 
     /// <param name="isDark">Whether it is shown on dark surfaces.</param>
     public static Color Of(int accent, bool isDark) {
@@ -34,8 +36,10 @@ internal static class AccentColor {
     private static double Luminance(Color color) {
         return 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
 
-        static double Linear(byte value) => value / 255.0 is var part && part <= 0.04045
-            ? part / 12.92
-            : Math.Pow((part + 0.055) / 1.055, 2.4);
+        static double Linear(byte value) {
+            return value / 255.0 is var part && part <= 0.04045
+                ? part / 12.92
+                : Math.Pow((part + 0.055) / 1.055, 2.4);
+        }
     }
 }

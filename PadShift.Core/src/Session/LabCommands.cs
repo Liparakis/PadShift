@@ -21,29 +21,34 @@ public static class LabCommands {
         [
             BuiltInActions.Magnet, BuiltInActions.NextProfile, BuiltInActions.Slowdown, BuiltInActions.ToggleApp,
             BuiltInActions.Jumps, BuiltInActions.DeveloperView, BuiltInActions.Calibrate,
-            BuiltInActions.PreviousProfile,
+            BuiltInActions.PreviousProfile
         ]
     )!;
 
     /// <summary>The ability an action turns on or off, or none.</summary>
-    public static Abilities AbilityOf(string action) => action switch {
-        BuiltInActions.Magnet => Abilities.Magnet,
-        BuiltInActions.Slowdown => Abilities.Slowdown,
-        BuiltInActions.Jumps => Abilities.Jumps,
-        _ => Abilities.None,
-    };
+    public static Abilities AbilityOf(string action) {
+        return action switch {
+            BuiltInActions.Magnet => Abilities.Magnet,
+            BuiltInActions.Slowdown => Abilities.Slowdown,
+            BuiltInActions.Jumps => Abilities.Jumps,
+            _ => Abilities.None
+        };
+    }
 
     /// <summary>Says whether the ability of this action is on now.</summary>
-    internal static string AbilityText(string action, bool isOn) =>
-        Texts.Of(isOn ? "session.ability_on" : "session.ability_off", BuiltInActions.Find(action)!.Name);
+    internal static string AbilityText(string action, bool isOn) {
+        return Texts.Of(isOn ? "session.ability_on" : "session.ability_off", BuiltInActions.Find(action)!.Name);
+    }
 
-    public static LabCommand? Of(string action) => action switch {
-        BuiltInActions.PreviousProfile => LabCommand.PreviousConfiguration,
-        BuiltInActions.NextProfile => LabCommand.NextConfiguration,
-        BuiltInActions.DeveloperView => LabCommand.ToggleDeveloperView,
-        BuiltInActions.ToggleApp => LabCommand.ToggleApp,
-        BuiltInActions.MarkMoment => LabCommand.MarkMoment,
-        BuiltInActions.Calibrate => LabCommand.Calibrate,
-        _ => null,
-    };
+    public static LabCommand? Of(string action) {
+        return action switch {
+            BuiltInActions.PreviousProfile => LabCommand.PreviousConfiguration,
+            BuiltInActions.NextProfile => LabCommand.NextConfiguration,
+            BuiltInActions.DeveloperView => LabCommand.ToggleDeveloperView,
+            BuiltInActions.ToggleApp => LabCommand.ToggleApp,
+            BuiltInActions.MarkMoment => LabCommand.MarkMoment,
+            BuiltInActions.Calibrate => LabCommand.Calibrate,
+            _ => null
+        };
+    }
 }

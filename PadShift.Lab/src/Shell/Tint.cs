@@ -16,8 +16,12 @@ internal static class Tint {
         root.SetValue(OnAccentProperty, theme.OnAccent);
     }
 
-    public static IBrush? Of(Visual visual) => visual.GetValue(AccentProperty);
+    public static IBrush? Of(Visual visual) {
+        return visual.GetValue(AccentProperty);
+    }
 
     /// <summary>For what lies on top of the accent.</summary>
-    public static IBrush? On(Visual visual) => visual.GetValue(OnAccentProperty);
+    public static IBrush? On(Visual visual) {
+        return visual.GetValue(OnAccentProperty);
+    }
 }

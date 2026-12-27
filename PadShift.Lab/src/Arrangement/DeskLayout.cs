@@ -35,15 +35,29 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
 
     public IReadOnlyDictionary<string, Place> Changed => _changed;
 
-    public Place Of(Piece piece) => _changed.TryGetValue(piece.Id, out var place) ? Fit(piece, place) : piece.Home;
+    public Place Of(Piece piece) {
+        return _changed.TryGetValue(piece.Id, out var place) ? Fit(piece, place) : piece.Home;
+    }
 
-    public Rect BoundsOf(Piece piece) => BoundsAt(piece, Of(piece));
+    public Rect BoundsOf(Piece piece) {
+        return BoundsAt(piece, Of(piece));
+    }
 
-    public void Put(Piece piece, Place place) => _changed[piece.Id] = Fit(piece, place);
-    public void Reset(Piece piece) => _changed.Remove(piece.Id);
-    public void ResetAll() => _changed.Clear();
+    public void Put(Piece piece, Place place) {
+        _changed[piece.Id] = Fit(piece, place);
+    }
 
-    public static Rect BoundsAt(Piece piece, Place place) => new(new Point(place.X, place.Y), piece.Size * place.Scale);
+    public void Reset(Piece piece) {
+        _changed.Remove(piece.Id);
+    }
+
+    public void ResetAll() {
+        _changed.Clear();
+    }
+
+    public static Rect BoundsAt(Piece piece, Place place) {
+        return new Rect(new Point(place.X, place.Y), piece.Size * place.Scale);
+    }
 
     /// <summary>Keeps the middle of the widget on the sheet, so it can always be found and taken hold of again.</summary>
     private static Place Fit(Piece piece, Place place) {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -14,7 +15,7 @@ namespace PadShift.Lab.Dialogs;
 /// <param name="existing">The sequence to change, or null for a new one.</param>
 /// <remarks>The steps live in this screen until they are saved, so it opens itself again after every step.</remarks>
 internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomAction? existing = null)
-    : BindingBoard(app, SequenceDialog.Prefix + "0") {
+    : BindingBoard(app, Prefix + "0") {
     private const string Prefix = "step:";
     private const double Side = 296;
     private static readonly int[] Waits = [0, 200, 500, 1000, 2000, 3000, 5000, ActionSequence.LongestWaitMs];
@@ -27,11 +28,14 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
 
     private int Chosen => IndexOf(Target);
 
-    protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal);
+    protected override bool IsTarget(string id) {
+        return id.StartsWith(Prefix, StringComparison.Ordinal);
+    }
 
     // Nothing is left of the steps.
-    public override bool Handle(AppCommand command, string focus) =>
-        command == AppCommand.Left && IsTarget(focus) || base.Handle(command, focus);
+    public override bool Handle(AppCommand command, string focus) {
+        return command == AppCommand.Left && IsTarget(focus) || base.Handle(command, focus);
+    }
 
     protected override void Leave() {
         if (_isChanged && !_mayDiscard) {
@@ -49,7 +53,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
             Now = current is null ? Nothing : App.Actions.NameOf(current),
             Reset = current is null ? null : Texts.Of("sequence.remove_this_step"),
             Hidden = BuiltInActions.QuickMenu,
-            IsStep = true,
+            IsStep = true
         };
 
         void Put(string? action) {
@@ -101,9 +105,11 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         return side;
     }
 
-    private static int IndexOf(string target) => int.Parse(
-        target.AsSpan(Prefix.Length), System.Globalization.CultureInfo.InvariantCulture
-    );
+    private static int IndexOf(string target) {
+        return int.Parse(
+            target.AsSpan(Prefix.Length), CultureInfo.InvariantCulture
+        );
+    }
 
     private ActionButton Card(int at) {
         var id = Prefix + at;
@@ -152,7 +158,9 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         App.Draw(isLonger ? "more" : "less");
     }
 
-    private void Changed() => (_isChanged, _mayDiscard) = (true, false);
+    private void Changed() {
+        (_isChanged, _mayDiscard) = (true, false);
+    }
 
     private void Save() {
         var target = new ActionSequence([.. _steps]).ToString();

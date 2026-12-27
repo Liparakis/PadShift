@@ -3,11 +3,6 @@ using PadShift.Core.Discovery;
 namespace PadShift.Core.Tests.Discovery;
 
 public class DiscoveryPolicyTests {
-    private sealed class Clock : TimeProvider {
-        public DateTimeOffset Now { get; set; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
-
     private readonly Clock _clock = new();
 
     private static void Strike(CostLedger ledger, string app, string page) {
@@ -40,7 +35,7 @@ public class DiscoveryPolicyTests {
     [Fact]
     public void ATimeoutLowersAtOnce() {
         var ledger = new CostLedger(_clock);
-        ledger.RecordCall("app", "page", 300, 8, timedOut: true);
+        ledger.RecordCall("app", "page", 300, 8, true);
         Assert.Equal(DiscoveryLevel.Points, ledger.Level("app", "page"));
     }
 
@@ -119,7 +114,7 @@ public class DiscoveryPolicyTests {
 
     [Fact]
     public void EventFloodCostsOneReadAndStaysBounded() {
-        var dirty = new DirtyRegions(64);
+        var dirty = new DirtyRegions();
         for (var i = 0; i < 10_000; i++) dirty.Mark("list", 0);
         Assert.Equal(1, dirty.Count);
         for (var i = 0; i < 10_000; i++) dirty.Mark($"item {i}", 0);
@@ -133,5 +128,13 @@ public class DiscoveryPolicyTests {
         var dirty = new DirtyRegions();
         for (var t = 0.0; t < 0.3; t += 0.01) dirty.Mark("ticker", t);
         Assert.Equal(0, dirty.DueIn(0.31, 0.08, 0.3));
+    }
+
+    private sealed class Clock : TimeProvider {
+        public DateTimeOffset Now { get; set; } = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() {
+            return Now;
+        }
     }
 }

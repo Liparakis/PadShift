@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -11,7 +12,10 @@ using PadShift.Lab.Widgets;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Everything one button does: a card for each way of pressing it, and the actions to choose from.</summary>
-/// <param name="target">The card to start with: <c>when:</c> and the way of pressing, or <c>combo:</c> and the ID of a combo.</param>
+/// <param name="target">
+///     The card to start with: <c>when:</c> and the way of pressing, or <c>combo:</c> and the ID of a
+///     combo.
+/// </param>
 internal sealed class ActionDialog(
     AppWindow app,
     PadControl control,
@@ -25,18 +29,42 @@ internal sealed class ActionDialog(
 
     private const double Side = 296;
 
+    private const double UsualVibration = 0.6;
+
+    private long _lastPull = long.MinValue / 2;
+    private StepSlider? _slideSpeed;
+
+    // Built once, so the knob slides. Null for everything that cannot get stiff.
+    private StepSlider? _stiffness;
+
     private ControllerType Type => App.Library.Shown;
     private ControlMap Map => App.Library.Current.Settings.Controls;
 
     // The halves of a touchpad are on the picture like every usual button.
     private bool IsExtra => PadControls.IsExtra(control) && !ControllerArt.SpotsOf(Type).Contains(control);
 
-    // Built once, so the knob slides. Null for everything that cannot get stiff.
-    private StepSlider? _stiffness;
+    // The trigger that clicks also clicks while its stiffness is tried out. That must not press the button below the
+    // pointer.
+    private bool IsTryingOut =>
+        Map.RoleOf(control) == PadControl.RightTrigger && Environment.TickCount64 - _lastPull < 250;
 
-    private StepSlider? BuildStiffness() =>
-        ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerResistance) &&
-        ParameterOf(Map.RoleOf(control)) is { } parameter
+    private bool CanSlide => PadControls.IsTouchpadHalf(control) &&
+                             ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad);
+
+    private bool IsSliding => App.Library.Current.Settings.TouchpadSpeed > 0;
+
+    private bool CanTilt => Map.RoleOf(control) == PadControl.LeftTrigger &&
+                            ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Gyro);
+
+    public override string Title => ButtonNames.Of(control, Type);
+
+    private bool IsChanged => !StarterProfile.IsUntouched(Map, control) || (IsExtra && Map.RoleOf(control) != control);
+
+    private string UsualHold => RoleTexts.Hold(control, App.Library.Current, Type) ?? Nothing;
+
+    private StepSlider? BuildStiffness() {
+        return ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerResistance) &&
+               ParameterOf(Map.RoleOf(control)) is { } parameter
             ? new StepSlider(
                 App, parameter, Texts.Of("button_screen.stiffness"), 0.2, Side,
                 v => v switch {
@@ -45,52 +73,39 @@ internal sealed class ActionDialog(
                 }
             ) { IsLocked = () => IsTryingOut }
             : null;
+    }
 
-    private const double UsualVibration = 0.6;
-
-    private static string? ParameterOf(PadControl role) => role switch {
-        PadControl.RightTrigger => "trigger.resistance",
-        PadControl.LeftTrigger => "trigger.resistance_left",
-        _ => null,
-    };
-
-    // The trigger that clicks also clicks while its stiffness is tried out. That must not press the button below the
-    // pointer.
-    private bool IsTryingOut =>
-        Map.RoleOf(control) == PadControl.RightTrigger && Environment.TickCount64 - _lastPull < 250;
-
-    private long _lastPull = long.MinValue / 2;
+    private static string? ParameterOf(PadControl role) {
+        return role switch {
+            PadControl.RightTrigger => "trigger.resistance",
+            PadControl.LeftTrigger => "trigger.resistance_left",
+            _ => null
+        };
+    }
 
     public override void Live(in PadState reading) {
         if ((control == PadControl.LeftTrigger ? reading.LeftTrigger : reading.RightTrigger) > 0.1)
             _lastPull = Environment.TickCount64;
     }
 
-    private bool CanSlide => PadControls.IsTouchpadHalf(control) &&
-                             ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Touchpad);
-
-    private bool IsSliding => App.Library.Current.Settings.TouchpadSpeed > 0;
-    private StepSlider? _slideSpeed;
-
-    private bool CanTilt => Map.RoleOf(control) == PadControl.LeftTrigger &&
-                            ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.Gyro);
-
-    public override string Title => ButtonNames.Of(control, Type);
-
-    protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal) ||
-                                                   id.StartsWith(ComboPrefix, StringComparison.Ordinal);
+    protected override bool IsTarget(string id) {
+        return id.StartsWith(Prefix, StringComparison.Ordinal) ||
+               id.StartsWith(ComboPrefix, StringComparison.Ordinal);
+    }
 
     // Nothing is left of the cards. Without this, the focus would slip to a narrower button below them.
-    public override bool Handle(AppCommand command, string focus) => command == AppCommand.Left && IsTarget(focus) ||
-                                                                     _stiffness?.Handle(command, focus) == true ||
-                                                                     _slideSpeed?.Handle(command, focus) == true ||
-                                                                     base.Handle(command, focus);
+    public override bool Handle(AppCommand command, string focus) {
+        return command == AppCommand.Left && IsTarget(focus) ||
+               _stiffness?.Handle(command, focus) == true ||
+               _slideSpeed?.Handle(command, focus) == true ||
+               base.Handle(command, focus);
+    }
 
     protected override Control BuildTargets() {
         var cards = Column(6, Card(Prefix + "Press"));
         if (Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
-        else
+        else {
             cards.Children.Add(
                 new Border {
                     Padding = new Thickness(14, 9),
@@ -99,11 +114,12 @@ internal sealed class ActionDialog(
                     )
                 }
             );
+        }
 
         // One that was just recorded has no action yet.
         var combos = Map.Combos.Select(c => c.Combo).Where(c => c.Starter == control).ToList();
         if (ComboOf(Target) is { } recorded && !combos.Contains(recorded)) combos.Add(recorded);
-        if (combos.Count > 0)
+        if (combos.Count > 0) {
             cards.Children.Add(
                 new Border {
                     Padding = new Thickness(14, 12, 0, 2),
@@ -112,32 +128,41 @@ internal sealed class ActionDialog(
                     )
                 }
             );
+        }
+
         foreach (var combo in combos) cards.Children.Add(Card(ComboPrefix + combo.Id));
 
         var tools = Column(
             8, Tool("record", Texts.Of("button_screen.add_a_combo"), () => App.Open(new ComboDialog(App, control)))
         );
-        if (Map.Combos.Any(c => c.Combo.Starter == control))
+        if (Map.Combos.Any(c => c.Combo.Starter == control)) {
             tools.Children.Add(
                 Tool(
                     "clear_combos", Texts.Of("button_screen.remove_its_combos"),
                     () => Change(m => m.WithoutCombos(control), Prefix + "Press")
                 )
             );
-        if (IsChanged)
+        }
+
+        if (IsChanged) {
             tools.Children.Add(
                 Tool("clear", Texts.Of("button_screen.reset", Title), () => Change(Cleared, Prefix + "Press"))
             );
+        }
+
         if (IsExtra) tools.Children.Add(Tool("remove", Texts.Of("button_screen.remove_this_button"), Remove));
-        if (PadControls.IsDirection(control))
+        if (PadControls.IsDirection(control)) {
             tools.Children.Add(
                 Tool("whole", Texts.Of("button_screen.move_the_whole_d_pad"), () => App.PickUp(PadControl.DPad))
             );
+        }
+
         tools.Children.Add(Tool("done", Texts.Of("common.done"), Leave));
-        if (Map.RoleOf(control) == PadControl.Menu)
+        if (Map.RoleOf(control) == PadControl.Menu) {
             tools.Children.Add(
                 Tool("menu", Texts.Of("button_screen.change_the_quick_menu"), () => App.Open(new QuickMenuDialog(App)))
             );
+        }
 
         var side = Column(14, Row(16, MarkOf(control), Heading(Title, 28)));
         if ((_stiffness ??= BuildStiffness()) is { } stiffness) {
@@ -178,7 +203,7 @@ internal sealed class ActionDialog(
                 )
             );
             // Its lowest step is not off, since the switch does that and the slider would vanish below the focus.
-            if (IsSliding)
+            if (IsSliding) {
                 slide.Children.Add(
                     (_slideSpeed ??= new StepSlider(
                         App, "touchpad.speed", Texts.Of("button_screen.touchpad_speed"), 0.4, Side,
@@ -188,10 +213,12 @@ internal sealed class ActionDialog(
                         }
                     ) { Least = 0.2 }).Build()
                 );
+            }
+
             side.Children.Add(slide);
         }
 
-        if (CanTilt)
+        if (CanTilt) {
             side.Children.Add(
                 Switch(
                     "tilt", Texts.Of("button_screen.tilt_to_aim_while_held"),
@@ -202,6 +229,8 @@ internal sealed class ActionDialog(
                     )
                 )
             );
+        }
+
         side.Children.AddRange([new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools]);
         if (IsExtra) side.Children.Add(BuildRoles());
         side.Width = Side;
@@ -221,7 +250,7 @@ internal sealed class ActionDialog(
             gesture is not null ? Nothing :
             IsExtra ? Map.RoleOf(control) == control ? Nothing : RoleTexts.Name(Map.RoleOf(control)) : press.What;
         var current = gesture is { } g ? Map.ActionOf(g) : Map.ActionOf(control);
-        var isChanged = current is not null || gesture is null && IsExtra && usual != Nothing;
+        var isChanged = current is not null || (gesture is null && IsExtra && usual != Nothing);
         return new ActionSlot(
             gesture is { } named ? ButtonNames.Of(named, Type) : $"{press.When} {Title}", () => MarkOf(control),
             current, Put, () => App.Open(new ActionDialog(App, control, target))
@@ -230,9 +259,9 @@ internal sealed class ActionDialog(
             UsualAction = gesture?.Kind == GestureKind.Hold ? ActionPlaces.UsualHold(control, Map) :
                 gesture is null && !IsExtra ? ActionPlaces.UsualPress(Map.JobOf(control)) : null,
             Reset = !isChanged ? null :
-                usual == Nothing || IsExtra && gesture is null ? Texts.Of("common.clear") :
+                usual == Nothing || (IsExtra && gesture is null) ? Texts.Of("common.clear") :
                 Texts.Of("button_screen.back_to", usual),
-            Note = current is null ? NoteOf(gesture) : null,
+            Note = current is null ? NoteOf(gesture) : null
         };
 
         void Put(string? action) {
@@ -254,7 +283,7 @@ internal sealed class ActionDialog(
         ) {
             Now = current is null ? Nothing : App.Actions.NameOf(current),
             Reset = Texts.Of("button_screen.remove_this_combo"),
-            Note = NoteOf(combo),
+            Note = NoteOf(combo)
         };
 
         void Put(string? action) {
@@ -263,8 +292,6 @@ internal sealed class ActionDialog(
             if (isFull) App.Toast(Texts.Of("button_screen.a_profile_can_have_combos", ControlMap.MostCombos));
         }
     }
-
-    private bool IsChanged => !StarterProfile.IsUntouched(Map, control) || IsExtra && Map.RoleOf(control) != control;
 
     // Everything the user gave this button. What PadShift came with comes back.
     private ControlMap Cleared(ControlMap map) {
@@ -287,18 +314,20 @@ internal sealed class ActionDialog(
         App.Open(new ExtrasDialog(App));
     }
 
-    private static PadCombo? ComboOf(string target) => target.StartsWith(ComboPrefix, StringComparison.Ordinal)
-        ? PadCombo.Find(target[ComboPrefix.Length..])
-        : null;
+    private static PadCombo? ComboOf(string target) {
+        return target.StartsWith(ComboPrefix, StringComparison.Ordinal)
+            ? PadCombo.Find(target[ComboPrefix.Length..])
+            : null;
+    }
 
-    private string UsualHold => RoleTexts.Hold(control, App.Library.Current, Type) ?? Nothing;
-
-    private PadGesture? GestureOf(string target) => target switch {
-        Prefix + "Press" => null,
-        Prefix + "DoubleTap" => new PadGesture(GestureKind.DoubleTap, control),
-        Prefix + "Hold" => new PadGesture(GestureKind.Hold, control),
-        _ => PadGesture.Find(target),
-    };
+    private PadGesture? GestureOf(string target) {
+        return target switch {
+            Prefix + "Press" => null,
+            Prefix + "DoubleTap" => new PadGesture(GestureKind.DoubleTap, control),
+            Prefix + "Hold" => new PadGesture(GestureKind.Hold, control),
+            _ => PadGesture.Find(target)
+        };
+    }
 
     private void Change(Func<ControlMap, ControlMap> change, string line) {
         App.Library.Change(
@@ -314,12 +343,14 @@ internal sealed class ActionDialog(
         return gesture?.Kind switch {
             GestureKind.Hold when UsualHold == Nothing => Texts.Of("button_screen.with_an_action_here_a"),
             GestureKind.DoubleTap => Texts.Of("button_screen.with_an_action_here_a_2", Seconds(settings.DoubleTapMs)),
-            _ => null,
+            _ => null
         };
 
-        static string Seconds(double milliseconds) => (milliseconds / 1000).ToString(
-            "0.##", System.Globalization.CultureInfo.InvariantCulture
-        );
+        static string Seconds(double milliseconds) {
+            return (milliseconds / 1000).ToString(
+                "0.##", CultureInfo.InvariantCulture
+            );
+        }
     }
 
     /// <summary>What is easy to miss about a combo.</summary>
@@ -327,17 +358,21 @@ internal sealed class ActionDialog(
         if (Map.Combos.Any(c =>
                 c.Combo.Buttons.Count > combo.Buttons.Count &&
                 c.Combo.Buttons.Take(combo.Buttons.Count).SequenceEqual(combo.Buttons)
-            ))
+            )) {
             return Texts.Of(
                 "button_screen.it_waits_s_since_a", $"{App.Library.Current.Settings.ComboPauseMs / 1000:0.##}"
             );
+        }
+
         if (Map.RoleOf(combo.Starter) is PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu)
             return null;
         return Texts.Of("button_screen.alone_then_acts_when_you", ButtonNames.Of(combo.Starter, Type));
     }
 
-    private GlyphView MarkOf(PadControl shown) => new(shown, Type.Symbols, 44)
-        { VerticalAlignment = VerticalAlignment.Center };
+    private GlyphView MarkOf(PadControl shown) {
+        return new GlyphView(shown, Type.Symbols, 44)
+            { VerticalAlignment = VerticalAlignment.Center };
+    }
 
     private ActionButton Card(string id) {
         var slot = SlotOf(id);
@@ -348,7 +383,7 @@ internal sealed class ActionDialog(
             : gesture switch {
                 null => RoleTexts.Press(control, App.Library.Current, Type).When,
                 { Kind: GestureKind.DoubleTap } => Texts.Of("button_screen.double_tap"),
-                _ => Texts.Of("common.hold"),
+                _ => Texts.Of("common.hold")
             };
         var does = Row(9);
         if ((slot.Current ?? slot.UsualAction) is { } action)

@@ -11,14 +11,17 @@ namespace PadShift.Lab.Shell;
 internal sealed class AccentBar : Control {
     /// <summary>Degrees between two choices of the controller.</summary>
     public const int Step = 10;
+
     private const double Dot = 9, Start = 36, Knob = 12, Thickness = 14;
-    private readonly Action<int> _use;
     private readonly Glide _place;
-    private Theme _theme;
+    private readonly Action<int> _use;
     private int _accent;
     private bool _isHeld;
+    private Theme _theme;
 
-    static AccentBar() => AffectsRender<AccentBar>(TextElement.ForegroundProperty);
+    static AccentBar() {
+        AffectsRender<AccentBar>(TextElement.ForegroundProperty);
+    }
 
     /// <param name="use">Called once, when the pointer lets go.</param>
     public AccentBar(Theme theme, Action<int> use) {
@@ -28,10 +31,11 @@ internal sealed class AccentBar : Control {
         _place = new Glide(this, _accent, InvalidateVisual);
     }
 
-    public static int Next(int accent, int direction) =>
-        accent == AccentColor.Neutral ? direction > 0 ? 0 : accent
-        : direction < 0 && accent == 0 ? AccentColor.Neutral
-        : Math.Clamp(accent + direction * Step, 0, AccentColor.Hues - 1);
+    public static int Next(int accent, int direction) {
+        return accent == AccentColor.Neutral ? direction > 0 ? 0 : accent
+            : direction < 0 && accent == 0 ? AccentColor.Neutral
+            : Math.Clamp(accent + direction * Step, 0, AccentColor.Hues - 1);
+    }
 
     public void Show(Theme theme, bool isStill) {
         (_theme, _accent) = (theme, theme.AccentHue);
@@ -50,10 +54,12 @@ internal sealed class AccentBar : Control {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
             EndPoint = new RelativePoint(1, 0, RelativeUnit.Relative)
         };
-        for (var hue = 0; hue <= AccentColor.Hues; hue += 15)
+        for (var hue = 0; hue <= AccentColor.Hues; hue += 15) {
             colors.GradientStops.Add(
                 new GradientStop(AccentColor.Of(hue % AccentColor.Hues, _theme.IsDark), hue / (double) AccentColor.Hues)
             );
+        }
+
         context.DrawRectangle(
             colors, null,
             new RoundedRect(new Rect(Start, middle - Thickness / 2, Bounds.Width - Start, Thickness), Thickness / 2)
@@ -102,6 +108,7 @@ internal sealed class AccentBar : Control {
         InvalidateVisual();
     }
 
-    private double PlaceOf(double hue) =>
-        Start + Knob + hue / (AccentColor.Hues - 1) * (Bounds.Width - Start - 2 * Knob);
+    private double PlaceOf(double hue) {
+        return Start + Knob + hue / (AccentColor.Hues - 1) * (Bounds.Width - Start - 2 * Knob);
+    }
 }

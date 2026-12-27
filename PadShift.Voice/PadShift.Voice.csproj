@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-  </PropertyGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="assets/commands/phrases.txt" LogicalName="phrases.txt" />
-  </ItemGroup>
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+    </PropertyGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="assets/commands/phrases.txt" LogicalName="phrases.txt"/>
+    </ItemGroup>
 </Project>

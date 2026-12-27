@@ -7,15 +7,15 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>
-/// A line from an action label to the edge of its button, only for what is focused or pressed. All of them at once hide the controller.
+///     A line from an action label to the edge of its button, only for what is focused or pressed. All of them at once
+///     hide the controller.
 /// </summary>
 internal sealed class WiringView(IReadOnlyDictionary<PadControl, WiringView.Wire> wires) : Control {
-    /// <param name="End">On the edge of the button, so its symbol stays readable.</param>
-    internal readonly record struct Wire(Point Label, Point End, Rect Button);
-
     private PadControl[] _shown = [];
 
-    static WiringView() => AffectsRender<WiringView>(Tint.AccentProperty);
+    static WiringView() {
+        AffectsRender<WiringView>(Tint.AccentProperty);
+    }
 
     public void Show(PadControl[] controls) {
         if (controls.SequenceEqual(_shown)) return;
@@ -52,4 +52,7 @@ internal sealed class WiringView(IReadOnlyDictionary<PadControl, WiringView.Wire
         line.EndFigure(false);
         return shape;
     }
+
+    /// <param name="End">On the edge of the button, so its symbol stays readable.</param>
+    internal readonly record struct Wire(Point Label, Point End, Rect Button);
 }

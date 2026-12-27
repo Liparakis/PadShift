@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using PadShift.Core.Input;
@@ -59,11 +60,13 @@ internal static class KeyboardOptionsLayer {
                     break;
             }
 
-            if (view.Option == row)
+            if (view.Option == row) {
                 context.DrawRectangle(
                     null, OverlayPalette.Line(OverlayPalette.Accent, 2),
                     new Rect(middle.X - Half - 5, middle.Y - RowHeight / 2 - 3, 2 * Half + 10, RowHeight + 6), 18, 18
                 );
+            }
+
             middle += new Vector(0, Space);
         }
 
@@ -104,13 +107,15 @@ internal static class KeyboardOptionsLayer {
         context.DrawText(label, new Point(middle.X - Half + 20, middle.Y - label.Height / 2));
         var count = (most - least) / step + 1;
         var width = room / count;
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < count; i++) {
             context.DrawRectangle(
                 least + i * step <= value ? OverlayPalette.Chosen : OverlayPalette.Key, null,
                 new Rect(middle.X + left + i * width, middle.Y - 6, width - gap, 12), 6, 6
             );
+        }
+
         KeyboardLayer.DrawText(
-            context, value.ToString(System.Globalization.CultureInfo.InvariantCulture) + unit, 23,
+            context, value.ToString(CultureInfo.InvariantCulture) + unit, 23,
             middle + new Vector(Half - 48, 0), OverlayPalette.Text
         );
     }

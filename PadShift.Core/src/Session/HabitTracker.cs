@@ -5,18 +5,18 @@ using PadShift.Core.Scene;
 
 namespace PadShift.Core.Session;
 
-/// <summary>Watches how the user moves and clicks, and tells the <see cref="HabitMemory"/>. Input thread only.</summary>
+/// <summary>Watches how the user moves and clicks, and tells the <see cref="HabitMemory" />. Input thread only.</summary>
 internal sealed class HabitTracker(HabitMemory memory) {
     private const int MostExits = 32;
 
     private readonly Dictionary<string, int> _exits = [];
-    private string? _targetId;
     private string? _key;
     private string? _lastClicked;
-    private bool _wasClicked;
-    private double _strength = 1;
     private Vector2? _start;
     private double _steering;
+    private double _strength = 1;
+    private string? _targetId;
+    private bool _wasClicked;
 
     /// <summary>Follows the item near the pointer, and returns how much it should hold the pointer.</summary>
     /// <param name="isSteering">Whether the stick is moving the pointer. Only then leaving an item means passing it.</param>

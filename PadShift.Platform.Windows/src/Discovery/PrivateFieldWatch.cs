@@ -5,18 +5,24 @@ namespace PadShift.Platform.Windows.Discovery;
 
 /// <summary>Follows whether the focused text field is for a password, while the user types with PadShift.</summary>
 /// <remarks>
-/// It has a thread of its own, since an app can take long to answer. The thread starts with the first use and sleeps while
-/// nobody types. It asks for one property only, never for text. The other members are safe from any thread.
+///     It has a thread of its own, since an app can take long to answer. The thread starts with the first use and sleeps
+///     while
+///     nobody types. It asks for one property only, never for text. The other members are safe from any thread.
 /// </remarks>
 internal sealed class PrivateFieldWatch : IDisposable {
     private const int IntervalMs = 200;
     private readonly ManualResetEventSlim _isTyping = new();
     private readonly CancellationTokenSource _stop = new();
-    private Thread? _thread;
     private volatile bool _isPrivate = true;
+    private Thread? _thread;
 
     /// <summary>True for a password field, and as long as the app has not answered.</summary>
     public bool IsPrivate => _isPrivate;
+
+    // A background thread that ends by itself. Waiting for an app here would delay closing PadShift.
+    public void Dispose() {
+        _stop.Cancel();
+    }
 
     public void Watch(bool isTyping) {
         _isPrivate = true;
@@ -30,9 +36,6 @@ internal sealed class PrivateFieldWatch : IDisposable {
         _thread = new Thread(Run) { IsBackground = true, Name = "PadShift private field" };
         _thread.Start();
     }
-
-    // A background thread that ends by itself. Waiting for an app here would delay closing PadShift.
-    public void Dispose() => _stop.Cancel();
 
     private void Run() {
         try {

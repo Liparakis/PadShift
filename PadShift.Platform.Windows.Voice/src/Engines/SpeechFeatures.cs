@@ -2,28 +2,33 @@ namespace PadShift.Platform.Windows.Voice.Engines;
 
 /// <summary>Turns sound into what the model hears: how loud each of 128 pitch bands is, a hundred times a second.</summary>
 /// <remarks>
-/// Has to do the same as the training of the model did (NVIDIA NeMo, <c>AudioToMelSpectrogramPreprocessor</c> with its settings for
-/// Parakeet). One call at a time. Its buffers are made once and cleared after use, since they hold speech.
+///     Has to do the same as the training of the model did (NVIDIA NeMo, <c>AudioToMelSpectrogramPreprocessor</c> with its
+///     settings for
+///     Parakeet). One call at a time. Its buffers are made once and cleared after use, since they hold speech.
 /// </remarks>
 internal sealed class SpeechFeatures {
     public const int Bands = 128;
     private const int Rate = 16000, Step = Rate / 100, Window = Rate / 40, Size = 512, Half = Size / 2;
     private const float Emphasis = 0.97f, Smallest = 1f / (1 << 24);
-    private readonly float[] _window = new float[Window], _cosine = new float[Half], _sine = new float[Half];
-    private readonly float[] _real = new float[Size], _imaginary = new float[Size], _power = new float[Half + 1];
-    private readonly int[] _order = new int[Size];
     private readonly (int From, float[] Weights)[] _bands = new (int, float[])[Bands];
+    private readonly int[] _order = new int[Size];
+    private readonly float[] _real = new float[Size], _imaginary = new float[Size], _power = new float[Half + 1];
+    private readonly float[] _window = new float[Window], _cosine = new float[Half], _sine = new float[Half];
 
     public SpeechFeatures() {
         for (var i = 0; i < Window; i++) _window[i] = (float) (0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (Window - 1)));
-        for (var i = 0; i < Half; i++)
+        for (var i = 0; i < Half; i++) {
             (_cosine[i], _sine[i]) = ((float) Math.Cos(2 * Math.PI * i / Size),
                 (float) -Math.Sin(2 * Math.PI * i / Size));
-        for (var i = 0; i < Size; i++) _order[i] = _order[i >> 1] >> 1 | ((i & 1) == 1 ? Half : 0);
+        }
+
+        for (var i = 0; i < Size; i++) _order[i] = (_order[i >> 1] >> 1) | ((i & 1) == 1 ? Half : 0);
         for (var band = 0; band < Bands; band++) _bands[band] = MakeBand(band);
     }
 
-    public static int FramesOf(int samples) => samples / Step;
+    public static int FramesOf(int samples) {
+        return samples / Step;
+    }
 
     /// <param name="features">All frames of the first band, then all of the second, and so on.</param>
     /// <param name="width">How much room each band has. What is not needed stays as it is.</param>
@@ -98,9 +103,11 @@ internal sealed class SpeechFeatures {
         return from < 0 ? (0, []) : (from, weights[from..(Array.FindLastIndex(weights, w => w > 0) + 1)]);
     }
 
-    private static double PitchOf(double frequency) =>
-        frequency <= 1000 ? frequency * 3 / 200 : 15 + Math.Log(frequency / 1000) * 27 / Math.Log(6.4);
+    private static double PitchOf(double frequency) {
+        return frequency <= 1000 ? frequency * 3 / 200 : 15 + Math.Log(frequency / 1000) * 27 / Math.Log(6.4);
+    }
 
-    private static double FrequencyOf(double pitch) =>
-        pitch <= 15 ? pitch * 200 / 3 : 1000 * Math.Exp((pitch - 15) * Math.Log(6.4) / 27);
+    private static double FrequencyOf(double pitch) {
+        return pitch <= 15 ? pitch * 200 / 3 : 1000 * Math.Exp((pitch - 15) * Math.Log(6.4) / 27);
+    }
 }

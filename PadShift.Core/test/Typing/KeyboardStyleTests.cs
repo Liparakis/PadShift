@@ -16,8 +16,9 @@ public class KeyboardStyleTests {
         return lab;
     }
 
-    private static Vector2 Way(int place, float length = 1) =>
-        new Vector2((float) Math.Sin(place * Math.PI / 4), -(float) Math.Cos(place * Math.PI / 4)) * length;
+    private static Vector2 Way(int place, float length = 1) {
+        return new Vector2((float) Math.Sin(place * Math.PI / 4), -(float) Math.Cos(place * Math.PI / 4)) * length;
+    }
 
     // Types letters the way a user would: point with the stick, press, let go.
     private static void TypeRadial(SessionHarness lab, string text) {

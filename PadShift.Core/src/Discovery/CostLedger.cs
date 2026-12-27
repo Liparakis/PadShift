@@ -4,17 +4,17 @@ namespace PadShift.Core.Discovery;
 public sealed record CostRecord(DiscoveryLevel Level, double WorstCallMs, int Failures, DateTimeOffset RetryAt);
 
 /// <summary>
-/// Remembers what reading each app and page cost, and lowers the discovery level when it is too
-/// much. Responsiveness of the app always wins over finding more targets.
+///     Remembers what reading each app and page cost, and lowers the discovery level when it is too
+///     much. Responsiveness of the app always wins over finding more targets.
 /// </summary>
 /// <remarks>
-/// Pages are tracked for this session only and identified by an opaque key. Apps are saved between
-/// sessions. One heavy page must not degrade a whole browser, so an app is only lowered after
-/// <see cref="PagesBeforeAppDegrades"/> of its pages were. Every lowered level is retried later, one
-/// step up, with a longer wait after each failure. Safe to use from any thread.
+///     Pages are tracked for this session only and identified by an opaque key. Apps are saved between
+///     sessions. One heavy page must not degrade a whole browser, so an app is only lowered after
+///     <see cref="PagesBeforeAppDegrades" /> of its pages were. Every lowered level is retried later, one
+///     step up, with a longer wait after each failure. Safe to use from any thread.
 /// </remarks>
 public sealed class CostLedger(TimeProvider time) {
-    /// <summary>One call this slow is a visible stall in the app. See <see cref="StrikesBeforeLowering"/>.</summary>
+    /// <summary>One call this slow is a visible stall in the app. See <see cref="StrikesBeforeLowering" />.</summary>
     public const double SevereCallMs = 50;
 
     public const double SeverePassMs = 1200;
@@ -23,40 +23,46 @@ public sealed class CostLedger(TimeProvider time) {
     public const double HopelessCallMs = 200;
 
     /// <summary>
-    /// Severe calls, or runs of slow ones, within <see cref="StrikeTime"/> that lower a page. A hopeless one counts twice. One alone says little:
-    /// an app that is opening a folder or a page answers late because of its own work.
+    ///     Severe calls, or runs of slow ones, within <see cref="StrikeTime" /> that lower a page. A hopeless one counts
+    ///     twice. One alone says little:
+    ///     an app that is opening a folder or a page answers late because of its own work.
     /// </summary>
     public const int StrikesBeforeLowering = 3;
 
-    public static readonly TimeSpan StrikeTime = TimeSpan.FromSeconds(10);
     public const int SlowCallsBeforeDegrading = 5;
     private const int SlowCallShare = 10;
     public const int PagesBeforeAppDegrades = 3;
     private const int MaximumEntries = 200;
+
+    public static readonly TimeSpan StrikeTime = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan FirstRetry = TimeSpan.FromMinutes(2);
     private static readonly TimeSpan LongestRetry = TimeSpan.FromDays(1);
 
     private readonly Dictionary<string, CostRecord> _apps = [];
-    private readonly Dictionary<string, CostRecord> _pages = [];
 
     private readonly Dictionary<string, HashSet<string>> _degradedPages = [];
+    private readonly Lock _gate = new();
+    private readonly Dictionary<string, CostRecord> _pages = [];
 
     // Only of the last seconds, so it stays small.
     private readonly Dictionary<string, (int Count, DateTimeOffset Since)> _strikes = [];
-    private readonly Lock _gate = new();
-    private int _slowCalls;
     private int _calls;
+    private int _slowCalls;
 
     public DiscoveryLevel Level(string app, string page) {
-        lock (_gate) return (DiscoveryLevel) Math.Max((int) LevelOf(_apps, app), (int) LevelOf(_pages, page));
+        lock (_gate) {
+            return (DiscoveryLevel) Math.Max((int) LevelOf(_apps, app), (int) LevelOf(_pages, page));
+        }
     }
 
     /// <summary>
-    /// Records one call into the app. Returns true when the app was too slow, which means the current pass should stop.
-    /// The level is lowered only when that keeps happening.
+    ///     Records one call into the app. Returns true when the app was too slow, which means the current pass should stop.
+    ///     The level is lowered only when that keeps happening.
     /// </summary>
-    /// <param name="firstContact">True for the first read of a window. A browser prepares its page then,
-    /// which happens once and says little about later reads, so only a hopeless call counts.</param>
+    /// <param name="firstContact">
+    ///     True for the first read of a window. A browser prepares its page then,
+    ///     which happens once and says little about later reads, so only a hopeless call counts.
+    /// </param>
     public bool RecordCall(
         string app,
         string page,
@@ -90,8 +96,8 @@ public sealed class CostLedger(TimeProvider time) {
     }
 
     /// <summary>
-    /// Records a finished pass by the time the app spent on it, not counting waits between calls.
-    /// Returns true when the level was lowered.
+    ///     Records a finished pass by the time the app spent on it, not counting waits between calls.
+    ///     Returns true when the level was lowered.
     /// </summary>
     public bool RecordPass(string app, string page, double busyMilliseconds) {
         lock (_gate) {
@@ -108,7 +114,9 @@ public sealed class CostLedger(TimeProvider time) {
     }
 
     public IReadOnlyDictionary<string, CostRecord> ExportApps() {
-        lock (_gate) return new SortedDictionary<string, CostRecord>(_apps, StringComparer.Ordinal);
+        lock (_gate) {
+            return new SortedDictionary<string, CostRecord>(_apps, StringComparer.Ordinal);
+        }
     }
 
     public void ImportApps(IEnumerable<KeyValuePair<string, CostRecord>> apps) {

@@ -4,7 +4,9 @@ using PadShift.Core.Input;
 namespace PadShift.Core.Tests.Input;
 
 public class ControlRemapperTests {
-    private static PadState Apply(ControlMap map, PadState state) => new ControlRemapper().Apply(state, map);
+    private static PadState Apply(ControlMap map, PadState state) {
+        return new ControlRemapper().Apply(state, map);
+    }
 
     [Fact]
     public void EveryControlHasItsOwnIdAndButton() {
@@ -61,7 +63,8 @@ public class ControlRemapperTests {
         var state = Apply(
             map,
             new PadState {
-                LeftStick = new(0.2f, -0.4f), RightStick = new(0.3f, -0.8f), Buttons = PadButtons.Left | PadButtons.Down
+                LeftStick = new Vector2(0.2f, -0.4f), RightStick = new Vector2(0.3f, -0.8f),
+                Buttons = PadButtons.Left | PadButtons.Down
             }
         );
         Assert.Equal(new Vector2(0.2f, -0.4f), state.LeftStick);

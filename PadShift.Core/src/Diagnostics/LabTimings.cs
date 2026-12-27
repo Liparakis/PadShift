@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace PadShift.Core.Diagnostics;
 
 /// <summary>Timings shown in the lab, in milliseconds. docs/CONTROLS.md explains each one.</summary>
@@ -22,10 +24,10 @@ public sealed class LabTimings {
         }
     }
 
-    /// <param name="started">When choosing began, from <see cref="System.Diagnostics.Stopwatch.GetTimestamp"/>.</param>
+    /// <param name="started">When choosing began, from <see cref="System.Diagnostics.Stopwatch.GetTimestamp" />.</param>
     /// <param name="sceneAge">In seconds.</param>
     public void AddDecision(long started, double sceneAge) {
-        Decision.Add(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+        Decision.Add(Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         SnapshotAge.Add(Math.Max(0, sceneAge) * 1000);
     }
 }

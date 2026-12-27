@@ -9,10 +9,10 @@ public class ControllerChoiceTests {
     public void TheOneThatIsPressedTakesOverOnlyWhileTheOtherRests() {
         Assert.True(_choice.Connect(1, false));
         Assert.False(_choice.Connect(2, false));
-        Assert.False(_choice.Press(2, isActiveAtRest: false));
+        Assert.False(_choice.Press(2, false));
         Assert.Equal(1u, _choice.Active);
-        Assert.True(_choice.Press(2, isActiveAtRest: true));
-        Assert.False(_choice.Press(2, isActiveAtRest: true));
+        Assert.True(_choice.Press(2, true));
+        Assert.False(_choice.Press(2, true));
         Assert.Equal(2u, _choice.Active);
     }
 
@@ -23,7 +23,7 @@ public class ControllerChoiceTests {
         _choice.Connect(isCopyFirst ? 9u : 1u, isCopyFirst);
         _choice.Connect(isCopyFirst ? 1u : 9u, !isCopyFirst);
         Assert.Equal(1u, _choice.Active);
-        Assert.False(_choice.Press(9, isActiveAtRest: true));
+        Assert.False(_choice.Press(9, true));
         Assert.Equal(1u, _choice.Active);
     }
 
@@ -39,6 +39,6 @@ public class ControllerChoiceTests {
         Assert.Equal(9u, _choice.Active);
         Assert.True(_choice.Disconnect(9));
         Assert.Null(_choice.Active);
-        Assert.False(_choice.Press(9, isActiveAtRest: true));
+        Assert.False(_choice.Press(9, true));
     }
 }

@@ -1,8 +1,8 @@
 namespace PadShift.Core.Discovery;
 
 /// <summary>
-/// How much of an app is read. Expensive apps move down this list. Lower levels find fewer targets
-/// and cost the app less. The pointer works at every level.
+///     How much of an app is read. Expensive apps move down this list. Lower levels find fewer targets
+///     and cost the app less. The pointer works at every level.
 /// </summary>
 public enum DiscoveryLevel {
     /// <summary>Everything visible in the window.</summary>
@@ -15,5 +15,5 @@ public enum DiscoveryLevel {
     Points,
 
     /// <summary>Nothing is read.</summary>
-    Off,
+    Off
 }

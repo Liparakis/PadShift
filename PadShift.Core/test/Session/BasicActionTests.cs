@@ -1,4 +1,5 @@
 using PadShift.Core.Actions;
+using PadShift.Core.Geometry;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -31,7 +32,7 @@ public class BasicActionTests {
     [InlineData(BuiltInActions.Minimize, "minimize")]
     [InlineData(BuiltInActions.CloseWindow, "close")]
     public void ChangesTheWindowInFront(string action, string expected) {
-        _lab.Desktop.Window = new ActiveWindow(1, new(0, 0, 800, 600), false);
+        _lab.Desktop.Window = new ActiveWindow(1, new PixelRect(0, 0, 800, 600), false);
         RunOnMenu(action);
         Assert.Equal([expected], _lab.Log);
     }

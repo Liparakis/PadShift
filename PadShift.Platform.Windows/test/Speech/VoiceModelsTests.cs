@@ -5,12 +5,14 @@ using PadShift.Platform.Windows.Speech;
 namespace PadShift.Platform.Windows.Tests.Speech;
 
 public sealed class VoiceModelsTests : IDisposable {
+    private readonly List<string> _asked = [];
     private readonly string _folder = Directory.CreateTempSubdirectory("padshift-voice-").FullName;
     private readonly Dictionary<string, byte[]> _online = [];
-    private readonly List<string> _asked = [];
     private bool _canPrepare = true, _leavesBroken;
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose() {
+        Directory.Delete(_folder, true);
+    }
 
     private ModelFile Offer(string name, byte[] content) {
         _online[name] = content;
@@ -18,12 +20,14 @@ public sealed class VoiceModelsTests : IDisposable {
     }
 
     // With the other slash, since the clean-up of old programs once took such a folder for another one.
-    private VoiceModels Make(ModelFile model, ModelFile? archive) => new(
-        _folder.Replace('\\', '/'), [model], (file, _) => {
-            _asked.Add(file.Name);
-            return Task.FromResult<Stream>(new MemoryStream(_online[file.Name]));
-        }, Run, archive, Path.Combine(_folder, "nothing")
-    );
+    private VoiceModels Make(ModelFile model, ModelFile? archive) {
+        return new VoiceModels(
+            _folder.Replace('\\', '/'), [model], (file, _) => {
+                _asked.Add(file.Name);
+                return Task.FromResult<Stream>(new MemoryStream(_online[file.Name]));
+            }, Run, archive, Path.Combine(_folder, "nothing")
+        );
+    }
 
     private Task<string> Run(string program, string[] arguments, CancellationToken stop) {
         Assert.True(File.Exists(program));
@@ -38,7 +42,7 @@ public sealed class VoiceModelsTests : IDisposable {
 
     private ModelFile Archive(byte version = 1) {
         using var zip = new MemoryStream();
-        using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
+        using (var archive = new ZipArchive(zip, ZipArchiveMode.Create, true))
         using (var entry = archive.CreateEntry("PadShift.Platform.Windows.Voice.exe").Open())
             entry.Write([version]);
         return Offer("voice.zip", zip.ToArray());
@@ -64,7 +68,7 @@ public sealed class VoiceModelsTests : IDisposable {
         var model = Offer("model.bin", new byte[1000]);
         await Make(model, Archive()).DownloadAsync();
         _asked.Clear();
-        var updated = Make(model, Archive(version: 2));
+        var updated = Make(model, Archive(2));
         Assert.True(updated is { IsReady: false, NeedsOnlyProgram: true });
         await updated.DownloadAsync();
         Assert.True(updated.IsReady);

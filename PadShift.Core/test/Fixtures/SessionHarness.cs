@@ -11,70 +11,115 @@ namespace PadShift.Core.Tests.Fixtures;
 
 internal sealed class FakeDesktop : IDesktop {
     public List<string> Log { get; } = [];
-    public Vector2 PointerPosition { get; set; } = new(500, 500);
-    public bool IsFullscreenAppActive { get; set; }
     public ActiveWindow? Window { get; set; } = new ActiveWindow(1, new PixelRect(100, 100, 900, 700), false);
     public PixelRect? LastBounds { get; private set; }
 
     /// <summary>Where the pointer really ends up.</summary>
     public Func<Vector2, Vector2> Limit { get; set; } = p => p;
 
-    public void MovePointer(Vector2 position) => PointerPosition = Limit(position);
-    public void SetButton(PointerButton button, bool down) => Log.Add($"{button} {(down ? "down" : "up")}");
-    public void Scroll(int vertical, int horizontal) => Log.Add("scroll");
-    public void PressKey(DesktopKey key) => Log.Add(key.ToString());
-    public void TypeKey(int scanCode, bool isShifted) => Log.Add($"type {CharacterOf(scanCode, isShifted)}");
     public bool IsGreek { get; set; }
+
+    public bool IsWindowBusy { get; set; }
+
+    public List<OpenWindow> Others { get; } = [];
+    public long Shown { get; private set; }
+    public Vector2 PointerPosition { get; set; } = new(500, 500);
+    public bool IsFullscreenAppActive { get; set; }
+
+    public void MovePointer(Vector2 position) {
+        PointerPosition = Limit(position);
+    }
+
+    public void SetButton(PointerButton button, bool down) {
+        Log.Add($"{button} {(down ? "down" : "up")}");
+    }
+
+    public void Scroll(int vertical, int horizontal) {
+        Log.Add("scroll");
+    }
+
+    public void PressKey(DesktopKey key) {
+        Log.Add(key.ToString());
+    }
+
+    public void TypeKey(int scanCode, bool isShifted) {
+        Log.Add($"type {CharacterOf(scanCode, isShifted)}");
+    }
+
     public bool IsTextFieldPrivate { get; set; }
 
     public void WatchTextField(bool isTyping) {
     }
 
-    public string? CharacterOf(int scanCode, bool isShifted) => IsGreek
-        ? scanCode == 0x27 ? "\u0384" : "αβψδεφγηιξκλμνοπ;ρστθωςχυζ"[Letter(scanCode) - 'a'].ToString()
-        : isShifted
-            ? char.ToUpperInvariant(Letter(scanCode)).ToString()
-            : Letter(scanCode).ToString();
+    public string? CharacterOf(int scanCode, bool isShifted) {
+        return IsGreek
+            ? scanCode == 0x27 ? "\u0384" : "αβψδεφγηιξκλμνοπ;ρστθωςχυζ"[Letter(scanCode) - 'a'].ToString()
+            : isShifted
+                ? char.ToUpperInvariant(Letter(scanCode)).ToString()
+                : Letter(scanCode).ToString();
+    }
 
-    public void TypeText(string text) => Log.Add($"text {text}");
+    public void TypeText(string text) {
+        Log.Add($"text {text}");
+    }
 
-    /// <summary>What a key types on a US keyboard.</summary>
-    public static char Letter(int scanCode) => scanCode switch {
-        >= 0x02 and <= 0x0D => "1234567890-="[scanCode - 0x02],
-        >= 0x10 and <= 0x1B => "qwertyuiop[]"[scanCode - 0x10],
-        >= 0x1E and <= 0x29 => "asdfghjkl;'`"[scanCode - 0x1E],
-        >= 0x2B and <= 0x35 => "\\zxcvbnm,./"[scanCode - 0x2B],
-        _ => '|',
-    };
+    public ActiveWindow? GetActiveWindow() {
+        return Window;
+    }
 
-    public ActiveWindow? GetActiveWindow() => Window;
-    public bool IsWindowBusy { get; set; }
+    public PixelRect WorkAreaAt(Vector2 point) {
+        return point.X < 0 ? new PixelRect(-1000, 0, 0, 1000) : new PixelRect(0, 0, 2000, 1000);
+    }
 
-    public PixelRect WorkAreaAt(Vector2 point) =>
-        point.X < 0 ? new PixelRect(-1000, 0, 0, 1000) : new PixelRect(0, 0, 2000, 1000);
-
-    bool IDesktop.IsWindowBusy(long windowId) => IsWindowBusy;
+    bool IDesktop.IsWindowBusy(long windowId) {
+        return IsWindowBusy;
+    }
 
     public void SetWindowBounds(long windowId, PixelRect bounds) {
         LastBounds = bounds;
         Window = Window!.Value with { Bounds = bounds };
     }
 
-    public List<OpenWindow> Others { get; } = [];
-    public long Shown { get; private set; }
-    public IReadOnlyList<OpenWindow> OtherWindows(int most) => [.. Others.Take(most)];
-    public void ShowWindow(long windowId) => Shown = windowId;
-    public void ToggleMaximized(long windowId) => Log.Add("maximize");
-    public void Minimize(long windowId) => Log.Add("minimize");
-    public void Close(long windowId) => Log.Add("close");
+    public IReadOnlyList<OpenWindow> OtherWindows(int most) {
+        return [.. Others.Take(most)];
+    }
+
+    public void ShowWindow(long windowId) {
+        Shown = windowId;
+    }
+
+    public void ToggleMaximized(long windowId) {
+        Log.Add("maximize");
+    }
+
+    public void Minimize(long windowId) {
+        Log.Add("minimize");
+    }
+
+    public void Close(long windowId) {
+        Log.Add("close");
+    }
+
+    /// <summary>What a key types on a US keyboard.</summary>
+    public static char Letter(int scanCode) {
+        return scanCode switch {
+            >= 0x02 and <= 0x0D => "1234567890-="[scanCode - 0x02],
+            >= 0x10 and <= 0x1B => "qwertyuiop[]"[scanCode - 0x10],
+            >= 0x1E and <= 0x29 => "asdfghjkl;'`"[scanCode - 0x1E],
+            >= 0x2B and <= 0x35 => "\\zxcvbnm,./"[scanCode - 0x2B],
+            _ => '|'
+        };
+    }
 }
 
 internal sealed class FakeDiscovery : IDiscovery {
-    public SceneSnapshot Current { get; set; } = SceneSnapshot.Empty;
     public CheckResult Check { get; set; } = CheckResult.Confirmed;
     public DiscoveryDemand Demand { get; private set; }
+    public SceneSnapshot Current { get; set; } = SceneSnapshot.Empty;
 
-    public void SetDemand(DiscoveryDemand demand) => Demand = demand;
+    public void SetDemand(DiscoveryDemand demand) {
+        Demand = demand;
+    }
 
     public void ReportChange(long windowId) {
     }
@@ -82,7 +127,9 @@ internal sealed class FakeDiscovery : IDiscovery {
     public void BeginCheck(Target target) {
     }
 
-    public CheckResult PollCheck() => Check;
+    public CheckResult PollCheck() {
+        return Check;
+    }
 }
 
 /// <summary>Drives a session with simulated time and controller input.</summary>
@@ -108,9 +155,13 @@ internal sealed class SessionHarness {
     }
 
     /// <summary>The clock goes on without any update, as while the computer sleeps.</summary>
-    public void Sleep(double seconds) => _now += seconds;
+    public void Sleep(double seconds) {
+        _now += seconds;
+    }
 
-    public void Idle(double seconds = Step) => Hold(new PadState(), seconds);
+    public void Idle(double seconds = Step) {
+        Hold(new PadState(), seconds);
+    }
 
     public void Tap(PadButtons buttons) {
         Hold(new PadState { Buttons = buttons }, 0.05);
@@ -122,13 +173,15 @@ internal sealed class SessionHarness {
         return new Target(id, window, box, box, "Button", id);
     }
 
-    public static SceneSnapshot MakeScene(params Target[] targets) => new(
-        1, 0,
-        [
-            new SceneWindow(1, 1, "app", new PixelRect(0, 0, 2000, 1000), [new PixelRect(0, 0, 2000, 1000)], true) {
-                Targets = [.. targets],
-                IsRead = true,
-            },
-        ]
-    );
+    public static SceneSnapshot MakeScene(params Target[] targets) {
+        return new SceneSnapshot(
+            1, 0,
+            [
+                new SceneWindow(1, 1, "app", new PixelRect(0, 0, 2000, 1000), [new PixelRect(0, 0, 2000, 1000)], true) {
+                    Targets = [.. targets],
+                    IsRead = true
+                }
+            ]
+        );
+    }
 }

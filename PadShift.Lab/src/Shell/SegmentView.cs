@@ -13,7 +13,9 @@ internal sealed class SegmentView : Decorator {
     private readonly StackPanel _cells = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(Edge) };
     private readonly Glide _place;
 
-    static SegmentView() => AffectsRender<SegmentView>(Tint.AccentProperty, TextElement.ForegroundProperty);
+    static SegmentView() {
+        AffectsRender<SegmentView>(Tint.AccentProperty, TextElement.ForegroundProperty);
+    }
 
     /// <param name="use">Called with the index of a choice that is clicked.</param>
     public SegmentView(IReadOnlyList<string> names, int used, Action<int> use) {
@@ -22,7 +24,7 @@ internal sealed class SegmentView : Decorator {
             var at = i;
             var cell = new Border {
                 Height = 30, Padding = new Thickness(14, 1, 14, 0), Background = Brushes.Transparent,
-                Child = new TextBlock { Text = names[i], FontSize = 17, VerticalAlignment = VerticalAlignment.Center },
+                Child = new TextBlock { Text = names[i], FontSize = 17, VerticalAlignment = VerticalAlignment.Center }
             };
             cell.PointerPressed += (_, e) => {
                 e.Handled = true;
@@ -41,10 +43,12 @@ internal sealed class SegmentView : Decorator {
     }
 
     public override void Render(DrawingContext context) {
-        using (context.PushOpacity(0.12))
+        using (context.PushOpacity(0.12)) {
             context.DrawRectangle(
                 TextElement.GetForeground(this), null, new RoundedRect(new Rect(Bounds.Size), Bounds.Height / 2)
             );
+        }
+
         var (from, to) = (BoxOf((int) Math.Floor(_place.Value)), BoxOf((int) Math.Ceiling(_place.Value)));
         var part = _place.Value - Math.Floor(_place.Value);
         var box = new Rect(
@@ -58,5 +62,7 @@ internal sealed class SegmentView : Decorator {
         return base.ArrangeOverride(finalSize);
     }
 
-    private Rect BoxOf(int choice) => _cells.Children[choice].Bounds.Translate(new Vector(Edge, Edge));
+    private Rect BoxOf(int choice) {
+        return _cells.Children[choice].Bounds.Translate(new Vector(Edge, Edge));
+    }
 }

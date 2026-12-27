@@ -1,5 +1,5 @@
-using PadShift.Core.Geometry;
 using System.Numerics;
+using PadShift.Core.Geometry;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
 using PadShift.Core.Tests.Fixtures;

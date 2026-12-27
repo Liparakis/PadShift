@@ -25,10 +25,13 @@ internal abstract class Screen(AppWindow app) {
     /// <summary>What is focused when the screen is entered, or when the focused control is gone.</summary>
     public abstract string FirstFocus { get; }
 
-    public abstract Control Build();
-
     /// <summary>How wide it is as a dialog.</summary>
     public virtual double Width => 620;
+
+    /// <summary>Whether it only listens to the controller, so that the buttons do nothing else.</summary>
+    public virtual bool IsRecording => false;
+
+    public abstract Control Build();
 
     /// <summary>Called when a dialog is closed or replaced by another.</summary>
     public virtual void Closed() {
@@ -42,30 +45,36 @@ internal abstract class Screen(AppWindow app) {
     }
 
     /// <summary>Leaves the dialog. One step of several goes to the step before it.</summary>
-    public virtual void Back() => App.CloseDialog();
+    public virtual void Back() {
+        App.CloseDialog();
+    }
 
     /// <summary>Returns true when the screen used the command itself.</summary>
-    public virtual bool Handle(AppCommand command, string focus) => false;
+    public virtual bool Handle(AppCommand command, string focus) {
+        return false;
+    }
 
     /// <summary>Called when one of this screen's controls is focused, to show its details.</summary>
     public virtual void Focused(string id) {
     }
-
-    /// <summary>Whether it only listens to the controller, so that the buttons do nothing else.</summary>
-    public virtual bool IsRecording => false;
 
     /// <summary>Called with the controller's state while the window is visible.</summary>
     public virtual void Live(in PadState reading) {
     }
 
     /// <summary>A key of a keyboard, before it is taken as a command. Returns true when it was used.</summary>
-    public virtual bool KeyPressed(Key key, KeyModifiers modifiers) => false;
+    public virtual bool KeyPressed(Key key, KeyModifiers modifiers) {
+        return false;
+    }
 
     /// <summary>Text typed on a keyboard. Returns true when it was used.</summary>
-    public virtual bool Typed(string text) => false;
+    public virtual bool Typed(string text) {
+        return false;
+    }
 
-    protected ActionButton Button(string id, ButtonLook look, object content, Action press, string? label = null) =>
-        new(id, look, Theme, content, press, label) { FontSize = 17 };
+    protected ActionButton Button(string id, ButtonLook look, object content, Action press, string? label = null) {
+        return new ActionButton(id, look, Theme, content, press, label) { FontSize = 17 };
+    }
 
     /// <summary>A round button with only a drawing. Its name is its tooltip.</summary>
     protected ActionButton Tool(string id, string icon, Action press, string label) {
@@ -87,7 +96,7 @@ internal abstract class Screen(AppWindow app) {
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 24 };
         row.Children.Add(content as Control ?? Text((string) content, 18));
         if (isChosen) {
-            var tick = new IconView(Icons.Tick, 20, weight: 2.4);
+            var tick = new IconView(Icons.Tick, 20, 2.4);
             Grid.SetColumn(tick, 1);
             row.Children.Add(tick);
         }
@@ -126,11 +135,14 @@ internal abstract class Screen(AppWindow app) {
             id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name)
         ) {
             IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12),
-            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
 
-    /// <summary>A row of settings: its name, and on the right what it is set to. The space around it keeps the outline off the next one.</summary>
+    /// <summary>
+    ///     A row of settings: its name, and on the right what it is set to. The space around it keeps the outline off the
+    ///     next one.
+    /// </summary>
     protected Border SettingRow(string id, string name, Control value, Action press, string label) {
         value.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(value, 1);
@@ -138,7 +150,7 @@ internal abstract class Screen(AppWindow app) {
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
             IsFilled = true, Height = 39, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(16),
-            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         return new Border { Padding = new Thickness(0, 3), Child = button };
     }
@@ -153,31 +165,40 @@ internal abstract class Screen(AppWindow app) {
     }
 
     /// <summary>What the control that plays a role is called on the user's controller.</summary>
-    protected static string Name(PadControl role, AppWindow app) =>
-        ButtonNames.Of(app.Library.Current.Settings.Controls.ControlFor(role), app.Library.Shown);
+    protected static string Name(PadControl role, AppWindow app) {
+        return ButtonNames.Of(app.Library.Current.Settings.Controls.ControlFor(role), app.Library.Shown);
+    }
 
-    protected GlyphView Glyph(PadControl role, double height = 22) => App.Glyph(role, height);
+    protected GlyphView Glyph(PadControl role, double height = 22) {
+        return App.Glyph(role, height);
+    }
 
-    protected static TextBlock Text(string text, double size, double opacity = 1) => new() {
-        Text = text,
-        FontSize = size,
-        Opacity = opacity,
-        TextWrapping = TextWrapping.Wrap,
-        VerticalAlignment = VerticalAlignment.Center,
-    };
+    protected static TextBlock Text(string text, double size, double opacity = 1) {
+        return new TextBlock {
+            Text = text,
+            FontSize = size,
+            Opacity = opacity,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+    }
 
-    protected static TextBlock Heading(string text, double size) => new() {
-        Text = text,
-        FontSize = size,
-        FontWeight = FontWeight.SemiBold,
-        TextTrimming = TextTrimming.CharacterEllipsis,
-    };
+    protected static TextBlock Heading(string text, double size) {
+        return new TextBlock {
+            Text = text,
+            FontSize = size,
+            FontWeight = FontWeight.SemiBold,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+    }
 
-    protected static StackPanel Row(double spacing, params Control[] children) =>
-        Stack(Orientation.Horizontal, spacing, children);
+    protected static StackPanel Row(double spacing, params Control[] children) {
+        return Stack(Orientation.Horizontal, spacing, children);
+    }
 
-    protected static StackPanel Column(double spacing, params Control[] children) =>
-        Stack(Orientation.Vertical, spacing, children);
+    protected static StackPanel Column(double spacing, params Control[] children) {
+        return Stack(Orientation.Vertical, spacing, children);
+    }
 
     private static StackPanel Stack(Orientation orientation, double spacing, Control[] children) {
         var stack = new StackPanel { Orientation = orientation, Spacing = spacing };

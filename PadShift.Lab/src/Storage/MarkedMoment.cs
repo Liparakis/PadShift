@@ -26,7 +26,7 @@ internal static class MarkedMoment {
                 decision = session.Timings.Decision.Summarize(),
                 check = session.Timings.Verification.Summarize(),
                 highlight = session.Timings.Highlight.Summarize(),
-                usage = session.Usage,
+                usage = session.Usage
             }, JsonSerializerOptions.Web
         );
     }

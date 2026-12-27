@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
@@ -6,7 +7,7 @@ using PadShift.Platform.Windows.Desktop;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>Chooses the apps that switch to the current profile by themselves, and whether it follows Default.</summary>
-internal sealed class AppsDialog : Shell.Screen {
+internal sealed class AppsDialog : Screen {
     private const string Prefix = "app:";
     private readonly IReadOnlyList<string> _apps;
 
@@ -26,7 +27,7 @@ internal sealed class AppsDialog : Shell.Screen {
             [
                 .. AppCategories.All.Select(c => BuildApp(c.Id)),
                 new Border {
-                    Padding = new Avalonia.Thickness(4, 10, 0, 2),
+                    Padding = new Thickness(4, 10, 0, 2),
                     Child = Text(
                         _apps.Count > 0 ? Texts.Of("apps.or_single_apps") : Texts.Of("apps.open_an_app_first_to"), 15,
                         Theme.Quiet
@@ -37,7 +38,7 @@ internal sealed class AppsDialog : Shell.Screen {
         );
 
         // Room for the scroll bar.
-        list.Margin = new Avalonia.Thickness(0, 0, 14, 0);
+        list.Margin = new Thickness(0, 0, 14, 0);
         return Column(
             16,
             Heading(Title, 28),

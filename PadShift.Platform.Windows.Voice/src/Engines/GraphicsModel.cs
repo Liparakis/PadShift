@@ -3,14 +3,18 @@ using System.Runtime.InteropServices;
 namespace PadShift.Platform.Windows.Voice.Engines;
 
 /// <summary>
-/// Writes a prepared encoder again for a graphics card. Ours calculates with 8 bit numbers, which is fast on a processor and slow on a
-/// graphics card. This puts the weights back to what they stand for, as 16 bit floating point numbers.
+///     Writes a prepared encoder again for a graphics card. Ours calculates with 8 bit numbers, which is fast on a
+///     processor and slow on a
+///     graphics card. This puts the weights back to what they stand for, as 16 bit floating point numbers.
 /// </summary>
 /// <remarks>
-/// Only knows what our one model contains. The numbers of the fields are from https://github.com/onnx/onnx/blob/main/onnx/onnx.proto:
-/// a graph has nodes (1), weights (5) and types it can work out itself (13). A node has inputs (1), outputs (2), an operation (4) and
-/// attributes (5). Weights have sizes (1), a type (2), a name (8), and their data as floating point numbers (4), whole numbers (5),
-/// bytes (9) or a place in another file (13, 14).
+///     Only knows what our one model contains. The numbers of the fields are from
+///     https://github.com/onnx/onnx/blob/main/onnx/onnx.proto:
+///     a graph has nodes (1), weights (5) and types it can work out itself (13). A node has inputs (1), outputs (2), an
+///     operation (4) and
+///     attributes (5). Weights have sizes (1), a type (2), a name (8), and their data as floating point numbers (4), whole
+///     numbers (5),
+///     bytes (9) or a place in another file (13, 14).
 /// </remarks>
 internal sealed class GraphicsModel {
     private const int FloatType = 1, ByteType = 2, HalfType = 10, Smallest = 1024, Page = 4096;
@@ -20,12 +24,13 @@ internal sealed class GraphicsModel {
         HalfInput = "half_input",
         HalfOutput = "half_output";
 
-    private readonly Dictionary<string, Weights> _weights;
     private readonly Dictionary<string, Node> _makers = [];
-    private readonly Dictionary<string, List<Node>> _users = [];
-    private readonly Dictionary<string, byte[]> _restored = [];
     private readonly List<Node> _nodes;
+    private readonly Dictionary<string, byte[]> _restored = [];
     private readonly FileStream _source, _target;
+    private readonly Dictionary<string, List<Node>> _users = [];
+
+    private readonly Dictionary<string, Weights> _weights;
 
     private GraphicsModel(List<ProtobufField> graph, FileStream source, FileStream target) {
         (_source, _target) = (source, target);
@@ -39,7 +44,10 @@ internal sealed class GraphicsModel {
         }
     }
 
-    /// <param name="source">A model made by <see cref="OnnxModel.Prepare"/>, with its weights beside it. The new one gets them beside it too.</param>
+    /// <param name="source">
+    ///     A model made by <see cref="OnnxModel.Prepare" />, with its weights beside it. The new one gets
+    ///     them beside it too.
+    /// </param>
     /// <exception cref="InvalidDataException">It is not built as expected.</exception>
     public static void Convert(string source, string target) {
         var model = Protobuf.Read(File.ReadAllBytes(source));
@@ -72,7 +80,7 @@ internal sealed class GraphicsModel {
         return [
             .. nodes.Select(n => ProtobufField.Of(1, n.Fields)),
             .. _weights.Values.Where(w => used.Contains(w.Name))
-                       .Select(w => ProtobufField.Of(5, Store(w, weightsName))),
+                       .Select(w => ProtobufField.Of(5, Store(w, weightsName)))
         ];
     }
 
@@ -111,10 +119,11 @@ internal sealed class GraphicsModel {
         }
     }
 
-    private string BeforeQuantizing(string quantized) =>
-        _makers[quantized] is { Operation: "DynamicQuantizeLinear" } maker
+    private string BeforeQuantizing(string quantized) {
+        return _makers[quantized] is { Operation: "DynamicQuantizeLinear" } maker
             ? maker.Inputs[0]
             : throw new InvalidDataException("The model is not built as expected.");
+    }
 
     // One scale and zero point for all.
     private void Restore(string name, string scale, string zero) {
@@ -152,7 +161,7 @@ internal sealed class GraphicsModel {
             .. weights.Sizes.Select(s => ProtobufField.Of(1, s)), ProtobufField.Of(2, type),
             ProtobufField.Of(8, weights.Name)
         ];
-        if (data.Length < Smallest) return [.. fields, new(9, 2, 0, data)];
+        if (data.Length < Smallest) return [.. fields, new ProtobufField(9, 2, 0, data)];
         _target.Position = (_target.Position + Page - 1) / Page * Page;
         var offset = _target.Position;
         _target.Write(data);
@@ -162,9 +171,11 @@ internal sealed class GraphicsModel {
         ];
     }
 
-    private static ProtobufField Place(string key, string value) => ProtobufField.Of(
-        13, [ProtobufField.Of(1, key), ProtobufField.Of(2, value)]
-    );
+    private static ProtobufField Place(string key, string value) {
+        return ProtobufField.Of(
+            13, [ProtobufField.Of(1, key), ProtobufField.Of(2, value)]
+        );
+    }
 
     private static byte[] ToHalves(ReadOnlySpan<byte> floats) {
         var from = MemoryMarshal.Cast<byte, float>(floats);
@@ -176,10 +187,12 @@ internal sealed class GraphicsModel {
         return halves;
     }
 
-    private static Node Cast(string input, string output, int type) => Node.Of(
-        "Cast", [input], output,
-        [ProtobufField.Of(5, [ProtobufField.Of(1, "to"), ProtobufField.Of(3, type), ProtobufField.Of(20, 2)])]
-    );
+    private static Node Cast(string input, string output, int type) {
+        return Node.Of(
+            "Cast", [input], output,
+            [ProtobufField.Of(5, [ProtobufField.Of(1, "to"), ProtobufField.Of(3, type), ProtobufField.Of(20, 2)])]
+        );
+    }
 
     // Nodes come after those they need, so going backwards once is enough.
     private static List<Node> WithoutUnused(List<Node> nodes) {
@@ -206,30 +219,33 @@ internal sealed class GraphicsModel {
             string[] inputs,
             string output,
             IEnumerable<ProtobufField>? attributes = null
-        ) =>
-            new(
+        ) {
+            return new Node(
                 [
                     .. inputs.Select(i => ProtobufField.Of(1, i)), ProtobufField.Of(2, output),
                     ProtobufField.Of(4, operation), .. attributes ?? []
                 ]
             );
+        }
 
-        public Node WithHalves() => new(
-            [
-                .. Fields.Select(f => f.Number switch {
-                        1 when f.Text == Input => ProtobufField.Of(1, HalfInput),
-                        2 when f.Text == Output => ProtobufField.Of(2, HalfOutput),
-                        5 when Operation == "Cast" => ProtobufField.Of(
-                            5,
-                            Protobuf.Read(f.Data).Select(a =>
-                                a is { Number: 3, Value: FloatType } ? ProtobufField.Of(3, HalfType) : a
-                            )
-                        ),
-                        _ => f,
-                    }
-                )
-            ]
-        );
+        public Node WithHalves() {
+            return new Node(
+                [
+                    .. Fields.Select(f => f.Number switch {
+                            1 when f.Text == Input => ProtobufField.Of(1, HalfInput),
+                            2 when f.Text == Output => ProtobufField.Of(2, HalfOutput),
+                            5 when Operation == "Cast" => ProtobufField.Of(
+                                5,
+                                Protobuf.Read(f.Data).Select(a =>
+                                    a is { Number: 3, Value: FloatType } ? ProtobufField.Of(3, HalfType) : a
+                                )
+                            ),
+                            _ => f
+                        }
+                    )
+                ]
+            );
+        }
     }
 
     private sealed class Weights {
@@ -243,10 +259,11 @@ internal sealed class GraphicsModel {
             if (places.Count > 0) (Offset, Length) = (long.Parse(places["offset"]), int.Parse(places["length"]));
             else if (fields.Any(f => f.Number == 9)) Data = fields.First(f => f.Number == 9).Data.ToArray();
             else if (Type == FloatType) Data = [.. fields.Where(f => f.Number == 4).SelectMany(f => f.Data.ToArray())];
-            else
+            else {
                 Data = Type == ByteType
                     ? [.. Protobuf.Numbers(fields, 5).Select(n => (byte) n)]
                     : throw new InvalidDataException("The model is not built as expected.");
+            }
         }
 
         public string Name { get; }

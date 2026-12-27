@@ -8,11 +8,11 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>What helps the pointer, in any mix. Focusing one shows what it does, pressing it turns it on or off.</summary>
-internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app) {
+internal sealed class MovementWidget(AppWindow app) : Screen(app) {
     private const string Prefix = "ability:";
     private const double TileWidth = 66;
-    private readonly AbilityDemo _demo = new();
     private readonly StackPanel _about = new() { Spacing = 1 };
+    private readonly AbilityDemo _demo = new();
     private Abilities _shown = Abilities.Jumps;
 
     public override string Title => Texts.Of("movement.movement");
@@ -31,7 +31,7 @@ internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app) {
             "tune", ButtonLook.Part, Theme, new IconView(Icons.Tune, 26, 1.7), () => App.Open(new TuneDialog(App)),
             Texts.Of("movement.make_it_yours")
         ) {
-            Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14),
+            Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14)
         };
         return Column(5, _demo, _about, Row(6, [.. AbilityTexts.All.Select(BuildTile), tune]));
     }
@@ -41,13 +41,13 @@ internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app) {
         var (lines, solid) = ability switch {
             Abilities.Magnet => (Icons.Magnetic, Icons.MagneticSolid),
             Abilities.Slowdown => (Icons.Slowdown, null),
-            _ => (Icons.Hybrid, Icons.HybridSolid),
+            _ => (Icons.Hybrid, Icons.HybridSolid)
         };
         var tile = new ActionButton(
             Prefix + ability, ButtonLook.Part, Theme, Mark(new IconView(lines, 24, 1.7, solid), isOn),
             () => Toggle(ability), Texts.Of(isOn ? "common.is_on" : "common.is_off", AbilityTexts.NameOf(ability))
         ) {
-            IsChosen = isOn, Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14),
+            IsChosen = isOn, Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14)
         };
         return tile;
     }
@@ -77,7 +77,9 @@ internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app) {
         _about.Children.AddRange([heading, Text(description, 13.5, Theme.Quiet)]);
     }
 
-    private void Toggle(Abilities ability) => App.Library.Change(
-        AbilityTexts.NameOf(ability), p => p with { Abilities = p.Abilities ^ ability }
-    );
+    private void Toggle(Abilities ability) {
+        App.Library.Change(
+            AbilityTexts.NameOf(ability), p => p with { Abilities = p.Abilities ^ ability }
+        );
+    }
 }

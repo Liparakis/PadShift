@@ -7,14 +7,16 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>Changes or removes one custom action.</summary>
 /// <param name="slot">Where it was opened from.</param>
-internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id) : Shell.Screen(app) {
+internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id) : Screen(app) {
     public override string Title => App.Actions.Find(id)?.Name ?? "";
 
     public override string FirstFocus => App.Actions.Find(id)switch {
         { IsScript: true } => "script", { Kind: ActionKind.Sequence } => "steps", _ => "rename"
     };
 
-    public override void Back() => slot.Back();
+    public override void Back() {
+        slot.Back();
+    }
 
     public override Control Build() {
         if (App.Actions.Find(id) is not { } action) return Column(0);
@@ -31,13 +33,15 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
             );
         }
 
-        if (action.Kind == ActionKind.Sequence)
+        if (action.Kind == ActionKind.Sequence) {
             tools.Children.Add(
                 Button(
                     "steps", ButtonLook.Action, Texts.Of("edit_action.change_the_steps"),
                     () => App.Open(new SequenceDialog(App, slot, action))
                 )
             );
+        }
+
         tools.Children.Add(
             Button(
                 "rename", ButtonLook.Action, Texts.Of("common.rename"), () => App.Open(
@@ -57,14 +61,16 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
         return Column(16, Heading(Title, 28), Text(Describe(action), 16, Theme.Quiet), tools);
     }
 
-    private string Describe(CustomAction action) => action.Kind switch {
-        ActionKind.Keys => KeyText.Show(action.Target),
-        ActionKind.Open => action.Target,
-        ActionKind.Sequence => string.Join(
-            ", ", ActionSequence.Parse(action.Target)?.Steps.Select(s => App.Actions.NameOf(s.Action)) ?? []
-        ),
-        _ => NewActionDialog.NameOf(action.Kind),
-    };
+    private string Describe(CustomAction action) {
+        return action.Kind switch {
+            ActionKind.Keys => KeyText.Show(action.Target),
+            ActionKind.Open => action.Target,
+            ActionKind.Sequence => string.Join(
+                ", ", ActionSequence.Parse(action.Target)?.Steps.Select(s => App.Actions.NameOf(s.Action)) ?? []
+            ),
+            _ => NewActionDialog.NameOf(action.Kind)
+        };
+    }
 
     private void Remove(bool isScript) {
         var name = Title;

@@ -10,8 +10,9 @@ public enum TapHoldResult {
 public sealed class TapHold {
     private double _since = double.NaN;
 
-    public double Progress(double now, double seconds) =>
-        double.IsNaN(_since) ? 0 : Math.Clamp((now - _since) / Math.Max(0.001, seconds), 0, 1);
+    public double Progress(double now, double seconds) {
+        return double.IsNaN(_since) ? 0 : Math.Clamp((now - _since) / Math.Max(0.001, seconds), 0, 1);
+    }
 
     public TapHoldResult Update(bool pressed, bool held, double now, double seconds) {
         if (pressed) _since = now;
@@ -26,5 +27,7 @@ public sealed class TapHold {
         return TapHoldResult.Hold;
     }
 
-    public void Cancel() => _since = double.NaN;
+    public void Cancel() {
+        _since = double.NaN;
+    }
 }

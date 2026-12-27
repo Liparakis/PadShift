@@ -5,7 +5,10 @@ using PadShift.Core.Settings;
 
 namespace PadShift.Core.Typing;
 
-/// <summary>The options of the on-screen keyboard: the left stick or D-pad picks, and the right stick moves the keyboard. Input thread only.</summary>
+/// <summary>
+///     The options of the on-screen keyboard: the left stick or D-pad picks, and the right stick moves the keyboard.
+///     Input thread only.
+/// </summary>
 public sealed class KeyboardOptions {
     // Of the free room of the display, so it takes the same time on every screen.
     private const float RoomPerSecond = 0.9f;
@@ -22,10 +25,12 @@ public sealed class KeyboardOptions {
             DesktopKey.Copy, DesktopKey.Cut, DesktopKey.Paste, DesktopKey.SelectAll, DesktopKey.Undo, DesktopKey.Delete
         ];
 
-    /// <summary>The chosen one of <see cref="Tools"/>. Paste comes first, since it is what people open this for.</summary>
+    /// <summary>The chosen one of <see cref="Tools" />. Paste comes first, since it is what people open this for.</summary>
     internal int Tool { get; private set; }
 
-    internal void Open() => (Chosen, Tool, _isAtRest) = (KeyboardOption.Edit, 2, false);
+    internal void Open() {
+        (Chosen, Tool, _isAtRest) = (KeyboardOption.Edit, 2, false);
+    }
 
     internal void Close() {
         Chosen = null;
@@ -103,10 +108,14 @@ public sealed class KeyboardOptions {
     }
 
     /// <summary>The options a style has, from the top.</summary>
-    public static IReadOnlyList<KeyboardOption> RowsOf(KeyboardStyle style) => Rows(style);
+    public static IReadOnlyList<KeyboardOption> RowsOf(KeyboardStyle style) {
+        return Rows(style);
+    }
 
-    private static List<KeyboardOption> Rows(KeyboardStyle style) => [
-        .. Enum.GetValues<KeyboardOption>()
-               .Where(o => o != KeyboardOption.StickSpeed || style == KeyboardStyle.TwoSticks)
-    ];
+    private static List<KeyboardOption> Rows(KeyboardStyle style) {
+        return [
+            .. Enum.GetValues<KeyboardOption>()
+                   .Where(o => o != KeyboardOption.StickSpeed || style == KeyboardStyle.TwoSticks)
+        ];
+    }
 }

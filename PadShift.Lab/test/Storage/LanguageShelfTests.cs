@@ -16,8 +16,9 @@ public sealed class LanguageShelfTests : IDisposable {
         File.WriteAllText(Path.Combine(_root, "languages", name), text);
     }
 
-    private static string German(string done) =>
-        $$"""{ "format": 1, "language": "Deutsch", "texts": { "common.done": "{{done}}" } }""";
+    private static string German(string done) {
+        return $$"""{ "format": 1, "language": "Deutsch", "texts": { "common.done": "{{done}}" } }""";
+    }
 
     [Fact]
     public void AFileInTheFolderCanBeUsedAndIsRemembered() {

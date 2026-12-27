@@ -7,8 +7,8 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Discovery;
 
 /// <summary>
-/// Turns an app's change events into marks. Runs on UI Automation's own threads, so it only records
-/// what changed. The worker looks at the marks on its own schedule, so a flood of events cannot drive it.
+///     Turns an app's change events into marks. Runs on UI Automation's own threads, so it only records
+///     what changed. The worker looks at the marks on its own schedule, so a flood of events cannot drive it.
 /// </summary>
 internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
     : IUIAutomationStructureChangedEventHandler, IUIAutomationEventHandler, IUIAutomationPropertyChangedEventHandler {
@@ -17,8 +17,27 @@ internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
     private readonly ConcurrentDictionary<string, IUIAutomationElement> _senders = [];
     private IUIAutomationEventHandlerGroup? _group;
 
+    public void HandleAutomationEvent(IUIAutomationElement sender, int eventId) {
+        Mark(sender);
+    }
+
+    // Scrolling moves everything inside, but the sender's subtree covers exactly that.
+    public void HandlePropertyChangedEvent(IUIAutomationElement sender, int propertyId, object newValue) {
+        Mark(sender);
+    }
+
+    public void HandleStructureChangedEvent(
+        IUIAutomationElement sender,
+        StructureChangeType changeType,
+        int[] runtimeId
+    ) {
+        Mark(sender);
+    }
+
     /// <summary>The element behind a mark. Null when too many changed at once.</summary>
-    public IUIAutomationElement? TakeSender(string id) => _senders.TryRemove(id, out var sender) ? sender : null;
+    public IUIAutomationElement? TakeSender(string id) {
+        return _senders.TryRemove(id, out var sender) ? sender : null;
+    }
 
     public static ChangeListener? Attach(
         IUIAutomation automation,
@@ -52,18 +71,6 @@ internal sealed class ChangeListener(DirtyRegions dirty, EventRateGuard rate)
 
         _group = null;
     }
-
-    public void HandleStructureChangedEvent(
-        IUIAutomationElement sender,
-        StructureChangeType changeType,
-        int[] runtimeId
-    ) => Mark(sender);
-
-    public void HandleAutomationEvent(IUIAutomationElement sender, int eventId) => Mark(sender);
-
-    // Scrolling moves everything inside, but the sender's subtree covers exactly that.
-    public void HandlePropertyChangedEvent(IUIAutomationElement sender, int propertyId, object newValue) =>
-        Mark(sender);
 
     private void Mark(IUIAutomationElement sender) {
         var now = MonotonicClock.Now;

@@ -1,3 +1,4 @@
+using System.Security;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -11,27 +12,26 @@ using PadShift.Platform.Windows.Desktop;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>
-/// What is not needed every day, in one list. Left and right change the row in use at once, and the controller beside the
-/// list shows what that does.
+///     What is not needed every day, in one list. Left and right change the row in use at once, and the controller beside
+///     the
+///     list shows what that does.
 /// </summary>
 /// <param name="start">The row that is focused first.</param>
-internal sealed class SettingsDialog(AppWindow app, string start = "look") : Shell.Screen(app) {
+internal sealed class SettingsDialog(AppWindow app, string start = "look") : Screen(app) {
     private const string PauseId = "pause";
     public const string UpdatesId = "updates";
     public const string LanguageId = "language";
     public const string VoiceId = "voice";
     public const string VibrationId = "rumble";
     private const string AccentId = "accent";
-    private readonly string[] _offOn = [Texts.Of("common.off"), Texts.Of("common.on")];
-
-    /// <param name="Use">Puts the choice with this index in use.</param>
-    private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
-
-    private readonly PadPreview _preview = new();
-    private readonly Dictionary<string, SegmentView> _segments = [];
 
     private readonly TextBlock _about = new()
         { FontSize = 18, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MinHeight = 50 };
+
+    private readonly string[] _offOn = [Texts.Of("common.off"), Texts.Of("common.on")];
+
+    private readonly PadPreview _preview = new();
+    private readonly Dictionary<string, SegmentView> _segments = [];
 
     private AccentBar? _accent;
     private string _focused = start;
@@ -66,7 +66,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
             )
         ),
         new("learn", Texts.Of("settings.learn_how_i_move"), _offOn, App.Session.Habits.IsOn ? 1 : 0, Learn),
-        new("startup", Texts.Of("settings.start_with_windows"), _offOn, StartupEntry.IsOn ? 1 : 0, Start),
+        new("startup", Texts.Of("settings.start_with_windows"), _offOn, StartupEntry.IsOn ? 1 : 0, Start)
     ];
 
     public override string Title => Texts.Of("common.settings");
@@ -93,7 +93,9 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         ShowPreview();
     }
 
-    public override void Live(in PadState reading) => _preview.Live(reading);
+    public override void Live(in PadState reading) {
+        _preview.Live(reading);
+    }
 
     public override Control Build() {
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
@@ -104,16 +106,18 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
                 new Border { Height = 14 }
             ]
         );
-        if (App.Languages is { } languages)
+        if (App.Languages is { } languages) {
             list.Children.Add(
                 BuildLink(
                     LanguageId, Texts.Of("language.title"), () => App.Open(new LanguageDialog(App, languages)),
                     Texts.Current.Name
                 )
             );
+        }
+
         if (App.Voice is { } voice)
             list.Children.Add(BuildLink(VoiceId, Texts.Of("voice.title"), () => App.Open(new VoiceDialog(App, voice))));
-        if (App.Updates is { } updates)
+        if (App.Updates is { } updates) {
             list.Children.Add(
                 BuildLink(
                     UpdatesId, Texts.Of("settings.updates"), () => App.Open(new UpdatesDialog(App, updates)),
@@ -122,6 +126,8 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
                         : UpdatesDialog.NameOf(updates.State.Channel)
                 )
             );
+        }
+
         list.Children.Add(
             BuildLink(
                 "arrange", Texts.Of("settings.rearrange_the_front_page"), () => {
@@ -167,7 +173,9 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         );
     }
 
-    private void UseAccent(int hue) => App.UseTheme(Theme.Of(Theme.Name, hue, Theme.IsGlass));
+    private void UseAccent(int hue) {
+        App.UseTheme(Theme.Of(Theme.Name, hue, Theme.IsGlass));
+    }
 
     private SegmentView BuildSegments(Setting setting) {
         if (!_segments.TryGetValue(setting.Id, out var view))
@@ -208,7 +216,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         try {
             StartupEntry.IsOn = isOn == 1;
         } catch (Exception e) when
-            (e is IOException or UnauthorizedAccessException or System.Security.SecurityException) {
+            (e is IOException or UnauthorizedAccessException or SecurityException) {
             App.Toast(Texts.Of("settings.windows_did_not_allow_this"));
         }
 
@@ -221,8 +229,9 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         App.Draw();
     }
 
-    private void Change(string what, Func<LabSettings, LabSettings> change) =>
+    private void Change(string what, Func<LabSettings, LabSettings> change) {
         App.Library.Change(what, p => p with { Settings = change(p.Settings) });
+    }
 
     // One line, and only where the name of the row leaves a question open.
     private void ShowPreview() {
@@ -241,12 +250,15 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
                 ? Texts.Of("settings.paused_the_same_two_buttons")
                 : Texts.Of("settings.works_everywhere_even_in_games"),
             "tools" => Texts.Of("settings.all_numbers_behind_padshift_for"),
-            _ => "",
+            _ => ""
         };
         var controls = App.Library.Current.Settings.Controls;
         _preview.Show(
-            App.Library.Shown, Theme, isAwake: !(IsPaused || _focused == "games" && rests),
+            App.Library.Shown, Theme, !(IsPaused || (_focused == "games" && rests)),
             _focused == PauseId ? [controls.ControlFor(PadControl.View), controls.ControlFor(PadControl.Menu)] : []
         );
     }
+
+    /// <param name="Use">Puts the choice with this index in use.</param>
+    private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
 }
