@@ -7,7 +7,8 @@ namespace PadShift.Core.Session;
 /// <summary>Buttons of the base layer that press one key or do one simple thing in the app in front.</summary>
 /// <param name="run">Runs any action by its ID.</param>
 /// <param name="tell">Tells the user what changed, or why something did not happen.</param>
-public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<string, NoticeKind> tell)
+/// <param name="mayPickWord">Whether a double-click at the pointer can only pick a word there.</param>
+public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<string, NoticeKind> tell, Func<bool> mayPickWord)
 {
     private readonly TapHold _back = new();
 
@@ -108,6 +109,12 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
     private void Select(bool isOn)
     {
         IsSelecting = isOn;
+        // Text that cannot be typed in has no text cursor, and browsers only extend what is selected already.
+        if (isOn && mayPickWord())
+        {
+            for (var i = 0; i < 4; i++) desktop.SetButton(PointerButton.Primary, i % 2 == 0);
+        }
+
         tell(isOn ? Texts.Of("button_actions.selecting_text_with_the_d") : Texts.Of("button_actions.no_longer_selecting_text"), NoticeKind.Info);
     }
 

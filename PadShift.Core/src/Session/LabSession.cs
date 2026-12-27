@@ -77,7 +77,7 @@ public sealed class LabSession
         _watch = new PointerWatch(desktop);
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
-        _buttons = new ButtonActions(desktop, Run, Notify);
+        _buttons = new ButtonActions(desktop, Run, Notify, () => !_inApp && !_clicks.IsHeld && PlainSpot.IsAt(discovery.Current, _pointer, _settings.WindowHandleHeight));
         _wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
         _keyboard = new OnScreenKeyboard(desktop);
         _habits = new HabitTracker(Habits);

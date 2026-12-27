@@ -94,7 +94,7 @@ Stored in `habits.json` on this computer only: keyed hashes of app, kind and nam
 
 ## Selecting text without the keyboard
 
-The action **Select text**, on any button or wheel, makes the D-pad extend the selection from the text cursor: left and right by a word, or by a letter while LT is held, up and down by a line. Click into the text first.
+The action **Select text**, on any button or wheel, makes the D-pad extend the selection from the text cursor: left and right by a word, or by a letter while LT is held, up and down by a line. In a text field, click into the text first. On text that cannot be typed in, such as a web page, point at a word: it is picked with a double-click, and the D-pad goes on from there. PadShift does not double-click on anything that can be used, such as a file, link, button or list row, on a title bar, or while it does not know what is there.
 
 It ends with B, with the same action again, after copying, cutting, or another editing action, and when the keyboard opens or PadShift stops. Shift is never held down: every step presses and releases it.
 
