@@ -3,6 +3,6 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="src/Commands/phrases.txt" LogicalName="phrases.txt" />
+    <EmbeddedResource Include="assets/commands/phrases.txt" LogicalName="phrases.txt" />
   </ItemGroup>
 </Project>
