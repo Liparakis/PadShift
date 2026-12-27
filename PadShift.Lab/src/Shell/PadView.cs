@@ -69,9 +69,10 @@ internal sealed class PadView : Control
         if (!IsAwake)
         {
             // Solid below, so what is behind the window does not show through a dimmed controller.
-            foreach (var part in new[] { _images.Triggers.Plain, _images.Bumpers.Plain, _images.Body })
+            foreach (var part in new[] { _images.Triggers, _images.Bumpers, _images.Body })
             {
-                using (context.PushOpacityMask(new ImageBrush(part) { Stretch = Stretch.Fill }, Sheet)) context.FillRectangle(_theme.Paper, Sheet);
+                var area = PlaceOf(part);
+                using (context.PushOpacityMask(new ImageBrush(part.Image) { Stretch = Stretch.Fill }, area)) context.FillRectangle(_theme.Paper, area);
             }
         }
 
@@ -80,7 +81,7 @@ internal sealed class PadView : Control
         DrawShoulder(context, PadControl.RightTrigger, _images.Triggers, _reading.RightTrigger);
         DrawShoulder(context, PadControl.LeftBumper, _images.Bumpers, IsDown(PadControl.LeftBumper) ? 1 : 0);
         DrawShoulder(context, PadControl.RightBumper, _images.Bumpers, IsDown(PadControl.RightBumper) ? 1 : 0);
-        context.DrawImage(_images.Body, Sheet);
+        DrawPiece(context, _images.Body, Sheet);
         DrawStick(context, PadControl.LeftStick, _reading.LeftStick);
         DrawStick(context, PadControl.RightStick, _reading.RightStick);
         DrawDPad(context);
@@ -100,19 +101,28 @@ internal sealed class PadView : Control
         }
     }
 
+    private static Rect PlaceOf(ControllerImages.Piece piece) =>
+        new(Sheet.X + piece.Area.X * Sheet.Width, Sheet.Y + piece.Area.Y * Sheet.Height, piece.Area.Width * Sheet.Width, piece.Area.Height * Sheet.Height);
+
     private static Vector2 Rounded(Vector2 stick) => new(MathF.Round(stick.X, 2), MathF.Round(stick.Y, 2));
 
     /// <summary>Draws one piece of an image, moved, and covered with ink as far as it is pressed.</summary>
     /// <param name="pressed">From 0 to 1. Fills from the bottom.</param>
     private void DrawPiece(DrawingContext context, ControllerImages.Piece piece, Rect box, Vector offset = default, double pressed = 0)
     {
-        var scale = piece.Plain.Size.Width / Sheet.Width;
-        var source = new Rect((box.X - Sheet.X) * scale, (box.Y - Sheet.Y) * scale, box.Width * scale, box.Height * scale);
-        var place = box.Translate(offset);
-        context.DrawImage(piece.Plain, source, place);
+        var whole = PlaceOf(piece);
+        var shown = box.Intersect(whole);
+        if (shown.Width <= 0 || shown.Height <= 0) return;
+        var scale = piece.Image.Size.Width / whole.Width;
+        var source = new Rect((shown.X - whole.X) * scale, (shown.Y - whole.Y) * scale, shown.Width * scale, shown.Height * scale);
+        var place = shown.Translate(offset);
+        context.DrawImage(piece.Image, source, place);
         if (pressed <= 0) return;
-        using var _ = context.PushClip(new Rect(place.X, place.Bottom - place.Height * pressed, place.Width, place.Height * pressed));
-        context.DrawImage(piece.Lit, source, place);
+        var full = box.Translate(offset);
+        using var _ = context.PushClip(new Rect(full.X, full.Bottom - full.Height * pressed, full.Width, full.Height * pressed));
+        // The image is only the shape here, so what is pressed needs no second image.
+        using var shape = context.PushOpacityMask(new ImageBrush(piece.Image) { Stretch = Stretch.Fill, SourceRect = new RelativeRect(source, RelativeUnit.Absolute) }, place);
+        context.FillRectangle(_theme.Ink, place);
     }
 
     private void DrawShoulder(DrawingContext context, PadControl control, ControllerImages.Piece image, double pulled)

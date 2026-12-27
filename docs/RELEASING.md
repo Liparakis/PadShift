@@ -21,7 +21,8 @@ To publish: on GitHub, open **Actions > Publish a version > Run workflow**, and 
 - The new version is put in place after PadShift has closed, never while it is used. The size and hash are checked first.
 - It never goes back to an older version. Who changes from Beta to Release stays on the beta until the next release.
 - Profiles are in Documents and are not touched.
-- The installer (`Setup.exe`) needs no administrator rights. [Velopack](https://velopack.io) (MIT) does the installing and updating.
+- .NET 10 is not in the package, since that more than halves it. Where it is missing, the installer and every update ask first, and then get it from Microsoft. Installing .NET needs the internet and administrator rights once. Who declines keeps the version they have.
+- Apart from that, the installer (`Setup.exe`) needs no administrator rights. [Velopack](https://velopack.io) (MIT) does the installing and updating.
 
 ## Limits
 

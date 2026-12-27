@@ -49,7 +49,7 @@ Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery
 
 | Need | Choice | Confidence |
 |---|---|---|
-| Runtime | .NET 10 | High |
+| Runtime | .NET 10, from the PC and not shipped (2026-12-27) | High |
 | Controllers | SDL3 | High, pending a hardware test with Steam running |
 | Element discovery | Windows UI Automation through its native COM interface, on worker threads | High for native apps and visible Chrome pages |
 | Pointer and keyboard output | `SendInput` | High |

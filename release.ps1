@@ -1,17 +1,18 @@
 # Builds what is given to users, in release/: the installer and the package that installed copies update from.
-# The app folder in it also runs without installing. Neither needs .NET.
+# The app folder in it also runs without installing.
+# .NET is not in it: Windows does not have it either, so the installer and every update get it from Microsoft where it is missing.
 param([string]$Version = '0.0.1-local')
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $folder = Join-Path $PSScriptRoot 'release'
 $app = Join-Path $folder 'app'
 if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
-dotnet publish (Join-Path $PSScriptRoot 'PadShift.Lab') -c Release -r win-x64 --self-contained true -p:Version=$Version -o $app --nologo
+dotnet publish (Join-Path $PSScriptRoot 'PadShift.Lab') -c Release -r win-x64 --self-contained false -p:Version=$Version -o $app --nologo
 Get-ChildItem $app -Filter *.pdb | Remove-Item
 dotnet tool restore
 # The check only looks inside Main, and PadShift calls Velopack from InstallHooks.
 # The ID names the installed folder and must never change. One channel for all: betas differ only by their version.
 dotnet vpk pack --packId PadShift --packTitle PadShift --packAuthors 'Stylon Enterprises' --packVersion $Version `
-    --packDir $app --mainExe PadShift.Lab.exe --icon (Join-Path $PSScriptRoot 'PadShift.Lab/padshift.ico') `
+    --packDir $app --mainExe PadShift.Lab.exe --framework net10.0-x64-runtime --icon (Join-Path $PSScriptRoot 'PadShift.Lab/padshift.ico') `
     --skipVeloAppCheck --delta None --channel win --outputDir (Join-Path $folder 'packages')
 Get-ChildItem (Join-Path $folder 'packages') | ForEach-Object { '{0,6:N1} MB  {1}' -f ($_.Length / 1MB), $_.Name }

@@ -1,6 +1,5 @@
 using System.Runtime.InteropServices;
 using Avalonia;
-using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Styling;
@@ -9,15 +8,20 @@ using PadShift.Core.Input;
 namespace PadShift.Lab.Shell;
 
 /// <summary>
-/// The rendered pieces of a controller, from back to front. Each covers the whole sheet with its headroom,
-/// so the pieces fit together when drawn at the same place. Made by <c>design/controllers</c>.
+/// The rendered pieces of a controller, from back to front. Each file covers the whole sheet with its headroom,
+/// so the pieces fit together. In memory only the part that shows something is kept. Made by <c>design/controllers</c>.
 /// </summary>
-internal sealed record ControllerImages(ControllerImages.Piece Triggers, ControllerImages.Piece Bumpers, Bitmap Body, ControllerImages.Piece Parts)
+internal sealed record ControllerImages(ControllerImages.Piece Triggers, ControllerImages.Piece Bumpers, ControllerImages.Piece Body, ControllerImages.Piece Parts)
 {
-    /// <param name="Lit">The same shape filled with the theme's ink, for what is pressed.</param>
-    internal sealed record Piece(Bitmap Plain, Bitmap Lit);
+    /// <param name="Area">Where the image lies on the sheet, from 0 to 1 in both directions.</param>
+    internal sealed record Piece(Bitmap Image, Rect Area);
 
     private const int SmallWidth = 240;
+
+    private void Free()
+    {
+        foreach (var piece in new[] { Triggers, Bumpers, Body, Parts }) piece.Image.Dispose();
+    }
 
     /// <summary>
     /// Decoded images, because the window is rebuilt on every change. Files in the app never change, so
@@ -32,47 +36,69 @@ internal sealed record ControllerImages(ControllerImages.Piece Triggers, Control
         var name = $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]}-{(theme.Variant == ThemeVariant.Dark ? "dark" : "light")}";
         if (isSmall)
         {
-            if (!Small.TryGetValue(name, out var small)) Small[name] = small = Load(name, theme, true);
+            if (!Small.TryGetValue(name, out var small)) Small[name] = small = Load(name, true);
             return small;
         }
 
-        if (_large?.Name != name) _large = (name, Load(name, theme, false));
+        if (_large?.Name != name) _large = (name, Load(name, false));
         return _large.Value.Images;
     }
 
-    private static ControllerImages Load(string name, Theme theme, bool isSmall)
+    private static ControllerImages Load(string name, bool isSmall)
     {
-        return new(Movable("triggers"), Movable("bumpers"), Open("body"), Movable("parts"));
+        return new(Open("triggers"), Open("bumpers"), Open("body"), Open("parts"));
 
-        // A small controller only shows the type. Nothing on it is ever pressed.
-        Piece Movable(string piece)
-        {
-            var plain = Open(piece);
-            return new Piece(plain, isSmall ? plain : Fill(plain, theme.Foreground));
-        }
-
-        Bitmap Open(string piece)
+        Piece Open(string piece)
         {
             using var file = AssetLoader.Open(new Uri($"avares://PadShift.Lab/assets/controllers/{name}-{piece}.webp"));
-            return isSmall ? Bitmap.DecodeToWidth(file, SmallWidth) : new Bitmap(file);
+            using var whole = isSmall ? Bitmap.DecodeToWidth(file, SmallWidth) : new Bitmap(file);
+            return Crop(whole);
         }
     }
 
-    private static WriteableBitmap Fill(Bitmap image, Color ink)
+    /// <summary>Frees all images. Only for when no window shows a controller, and each has to be built again after it.</summary>
+    public static void Release()
     {
-        var lit = new WriteableBitmap(image.PixelSize, image.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
-        using var target = lit.Lock();
-        var bytes = new byte[target.RowBytes * image.PixelSize.Height];
-        // Only the opacity is kept. It is the fourth byte in every format that images decode to.
-        image.CopyPixels(new PixelRect(image.PixelSize), target.Address, bytes.Length, target.RowBytes);
-        Marshal.Copy(target.Address, bytes, 0, bytes.Length);
-        for (var i = 0; i < bytes.Length; i += 4)
+        foreach (var images in Small.Values.Append(_large?.Images)) images?.Free();
+        Small.Clear();
+        _large = null;
+    }
+
+    // Most of a sheet is empty, and every pixel takes four bytes here and again on the graphics card.
+    private static Piece Crop(Bitmap whole)
+    {
+        var (width, height) = (whole.PixelSize.Width, whole.PixelSize.Height);
+        var stride = width * 4;
+        var pixels = new byte[stride * height];
+        var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
+        try
         {
-            var alpha = bytes[i + 3];
-            (bytes[i], bytes[i + 1], bytes[i + 2]) = ((byte)(ink.B * alpha / 255), (byte)(ink.G * alpha / 255), (byte)(ink.R * alpha / 255));
+            whole.CopyPixels(new PixelRect(whole.PixelSize), pin.AddrOfPinnedObject(), pixels.Length, stride);
+        }
+        finally
+        {
+            pin.Free();
         }
 
-        Marshal.Copy(bytes, 0, target.Address, bytes.Length);
-        return lit;
+        var (left, top, right, bottom) = (width, height, 0, 0);
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                // The opacity is the fourth byte in every format that images decode to.
+                if (pixels[y * stride + x * 4 + 3] == 0) continue;
+                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x + 1), Math.Min(top, y), Math.Max(bottom, y + 1));
+            }
+        }
+
+        // One empty pixel around it, so that its edges are smoothed as before.
+        (left, top, right, bottom) = (Math.Max(left - 1, 0), Math.Max(top - 1, 0), Math.Min(right + 1, width), Math.Min(bottom + 1, height));
+        var image = new WriteableBitmap(new PixelSize(right - left, bottom - top), whole.Dpi, whole.Format, AlphaFormat.Premul);
+        using (var target = image.Lock())
+        {
+            for (var y = top; y < bottom; y++) Marshal.Copy(pixels, y * stride + left * 4, target.Address + (y - top) * target.RowBytes, (right - left) * 4);
+        }
+
+        return new Piece(image, new Rect((double)left / width, (double)top / height, (double)(right - left) / width, (double)(bottom - top) / height));
     }
 }

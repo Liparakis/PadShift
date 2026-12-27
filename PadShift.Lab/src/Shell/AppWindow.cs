@@ -181,11 +181,16 @@ internal sealed class AppWindow : Window
         }
 
         Hide();
+        // Nothing is seen now, so everything drawn can go. Reveal builds it again.
+        Content = null;
+        ControllerImages.Release();
         PutAwayInTray?.Invoke();
     }
 
     public void Reveal()
     {
+        Content ??= _body;
+        if (!IsVisible) Draw();
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
 
@@ -247,6 +252,7 @@ internal sealed class AppWindow : Window
     /// <summary>Builds everything again and focuses the control with this ID, or the screen's first one.</summary>
     public void Draw(string focus)
     {
+        if (Content is null) return;
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         TextElement.SetForeground(_body, Skin.Ink);
         Tint.Use(_body, Skin);

@@ -5,10 +5,15 @@
     <ApplicationIcon>padshift.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- Compiled ahead for what is given to users, which halves the time to start. Only publishing with a runtime identifier does it. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
   <ItemGroup>
     <Using Include="PadShift.Core.Languages" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <!-- Not Avalonia.Desktop, which brings the parts for Linux and macOS too. -->
+    <PackageReference Include="Avalonia.Win32" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <ProjectReference Include="../PadShift.Core/PadShift.Core.csproj" />
     <ProjectReference Include="../PadShift.Platform.Windows/PadShift.Platform.Windows.csproj" />

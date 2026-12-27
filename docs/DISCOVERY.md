@@ -138,7 +138,24 @@ A reading comes up to 250 times a second. Measured on 2026-12-27 with a made-up 
 - With a controller it reads every 4 ms in use, 8 ms after 2 seconds of rest, and about 16 ms after a minute. The first press after that can come up to 8 ms later than before.
 - The 1 ms Windows timer is only on while reading every 4 or 8 ms, so never during a game.
 - Not measured yet: the whole app with a controller after these changes.
-- The installed app holds 213 MB of private memory, of which 50 MB is in use while it is in the tray. This is not reduced yet.
+
+### Size, start, memory, and wake-ups
+
+Measured on 2026-12-27 on a Ryzen 7 5700X with a Radeon RX 6700 XT. Release builds, before and after in turns, three runs each, median. Memory and start are of the app window with a made-up desktop, placed outside every display.
+
+| | Before | After |
+|---|---|---|
+| Installed files | 110 MB | 45 MB, and .NET 10 from the PC |
+| Installer | 51 MB zipped | 25 MB |
+| Time until the window shows | 1.15 s | 0.61 s |
+| Private memory, window open | 223 MB | 142 MB |
+| Private memory, in the tray | 205 MB | 133 MB |
+| Wake-ups without a controller | 673 a second | 12 a second |
+
+- About 120 MB of the memory is the graphics driver and drawing. .NET itself holds 8 to 20 MB. Drawing without the graphics card took 76 to 92 MB, but up to 44% of a core in one run, so it is not used.
+- The controller pictures are cut to what they show, and a pressed button no longer needs a second picture. In the tray nothing drawn is kept.
+- Calls into another app, tried on the Claude app: one read of about 220 to 450 calls when PadShift starts being used, then none while the app does not change. 99 of 100 answers of the app within 0.16 to 0.25 ms with reading off, 0.21 to 0.32 ms on, five times each. Longest 0.63 and 0.88 ms. The first read of all stalled it once for 9.3 ms.
+- Not measured: the whole installed app after these changes.
 
 ## Design
 
