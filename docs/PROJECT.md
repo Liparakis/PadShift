@@ -54,7 +54,7 @@ Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery
 | Element discovery | Windows UI Automation through its native COM interface, on worker threads | High for native apps and visible Chrome pages |
 | Pointer and keyboard output | `SendInput` | High |
 | Settings UI | Avalonia | Medium |
-| Overlay | Avalonia with native window styles. Fall back to a native window if it costs too much | Low until measured |
+| Overlay | Avalonia with native window styles, drawn without the graphics card (2026-12-27). See [DISCOVERY.md](DISCOVERY.md) | High |
 | Speech | sherpa-onnx with a local model, compared against the owner's Silksong mod | Low until tested |
 
 ### Desktop scene model

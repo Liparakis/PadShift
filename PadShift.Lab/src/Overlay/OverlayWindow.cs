@@ -6,15 +6,17 @@ using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>A transparent window over one display. Clicks pass through it. Hidden while there is nothing to show.</summary>
+/// <summary>A transparent window over the part of one display that shows something. Clicks pass through it. Hidden while there is nothing to show.</summary>
 internal sealed class OverlayWindow : Window
 {
     private readonly OverlayCanvas _canvas;
+    private readonly double _scaling;
     private bool _frameRequested;
 
     public OverlayWindow(OverlayState state, Screen screen)
     {
         var bounds = screen.Bounds;
+        _scaling = screen.Scaling;
         _canvas = new OverlayCanvas(state, new PixelRect(bounds.X, bounds.Y, bounds.Right, bounds.Bottom));
         Title = "PadShift overlay";
         Content = _canvas;
@@ -26,20 +28,21 @@ internal sealed class OverlayWindow : Window
         CanResize = false;
         Topmost = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Position = bounds.Position;
-        Width = bounds.Width / screen.Scaling;
-        Height = bounds.Height / screen.Scaling;
     }
 
     public void Present(bool hasContent)
     {
-        if (!hasContent)
+        var needed = hasContent ? _canvas.Needed() : default;
+        if (needed.IsEmpty)
         {
             if (IsVisible) Hide();
             _canvas.Forget();
             return;
         }
 
+        // It only grows while it can be seen, so what is already there stays in place.
+        if (!IsVisible) Cover(needed);
+        else if (needed.Intersect(_canvas.Area) != needed) Cover(Around(needed, _canvas.Area));
         if (!IsVisible)
         {
             Show();
@@ -50,6 +53,16 @@ internal sealed class OverlayWindow : Window
 
         Redraw();
     }
+
+    private void Cover(PixelRect area)
+    {
+        _canvas.Area = area;
+        Position = new Avalonia.PixelPoint(area.Left, area.Top);
+        Width = area.Width / _scaling;
+        Height = area.Height / _scaling;
+    }
+
+    private static PixelRect Around(PixelRect a, PixelRect b) => new(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom));
 
     private void Redraw()
     {

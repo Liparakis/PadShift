@@ -24,6 +24,8 @@ internal static class Program
         HeldButtonGuard.Start();
         return AppBuilder.Configure(() => new LabApplication(DataFolder(arguments), instance, arguments is [StartupEntry.HiddenArgument]))
             .UseWin32()
+            // The graphics driver alone takes about 100 MB, and 300 more once the overlay was shown. Little here moves, so the processor draws it.
+            .With(new Win32PlatformOptions { RenderingMode = [Win32RenderingMode.Software] })
             .UseSkia()
             .UseHarfBuzz()
             .StartWithClassicDesktopLifetime([]);

@@ -11,7 +11,7 @@ using Vector = Avalonia.Vector;
 namespace PadShift.Lab.Shell;
 
 /// <summary>The rendered controller, doing what the real one does: sticks tilt, triggers sink, buttons light up.</summary>
-internal sealed class PadView : Control
+internal sealed class PadView : Panel
 {
     /// <summary>Room above the sheet for the triggers.</summary>
     public const double Headroom = 8;
@@ -26,6 +26,8 @@ internal sealed class PadView : Control
     private readonly ControllerType _type;
     private readonly Theme _theme;
     private readonly ControllerImages _images;
+    private readonly Panel _parts = new();
+    private readonly Part _leftShoulder, _rightShoulder, _leftStick, _rightStick, _buttons;
     private PadState _reading;
 
     public PadView(ControllerType type, Theme theme, double width)
@@ -34,7 +36,14 @@ internal sealed class PadView : Control
         _images = ControllerImages.Of(type, theme, width < SmallestDetailed);
         Width = width;
         Height = width * (ControllerArt.SheetHeight + Headroom) / ControllerArt.SheetWidth;
-        RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        _leftShoulder = new Part(this, c => DrawShoulders(c, PadControl.LeftTrigger, _reading.LeftTrigger, PadControl.LeftBumper));
+        _rightShoulder = new Part(this, c => DrawShoulders(c, PadControl.RightTrigger, _reading.RightTrigger, PadControl.RightBumper));
+        _leftStick = new Part(this, c => DrawStickWithWays(c, PadControl.LeftStick, _reading.LeftStick));
+        _rightStick = new Part(this, c => DrawStickWithWays(c, PadControl.RightStick, _reading.RightStick));
+        _buttons = new Part(this, DrawButtons);
+        _parts.Children.AddRange([_leftShoulder, _rightShoulder, new Part(this, c => DrawPiece(c, _images.Body, Sheet)), _leftStick, _rightStick, _buttons]);
+        // Solid below, so what is behind the window does not show through a dimmed controller.
+        Children.AddRange([new Part(this, DrawPaper), _parts]);
     }
 
     /// <summary>What the controller does now. Only a visible difference is drawn again.</summary>
@@ -48,8 +57,14 @@ internal sealed class PadView : Control
                 LeftTrigger = MathF.Round(value.LeftTrigger, 2), RightTrigger = MathF.Round(value.RightTrigger, 2),
             };
             if (next == _reading) return;
+            var before = _reading;
             _reading = next;
-            InvalidateVisual();
+            var changed = before.Buttons ^ next.Buttons;
+            if (before.LeftTrigger != next.LeftTrigger || (changed & PadButtons.LeftBumper) != 0) _leftShoulder.InvalidateVisual();
+            if (before.RightTrigger != next.RightTrigger || (changed & PadButtons.RightBumper) != 0) _rightShoulder.InvalidateVisual();
+            if (before.LeftStick != next.LeftStick || (changed & PadButtons.LeftStick) != 0) _leftStick.InvalidateVisual();
+            if (before.RightStick != next.RightStick || (changed & PadButtons.RightStick) != 0) _rightStick.InvalidateVisual();
+            if (changed != 0) _buttons.InvalidateVisual();
         }
     }
 
@@ -60,37 +75,41 @@ internal sealed class PadView : Control
     public IReadOnlyCollection<PadControl> Remapped { get; init; } = [];
 
     /// <summary>Whether PadShift acts on the controller. The drawing dims while it does not.</summary>
-    public bool IsAwake { get; init; } = true;
-
-    public override void Render(DrawingContext context)
+    public bool IsAwake
     {
-        var scale = Width / ControllerArt.SheetWidth;
-        using var place = context.PushTransform(Matrix.CreateTranslation(0, Headroom) * Matrix.CreateScale(scale, scale));
-        if (!IsAwake)
+        get;
+        init
         {
-            // Solid below, so what is behind the window does not show through a dimmed controller.
-            foreach (var part in new[] { _images.Triggers, _images.Bumpers, _images.Body })
-            {
-                var area = PlaceOf(part);
-                using (context.PushOpacityMask(new ImageBrush(part.Image) { Stretch = Stretch.Fill }, area)) context.FillRectangle(_theme.Paper, area);
-            }
+            field = value;
+            _parts.Opacity = value ? 1 : 0.45;
         }
+    } = true;
 
-        using var awake = context.PushOpacity(IsAwake ? 1 : 0.45);
-        DrawShoulder(context, PadControl.LeftTrigger, _images.Triggers, _reading.LeftTrigger);
-        DrawShoulder(context, PadControl.RightTrigger, _images.Triggers, _reading.RightTrigger);
-        DrawShoulder(context, PadControl.LeftBumper, _images.Bumpers, IsDown(PadControl.LeftBumper) ? 1 : 0);
-        DrawShoulder(context, PadControl.RightBumper, _images.Bumpers, IsDown(PadControl.RightBumper) ? 1 : 0);
-        DrawPiece(context, _images.Body, Sheet);
-        DrawStick(context, PadControl.LeftStick, _reading.LeftStick);
-        DrawStick(context, PadControl.RightStick, _reading.RightStick);
+    private void DrawPaper(DrawingContext context)
+    {
+        if (IsAwake) return;
+        foreach (var part in new[] { _images.Triggers, _images.Bumpers, _images.Body })
+        {
+            var area = PlaceOf(part);
+            using (context.PushOpacityMask(new ImageBrush(part.Image) { Stretch = Stretch.Fill }, area)) context.FillRectangle(_theme.Paper, area);
+        }
+    }
+
+    private void DrawShoulders(DrawingContext context, PadControl trigger, double pulled, PadControl bumper)
+    {
+        DrawShoulder(context, trigger, _images.Triggers, pulled);
+        DrawShoulder(context, bumper, _images.Bumpers, IsDown(bumper) ? 1 : 0);
+    }
+
+    private void DrawStickWithWays(DrawingContext context, PadControl stick, Vector2 tilt)
+    {
+        DrawStick(context, stick, tilt);
+        if (Width >= SmallestDetailed) DrawWays(context, stick, tilt);
+    }
+
+    private void DrawButtons(DrawingContext context)
+    {
         DrawDPad(context);
-        if (Width >= SmallestDetailed)
-        {
-            DrawWays(context, PadControl.LeftStick, _reading.LeftStick);
-            DrawWays(context, PadControl.RightStick, _reading.RightStick);
-        }
-
         foreach (var control in (ReadOnlySpan<PadControl>)[PadControl.A, PadControl.B, PadControl.X, PadControl.Y]) DrawButton(context, control);
         DrawSmall(context, PadControl.View);
         DrawSmall(context, PadControl.Menu);
@@ -120,9 +139,7 @@ internal sealed class PadView : Control
         if (pressed <= 0) return;
         var full = box.Translate(offset);
         using var _ = context.PushClip(new Rect(full.X, full.Bottom - full.Height * pressed, full.Width, full.Height * pressed));
-        // The image is only the shape here, so what is pressed needs no second image.
-        using var shape = context.PushOpacityMask(new ImageBrush(piece.Image) { Stretch = Stretch.Fill, SourceRect = new RelativeRect(source, RelativeUnit.Absolute) }, place);
-        context.FillRectangle(_theme.Ink, place);
+        context.DrawImage(piece.Lit, source, place);
     }
 
     private void DrawShoulder(DrawingContext context, PadControl control, ControllerImages.Piece image, double pulled)
@@ -252,4 +269,24 @@ internal sealed class PadView : Control
         GradientStops = { new GradientStop(_theme.Foreground, 0), new GradientStop(Color.FromArgb(0, _theme.Foreground.R, _theme.Foreground.G, _theme.Foreground.B), 1) },
         Opacity = 0.5,
     };
+
+    /// <summary>What moves together. Without the graphics card every pixel drawn again costs, so a stick must not draw the whole controller again.</summary>
+    private sealed class Part : Control
+    {
+        private readonly PadView _pad;
+        private readonly Action<DrawingContext> _draw;
+
+        public Part(PadView pad, Action<DrawingContext> draw)
+        {
+            (_pad, _draw) = (pad, draw);
+            RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+        }
+
+        public override void Render(DrawingContext context)
+        {
+            var scale = _pad.Width / ControllerArt.SheetWidth;
+            using var place = context.PushTransform(Matrix.CreateTranslation(0, Headroom) * Matrix.CreateScale(scale, scale));
+            _draw(context);
+        }
+    }
 }

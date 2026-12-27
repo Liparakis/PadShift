@@ -11,6 +11,9 @@ namespace PadShift.Lab.Overlay;
 /// <summary>Draws the interaction feedback for one display, in physical pixels.</summary>
 internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Control
 {
+    /// <summary>The part of the display that this covers.</summary>
+    public PixelRect Area { get; set; }
+
     private readonly FocusRing _ring = new();
     private const double IslandDelay = 0.045, IslandSeconds = 0.3;
     private double _timedView;
@@ -28,11 +31,37 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     /// <summary>Call when the overlay hides, so the ring appears in its next place instead of sliding there.</summary>
     public void Forget() => _ring.Forget();
 
+    /// <summary>The part of the display that something will be drawn on, or an empty area.</summary>
+    public PixelRect Needed()
+    {
+        var view = state.View;
+        if (view.State == SessionState.Running && (state.IsDeveloperViewOn || view.WindowOutline is not null || view.Menu is not null && display.Contains(state.Pointer))) return display;
+        var drawing = new DrawingGroup();
+        using (var context = drawing.Open()) Draw(context);
+        var bounds = drawing.GetBounds();
+        // Islands come in from a little further away.
+        var room = (int)(60 * OverlayPalette.Unit(display));
+        return bounds.Width <= 0 || bounds.Height <= 0 ? default
+            : new PixelRect((int)bounds.Left - room, (int)bounds.Top - room, (int)bounds.Right + room, (int)bounds.Bottom + room).Intersect(display);
+    }
+
     public override void Render(DrawingContext context)
     {
         var scale = 1 / (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
-        using var _ = context.PushTransform(Matrix.CreateTranslation(-display.Left, -display.Top) * Matrix.CreateScale(scale, scale));
+        using var _ = context.PushTransform(Matrix.CreateTranslation(-Area.Left, -Area.Top) * Matrix.CreateScale(scale, scale));
         IsMoving = false;
+        Draw(context);
+        var view = state.View;
+        if (view.DecidedAt == _timedView) return;
+        _timedView = view.DecidedAt;
+        if (view.Highlight is { } target && !target.Visible.Intersect(display).IsEmpty)
+        {
+            state.Timings.Highlight.Add((MonotonicClock.Now - view.DecidedAt) * 1000);
+        }
+    }
+
+    private void Draw(DrawingContext context)
+    {
         var view = state.View;
         var unit = OverlayPalette.Unit(display);
         if (view.State == SessionState.Running)
@@ -57,13 +86,6 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
 
             if (view.Menu is { } menu && view.State == SessionState.Running) DrawMenu(context, menu, unit);
             DrawGuide(context, unit);
-        }
-
-        if (view.DecidedAt == _timedView) return;
-        _timedView = view.DecidedAt;
-        if (view.Highlight is { } target && !target.Visible.Intersect(display).IsEmpty)
-        {
-            state.Timings.Highlight.Add((MonotonicClock.Now - view.DecidedAt) * 1000);
         }
     }
 

@@ -58,6 +58,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         });
 
         overlay.Rebuild(app.Screens.All);
+        app.PutAwayInTray += overlay.RestSoon;
         app.Screens.Changed += (_, _) => overlay.Rebuild(app.Screens.All);
         desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
         desktop.MainWindow = app;

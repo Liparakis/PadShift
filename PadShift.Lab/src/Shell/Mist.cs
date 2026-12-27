@@ -8,33 +8,44 @@ using Avalonia.Platform;
 namespace PadShift.Lab.Shell;
 
 /// <summary>
-/// The background mist: layered noise folded around two banks. Drawn once and never animated, so it
-/// costs nothing while the window is open.
+/// The background mist: layered noise folded around two banks. Never animated. It lies behind everything that is drawn
+/// again, so it is a ready picture: as a mask over a color it cost more than all the rest together.
 /// </summary>
-internal static class Mist
+/// <remarks>UI thread only.</remarks>
+internal sealed class Mist : Image
 {
-    private const int Width = 1200;
-    private const int Height = 720;
+    // Soft enough to be stretched to the window.
+    private const int Columns = 600, Rows = 360;
     private const int Cells = 65536;
+    private static Task<byte[]>? _strengths;
+    private readonly List<string> _problems;
+    private Color? _ink;
 
-    /// <summary>Draws it in the background and then shows it.</summary>
-    public static async void ShowOn(Border place, List<string> problems)
+    public Mist(List<string> problems)
     {
+        (_problems, Stretch, IsHitTestVisible) = (problems, Stretch.Fill, false);
+    }
+
+    /// <summary>Works it out in the background and then shows it.</summary>
+    public async void Use(Color ink)
+    {
+        if (ink == _ink) return;
+        _ink = ink;
         try
         {
-            var image = await Task.Run(Create);
-            place.OpacityMask = new ImageBrush(image) { Stretch = Stretch.Fill };
+            var strengths = await (_strengths ??= Task.Run(Create));
+            if (ink == _ink) Source = Tinted(strengths, ink);
         }
         catch (Exception e)
         {
             // Only decoration. Nothing awaits this, so an error would otherwise end the program.
-            place.IsVisible = false;
-            problems.Add(Texts.Of("mist.the_background_could_not_be", e.Message));
+            IsVisible = false;
+            _problems.Add(Texts.Of("mist.the_background_could_not_be", e.Message));
         }
     }
 
-    /// <summary>Takes a noticeable moment, so call it on a background thread. Only its opacity matters.</summary>
-    private static WriteableBitmap Create()
+    /// <summary>Takes a noticeable moment, so call it on a background thread.</summary>
+    private static byte[] Create()
     {
         var grid = new float[Cells];
         var seed = 217u;
@@ -44,19 +55,30 @@ internal static class Mist
             grid[i] = seed / 4294967296f;
         }
 
-        var pixels = new byte[Width * Height * 4];
-        Parallel.For(0, Height, row =>
+        var strengths = new byte[Columns * Rows];
+        Parallel.For(0, Rows, row =>
         {
-            for (var column = 0; column < Width; column++)
-            {
-                var strength = (byte)(Strength(grid, column / (double)Width - 0.5, row / (double)Height - 0.5) * 121);
-                pixels.AsSpan((row * Width + column) * 4, 4).Fill(strength);
-            }
+            for (var column = 0; column < Columns; column++) strengths[row * Columns + column] = (byte)(Strength(grid, column / (double)Columns - 0.5, row / (double)Rows - 0.5) * 121);
         });
+        return strengths;
+    }
 
-        var bitmap = new WriteableBitmap(new PixelSize(Width, Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+    private static WriteableBitmap Tinted(byte[] strengths, Color ink)
+    {
+        var bitmap = new WriteableBitmap(new PixelSize(Columns, Rows), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
         using var target = bitmap.Lock();
-        for (var row = 0; row < Height; row++) Marshal.Copy(pixels, row * Width * 4, target.Address + row * target.RowBytes, Width * 4);
+        var line = new byte[Columns * 4];
+        for (var row = 0; row < Rows; row++)
+        {
+            for (var column = 0; column < Columns; column++)
+            {
+                var alpha = strengths[row * Columns + column];
+                (line[column * 4], line[column * 4 + 1], line[column * 4 + 2], line[column * 4 + 3]) = ((byte)(ink.B * alpha / 255), (byte)(ink.G * alpha / 255), (byte)(ink.R * alpha / 255), alpha);
+            }
+
+            Marshal.Copy(line, 0, target.Address + row * target.RowBytes, line.Length);
+        }
+
         return bitmap;
     }
 

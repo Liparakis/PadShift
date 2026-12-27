@@ -51,7 +51,7 @@ internal sealed class AppWindow : Window
     private readonly Panel _body = new();
     private readonly DialogStage _stage = new();
     private readonly FocusLight _light = new();
-    private readonly Border _mist = new();
+    private readonly Mist _mist;
     private readonly ToastView _toast = new();
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _liveTimer;
@@ -103,6 +103,7 @@ internal sealed class AppWindow : Window
         WindowDecorationProperties.SetElementRole(handle, WindowDecorationsElementRole.TitleBar);
         var edge = new Border { Height = 5, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
         WindowDecorationProperties.SetElementRole(edge, WindowDecorationsElementRole.ResizeN);
+        _mist = new Mist(problems);
         _body.Children.AddRange([new WallpaperView(this), _mist, handle, edge, new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer, _light]);
         Content = _body;
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
@@ -137,7 +138,6 @@ internal sealed class AppWindow : Window
         };
         session.ViewChanged += OnSessionChanged;
         library.Changed += Draw;
-        Mist.ShowOn(_mist, problems);
         Draw();
     }
 
@@ -258,8 +258,8 @@ internal sealed class AppWindow : Window
         Tint.Use(_body, Skin);
         WindowLook.Use(this, _body, Skin);
         RequestedThemeVariant = Skin.Variant;
-        _mist.Background = Skin.Ink;
         _mist.Opacity = Skin.IsGlass ? 0 : MistStrength;
+        if (!Skin.IsGlass) _mist.Use(Skin.Foreground);
         _toast.Use(Skin, PrefersStillness);
 
         // Removing the focused control makes Avalonia focus another one that is about to go too.

@@ -12,6 +12,8 @@
     <Using Include="PadShift.Core.Languages" />
     <!-- Not Avalonia.Desktop, which brings the parts for Linux and macOS too. -->
     <PackageReference Include="Avalonia.Win32" Version="12.2.2" />
+    <!-- For drawing with the graphics card, which PadShift does not do. See Program. -->
+    <PackageReference Include="Avalonia.Angle.Windows.Natives" Version="2.1.27548.20260419" ExcludeAssets="all" />
     <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
     <PackageReference Include="Avalonia.HarfBuzz" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />

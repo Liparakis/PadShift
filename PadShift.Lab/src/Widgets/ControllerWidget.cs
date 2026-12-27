@@ -183,7 +183,7 @@ internal sealed class ControllerWidget : Shell.Screen
     {
         if (_pad is not null) _pad.Reading = reading;
         if (_state is not null && _battery != App.Monitor.Battery) (_battery, _state.Text) = (App.Monitor.Battery, StateText(App.Library.Shown));
-        if (reading.Buttons == _reading.Buttons && reading.Extras == _reading.Extras && reading.LeftTrigger == _reading.LeftTrigger && reading.RightTrigger == _reading.RightTrigger) return;
+        if (reading.Buttons == _reading.Buttons && reading.Extras == _reading.Extras && (reading.LeftTrigger > 0.3) == (_reading.LeftTrigger > 0.3) && (reading.RightTrigger > 0.3) == (_reading.RightTrigger > 0.3)) return;
         _reading = reading;
         ShowLabels();
     }
