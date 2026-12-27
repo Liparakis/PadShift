@@ -2,7 +2,6 @@ using System.Numerics;
 using PadShift.Core.Actions;
 using PadShift.Core.Diagnostics;
 using PadShift.Core.Discovery;
-using PadShift.Core.Geometry;
 using PadShift.Core.Habits;
 using PadShift.Core.Input;
 using PadShift.Core.Motion;

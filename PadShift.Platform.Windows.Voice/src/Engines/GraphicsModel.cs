@@ -6,10 +6,15 @@ namespace PadShift.Platform.Windows.Voice.Engines;
 /// Writes a prepared encoder again for a graphics card. Ours calculates with 8 bit numbers, which is fast on a processor and slow on a
 /// graphics card. This puts the weights back to what they stand for, as 16 bit floating point numbers.
 /// </summary>
-/// <remarks>The names of the fields are in https://github.com/onnx/onnx/blob/main/onnx/onnx.proto.</remarks>
+/// <remarks>
+/// Only knows what our one model contains. The numbers of the fields are from https://github.com/onnx/onnx/blob/main/onnx/onnx.proto:
+/// a graph has nodes (1), weights (5) and types it can work out itself (13). A node has inputs (1), outputs (2), an operation (4) and
+/// attributes (5). Weights have sizes (1), a type (2), a name (8), and their data as floating point numbers (4), whole numbers (5),
+/// bytes (9) or a place in another file (13, 14).
+/// </remarks>
 internal sealed class GraphicsModel
 {
-    private const int FloatType = 1, HalfType = 10, Smallest = 1024, Page = 4096;
+    private const int FloatType = 1, ByteType = 2, HalfType = 10, Smallest = 1024, Page = 4096;
     private const string Input = "audio_signal", Output = "outputs", HalfInput = "half_input", HalfOutput = "half_output";
     private readonly Dictionary<string, Weights> _weights;
     private readonly Dictionary<string, Node> _makers = [];
@@ -93,7 +98,7 @@ internal sealed class GraphicsModel
         if (_restored.ContainsKey(name)) return;
         var scales = MemoryMarshal.Cast<byte, float>(Load(_weights[scale]));
         var zeros = Load(_weights[zero]);
-        if (scales.Length != 1 || zeros.Length != 1 || _weights[name].Type != 2) throw new InvalidDataException("The model is not built as expected.");
+        if (scales.Length != 1 || zeros.Length != 1 || _weights[name].Type != ByteType) throw new InvalidDataException("The model is not built as expected.");
         var halves = new byte[256 * 2];
         for (var i = 0; i < 256; i++) MemoryMarshal.Cast<byte, Half>(halves.AsSpan())[i] = (Half)((i - zeros[0]) * scales[0]);
         _restored[name] = halves;
@@ -174,16 +179,9 @@ internal sealed class GraphicsModel
         {
             1 when f.Text == Input => ProtobufField.Of(1, HalfInput),
             2 when f.Text == Output => ProtobufField.Of(2, HalfOutput),
-            5 => ProtobufField.Of(5, Protobuf.Read(f.Data).Select(WithHalves)),
+            5 when Operation == "Cast" => ProtobufField.Of(5, Protobuf.Read(f.Data).Select(a => a is { Number: 3, Value: FloatType } ? ProtobufField.Of(3, HalfType) : a)),
             _ => f,
         })]);
-
-        private ProtobufField WithHalves(ProtobufField attribute)
-        {
-            if (Operation == "Cast" && attribute is { Number: 3, Value: FloatType }) return ProtobufField.Of(3, HalfType);
-            if (attribute.Number != 5 || new Weights(Protobuf.Read(attribute.Data)) is not { Type: FloatType } constant) return attribute;
-            return ProtobufField.Of(5, [.. constant.Sizes.Select(s => ProtobufField.Of(1, s)), ProtobufField.Of(2, HalfType), new(9, 2, 0, ToHalves(constant.Data ?? throw new InvalidDataException("The model is not built as expected.")))]);
-        }
     }
 
     private sealed class Weights
@@ -195,11 +193,9 @@ internal sealed class GraphicsModel
             Sizes = [.. Protobuf.Numbers(fields, 1)];
             var places = fields.Where(f => f.Number == 13).Select(f => Protobuf.Read(f.Data)).ToDictionary(p => p.First(f => f.Number == 1).Text, p => p.First(f => f.Number == 2).Text);
             if (places.Count > 0) (Offset, Length) = (long.Parse(places["offset"]), int.Parse(places["length"]));
-            // As bytes, or as a list of floating point or whole numbers.
             else if (fields.Any(f => f.Number == 9)) Data = fields.First(f => f.Number == 9).Data.ToArray();
             else if (Type == FloatType) Data = [.. fields.Where(f => f.Number == 4).SelectMany(f => f.Data.ToArray())];
-            else if (Type == 7) Data = MemoryMarshal.AsBytes<long>(Protobuf.Numbers(fields, 7).ToArray()).ToArray();
-            else Data = Type is 2 or 9 ? [.. Protobuf.Numbers(fields, 5).Select(n => (byte)n)] : throw new InvalidDataException("The model is not built as expected.");
+            else Data = Type == ByteType ? [.. Protobuf.Numbers(fields, 5).Select(n => (byte)n)] : throw new InvalidDataException("The model is not built as expected.");
         }
 
         public string Name { get; }

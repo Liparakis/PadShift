@@ -180,7 +180,7 @@ public sealed class VoiceProcess(string? program, string models) : IDisposable
             {
                 Process = Process.Start(new ProcessStartInfo(program)
                 {
-                    ArgumentList = { _requests.GetClientHandleAsString(), _events.GetClientHandleAsString(), models },
+                    ArgumentList = { "listen", _requests.GetClientHandleAsString(), _events.GetClientHandleAsString(), models },
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 })!;

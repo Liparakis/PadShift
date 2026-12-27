@@ -67,17 +67,4 @@ public sealed record SceneSnapshot(long Generation, double CapturedAt, Immutable
 
         return null;
     }
-
-    public Target? FindTarget(string id)
-    {
-        foreach (var window in Windows)
-        {
-            foreach (var target in window.Targets)
-            {
-                if (target.Id == id) return target;
-            }
-        }
-
-        return null;
-    }
 }

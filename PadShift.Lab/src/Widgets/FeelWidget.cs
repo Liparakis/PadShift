@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Layout;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;

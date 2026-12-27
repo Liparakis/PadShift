@@ -2,19 +2,18 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
-using System.Security.Cryptography;
 using System.Text;
 
 namespace PadShift.Platform.Windows.Speech;
 
-/// <param name="Sha256">Of exactly this file. Anything else is thrown away.</param>
-internal sealed record ModelFile(string Name, string Address, long Size, string Sha256);
-
 /// <param name="Progress">In percent while downloading.</param>
 /// <param name="IsPreparing">Everything is downloaded, and is being made ready for this processor or graphics card.</param>
-/// <param name="Card">The <see cref="VoiceCard.Id"/> of the graphics card in use, or null for the processor.</param>
 /// <param name="HasCardFailed">A graphics card was tried and cannot do it, so the processor is used.</param>
-public sealed record ModelState(bool IsReady, int? Progress, bool IsPreparing, bool HasFailed, string? Card, bool HasCardFailed);
+public sealed record ModelState(bool IsReady, int? Progress, bool IsPreparing, bool HasFailed, bool HasCardFailed)
+{
+    /// <summary>Something is going on, which can be stopped.</summary>
+    public bool IsBusy => IsPreparing || Progress is not null;
+}
 
 /// <param name="Id">Stays the same for this kind of card.</param>
 public sealed record VoiceCard(string Id, string Name);
@@ -52,7 +51,7 @@ public sealed class VoiceModels : IDisposable
 
     /// <param name="folder">Made when it is needed.</param>
     /// <param name="besideApp">Where the voice program is when PadShift was built here, in which case it is not downloaded.</param>
-    public VoiceModels(string folder, string besideApp) : this(folder, Files, OpenOnline, Run, ArchiveOfThisVersion(), besideApp)
+    public VoiceModels(string folder, string besideApp) : this(folder, Files, ModelFile.OpenOnline, Run, ArchiveOfThisVersion(), besideApp)
     {
     }
 
@@ -78,7 +77,7 @@ public sealed class VoiceModels : IDisposable
     /// <summary>Whether everything is here. It was looked up before, so this never reads the disk.</summary>
     public bool IsReady => _isReady;
 
-    /// <summary>The graphics card in use, or null for the processor. Like <see cref="IsReady"/>, it was looked up before.</summary>
+    /// <summary>The <see cref="VoiceCard.Id"/> of the graphics card in use, or null for the processor. Like <see cref="IsReady"/>, it was looked up before.</summary>
     public string? Card => _card;
 
     /// <summary>What <see cref="FindCards"/> found last.</summary>
@@ -91,7 +90,7 @@ public sealed class VoiceModels : IDisposable
     {
         get
         {
-            lock (_gate) return new(_isReady, _download is null || _isPreparing ? null : _progress, _isPreparing, _hasFailed, _card, _hasCardFailed);
+            lock (_gate) return new(_isReady, _download is null || _isPreparing ? null : _progress, _isPreparing, _hasFailed, _hasCardFailed);
         }
     }
 
@@ -201,10 +200,10 @@ public sealed class VoiceModels : IDisposable
         foreach (var folder in folders) if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
     }
 
-    // Windows lets go of the files of a program a moment after it has ended.
+    // Windows lets go of the files of a program after it has ended, which takes seconds when the disk is busy.
     private static async Task DeleteWhenFree(string folder)
     {
-        const int tries = 30, intervalMs = 100;
+        const int tries = 300, intervalMs = 100;
         for (var i = 1; ; i++)
         {
             try
@@ -233,7 +232,7 @@ public sealed class VoiceModels : IDisposable
         var (total, received) = (files.Sum(f => f.Size), 0L);
         foreach (var file in files)
         {
-            await Fetch(file, size => Report((int)((received + size) * 100 / total)), stop).ConfigureAwait(false);
+            await file.Fetch(_open, Downloads, size => Report((int)((received + size) * 100 / total)), stop).ConfigureAwait(false);
             received += file.Size;
             if (file == _archive) Unpack(PathOf(file));
         }
@@ -274,36 +273,6 @@ public sealed class VoiceModels : IDisposable
         }
     }
 
-    private async Task Fetch(ModelFile file, Action<long> report, CancellationToken stop)
-    {
-        Directory.CreateDirectory(Downloads);
-        var unfinished = PathOf(file) + ".part";
-        try
-        {
-            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-            await using (var source = await _open(file, stop).ConfigureAwait(false))
-            await using (var target = File.Create(unfinished))
-            {
-                var buffer = new byte[1 << 17];
-                var size = 0L;
-                for (int read; (read = await source.ReadAsync(buffer, stop).ConfigureAwait(false)) > 0;)
-                {
-                    if ((size += read) > file.Size) throw new InvalidDataException("The file is larger than it should be.");
-                    hash.AppendData(buffer, 0, read);
-                    await target.WriteAsync(buffer.AsMemory(0, read), stop).ConfigureAwait(false);
-                    report(size);
-                }
-            }
-
-            if (Convert.ToHexStringLower(hash.GetHashAndReset()) != file.Sha256) throw new InvalidDataException("This is not the expected file.");
-            File.Move(unfinished, PathOf(file), overwrite: true);
-        }
-        finally
-        {
-            File.Delete(unfinished);
-        }
-    }
-
     private string PathOf(ModelFile file) => Path.Combine(Downloads, file.Name);
 
     // By name and size only, since checking half a gigabyte takes seconds. The fingerprint was checked when it arrived.
@@ -316,9 +285,8 @@ public sealed class VoiceModels : IDisposable
     private void Unpack(string archive)
     {
         var unfinished = ProgramFolder + ".part";
-        if (Directory.Exists(unfinished)) Directory.Delete(unfinished, recursive: true);
+        Delete(unfinished, ProgramFolder);
         ZipFile.ExtractToDirectory(archive, unfinished);
-        if (Directory.Exists(ProgramFolder)) Directory.Delete(ProgramFolder, recursive: true);
         Directory.Move(unfinished, ProgramFolder);
         File.Delete(archive);
         foreach (var old in Directory.GetDirectories(Path.GetDirectoryName(ProgramFolder)!).Where(d => Path.GetFileName(d) != Path.GetFileName(ProgramFolder)))
@@ -368,14 +336,5 @@ public sealed class VoiceModels : IDisposable
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
             throw;
         }
-    }
-
-    private static async Task<Stream> OpenOnline(ModelFile file, CancellationToken stop)
-    {
-        // Kept until the process ends, as it is used once or twice ever.
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-        var answer = await client.GetAsync(new Uri(file.Address + file.Name), HttpCompletionOption.ResponseHeadersRead, stop).ConfigureAwait(false);
-        answer.EnsureSuccessStatusCode();
-        return await answer.Content.ReadAsStreamAsync(stop).ConfigureAwait(false);
     }
 }

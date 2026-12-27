@@ -1,6 +1,5 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using Avalonia;
 using Avalonia.Controls;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;

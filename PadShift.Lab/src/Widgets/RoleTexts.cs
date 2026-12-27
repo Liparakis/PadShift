@@ -57,7 +57,7 @@ internal static class RoleTexts
 
     /// <param name="When">How it is pressed.</param>
     /// <param name="What">What that does, or null for nothing yet.</param>
-    /// <param name="Target">What <see cref="ActionDialog"/> starts with to change it, or <see cref="NewCombo"/>.</param>
+    /// <param name="Target">What <see cref="Dialogs.ActionDialog"/> starts with to change it, or <see cref="NewCombo"/>.</param>
     internal sealed record Way(string When, string? What, string Target);
 
     public const string NewCombo = "combo";

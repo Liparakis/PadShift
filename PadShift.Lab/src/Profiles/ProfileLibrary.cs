@@ -12,7 +12,7 @@ namespace PadShift.Lab.Profiles;
 /// show and edit another one.
 /// </summary>
 /// <remarks>
-/// UI thread only. Changes live in memory at once. <see cref="Flush"/> writes the difference to disk,
+/// UI thread only. Changes live in memory at once. <see cref="Flush()"/> writes the difference to disk,
 /// so holding a direction does not write a file for every step.
 /// </remarks>
 internal sealed class ProfileLibrary

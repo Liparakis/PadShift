@@ -1,7 +1,6 @@
 using System.Numerics;
 using PadShift.Core.Actions;
 using PadShift.Core.Input;
-using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Core.Tests.Fixtures;
 

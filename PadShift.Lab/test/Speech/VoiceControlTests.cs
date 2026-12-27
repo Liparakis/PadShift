@@ -1,6 +1,5 @@
 using PadShift.Core.Actions;
 using PadShift.Core.Input;
-using PadShift.Core.Session;
 using PadShift.Core.Tests.Fixtures;
 using PadShift.Lab.Speech;
 using PadShift.Voice.Messages;

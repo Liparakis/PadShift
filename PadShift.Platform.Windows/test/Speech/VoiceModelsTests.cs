@@ -129,13 +129,14 @@ public sealed class VoiceModelsTests : IDisposable
         _ = Task.Delay(300).ContinueWith(_ => held.Dispose());
         (_canPrepare, _leavesBroken) = (false, true);
         await models.UseCardAsync("b-2");
-        Assert.True(models.State is { IsReady: true, Card: null, HasCardFailed: true, HasFailed: false, IsPreparing: false });
+        Assert.True(models.State is { IsReady: true, HasCardFailed: true, HasFailed: false, IsPreparing: false });
         Assert.False(Directory.Exists(Path.Combine(_folder, "graphics")));
         Assert.False(Directory.Exists(Path.Combine(_folder, "graphics.part")));
 
         (_canPrepare, _leavesBroken) = (true, false);
         await models.UseCardAsync("b-2");
-        Assert.True(models.State is { Card: "b-2", HasCardFailed: false });
+        Assert.Equal("b-2", models.Card);
+        Assert.False(models.State.HasCardFailed);
         Assert.Equal("b-2", Make(model, archive).Card);
         await models.FindCardsAsync();
         Assert.Equal([new VoiceCard("a-1", "Fast Card 9"), new VoiceCard("b-2", "Built in")], models.Cards);

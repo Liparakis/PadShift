@@ -12,9 +12,6 @@ public readonly record struct KeyboardKey(KeyKind Kind, int ScanCode, double X, 
 /// <summary>The keys of the on-screen keyboard. The places match a real keyboard, so every language Windows has works.</summary>
 public static class KeyboardLayout
 {
-    /// <summary>The rows with letters, numbers and signs. The last row has the other keys.</summary>
-    public const int CharacterRows = 4;
-
     /// <summary>In key widths. Every row is this wide.</summary>
     public const int Columns = 12;
 

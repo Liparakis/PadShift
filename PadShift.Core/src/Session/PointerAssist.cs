@@ -1,6 +1,5 @@
 using System.Numerics;
 using PadShift.Core.Discovery;
-using PadShift.Core.Habits;
 using PadShift.Core.Motion;
 using PadShift.Core.Navigation;
 using PadShift.Core.Scene;

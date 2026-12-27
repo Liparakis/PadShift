@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Shell;

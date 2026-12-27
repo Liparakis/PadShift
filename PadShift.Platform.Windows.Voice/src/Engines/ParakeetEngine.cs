@@ -2,7 +2,7 @@ using System.Text;
 
 namespace PadShift.Platform.Windows.Voice.Engines;
 
-/// <summary>NVIDIA Parakeet TDT 0.6b v3, on the processor. Its encoder, which does nearly all the work, can also use the graphics card. The encoder listens to everything at once, then the words are read off step by step.</summary>
+/// <summary>NVIDIA Parakeet TDT 0.6b v3. Its encoder listens to everything at once and does nearly all the work, on the processor or a graphics card. Then the words are read off step by step, always on the processor.</summary>
 /// <remarks>Chosen by comparison, see <c>docs/VOICE.md</c>. Its buffers are made once and cleared after use, since they hold speech.</remarks>
 internal sealed unsafe class ParakeetEngine : ISpeechEngine
 {
@@ -53,8 +53,6 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
         }
         catch (Exception e) when (_usesGraphicsCard && e is InvalidOperationException or DllNotFoundException or EntryPointNotFoundException or GraphicsCardException)
         {
-            // Its files can then be deleted.
-            Task.WaitAny(reading);
             Dispose();
             throw e as GraphicsCardException ?? new GraphicsCardException(e);
         }
@@ -64,37 +62,26 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
 
     /// <summary>Makes a second encoder, for graphics cards, unless there is one, and tries it on this card. From then on it is used. Deleting its folder ends that.</summary>
     /// <param name="card">See <see cref="GraphicsCard.Id"/>.</param>
-    /// <exception cref="GraphicsCardException">It does not work here. Nothing is left behind.</exception>
+    /// <exception cref="GraphicsCardException">It does not work here. Then the folder has to be deleted, as after a driver that ended the whole program.</exception>
     public static void PrepareGraphicsCard(string models, string card)
     {
         var (unfinished, finished) = (Path.Combine(models, Graphics + ".part"), Path.Combine(models, Graphics));
-        if (Directory.Exists(unfinished)) Directory.Delete(unfinished, recursive: true);
         if (!UsesGraphicsCard(models))
         {
-            Directory.CreateDirectory(unfinished);
+            MakeFolder(unfinished, finished);
             GraphicsModel.Convert(PathOf(Path.Combine(models, Prepared), 0), PathOf(unfinished, 0));
-            if (Directory.Exists(finished)) Directory.Delete(finished, recursive: true);
             Directory.Move(unfinished, finished);
         }
 
         File.WriteAllText(Path.Combine(finished, Card), card);
-        try
-        {
-            new ParakeetEngine(models).Dispose();
-        }
-        catch (GraphicsCardException)
-        {
-            Directory.Delete(finished, recursive: true);
-            throw;
-        }
+        new ParakeetEngine(models).Dispose();
     }
 
     /// <summary>Makes what was downloaded ready for this processor. Needed once. A folder that is complete appears at the end, or none.</summary>
     public static void Prepare(string downloaded, string models)
     {
         var (unfinished, finished) = (Path.Combine(models, Prepared + ".part"), Path.Combine(models, Prepared));
-        foreach (var old in (string[])[unfinished, finished]) if (Directory.Exists(old)) Directory.Delete(old, recursive: true);
-        Directory.CreateDirectory(unfinished);
+        MakeFolder(unfinished, finished);
         for (var i = 0; i < Parts.Length; i++) OnnxModel.Prepare(Path.Combine(downloaded, Parts[i] + ".int8.onnx"), PathOf(unfinished, i));
         File.Copy(Path.Combine(downloaded, Tokens), Path.Combine(unfinished, Tokens));
         Directory.Move(unfinished, finished);
@@ -129,6 +116,13 @@ internal sealed unsafe class ParakeetEngine : ISpeechEngine
         _encoder?.Dispose();
         _decoder.Dispose();
         _joiner.Dispose();
+    }
+
+    // An earlier try may have ended halfway.
+    private static void MakeFolder(string unfinished, string finished)
+    {
+        foreach (var old in (string[])[unfinished, finished]) if (Directory.Exists(old)) Directory.Delete(old, recursive: true);
+        Directory.CreateDirectory(unfinished);
     }
 
     private static int FindCard(string models)

@@ -32,7 +32,7 @@ Length first, then JSON, at most 64 KB. Anything else ends the process.
 | Finish: stop the microphone and give the text | Final text |
 | Cancel: stop and forget everything | Failed, with a reason from a fixed list |
 
-They go through two anonymous pipes that the process inherits, which no other program can connect to. Not through its standard output, since the speech engines may print there. The mod used a named pipe, which another program of the same user could open first.
+They go through two anonymous pipes that the process inherits, which no other program can connect to. 
 
 ## Ownership
 
@@ -46,37 +46,25 @@ They go through two anonymous pipes that the process inherits, which no other pr
 
 NVIDIA Parakeet TDT 0.6b v3 (int8), on the processor. It was compared with Whisper large v3 turbo on 12 sentences of the owner. In English both had 1 wrong word of 49, but Whisper needs a graphics card. In Greek Parakeet had 24 wrong words of 41 and Whisper 7, so another language means another engine. `ISpeechEngine` is the place for it.
 
-It was first used through sherpa-onnx. Now `ParakeetEngine` calls ONNX Runtime directly, since that alone gives control over these:
+`ParakeetEngine` calls ONNX Runtime directly. The usual library for this, sherpa-onnx, needed 834 MB and 212 ms for a sentence. Direct calls give control over these:
 
 | What | Why |
 |---|---|
-| `OnnxModel.Prepare` writes the model again, once after the download, with its weights arranged for this processor | They are mapped from the disk instead of copied into memory |
+| `OnnxModel.Prepare` writes the model again, once after the download, with its weights arranged for this processor | They are mapped from the disk instead of copied into memory. It takes 1.2 GB instead of 671 MB on the disk |
 | Threads do not spin while they wait, one for each core | They used more than half of the processor time |
 | The model is read ahead while it opens, and tried once with silence | The first sentence is as fast as the others |
 | One buffer each for sound and features, made once, cleared after use | Nothing is created while working out a sentence, except the text |
 | The memory pool of ONNX Runtime is off | It kept 130 MB for later |
 
-Measured on 2026-12-27 on a Ryzen 7 5700X, median of three runs in turns, with six English sentences of a computer voice:
+`onnxruntime.dll` comes from the package `org.k2fsa.sherpa.onnx.runtime.win-x64`, which has the smallest build of it. Nothing else of that package is shipped.
 
-| | sherpa-onnx | Directly |
-|---|---|---|
-| Time for a sentence, usual and slowest 5% | 212 and 285 ms | 151 and 199 ms |
-| Processor time for a sentence | 916 ms | 626 ms |
-| Opening the model, when Windows still has the file and when not | 1.6 and 2.0 s | 1.3 and 1.9 s |
-| Reserved memory | 834 MB | 53 MB |
-| Physical memory, just after a sentence and at rest | 835 and 835 MB | 670 and 6 MB, nearly all of it the mapped file |
-| Created for each sentence | 2.1 KB | 0.3 KB |
-| Voice program, download and installed | 22 and 65 MB with Whisper | 6.4 and 18 MB |
-| Model on the disk | 671 MB | 1.2 GB |
-| Wrong words, 40 sentences without and with noise | 3 and 4 of 273 | 0 and 1 of 273 |
+**The language makes no difference.** The same benchmark in C++, in C# and in C# compiled ahead of time took the same time, since ONNX Runtime, itself C++, does nearly all the work.
 
-**The language makes no difference.** The same benchmark in C++, in C# and in C# compiled ahead of time took the same time, since ONNX Runtime does nearly all the work (medians 183, 186 and 169 ms, less than the difference between runs of one). C++ saved 8 MB of memory and 20 ms at the start, which passes while the user talks.
-
-**Working ahead.** At each pause of 0.4 seconds, `VoiceSession` works out what was said so far while the user goes on. If that was at least 5 seconds and ends with a full stop, question or exclamation mark, it is kept. Otherwise it is worked out again together with what follows, since the engine understands more with more context. At the end only the last bit is left. A dictation of 32 seconds with pauses made the user wait 1.7 seconds before, and none afterwards, since it was ready already. The words were the same, one comma became a full stop.
+**Working ahead.** At each pause of 0.4 seconds, `VoiceSession` works out what was said so far while the user goes on. If that was at least 5 seconds and ends with a full stop, question or exclamation mark, it is kept. Otherwise it is worked out again together with what follows, since the engine understands more with more context. At the end only the last bit is left. A dictation of 32 seconds with pauses made the user wait 1.7 seconds before, and none afterwards, since it was ready already.
 
 ### On the graphics card
 
-Voice runs on the processor unless the user picks a graphics card in Settings, Voice. Every card Windows knows is offered by name, built in or not. Measured on a Radeon RX 6700 XT, with the same six sentences:
+Voice runs on the processor unless the user picks a graphics card in Settings, Voice. Every card Windows knows is offered by name, built in or not. Measured on 2026-12-27 on a Ryzen 7 5700X and a Radeon RX 6700 XT, with six English sentences of a computer voice:
 
 | | Processor | Graphics card |
 |---|---|---|
@@ -84,6 +72,7 @@ Voice runs on the processor unless the user picks a graphics card in Settings, V
 | Processor time for a sentence | 684 ms | 23 ms |
 | Opening the model | 2.4 s | 3.0 s |
 | Reserved memory of the process | 53 MB | 1.4 GB |
+| Physical memory just after a sentence, and at rest | 670 and 6 MB, nearly all of it the mapped file | 190 MB just after, at rest not measured |
 | Memory of the graphics card | none | 1.3 GB |
 | More on the disk | | 1.2 GB |
 | Wrong words, 40 sentences without and with noise | 0 and 1 of 273 | 0 and 1 of 273 |

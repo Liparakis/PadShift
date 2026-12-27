@@ -3,7 +3,6 @@ using System.Numerics;
 using System.Text.Json;
 using PadShift.Lab.Shell;
 using PadShift.Core.Actions;
-using PadShift.Core.Diagnostics;
 using PadShift.Core.Discovery;
 using PadShift.Core.Habits;
 using PadShift.Core.Input;

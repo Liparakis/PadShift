@@ -65,7 +65,7 @@ public class KeyboardStyleTests
             }
         }
 
-        Assert.Equal(KeyboardLayout.CharacterRows * KeyboardLayout.Columns, seen.Count);
+        Assert.Equal(4 * KeyboardLayout.Columns, seen.Count);
         Assert.Empty(lab.Log);
     }
 

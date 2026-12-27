@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using PadShift.Core.Input;
 using PadShift.Core.Settings;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;

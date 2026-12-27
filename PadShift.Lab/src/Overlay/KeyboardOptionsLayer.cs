@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using PadShift.Core.Input;
 using PadShift.Core.Typing;
 

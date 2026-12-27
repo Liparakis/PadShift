@@ -55,7 +55,7 @@ Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery
 | Pointer and keyboard output | `SendInput` | High |
 | Settings UI | Avalonia | Medium |
 | Overlay | Avalonia with native window styles, drawn without the graphics card (2026-12-27). See [DISCOVERY.md](DISCOVERY.md) | High |
-| Speech | sherpa-onnx with a local model, compared against the owner's Silksong mod | Low until tested |
+| Speech | Parakeet with ONNX Runtime, in a process of its own. See [VOICE.md](VOICE.md) | Medium, not tried with a real button |
 
 ### Desktop scene model
 

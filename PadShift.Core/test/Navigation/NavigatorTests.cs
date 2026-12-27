@@ -36,7 +36,7 @@ public class NavigatorTests
         var wide = MakeTarget("wide", 0, 100, 1000);
         var scene = MakeScene(MakeTarget("left", 0, 0), MakeTarget("middle", 460, 0), MakeTarget("right", 900, 0), wide);
         var jumps = new JumpNavigator();
-        var down = jumps.Press(scene, new Vector2(940, 15), scene.FindTarget("right"), Direction.Down, true, Defaults);
+        var down = jumps.Press(scene, new Vector2(940, 15), scene.Windows.SelectMany(w => w.Targets).Single(t => t.Id == "right"), Direction.Down, true, Defaults);
         Assert.Equal("wide", down.Selection.Chosen?.Id);
         var up = jumps.Press(scene, wide.Visible.Center, wide, Direction.Up, true, Defaults);
         Assert.Equal("right", up.Selection.Chosen?.Id);
