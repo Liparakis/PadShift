@@ -90,19 +90,18 @@ internal sealed record ControllerImages(
     private static Piece Crop(Bitmap whole, Color? ink) {
         var (width, height) = (whole.PixelSize.Width, whole.PixelSize.Height);
         var stride = width * 4;
-        var pixels = new byte[stride * height];
-        var pin = GCHandle.Alloc(pixels, GCHandleType.Pinned);
-        try {
-            whole.CopyPixels(new PixelRect(whole.PixelSize), pin.AddrOfPinnedObject(), pixels.Length, stride);
-        } finally {
-            pin.Free();
-        }
+        // One row at a time. A whole sheet is 9 MB, which stayed in memory long after it was cut.
+        using var sheet = new WriteableBitmap(whole.PixelSize, whole.Dpi, whole.Format, AlphaFormat.Premul);
+        using var all = sheet.Lock();
+        whole.CopyPixels(new PixelRect(whole.PixelSize), all.Address, all.RowBytes * height, all.RowBytes);
+        var row = new byte[stride];
 
         var (left, top, right, bottom) = (width, height, 0, 0);
         for (var y = 0; y < height; y++) {
+            Marshal.Copy(all.Address + y * all.RowBytes, row, 0, stride);
             for (var x = 0; x < width; x++) {
                 // The opacity is the fourth byte in every format that images decode to.
-                if (pixels[y * stride + x * 4 + 3] == 0) continue;
+                if (row[x * 4 + 3] == 0) continue;
                 (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x + 1), Math.Min(top, y),
                     Math.Max(bottom, y + 1));
             }
@@ -111,17 +110,8 @@ internal sealed record ControllerImages(
         // One empty pixel around it, so that its edges are smoothed as before.
         (left, top, right, bottom) = (Math.Max(left - 1, 0), Math.Max(top - 1, 0), Math.Min(right + 1, width),
             Math.Min(bottom + 1, height));
-        var image = Cut(whole.Format);
-        var lit = image;
-        if (ink is { } color) {
-            for (var i = 0; i < pixels.Length; i += 4) {
-                var alpha = pixels[i + 3];
-                (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte) (color.B * alpha / 255),
-                    (byte) (color.G * alpha / 255), (byte) (color.R * alpha / 255));
-            }
-
-            lit = Cut(PixelFormat.Bgra8888);
-        }
+        var image = Cut(whole.Format, null);
+        var lit = ink is null ? image : Cut(PixelFormat.Bgra8888, ink);
 
         return new Piece(
             image, lit,
@@ -131,15 +121,24 @@ internal sealed record ControllerImages(
             )
         );
 
-        WriteableBitmap Cut(PixelFormat? format) {
+        // With a color, only the shape is kept.
+        WriteableBitmap Cut(PixelFormat? format, Color? fill) {
             var part = new WriteableBitmap(
                 new PixelSize(right - left, bottom - top), whole.Dpi, format, AlphaFormat.Premul
             );
             using var target = part.Lock();
+            var length = (right - left) * 4;
             for (var y = top; y < bottom; y++) {
-                Marshal.Copy(
-                    pixels, y * stride + left * 4, target.Address + (y - top) * target.RowBytes, (right - left) * 4
-                );
+                Marshal.Copy(all.Address + y * all.RowBytes + left * 4, row, 0, length);
+                if (fill is { } color) {
+                    for (var i = 0; i < length; i += 4) {
+                        var alpha = row[i + 3];
+                        (row[i], row[i + 1], row[i + 2]) = ((byte) (color.B * alpha / 255),
+                            (byte) (color.G * alpha / 255), (byte) (color.R * alpha / 255));
+                    }
+                }
+
+                Marshal.Copy(row, 0, target.Address + (y - top) * target.RowBytes, length);
             }
 
             return part;

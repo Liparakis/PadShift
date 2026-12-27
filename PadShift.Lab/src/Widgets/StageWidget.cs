@@ -199,14 +199,19 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         // Above the controller, in the room between the shoulder buttons.
         void AddSmall(PadControl control, bool isLeft) {
             if (Label(control) is not { } view) return;
-            var shoulders = isLeft
-                ? ButtonOutline.Of(PadControl.LeftBumper, Type).Box.Union(ButtonOutline.Of(PadControl.LeftTrigger, Type).Box)
-                : ButtonOutline.Of(PadControl.RightBumper, Type).Box
-                               .Union(ButtonOutline.Of(PadControl.RightTrigger, Type).Box);
             var width = view.Width;
+            // Where the shoulder buttons end at the height of the word.
+            var low = body.TopAt(art.BoxOf(control).Center.X) - 4 / Scale;
+            var ends = new[] { low, low - LabelHeight / 2 / Scale, low - LabelHeight / Scale }.SelectMany(y =>
+                (isLeft
+                    ? new[] { PadControl.LeftBumper, PadControl.LeftTrigger }
+                    : [PadControl.RightBumper, PadControl.RightTrigger])
+                .Select(c => ButtonOutline.Of(c, Type)).Where(o => o.Box.Top < y && y < o.Box.Bottom)
+                .Select(o => o.EdgeAt(y, !isLeft).X)
+            ).DefaultIfEmpty(isLeft ? body.Box.Left : body.Box.Right).ToList();
             var (from, to) = isLeft
-                ? (OnPage(shoulders.TopRight).X + Gap, Size.Width / 2 - 2 * Gap)
-                : (Size.Width / 2 + 2 * Gap, OnPage(shoulders.TopLeft).X - Gap);
+                ? (OnPage(new Point(ends.Max(), 0)).X + Gap, Size.Width / 2 - 2 * Gap)
+                : (Size.Width / 2 + 2 * Gap, OnPage(new Point(ends.Min(), 0)).X - Gap);
             var middle = OnPage(art.BoxOf(control).Center).X - width / 2;
             // The shoulder buttons matter more than the gap in the middle, when there is little room.
             var x = isLeft

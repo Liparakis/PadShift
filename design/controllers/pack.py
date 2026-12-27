@@ -73,6 +73,9 @@ def light_bar(layers):
     """Takes the light out of the body, with a soft glow around it. PadShift draws it in the user's color."""
     body = np.array(layers["body"]).astype(float)
     bright = np.clip((body[..., :3].min(-1) - 90) / 130, 0, 1) * (body[..., 3] / 255)
+    # Only the light itself, not what shines beside it.
+    near = Image.fromarray(((bright > .98) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
+    bright *= np.array(near) > 0
     body[..., :3] *= (1 - bright)[..., None]; layers["body"] = Image.fromarray(body.round().astype(np.uint8))
     mask = Image.fromarray((bright * 255).astype(np.uint8))
     halo = np.array(mask.filter(ImageFilter.GaussianBlur(16)), float) / 255 * .8 * (body[..., 3] / 255)
