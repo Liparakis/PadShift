@@ -39,6 +39,6 @@ Voice (last, with the owner's transcription project), Linux and macOS adapters, 
 
 ## Waiting for the owner
 
-- Tried on a real DualSense on 2026-12-27: recording and using a combo. Clear, and it works.
+- Tried on a real DualSense on 2026-12-27: recording and using a combo. Clear, and it works. The second wheel: too many steps for the owner, so it stays an option that nothing opens by default.
 - Selecting text, a combo, a double tap, a second wheel and a sequence worked on 2026-12-27 with a simulated controller in a real text window. How they feel is open.
 - How the new parts feel on a real controller: sequences, following Default, and everything of milestone 6.
