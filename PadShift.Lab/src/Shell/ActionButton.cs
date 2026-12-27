@@ -44,7 +44,12 @@ internal sealed class ActionButton : Button {
     private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(90);
 
     private readonly Border _face = new()
-        { Transitions = [new BrushTransition { Property = Border.BackgroundProperty, Duration = Fade }] };
+    {
+        Transitions = [
+            new BrushTransition { Property = Border.BackgroundProperty, Duration = Fade },
+            new DoubleTransition { Property = OpacityProperty, Duration = Fade }
+        ]
+    };
 
     private readonly ButtonLook _look;
     private readonly Theme _theme;
@@ -79,6 +84,24 @@ internal sealed class ActionButton : Button {
 
     /// <summary>Something else shows that it is focused, so it draws no outline.</summary>
     public bool HasOwnLight { get; init; }
+
+    /// <summary>A plain word that takes the accent when it is focused, without a shape around it.</summary>
+    public bool LightsUp {
+        get;
+        init {
+            field = value;
+            ShowState();
+        }
+    }
+
+    /// <summary>How clear it is while it is not focused.</summary>
+    public double RestOpacity {
+        get;
+        init {
+            field = value;
+            ShowState();
+        }
+    } = 1;
 
     /// <summary>The ID of the control that is focused instead when a pointer is over this one.</summary>
     public string? StandsFor { get; init; }
@@ -158,8 +181,10 @@ internal sealed class ActionButton : Button {
     private void ShowState() {
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
+        _face.Opacity = IsFocused || IsChosen ? 1 : RestOpacity;
         _face.Background = IsLit
             ? _theme.Accent
+            : LightsUp ? !IsChosen ? _theme.Clear : IsFocused ? _theme.Accent : _theme.Ink
             : IsOpen || IsChosen
                 ? _theme.Open
                 // Focus shows the pointer everywhere else, but these never get it.
@@ -169,6 +194,10 @@ internal sealed class ActionButton : Button {
                         ? _theme.Raised
                         : _theme.Clear;
         if (_outline is not null) _outline.IsVisible = IsFocused && !HasOwnLight;
-        TextElement.SetForeground(this, IsLit ? _theme.OnAccent : _theme.Ink);
+        TextElement.SetForeground(
+            this, IsLit ? _theme.OnAccent :
+            !LightsUp || !(IsChosen || IsFocused) ? _theme.Ink :
+            !IsChosen ? _theme.Accent : IsFocused ? _theme.OnAccent : _theme.Paper
+        );
     }
 }

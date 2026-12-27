@@ -56,7 +56,7 @@ internal sealed class WallpaperView : Control {
         );
         using (context.PushClip(new Rect(Bounds.Size)))
         using (context.PushRenderOptions(
-                   new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }
+                   new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality }
                ))
             context.DrawImage(blurred, screen);
         if (Veil is not null) context.FillRectangle(Veil, new Rect(Bounds.Size));

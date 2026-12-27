@@ -24,7 +24,7 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Scree
     }
 
     public override void Back() {
-        App.Open(new SettingsDialog(App, SettingsDialog.UpdatesId));
+        Pages.OpenSettings(App, SettingsList.UpdatesId);
     }
 
     public override bool Handle(AppCommand command, string focus) {

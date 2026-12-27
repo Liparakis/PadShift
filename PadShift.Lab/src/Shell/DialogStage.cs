@@ -24,7 +24,7 @@ internal sealed class DialogStage : Panel {
         _dialog = dialog;
         if (dialog is null) {
             _card = null;
-            before?.Leave(() => Children.Remove(before), isStill);
+            before?.Leave(() => Children.Remove(before), isStill || before.IsPage);
             return;
         }
 
@@ -33,7 +33,7 @@ internal sealed class DialogStage : Panel {
         _card = new DialogCard(dialog, theme, close, _origin);
         Children.Add(_card);
         _card.Enter(
-            before is null ? 0 : isSame ? before.Shown : Math.Min(before.Shown, Swapped), before is not null, isStill
+            before is null ? dialog.IsPage ? Swapped : 0 : isSame ? before.Shown : Math.Min(before.Shown, Swapped), before is not null, isStill
         );
     }
 }

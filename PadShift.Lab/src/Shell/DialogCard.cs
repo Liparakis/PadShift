@@ -24,6 +24,14 @@ internal sealed class DialogCard : Panel {
 
     /// <param name="origin">What it grows from.</param>
     public DialogCard(Screen dialog, Theme theme, Action close, Point origin) {
+        IsPage = dialog.IsPage;
+        if (IsPage) {
+            // Nothing is behind a page, and its tabs lead away from it.
+            (_shade, _sheet) = (new Border(), new Panel { Children = { dialog.Build() } });
+            Children.Add(_sheet);
+            return;
+        }
+
         var card = new Border {
             Width = dialog.Width, Padding = new Thickness(38, 30), CornerRadius = new CornerRadius(theme.Style.Dialog),
             Background = theme.Panel, Child = dialog.Build(),
@@ -54,6 +62,9 @@ internal sealed class DialogCard : Panel {
         };
         Children.AddRange([_shade, _sheet]);
     }
+
+    /// <summary>Whether it fills the window.</summary>
+    public bool IsPage { get; }
 
     /// <summary>How far it is open, from 0 to 1.</summary>
     public double Shown { get; private set; } = 1;

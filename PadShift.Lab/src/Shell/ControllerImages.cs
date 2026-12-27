@@ -29,6 +29,24 @@ internal sealed record ControllerImages(
 
     private static (string Name, ControllerImages Images)? _large;
 
+    // Apart from the rest, so another accent does not load everything again.
+    private static (string Name, int Hue, Piece Light)? _lightBar;
+
+    /// <summary>The light bar of the lit controllers that have one. <see cref="Piece.Lit"/> has the accent.</summary>
+    public static Piece? LightBarOf(ControllerType type, Theme theme) {
+        var name = NameOf(type);
+        if (!theme.IsDark || !theme.Style.IsLit || name is not ("dualsense" or "dualshock_4")) return null;
+        if (_lightBar is { } last && last.Name == name && last.Hue == theme.AccentHue) return last.Light;
+        using var file = AssetLoader.Open(new Uri($"avares://PadShift.Lab/assets/controllers/{name}-lit-glow.webp"));
+        using var whole = new Bitmap(file);
+        _lightBar = (name, theme.AccentHue, Crop(whole, theme.Highlight));
+        return _lightBar.Value.Light;
+    }
+
+    private static string NameOf(ControllerType type) {
+        return type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..];
+    }
+
     private void Free() {
         foreach (var piece in new[] { Triggers, Bumpers, Body, Parts }) {
             piece.Image.Dispose();
@@ -38,7 +56,7 @@ internal sealed record ControllerImages(
 
     public static ControllerImages Of(ControllerType type, Theme theme, bool isSmall) {
         var name =
-            $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]}-{(!theme.IsDark ? "light" : theme.Style.IsLit ? "lit" : "dark")}";
+            $"{NameOf(type)}-{(!theme.IsDark ? "light" : theme.Style.IsLit ? "lit" : "dark")}";
         if (isSmall) {
             if (!Small.TryGetValue(name, out var small)) Small[name] = small = Load(name, theme, true);
             return small;
@@ -62,8 +80,10 @@ internal sealed record ControllerImages(
     /// <summary>Frees all images. Only for when no window shows a controller, and each has to be built again after it.</summary>
     public static void Release() {
         foreach (var images in Small.Values.Append(_large?.Images)) images?.Free();
+        _lightBar?.Light.Image.Dispose();
+        _lightBar?.Light.Lit.Dispose();
         Small.Clear();
-        _large = null;
+        (_large, _lightBar) = (null, null);
     }
 
     // Most of a sheet is empty, and every pixel takes four bytes here and again on the graphics card.

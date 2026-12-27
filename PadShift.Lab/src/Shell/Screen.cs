@@ -28,6 +28,9 @@ internal abstract class Screen(AppWindow app) {
     /// <summary>How wide it is as a dialog.</summary>
     public virtual double Width => 620;
 
+    /// <summary>Whether it fills the window instead of opening as a card over it.</summary>
+    public virtual bool IsPage => false;
+
     /// <summary>Whether it only listens to the controller, so that the buttons do nothing else.</summary>
     public virtual bool IsRecording => false;
 

@@ -42,6 +42,8 @@ internal sealed class ToastView : Border {
     }
 
     public void Use(Theme theme, bool isStill) {
+        // Beside the tabs of the lit pages, not over them.
+        HorizontalAlignment = theme.Style.IsLit ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         (Background, BorderBrush, _dot.Background, _text.Foreground, _isStill) =
             (theme.Panel, theme.Line, theme.Accent, theme.Ink, isStill);
     }

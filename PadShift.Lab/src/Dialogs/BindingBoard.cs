@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using PadShift.Core.Actions;
+using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
@@ -43,7 +45,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     private AppCommand? _way;
     public static string Nothing => Texts.Of("binding_board.nothing");
     private static string Popular => Texts.Of("binding_board.popular");
-    private static string Own => Texts.Of("binding_board.your_own");
+    public static string Own => Texts.Of("binding_board.your_own");
 
     protected string Target {
         get;
@@ -58,6 +60,12 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     private string FirstAction => ActionPrefix + (Shown(SlotOf(Target)) ?? PopularIds[0]);
 
+    /// <summary>In the lit style it fills the window, and every action is in sight.</summary>
+    public override bool IsPage => Theme.Style.IsLit;
+
+    /// <summary>The page it belongs to.</summary>
+    protected virtual string Tab => Pages.Controller;
+
     protected abstract bool IsTarget(string id);
     protected abstract ActionSlot SlotOf(string target);
     protected abstract Control BuildTargets();
@@ -66,6 +74,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     protected abstract void Leave();
 
     public override Control Build() {
+        if (IsPage) return BuildPage();
         var page = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), ColumnSpacing = 26 };
         var actions = BuildActions(SlotOf(Target));
         Grid.SetColumn(actions, 1);
@@ -76,6 +85,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     public override bool Handle(AppCommand command, string focus) {
         _way = command <= AppCommand.Right ? command : null;
+        if (IsPage) return Pages.Handle(App, command, Tab);
         if (command is not (AppCommand.PreviousWidget or AppCommand.NextWidget)) return false;
         var at = Array.IndexOf(Groups, _group ?? GroupOf(SlotOf(Target)));
         Go(Groups[(at + (command == AppCommand.NextWidget ? 1 : Groups.Length - 1)) % Groups.Length]);
@@ -88,6 +98,8 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         if (way is null) return;
 
         // Only left leaves the actions, and that must not change what they are for.
+        // Up goes to the tabs.
+        if (IsPage && way == AppCommand.Up && IsAction(from) && !IsTarget(id)) return;
         if (IsAction(from) && !IsAction(id)) App.Focus(way == AppCommand.Left ? Target : from);
         else if (IsTarget(id) && id != Target) {
             Target = id;
@@ -122,6 +134,56 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     private static string? Shown(ActionSlot slot) {
         return slot.Current ?? slot.UsualAction;
+    }
+
+    private Canvas BuildPage() {
+        var page = Pages.Build(
+            App, Tab, (PadControl.A, Texts.Of("stage.change")), (PadControl.B, Texts.Of("stage.back"))
+        );
+        Pages.Place(page, BuildTargets(), Pages.Left, 88);
+        var slot = SlotOf(Target);
+        var create = Word(
+            "new", Icons.Add, Texts.Of("binding_board.make_your_own"), () => App.Open(new NewActionDialog(App, slot))
+        );
+        var list = ActionList.Build(
+            id => id != slot.Hidden && (id == slot.Current || !Uncommon.Contains(id)), id => BuildWord(slot, id),
+            IdsIn(Own, slot).Select(id => BuildWord(slot, id)).Append(create)
+        );
+        Pages.Place(page, Scroll(list, ActionList.Height), ActionList.Left, 84);
+
+        // About the chosen target, below everything that can be put there.
+        var tools = Row(22);
+        if (App.Actions.Find(slot.Current) is { } own)
+            tools.Children.Add(
+                Word(
+                    "edit", null, Texts.Of("binding_board.edit", own.Name),
+                    () => App.Open(new EditActionDialog(App, slot, own.Id))
+                )
+            );
+        if (slot.Reset is { } reset) tools.Children.Add(Word("usual", null, reset, () => slot.Put(null)));
+        if (slot.Note is { } note) tools.Children.Add(Text(note, 14, Theme.Quiet));
+        Pages.Place(page, tools, ActionList.Left, 670);
+        return page;
+    }
+
+    private ActionButton BuildWord(ActionSlot slot, string id) {
+        return Word(
+            ActionPrefix + id, ActionIcons.PathOf(id), App.Actions.NameOf(id),
+            () => slot.Put(id == slot.UsualAction ? null : id), id == Shown(slot)
+        );
+    }
+
+    /// <summary>A plain word that lights up, for a page.</summary>
+    protected ActionButton Word(string id, string? icon, string name, Action press, bool isChosen = false) {
+        var text = Text(name, 15);
+        text.TextWrapping = TextWrapping.NoWrap;
+        return new ActionButton(
+            id, ButtonLook.Quiet, Theme, icon is null ? text : Row(10, new IconView(icon, 17), text), press, name
+        ) {
+            LightsUp = true, RestOpacity = 0.78, IsChosen = isChosen, Height = ActionList.RowHeight,
+            Padding = new Thickness(8, 0), CornerRadius = new CornerRadius(6),
+            HorizontalContentAlignment = HorizontalAlignment.Left
+        };
     }
 
     private StackPanel BuildActions(ActionSlot slot) {
@@ -211,7 +273,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
             BuiltInActions.Find(id) is { } action ? NameOf(action.Group) : Own;
     }
 
-    private static string NameOf(ActionGroup group) {
+    public static string NameOf(ActionGroup group) {
         return group switch {
             ActionGroup.Basics => Texts.Of("binding_board.basics"),
             ActionGroup.Sound => Texts.Of("binding_board.sound"),

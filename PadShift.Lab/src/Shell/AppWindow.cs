@@ -57,11 +57,11 @@ internal sealed class AppWindow : Window {
     private readonly DispatcherTimer _liveTimer;
     private readonly HashSet<Key> _heldKeys = [];
     private Screen? _dialog;
+    private Screen? _page; // What a card was opened from.
     private Screen _current;
     private string _focus;
     private string _focusBeforeDialog = "";
     private string _focusBeforeWindowButtons = "";
-    private Point? _pointer;
     private int _shownProblems;
     private readonly HabitKeeper _habits;
     public CalibrationHistory Calibrations { get; }
@@ -119,9 +119,8 @@ internal sealed class AppWindow : Window {
         AddHandler(KeyDownEvent, OnKeyPressed, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _heldKeys.Remove(e.Key), RoutingStrategies.Tunnel);
         AddHandler(TextInputEvent, OnTyped, RoutingStrategies.Tunnel);
-        AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
+        _ = new PointerFocus(this);
         AddHandler(GotFocusEvent, OnFocused);
-        AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         Activated += (_, _) => session.IsAppInFront = true;
         Deactivated += (_, _) => {
             session.IsAppInFront = false;
@@ -221,6 +220,7 @@ internal sealed class AppWindow : Window {
     public Layout Layout => _desk.Layout;
     public void UseLayout(Layout layout) {
         _desk.Use(layout);
+        _page = null;
         (_current, _focusBeforeDialog) = (_desk.Home, _desk.Home.FirstFocus);
         UseTheme(Skin);
     }
@@ -229,15 +229,17 @@ internal sealed class AppWindow : Window {
         if (_dialog is null) _focusBeforeDialog = _focus;
         _dialog?.Closed();
         _dialog = dialog;
+        if (dialog.IsPage) _page = dialog;
         _toast.Hide();
         Draw(dialog.FirstFocus);
     }
 
+    /// <summary>Goes back to the page a card was opened from, or to the front page.</summary>
     public void CloseDialog(string? focus = null) {
         var closed = _dialog;
-        _dialog = null;
+        _dialog = closed is { IsPage: false } ? _page : _page = null;
         closed?.Closed();
-        Draw(focus ?? _focusBeforeDialog);
+        Draw(focus ?? _dialog?.FirstFocus ?? _focusBeforeDialog);
     }
 
     /// <summary>Picks up what a control does, to put it on another one.</summary>
@@ -269,6 +271,8 @@ internal sealed class AppWindow : Window {
         _isClearing = false;
         _windowButtonLayer.Children.Add(_windowButtons.Build());
         _desk.Sheet.IsEnabled = _dialog is null;
+        // The lit pages have nothing behind them. Drawing that again with every step made them lag.
+        _desk.Sheet.IsVisible = _dialog is null || !Skin.Style.IsLit;
         WindowLook.Frost(_desk.Sheet, _dialog is not null && Skin.IsGlass);
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
@@ -406,29 +410,6 @@ internal sealed class AppWindow : Window {
 
         _current.Focused(button.Id);
         ShowCurrent();
-    }
-
-    // Only a pointer that really moved takes the focus. A page that is built again below a resting one does not.
-    private void OnPointerMoved(object? sender, PointerEventArgs e) {
-        var position = e.GetPosition(this);
-        var isFirst = _pointer is null;
-        if (_pointer == position) return;
-        _pointer = position;
-        if (!isFirst &&
-            (e.Source as Visual)?.FindAncestorOfType<ActionButton>(true) is
-            { IsFocused: false, IsEffectivelyEnabled: true } button &&
-            (button.Focusable || button.StandsFor is not null)) Focus(button.StandsFor ?? button.Id);
-    }
-
-    // A list that scrolled has another row below the pointer.
-    private void OnWheel(object? sender, PointerWheelEventArgs e) {
-        if ((e.Source as Visual)?.FindAncestorOfType<ScrollViewer>(true) is not { } list) return;
-        var at = e.GetPosition(this);
-        Dispatcher.UIThread.Post(() => {
-                UpdateLayout();
-                if (FocusNavigator.At(at, this, list) is { IsFocused: false, Focusable: true } row) Focus(row.Id);
-            }
-        );
     }
 
     private void OnKeyPressed(object? sender, KeyEventArgs e) {

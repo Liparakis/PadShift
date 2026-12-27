@@ -14,7 +14,7 @@ internal sealed class LanguageDialog(AppWindow app, LanguageShelf languages) : S
     public override string FirstFocus => Prefix + Texts.Current.Id;
 
     public override void Back() {
-        App.Open(new SettingsDialog(App, SettingsDialog.LanguageId));
+        Pages.OpenSettings(App, SettingsList.LanguageId);
     }
 
     public override Control Build() {

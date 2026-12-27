@@ -19,7 +19,8 @@ internal sealed class FeelWidget(AppWindow app) : Screen(app) {
     private string _last = Prefix + Values[0].Id;
     private ResponsePlot? _plot;
 
-    private static (string Id, string Label, bool IsPercent)[] Values => [
+    /// <summary>The values that change the pointer most.</summary>
+    public static (string Id, string Label, bool IsPercent)[] Values => [
         ("pointer.speed", Texts.Of("feel.speed"), false), ("pointer.curve", Texts.Of("feel.curve"), false),
         ("stick.left_inner", Texts.Of("feel.deadzone"), true),
         ("magnet.pull", Texts.Of("feel.snapping"), true), ("pointer.smoothing", Texts.Of("feel.smoothing"), false)

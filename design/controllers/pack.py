@@ -3,7 +3,7 @@ With PAD_TONES=lit it packs only those pictures, in any size, and takes the boxe
 import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ORDER = ["A", "B", "X", "Y", "LeftBumper", "RightBumper", "LeftTrigger", "RightTrigger", "View", "Menu", "LeftStick", "RightStick", "DPad"]
 HEADROOM = 8
@@ -53,11 +53,46 @@ def split(layers, boxes):
     layers["body"].alpha_composite(Image.fromarray(fixed)); layers["parts"] = Image.fromarray(rest)
 
 
+def edge(alpha, width, strength, gain=2):
+    """An even line just inside the edge of a shape."""
+    solid = Image.fromarray(alpha)
+    near = np.array(solid.filter(ImageFilter.GaussianBlur(width)), float) / 255
+    return np.clip((1 - near) * gain, 0, 1) ** 1.3 * (alpha > 0) * strength
+
+
+def lit(image, light):
+    pixels = np.array(image).astype(float)
+    pixels[..., :3] += (255 - pixels[..., :3]) * light[..., None]
+    return Image.fromarray(pixels.round().astype(np.uint8))
+
+
+LIGHT_BARS = ("dualsense", "dualshock_4")
+
+
+def light_bar(layers):
+    """Takes the light out of the body, with a soft glow around it. PadShift draws it in the user's color."""
+    body = np.array(layers["body"]).astype(float)
+    bright = np.clip((body[..., :3].min(-1) - 90) / 130, 0, 1) * (body[..., 3] / 255)
+    body[..., :3] *= (1 - bright)[..., None]; layers["body"] = Image.fromarray(body.round().astype(np.uint8))
+    mask = Image.fromarray((bright * 255).astype(np.uint8))
+    halo = np.array(mask.filter(ImageFilter.GaussianBlur(16)), float) / 255 * .8 * (body[..., 3] / 255)
+    alpha = np.maximum(bright, halo); alpha[alpha < .012] = 0
+    return Image.fromarray(np.dstack([np.full((*alpha.shape, 3), 255, np.uint8), (alpha * 255).astype(np.uint8)]))
+
+
 def pack_lit(job):
     renders, app, id = job
     from outline import IDS as NAMES, boxes_of
     boxes = next(boxes_of()[name] for name in NAMES if NAMES[name] == id)
     layers = {n: Image.open(f"{renders}/{id}-lit-{n}.png").convert("RGBA") for n in ("triggers", "bumpers", "body", "parts")}
+    if id in LIGHT_BARS: light_bar(layers).save(f"{app}/{id}-lit-glow.webp", quality=90, method=6)
+    # The outer edge of the whole controller is bright. Each button and shoulder only gets a faint one.
+    whole = np.max([np.array(i)[..., 3] for i in layers.values()], 0)
+    for n, image in layers.items():
+        own = np.array(image)[..., 3]
+        light = edge(whole, 1.8, 1, 2.9) * np.linspace(1, .7, len(whole))[:, None]
+        if n != "body": light = np.maximum(light, edge(own, 1.2, .3))
+        layers[n] = lit(image, light)
     split(layers, dict(zip(ORDER, list(boxes.values())[1:])))
     for n, image in layers.items(): image.save(f"{app}/{id}-lit-{n}.webp", quality=90, method=6)
     return f"{id} lit"

@@ -58,7 +58,8 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
     private double PadTop => Top - (TopOf(ControllerArt.Of(Type)) + PadView.Headroom) * Scale;
 
     public override bool Handle(AppCommand command, string focus) {
-        if (command != AppCommand.Back || !IsCarrying) return false;
+        if (!IsCarrying) return Pages.Handle(App, command, Pages.Controller);
+        if (command != AppCommand.Back) return false;
         Cancel();
         return true;
     }
@@ -102,7 +103,7 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         var isAwake = App.Session.View.State == SessionState.Running || Type != App.Library.Connected;
         var sheet = NewSheet();
         _pad = new PadView(Type, Theme, PadWidth) {
-            Clear = allowed, IsAwake = isAwake, IsHitTestVisible = false, HasReflection = true,
+            Clear = allowed, IsAwake = isAwake, IsHitTestVisible = false,
             Reading = Type == App.Library.Connected ? App.Monitor.Latest : default
         };
         Place(sheet, _pad, Left, PadTop);
@@ -230,7 +231,7 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
                 LabelPrefix + control, ButtonLook.Quiet, Theme, content,
                 () => Press(control)
             ) {
-                Width = Math.Ceiling(content.DesiredSize.Width) + 12, Height = LabelHeight, Padding = default,
+                Width = Math.Ceiling(content.DesiredSize.Width) + 12, Height = LabelHeight, Padding = default, LightsUp = true,
                 StandsFor = IdOf(control), IsHitTestVisible = allowed?.Contains(control) != false,
                 Focusable = control == PadControl.DPad
             };
@@ -254,14 +255,11 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
 
     // The keys that do something here, on the controller in use.
     private Panel BuildHints() {
-        var hints = Row(26, Hint(PadControl.A, Texts.Of(IsCarrying ? "stage.put_here" : "stage.change")));
-        if (IsCarrying) hints.Children.Add(Hint(PadControl.B, Texts.Of("common.cancel")));
-        hints.HorizontalAlignment = HorizontalAlignment.Right;
-        return new Panel { Width = Size.Width - DeskLayout.Margin, IsHitTestVisible = false, Children = { hints } };
-
-        StackPanel Hint(PadControl role, string text) {
-            return Row(9, Glyph(role), Text(text, LabelSize));
-        }
+        return IsCarrying
+            ? Pages.BuildHints(
+                App, (PadControl.A, Texts.Of("stage.put_here")), (PadControl.B, Texts.Of("common.cancel"))
+            )
+            : Pages.BuildHints(App, (PadControl.A, Texts.Of("stage.change")));
     }
 
     // One however many there are, since nobody can know where they are on the controller.
@@ -270,9 +268,8 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             ? Texts.Of("controller.one_extra_button")
             : Texts.Of("controller.extra_buttons", Type.Extras.Count);
         return new ActionButton(
-            ExtrasId, ButtonLook.Quiet, Theme, Text(name, LabelSize, Theme.Quiet),
-            () => App.Open(new ExtrasDialog(App)), name
-        );
+            ExtrasId, ButtonLook.Quiet, Theme, Text(name, LabelSize), () => App.Open(new ExtrasDialog(App)), name
+        ) { LightsUp = true, RestOpacity = Dim };
     }
 
     private void ShowSelected() {

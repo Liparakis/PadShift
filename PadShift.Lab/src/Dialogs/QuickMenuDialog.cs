@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Layout;
 using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
@@ -29,6 +30,8 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
             Texts.Of("quick_menu.left"), Texts.Of("quick_menu.up_left")
         }[place];
     }
+
+    protected override string Tab => Pages.Menu;
 
     protected override bool IsTarget(string id) {
         return id.StartsWith(Prefix, StringComparison.Ordinal);
@@ -65,8 +68,9 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
                 return new ActionButton(
                     Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}"
                 ) { Outline = outline };
-            }
+            }, IsPage ? 430 : 344
         );
+        if (IsPage) return Column(20, wheel, BuildWords());
         var side = Column(16, Column(4, BuildTop(), BuildHint()), wheel);
         var tools = Row(
             8, Button("done", ButtonLook.Action, Texts.Of("common.done"), Leave),
@@ -88,13 +92,26 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
         return side;
     }
 
-    private Grid BuildTop() {
-        var place = Button(
-            "layout", ButtonLook.Action, Texts.Of("quick_menu.size_and_place"),
-            () => App.Open(
-                new WheelPlaceDialog(App, () => App.Open(new QuickMenuDialog(App, PlaceOf(Target), isSecond)))
-            )
+    // How it opens, and what is about the whole wheel.
+    private StackPanel BuildWords() {
+        var words = Row(
+            10, Word(
+                "other", null, isSecond ? Texts.Of("common.quick_menu") : Texts.Of("common.second_wheel"),
+                () => App.Open(new QuickMenuDialog(App, 0, !isSecond))
+            ), Word("layout", null, Texts.Of("quick_menu.size_and_place"), OpenPlace)
         );
+        if (!Menu.Equals(Usual)) words.Children.Add(Word("reset", null, Texts.Of("quick_menu.reset_the_wheel"), Reset));
+        var hint = BuildHint();
+        foreach (var line in new[] { hint, words }) line.HorizontalAlignment = HorizontalAlignment.Center;
+        return Column(14, hint, words);
+    }
+
+    private void OpenPlace() {
+        App.Open(new WheelPlaceDialog(App, () => App.Open(new QuickMenuDialog(App, PlaceOf(Target), isSecond))));
+    }
+
+    private Grid BuildTop() {
+        var place = Button("layout", ButtonLook.Action, Texts.Of("quick_menu.size_and_place"), OpenPlace);
         Grid.SetColumn(place, 1);
         return new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Heading(Title, 28), place } };

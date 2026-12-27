@@ -11,9 +11,6 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>The quick menu drawn by the same code as while it is open, with a button on each slice.</summary>
 internal sealed class WheelView : Canvas {
-    private const double Side = 344;
-    private const double Scale = Side / (2 * QuickMenuLayer.Radius);
-    private static readonly Point Middle = new(Side / 2, Side / 2);
     private readonly Face _face;
 
     /// <param name="open">The place the rest of the screen is about.</param>
@@ -24,15 +21,17 @@ internal sealed class WheelView : Canvas {
         ButtonSymbols symbols,
         ControlMap map,
         int open,
-        Func<int, ButtonOutline, ActionButton> build
+        Func<int, ButtonOutline, ActionButton> build,
+        double side = 344
     ) {
-        (Width, Height) = (Side, Side);
-        _face = new Face(layout, nameOf, symbols, map) { Width = Side, Height = Side, IsHitTestVisible = false };
+        var (scale, middle) = (side / (2 * QuickMenuLayer.Radius), new Point(side / 2, side / 2));
+        (Width, Height) = (side, side);
+        _face = new Face(layout, nameOf, symbols, map) { Width = side, Height = side, IsHitTestVisible = false };
         _face.Choose(open);
         Children.Add(_face);
         for (var i = 0; i < QuickMenuLayout.Places; i++) {
             var place = i;
-            var shape = QuickMenuLayer.Slice(place, Scale, Middle);
+            var shape = QuickMenuLayer.Slice(place, scale, middle);
             var button = build(place, new ButtonOutline(shape.Bounds, () => shape));
             (button.Width, button.Height) = (shape.Bounds.Width, shape.Bounds.Height);
             SetLeft(button, shape.Bounds.X);
@@ -58,7 +57,8 @@ internal sealed class WheelView : Canvas {
 
         public override void Render(DrawingContext context) {
             using var _ = context.PushTransform(
-                Matrix.CreateScale(Scale, Scale) * Matrix.CreateTranslation(Middle.X, Middle.Y)
+                Matrix.CreateTranslation(QuickMenuLayer.Radius, QuickMenuLayer.Radius) *
+                Matrix.CreateScale(Width / (2 * QuickMenuLayer.Radius), Width / (2 * QuickMenuLayer.Radius))
             );
             QuickMenuLayer.DrawWheel(
                 context, new QuickMenuView(layout, _chosen, true), nameOf, symbols, map, Abilities.None, true

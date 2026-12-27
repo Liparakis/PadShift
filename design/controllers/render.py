@@ -13,7 +13,7 @@ OUT, IDS = args[0], args[1:] or list(SOURCES)
 TILT = math.radians(float(os.environ.get("PAD_TILT", 30)))  # How far the top edge leans toward the viewer.
 WIDTH, HEIGHT, HEADROOM = 620, 400, 8  # The app's sheet.
 DENSITY = int(os.environ.get("PAD_DENSITY", 2))  # Pixels per unit. The lit pictures are shown larger, so they take 3.
-TONES = os.environ.get("PAD_TONES", "dark light").split()  # Or "lit": nearly black, with a thin bright edge.
+TONES = os.environ.get("PAD_TONES", "dark light").split()  # Or "lit": nearly black.
 LAYERS = ["triggers", "bumpers", "body", "parts"]
 WANTED = os.environ.get("PAD_LAYERS", " ".join(LAYERS)).split()  # To render only what changed.
 
@@ -68,21 +68,12 @@ def light_up(scene, tone):
     bg.inputs[0].default_value, bg.inputs[1].default_value = (1, 1, 1, 1), .035 if is_dark else .16
 
 
-def edge(m):
-    """Darkens the plastic, and lets what turns away from the viewer glow, so every controller gets the same thin bright edge."""
+def darker(m):
+    """Nearly black plastic. Its bright edge is drawn by pack.py, along the shape: as light it broke up into dashes."""
     t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
-    def join(operation, x, y):
-        n = t.nodes.new("ShaderNodeMath"); n.operation = operation
-        for value, socket in zip((x, y), n.inputs):
-            if isinstance(value, float): socket.default_value = value
-            else: t.links.new(value, socket)
-        return n.outputs[0]
-    def source(name): return next(l.from_socket for l in t.links if l.to_socket == b.inputs[name])
-    away = t.nodes.new("ShaderNodeLayerWeight"); away.inputs["Blend"].default_value = .5
-    thin = t.nodes.new("ShaderNodeMapRange"); thin.interpolation_type = "SMOOTHSTEP"
-    t.links.new(away.outputs["Facing"], thin.inputs[0]); thin.inputs[1].default_value = .84
-    t.links.new(join("ADD", source("Emission Strength"), join("MULTIPLY", thin.outputs[0], 1.5)), b.inputs["Emission Strength"])
-    t.links.new(join("MULTIPLY", source("Base Color"), .45), b.inputs["Base Color"])
+    gray = next(l.from_socket for l in t.links if l.to_socket == b.inputs["Base Color"])
+    less = t.nodes.new("ShaderNodeMath"); less.operation = "MULTIPLY"; less.inputs[1].default_value = .45
+    t.links.new(gray, less.inputs[0]); t.links.new(less.outputs[0], b.inputs["Base Color"])
     return m
 
 
@@ -117,7 +108,7 @@ def shoot(scene, objects, name, path):
 for id in IDS:
     for tone in TONES:
         scene = setup(); light_up(scene, tone)
-        objects, boxes = load(id, tone != "light", TILT, edge(material()) if tone == "lit" else material())
+        objects, boxes = load(id, tone != "light", TILT, darker(material()) if tone == "lit" else material())
         for n in WANTED: shoot(scene, objects, n, os.path.join(OUT, f"{id}-{tone}-{n}.png"))
         json.dump(boxes, open(os.path.join(OUT, f"{id}.json"), "w"))
         print("DONE", id, tone, flush=True)

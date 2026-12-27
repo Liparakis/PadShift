@@ -27,7 +27,7 @@ internal sealed class VoiceDialog : Shell.Screen {
         : _hasPickedPlace ? IdOf(_voice.Models.Card)
         : IdOf(_voice.Microphones.Chosen);
 
-    public override void Back() => App.Open(new SettingsDialog(App, SettingsDialog.VoiceId));
+    public override void Back() => Pages.OpenSettings(App, SettingsList.VoiceId);
 
     public override Control Build() {
         var state = _voice.Models.State;

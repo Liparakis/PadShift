@@ -10,7 +10,8 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>The line at the top: the pages on the left, the controller and its profile on the right.</summary>
-internal sealed class TabsWidget(AppWindow app) : Screen(app) {
+/// <param name="here">The page it is on.</param>
+internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) : Screen(app) {
     public static readonly Size Size = new(DeskLayout.Sheet.Width - 2 * 30, 44);
     private Battery? _battery;
     private TextBlock? _controller;
@@ -19,12 +20,9 @@ internal sealed class TabsWidget(AppWindow app) : Screen(app) {
     public override string FirstFocus => "settings";
 
     public override Control Build() {
-        var here = Heading(Texts.Of("controller.controller"), 20);
-        here.Margin = new Thickness(10, 0);
-        here.VerticalAlignment = VerticalAlignment.Center;
         var pages = Row(
-            12, here, Tab("menu", Texts.Of("common.quick_menu"), () => App.Open(new QuickMenuDialog(App))),
-            Tab("settings", Texts.Of("common.settings"), () => App.Open(new SettingsDialog(App)))
+            12, Tab(Pages.Controller, Texts.Of("controller.controller")), Tab(Pages.Menu, Texts.Of("common.quick_menu")),
+            Tab(Pages.Settings, Texts.Of("common.settings"))
         );
         var side = Row(4);
         side.HorizontalAlignment = HorizontalAlignment.Right;
@@ -34,12 +32,16 @@ internal sealed class TabsWidget(AppWindow app) : Screen(app) {
         _battery = App.Monitor.Battery;
         var profile = App.Library.Current.Name;
         side.Children.Add(
-            Button(
-                "profiles", ButtonLook.Quiet, Row(8, Text(profile, 16), new IconView(Icons.Open, 13, 2.4)),
+            Word(
+                "profiles", Row(8, Text(profile, 16), new IconView(Icons.Open, 13, 2.4)), 1,
                 () => App.Open(new ProfilesWidget(App, 340)), $"{Texts.Of("profiles.profiles")}: {profile}"
             )
         );
         return new Grid { Children = { pages, side } };
+    }
+
+    public override bool Handle(AppCommand command, string focus) {
+        return Pages.Handle(App, command, here);
     }
 
     public override void Live(in PadState reading) {
@@ -56,11 +58,18 @@ internal sealed class TabsWidget(AppWindow app) : Screen(app) {
                 : App.Monitor.Battery is { } battery ? $"{type.Name} · {battery.Percent} %" : type.Name;
     }
 
-    private ActionButton Tab(string id, string name, Action open) {
-        return Button(id, ButtonLook.Quiet, Text(name, 20, 0.6), open, name);
+    private ActionButton Word(string id, Control content, double rest, Action press, string label) {
+        return new ActionButton(id, ButtonLook.Quiet, Theme, content, press, label) { LightsUp = true, RestOpacity = rest };
+    }
+
+    private Control Tab(string page, string name) {
+        if (page != here) return Word(page, Text(name, 20), 0.6, () => Pages.Open(App, page), name);
+        var heading = Heading(name, 20);
+        (heading.Margin, heading.VerticalAlignment) = (new Thickness(10, 0), VerticalAlignment.Center);
+        return heading;
     }
 
     private ActionButton Small(string id, string name, Action press) {
-        return Button(id, ButtonLook.Quiet, Text(name, 16, Theme.Quiet), press, name);
+        return Word(id, Text(name, 16), Theme.Quiet, press, name);
     }
 }

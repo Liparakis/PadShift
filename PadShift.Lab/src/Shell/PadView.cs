@@ -29,6 +29,7 @@ internal sealed class PadView : Panel {
 
     private readonly ControllerArt _art;
     private readonly ControllerImages _images;
+    private readonly ControllerImages.Piece? _lightBar;
     private readonly Part _leftShoulder, _rightShoulder, _leftStick, _rightStick, _buttons;
     private readonly Panel _parts = new();
     private readonly Theme _theme;
@@ -38,6 +39,7 @@ internal sealed class PadView : Panel {
     public PadView(ControllerType type, Theme theme, double width) {
         (_type, _theme, _art) = (type, theme, ControllerArt.Of(type));
         _images = ControllerImages.Of(type, theme, width < SmallestDetailed);
+        _lightBar = ControllerImages.LightBarOf(type, theme);
         Width = width;
         Height = width * (ControllerArt.SheetHeight + Headroom) / ControllerArt.SheetWidth;
         _leftShoulder = new Part(
@@ -51,7 +53,7 @@ internal sealed class PadView : Panel {
         _buttons = new Part(this, DrawButtons);
         _parts.Children.AddRange(
             [
-                _leftShoulder, _rightShoulder, new Part(this, c => DrawPiece(c, _images.Body, Sheet)), _leftStick,
+                _leftShoulder, _rightShoulder, new Part(this, DrawBody), _leftStick,
                 _rightStick, _buttons
             ]
         );
@@ -85,13 +87,6 @@ internal sealed class PadView : Panel {
     /// <summary>The controls to show clearly while the rest fades, or null for all of them.</summary>
     public IReadOnlyCollection<PadControl>? Clear { get; init; }
 
-    /// <summary>Whether it is mirrored below, as on a dark polished floor.</summary>
-    public bool HasReflection {
-        init {
-            if (value && _theme.IsDark) Children.Insert(0, new Part(this, DrawReflection));
-        }
-    }
-
     /// <summary>Controls that do something else than on a new profile. Marked with a dot.</summary>
     public IReadOnlyCollection<PadControl> Remapped { get; init; } = [];
 
@@ -104,19 +99,6 @@ internal sealed class PadView : Panel {
         }
     } = true;
 
-    private void DrawReflection(DrawingContext context) {
-        const double height = 60;
-        var bottom = PlaceOf(_images.Body).Bottom;
-        using var fading = context.PushOpacityMask(
-            new LinearGradientBrush {
-                StartPoint = RelativePoint.TopLeft, EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.FromArgb(70, 0, 0, 0), 0), new GradientStop(default, 1) }
-            }, new Rect(0, bottom, Sheet.Width, height)
-        );
-        using var floor = context.PushTransform(new Matrix(1, 0, 0, -1, 0, 2 * bottom));
-        DrawPiece(context, _images.Body, new Rect(0, bottom - height, Sheet.Width, height));
-    }
-
     private void DrawPaper(DrawingContext context) {
         if (IsAwake) return;
         foreach (var part in new[] { _images.Triggers, _images.Bumpers, _images.Body }) {
@@ -124,6 +106,12 @@ internal sealed class PadView : Panel {
             using (context.PushOpacityMask(new ImageBrush(part.Image) { Stretch = Stretch.Fill }, area))
                 context.FillRectangle(_theme.Paper, area);
         }
+    }
+
+    private void DrawBody(DrawingContext context) {
+        DrawPiece(context, _images.Body, Sheet);
+        // It goes out while PadShift rests.
+        if (_lightBar is { } light && IsAwake) context.DrawImage(light.Lit, PlaceOf(light));
     }
 
     private void DrawShoulders(DrawingContext context, PadControl trigger, double pulled, PadControl bumper) {
@@ -411,7 +399,8 @@ internal sealed class PadView : Panel {
 
         public Part(PadView pad, Action<DrawingContext> draw) {
             (_pad, _draw) = (pad, draw);
-            RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.HighQuality);
+            // The best quality takes twice as long without a graphics card, and looks the same at these sizes.
+            RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.MediumQuality);
         }
 
         public override void Render(DrawingContext context) {

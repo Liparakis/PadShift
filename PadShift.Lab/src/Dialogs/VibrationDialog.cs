@@ -28,7 +28,7 @@ internal sealed class VibrationDialog(AppWindow app) : Screen(app) {
     public override string FirstFocus => Reasons[0].Id;
 
     public override void Back() {
-        App.Open(new SettingsDialog(App, SettingsDialog.VibrationId));
+        Pages.OpenSettings(App, SettingsList.VibrationId);
     }
 
     public override bool Handle(AppCommand command, string focus) {

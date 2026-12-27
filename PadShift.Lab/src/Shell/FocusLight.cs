@@ -46,8 +46,8 @@ internal sealed class FocusLight : Control {
         var isJump = isStill || _layer != layer || _strength.Value < 0.05;
         (_button, _layer) = (button, layer);
         if (Goal() is { } goal) Aim(goal, isJump);
-        // The buttons on the controller drawing have their own outline, in their own shape.
-        _strength.To(_button is { Outline: null } ? 1 : 0, isStill);
+        // The buttons on the controller drawing have their own outline, in their own shape. Plain words light up.
+        _strength.To(_button is { Outline: null, LightsUp: false } ? 1 : 0, isStill);
     }
 
     /// <summary>Catches up with a button that was moved.</summary>

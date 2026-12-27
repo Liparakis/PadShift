@@ -17,7 +17,6 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomAction? existing = null)
     : BindingBoard(app, Prefix + "0") {
     private const string Prefix = "step:";
-    private const double Side = 296;
     private static readonly int[] Waits = [0, 200, 500, 1000, 2000, 3000, 5000, ActionSequence.LongestWaitMs];
 
     private readonly List<SequenceStep> _steps = [.. ActionSequence.Parse(existing?.Target)?.Steps ?? []];
@@ -26,6 +25,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
 
     public override string Title => existing?.Name ?? Texts.Of("sequence.several_in_a_row");
 
+    private double Side => IsPage ? 420 : 296;
     private int Chosen => IndexOf(Target);
 
     protected override bool IsTarget(string id) {

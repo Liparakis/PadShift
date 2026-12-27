@@ -57,6 +57,8 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 ### Arrange the desk
 
+**Settings**, **Front page**, **New** changes all of this to three pages behind tabs: Controller, Quick menu, and Settings. L1 and R1 go from one to the next. Quick menu and the page of a button show every action at once. In Settings, press a value such as Speed or Color to take hold of it, change it with left and right, and press again when it is right. Everything else changes when you press it.
+
 Everything stays where it is until you choose **Settings**, **Move things around**. While you arrange, each widget is a plain card with its name, and the controller shows no labels.
 
 - **With a mouse, or the left stick and RT:** drag the controller or a card. It snaps to the others. Drag its bottom right corner to resize it.
