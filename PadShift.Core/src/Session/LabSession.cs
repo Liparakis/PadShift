@@ -59,8 +59,7 @@ public sealed class LabSession {
     private int _toggleRequested, _rumbleTried;
     private string? _announcement;
     private double _now;
-    private Vector2 _pointer;
-    private Vector2 _landing;
+    private Vector2 _pointer, _landing;
     private Target? _focus;
     private double _lastTargetUse = double.NegativeInfinity;
     private UsageCounts _usage = new(0, 0, 0, 0);
@@ -72,6 +71,7 @@ public sealed class LabSession {
         _board = new ViewBoard(() => ViewChanged?.Invoke());
         _sequence = new SequencePlayer(Carry);
         _watch = new PointerWatch(desktop);
+        FromWindow = new WindowRequests(desktop, Run);
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
         _buttons = new ButtonActions(
@@ -153,6 +153,7 @@ public sealed class LabSession {
     public void Announce(string text) => Interlocked.Exchange(ref _announcement, text);
 
     public OutsideRequests Requests { get; } = new();
+    public WindowRequests FromWindow { get; }
 
     /// <summary>Does an action, as if a button had asked for it. Input thread only.</summary>
     public void Do(string action) => Run(action);
@@ -198,6 +199,7 @@ public sealed class LabSession {
         var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
         if (_gate.WantsReset) CommandRequested?.Invoke(LabCommand.ResetControls);
         if (toggled || _gate.WantsReset || Interlocked.Exchange(ref _rumbleTried, 0) != 0) RumbleRequested?.Invoke(1);
+        FromWindow.Update(state, now);
         if (state != SessionState.Running) {
             _sequence.Cancel();
             if (View.State != state) Release(reading);

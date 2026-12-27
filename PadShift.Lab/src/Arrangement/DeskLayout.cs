@@ -80,6 +80,21 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
         return (moving.TopLeft + new Vector(right, down), vertical, horizontal);
     }
 
+    /// <summary>Where something new fits without covering anything: along the bottom beside the middle, then above that.</summary>
+    /// <param name="taken">What is on the page, without the controller.</param>
+    public static Point FreePlace(Size size, IReadOnlyList<Rect> taken) {
+        const double gap = 10, lowest = 652, highest = 450;
+        var (left, right) = (Margin, Sheet.Width - Margin - size.Width);
+        for (var y = lowest - size.Height; y >= highest; y -= gap) {
+            foreach (var x in new[] { left, left + size.Width + gap, right, right - size.Width - gap }) {
+                var place = new Rect(new Point(x, y), size);
+                if (!taken.Any(t => t.Inflate(gap - 1).Intersects(place))) return place.Position;
+            }
+        }
+
+        return new Point((Sheet.Width - size.Width) / 2, (Sheet.Height - size.Height) / 2);
+    }
+
     private static (double Offset, double? Line) Nearest(double[] edges, double[] lines) {
         var (offset, met) = (SnapReach, (double?) null);
         foreach (var edge in edges) {

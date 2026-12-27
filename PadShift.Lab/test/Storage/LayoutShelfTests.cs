@@ -60,6 +60,44 @@ public sealed class LayoutShelfTests : IDisposable {
         Assert.Single(_problems);
     }
 
+    [Fact]
+    public void OwnButtonsComeBackAsTheyWereOnEveryPage() {
+        var button = new OwnButton("user:button/abc", "padshift:copy", "Copy it", 120, ButtonShape.Tile);
+        var plain = new OwnButton("user:button/def", "user:action/gone");
+        var shelf = Open();
+        shelf.Keep(button with { Name = "Before" });
+        shelf.Keep(plain);
+        shelf.Keep(button);
+        shelf.Save(Layout.Classic, new Dictionary<string, Place> { [button.Id] = new(3, 4) });
+        shelf.Save(Layout.New, new Dictionary<string, Place> { [button.Id] = new(5, 6) });
+        var again = Open();
+        Assert.Equal([button, plain], again.Buttons);
+        Assert.Equal(new Place(5, 6), again.ChangesOf(Layout.New)[button.Id]);
+
+        again.Remove(button);
+        again.Save(Layout.New, new Dictionary<string, Place>());
+        Assert.Equal([plain], Open().Buttons);
+        Assert.DoesNotContain(button.Id, System.IO.File.ReadAllText(File));
+        Assert.Empty(_problems);
+    }
+
+    [Theory]
+    [InlineData("""{ "id": "padshift:block/controller", "action": "padshift:copy" }""")]
+    [InlineData("""{ "id": "user:button/a" }""")]
+    [InlineData("""{ "id": "user:button/a", "action": "padshift:copy", "color": 9999 }""")]
+    [InlineData("""{ "id": "user:button/a", "action": "padshift:copy", "shape": "later" }""")]
+    [InlineData("""{ "id": "user:button/a", "action": "a" }, { "id": "user:button/a", "action": "b" }""")]
+    [InlineData("null")]
+    public void AFileWithABrokenButtonIsKeptAsItIs(string buttons) {
+        var text = $$"""{ "version": 2, "layouts": {}, "buttons": [{{buttons}}] }""";
+        System.IO.File.WriteAllText(File, text);
+        var shelf = Open();
+        Assert.Empty(shelf.Buttons);
+        shelf.Save(Layout.Classic, new Dictionary<string, Place>());
+        Assert.Equal(text, System.IO.File.ReadAllText(File));
+        Assert.Single(_problems);
+    }
+
     private LayoutShelf Open() {
         return new LayoutShelf(_root, _problems);
     }

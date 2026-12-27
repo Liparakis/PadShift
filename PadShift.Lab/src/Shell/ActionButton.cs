@@ -181,10 +181,11 @@ internal sealed class ActionButton : Button {
     private void ShowState() {
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
-        _face.Opacity = IsFocused || IsChosen ? 1 : RestOpacity;
+        var isUsed = IsFocused || (!Focusable && IsPointerOver);
+        _face.Opacity = isUsed || IsChosen ? 1 : RestOpacity;
         _face.Background = IsLit
             ? _theme.Accent
-            : LightsUp ? !IsChosen ? _theme.Clear : IsFocused ? _theme.Accent : _theme.Ink
+            : LightsUp ? !IsChosen ? _theme.Clear : isUsed ? _theme.Accent : _theme.Ink
             : IsOpen || IsChosen
                 ? _theme.Open
                 // Focus shows the pointer everywhere else, but these never get it.
@@ -196,8 +197,8 @@ internal sealed class ActionButton : Button {
         if (_outline is not null) _outline.IsVisible = IsFocused && !HasOwnLight;
         TextElement.SetForeground(
             this, IsLit ? _theme.OnAccent :
-            !LightsUp || !(IsChosen || IsFocused) ? _theme.Ink :
-            !IsChosen ? _theme.Accent : IsFocused ? _theme.OnAccent : _theme.Paper
+            !LightsUp || !(IsChosen || isUsed) ? _theme.Ink :
+            !IsChosen ? _theme.Accent : isUsed ? _theme.OnAccent : _theme.Paper
         );
     }
 }

@@ -43,7 +43,7 @@ internal static class Pages {
     }
 
     /// <summary>An empty page with the tabs at the top, and at the bottom what the buttons do.</summary>
-    public static Canvas Build(AppWindow app, string here, params (PadControl Role, string Text)[] hints) {
+    public static Canvas Build(AppWindow app, string here, params IReadOnlyList<Hint> hints) {
         var sheet = new Canvas { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height };
         var tabs = new TabsWidget(app, here).Build();
         (tabs.Width, tabs.Height) = (TabsWidget.Size.Width, TabsWidget.Size.Height);
@@ -58,24 +58,30 @@ internal static class Pages {
         sheet.Children.Add(control);
     }
 
-    public static Panel BuildHints(AppWindow app, params (PadControl Role, string Text)[] hints) {
+    public static Panel BuildHints(AppWindow app, params IReadOnlyList<Hint> hints) {
         var row = new StackPanel {
             Orientation = Orientation.Horizontal, Spacing = 26, HorizontalAlignment = HorizontalAlignment.Right
         };
-        foreach (var (role, text) in hints) {
-            row.Children.Add(
-                new StackPanel {
-                    Orientation = Orientation.Horizontal, Spacing = 9,
-                    Children = {
-                        app.Glyph(role, 22),
-                        new TextBlock { Text = text, FontSize = 15, VerticalAlignment = VerticalAlignment.Center }
-                    }
+        foreach (var hint in hints) {
+            var face = new StackPanel {
+                Orientation = Orientation.Horizontal, Spacing = 9,
+                Children = {
+                    app.Glyph(hint.Role, 22),
+                    new TextBlock { Text = hint.Text, FontSize = 15, VerticalAlignment = VerticalAlignment.Center }
                 }
+            };
+            // Only for the pointer. The controller has the button itself.
+            row.Children.Add(
+                new ActionButton(
+                    "hint:" + hint.Role, ButtonLook.Quiet, app.Skin, face, hint.Press ?? (() => { }), hint.Text
+                ) { Focusable = false, IsHitTestVisible = hint.Press is not null, LightsUp = true, Padding = default }
             );
         }
 
-        return new Panel {
-            Width = DeskLayout.Sheet.Width - DeskLayout.Margin, IsHitTestVisible = false, Children = { row }
-        };
+        return new Panel { Width = DeskLayout.Sheet.Width - DeskLayout.Margin, Children = { row } };
     }
 }
+
+/// <summary>What a button of the controller does on a page.</summary>
+/// <param name="Press">Does the same for a click. Null when there is nothing to click.</param>
+internal sealed record Hint(PadControl Role, string Text, Action? Press = null);

@@ -18,6 +18,7 @@ internal sealed class SettingsList(AppWindow app) {
     public const string VoiceId = "voice";
     public const string VibrationId = "rumble";
     public const string AccentId = "accent";
+    public const string ButtonsId = "own_buttons";
     private readonly string[] _offOn = [Texts.Of("common.off"), Texts.Of("common.on")];
 
     /// <summary>The controller vibrated this strongly to show a choice.</summary>

@@ -262,9 +262,15 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
     private Panel BuildHints() {
         return IsCarrying
             ? Pages.BuildHints(
-                App, (PadControl.A, Texts.Of("stage.put_here")), (PadControl.B, Texts.Of("common.cancel"))
+                App, new Hint(PadControl.A, Texts.Of("stage.put_here")),
+                new Hint(PadControl.B, Texts.Of("common.cancel"), Cancel)
             )
-            : Pages.BuildHints(App, (PadControl.A, Texts.Of("stage.change")));
+            : Pages.BuildHints(App, new Hint(PadControl.A, Texts.Of("stage.change"), ChangeSelected));
+    }
+
+    private void ChangeSelected() {
+        if (FocusedId == ExtrasId) App.Open(new ExtrasDialog(App));
+        else if (PartOf(FocusedId) is { } part) Press(part);
     }
 
     // One however many there are, since nobody can know where they are on the controller.

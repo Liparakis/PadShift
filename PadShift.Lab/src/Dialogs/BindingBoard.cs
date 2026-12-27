@@ -138,7 +138,8 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     private Canvas BuildPage() {
         var page = Pages.Build(
-            App, Tab, (PadControl.A, Texts.Of("stage.change")), (PadControl.B, Texts.Of("stage.back"))
+            App, Tab, new Hint(PadControl.A, Texts.Of("stage.change"), () => Choose(Target)),
+            new Hint(PadControl.B, Texts.Of("stage.back"), Leave)
         );
         Pages.Place(page, BuildTargets(), Pages.Left, 88);
         var slot = SlotOf(Target);

@@ -71,6 +71,15 @@ While this window is in front and the pointer is on it, the controller moves its
 
 **Undo** takes back the last 50 changes made since PadShift started, including a deleted profile. Remapping always swaps two buttons, so no role is ever lost. The stop gesture stays on the real View and Menu buttons and cannot be remapped.
 
+### Your own buttons
+
+**Settings**, **Your buttons**, **New button**, or **New button** while you arrange. Choose what it does, then its shape, color, name and place. It can do everything a controller button can, also your own shortcuts, sequences and scripts.
+
+- Pressing one that acts on an app, such as Copy, first brings the app behind PadShift to the front. Volume and similar work at once.
+- They work without a controller too, except for several actions in a row, the wheels and the on-screen keyboard. None works while PadShift is paused.
+- A new button appears only on the page you made it on. On the other pages it waits in the bar while you arrange.
+- You can have up to 60. They are not part of a profile, so sharing a profile does not share them.
+
 ### Profiles for apps
 
 The four squares in the **Profiles** widget choose apps for the current profile. PadShift switches to it when one of them comes to the front.
@@ -138,7 +147,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `apps.json` | Which app uses which profile |
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |
-| `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Blocks and pages from a newer version are kept |
+| `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Also your own buttons. Blocks and pages from a newer version are kept |
 | `layout.v1.json` | The file from before there were several front pages, kept as a backup |
 | `actions.json`, `scripts` | Your own actions and their scripts |
 | `controllers.json` | Controllers you set up: name, drawing, extra buttons, and a hash that recognizes the device. The serial number itself is not saved |

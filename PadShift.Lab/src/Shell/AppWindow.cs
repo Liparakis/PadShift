@@ -205,7 +205,21 @@ internal sealed class AppWindow : Window {
     public void OpenTools() => _openTools();
 
     /// <summary>Lets the widgets be moved, resized, and hidden without a pointer.</summary>
-    public void Arrange() => _desk.StartArranging(_current);
+    /// <param name="block">The ID of the one to pick up right away.</param>
+    public void Arrange(string? block = null) => _desk.StartArranging(_current, block);
+
+    /// <summary>Where everything is on the front page.</summary>
+    public Desk Desk => _desk;
+
+    public void Keep(OwnButton button) {
+        _desk.Keep(button);
+        _current = _desk.Home;
+    }
+
+    public void Remove(OwnButton button) {
+        _desk.Remove(button);
+        _current = _desk.Home;
+    }
 
     public void Undo() {
         if (Library.Undo() is { } what) Toast(Texts.Of("app_window.undone", what));

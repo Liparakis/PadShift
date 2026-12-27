@@ -40,4 +40,16 @@ public class DeskLayoutTests {
         Assert.Equal((new Point(400, 200), 400.0, 300.0), DeskLayout.Snap(new Rect(404, 197, 200, 100), others));
         Assert.Equal((new Point(130, 130), null, null), DeskLayout.Snap(new Rect(130, 130, 203, 47), others));
     }
+
+    [Fact]
+    public void SomethingNewGoesWhereNothingIs() {
+        var size = new Size(220, 50);
+        var taken = new List<Rect>();
+        for (var i = 0; i < 6; i++) {
+            var place = new Rect(DeskLayout.FreePlace(size, taken), size);
+            Assert.DoesNotContain(taken, t => t.Intersects(place));
+            Assert.True(new Rect(DeskLayout.Sheet).Contains(place));
+            taken.Add(place);
+        }
+    }
 }

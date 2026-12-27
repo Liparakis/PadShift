@@ -13,8 +13,8 @@ using PadShift.Lab.Widgets;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>
-///     Every setting at once, as a name and what it is set to. The one that was chosen last can be changed below them,
-///     large, and the controller beside them shows it.
+///     Every setting at once, as a name and what it is set to. Pressing one changes it. Color and the values of the
+///     pointer have a slider below, and the controller beside them shows what was chosen.
 /// </summary>
 /// <remarks>
 ///     A slider is taken hold of before it moves, since left and right go between the columns. A pointer that passes over
@@ -29,7 +29,6 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private readonly StackPanel _detail = new() { Spacing = 14 };
     private readonly SettingsList _list = new(app);
     private readonly PadPreview _preview = new() { Width = PadWidth, ClipToBounds = false, IsHitTestVisible = false };
-    private readonly Dictionary<string, SegmentView> _segments = [];
     private readonly Dictionary<string, ValueSlider> _sliders = [];
     private AccentBar? _accent;
     private Dictionary<string, Entry> _entries = [];
@@ -86,8 +85,14 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         var page = Pages.Build(
             App, Pages.Settings,
             _isHeld
-                ? [(PadControl.DPad, Texts.Of("stage.adjust")), (PadControl.A, Texts.Of("common.done"))]
-                : [(PadControl.A, Texts.Of("stage.change")), (PadControl.B, Texts.Of("stage.back"))]
+                ? [
+                    new Hint(PadControl.DPad, Texts.Of("stage.adjust")),
+                    new Hint(PadControl.A, Texts.Of("common.done"), () => Hold(false))
+                ]
+                : [
+                    new Hint(PadControl.A, Texts.Of("stage.change"), () => Press(_entries[_shown])),
+                    new Hint(PadControl.B, Texts.Of("stage.back"), Back)
+                ]
         );
         page.Children.Insert(0, _preview);
         Canvas.SetLeft(_preview, PadLeft);
@@ -118,6 +123,10 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         };
         return [
             Choice(SettingsList.PageId), Choice(SettingsList.LookId), accent, Choice("glass"), Choice("animations"),
+            Link(
+                SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), $"{App.Desk.Buttons.Count}",
+                () => App.Open(new OwnButtonsDialog(App))
+            ),
             new Entry(
                 "arrange", Texts.Of("settings.rearrange_the_front_page"), "", null, () => {
                     App.CloseDialog();
@@ -188,21 +197,16 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private Entry Choice(string id) {
         var setting = _list.All.Single(s => s.Id == id);
         return new Entry(
-            id, setting.Name, setting.Choices[setting.Used], () => BuildSegments(setting),
+            id, setting.Name, setting.Choices[setting.Used], null,
             () => setting.Use((setting.Used + 1) % setting.Choices.Length)
         ) { About = _list.AboutOf(id) };
     }
 
     private Entry BuildAbility(Abilities ability) {
         var (name, isOn) = (AbilityTexts.NameOf(ability), App.Library.Current.Abilities.HasFlag(ability));
-        var setting = new Setting(
-            "ability:" + ability, name, [Texts.Of("common.off"), Texts.Of("common.on")], isOn ? 1 : 0, to => {
-                if (to == 1 != isOn) App.Library.Change(name, p => p with { Abilities = p.Abilities ^ ability });
-            }
-        );
         return new Entry(
-            setting.Id, name, setting.Choices[setting.Used], () => BuildSegments(setting),
-            () => setting.Use(1 - setting.Used)
+            "ability:" + ability, name, Texts.Of(isOn ? "common.on" : "common.off"), null,
+            () => App.Library.Change(name, p => p with { Abilities = p.Abilities ^ ability })
         ) { About = AbilityTexts.Describe(ability) };
     }
 
@@ -233,17 +237,6 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         _accent ??= new AccentBar(Theme, _list.UseAccent) { Width = 440 };
         _accent.Show(Theme, App.PrefersStillness);
         return _accent;
-    }
-
-    private SegmentView BuildSegments(Setting setting) {
-        if (!_segments.TryGetValue(setting.Id, out var view))
-            // It is kept, but what a choice does belongs to the latest settings.
-            _segments[setting.Id] = view = new SegmentView(
-                setting.Choices, setting.Used,
-                i => (_list.All.FirstOrDefault(s => s.Id == setting.Id) ?? setting).Use(i)
-            );
-        view.Show(setting.Used, Theme, App.PrefersStillness);
-        return view;
     }
 
     private StackPanel BuildPauseWays() {
@@ -291,9 +284,13 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private void ShowDetail() {
         var entry = _entries[_shown];
         _detail.Children.Clear();
-        var name = Heading(entry.Name, 32);
-        name.Foreground = Theme.Ink;
-        _detail.Children.Add(name);
+        // Everything else changes in its row, so there is nothing to show large.
+        if (entry.Step is not null) {
+            var name = Heading(entry.Name, 32);
+            name.Foreground = Theme.Ink;
+            _detail.Children.Add(name);
+        }
+
         var row = Row(18);
         if (entry.Control?.Invoke() is { } control) {
             (control.Parent as Decorator)?.Child = null;

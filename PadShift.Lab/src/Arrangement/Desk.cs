@@ -8,8 +8,10 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.VisualTree;
 using PadShift.Core.Session;
+using PadShift.Lab.Dialogs;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Arrangement;
 
@@ -66,9 +68,38 @@ internal sealed class Desk {
             Save(() => _shelf.Save(_shelf.Current, _shelf.ChangesOf(layout)));
         }
 
-        Pieces = layout.Build(Block.All, b => b.Create(_app));
+        Pieces = layout.Build([.. Block.All, .. Buttons.Select(OwnButtonWidget.BlockOf)], b => b.Create(_app));
         Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
         _layout = new DeskLayout(_shelf.ChangesOf(layout));
+    }
+
+    /// <summary>The buttons the user made, also those that are not on this page.</summary>
+    public IReadOnlyList<OwnButton> Buttons => _shelf.Buttons;
+
+    /// <summary>Adds a button where there is room, or changes the one with its ID.</summary>
+    public void Keep(OwnButton button) {
+        var old = Pieces.FirstOrDefault(p => p.Id == button.Id);
+        _shelf.Keep(button);
+        Use(Layout);
+        var piece = Pieces.First(p => p.Id == button.Id);
+        if (old is null) {
+            var at = DeskLayout.FreePlace(
+                piece.Size, [.. Shown.Where(p => p.Block.Kind != BlockKind.Home).Select(_layout.BoundsOf)]
+            );
+            _layout.Put(piece, new Place(at.X, at.Y));
+        } else if (old.Size != piece.Size) {
+            // Another shape grows upwards, since most buttons stand at the bottom.
+            var place = _layout.Of(piece);
+            _layout.Put(piece, place with { Y = place.Y + (old.Size.Height - piece.Size.Height) * place.Scale });
+        }
+
+        Save();
+    }
+
+    public void Remove(OwnButton button) {
+        _shelf.Remove(button);
+        Use(Layout);
+        Save();
     }
 
     public Rect BoundsOf(Screen screen) {
@@ -123,9 +154,13 @@ internal sealed class Desk {
         }
     }
 
-    public void StartArranging(Screen current) {
+    /// <param name="block">The ID of the one to pick up right away.</param>
+    public void StartArranging(Screen current, string? block = null) {
         IsArranging = true;
-        var first = Shown.FirstOrDefault(p => p.Screen == current && p.Block.CanHide) ?? Shown.FirstOrDefault(p => p.Block.CanHide);
+        var held = Shown.FirstOrDefault(p => p.Id == block);
+        if (held is not null) _held = (held, _layout.Of(held));
+        var first = held ?? Shown.FirstOrDefault(p => p.Screen == current && p.Block.CanHide) ??
+            Shown.FirstOrDefault(p => p.Block.CanHide);
         _app.Draw(first is null ? DoneId : CoverPrefix + first.Id);
     }
 
@@ -250,28 +285,50 @@ internal sealed class Desk {
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch
         };
-        var hide = _hides[piece] = new ActionButton(
-            HidePrefix + piece.Id, ButtonLook.Label, _app.Skin, new IconView(Icons.Close, 15, 2.4),
-            () => Hide(piece), Texts.Of("desk.hide", piece.Screen.Title)
-        ) {
-            Focusable = false, IsVisible = false, Width = 32, Height = 32, Margin = new Thickness(12),
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top
+        var isLow = piece.Size.Height < 60;
+        var tools = new StackPanel {
+            Orientation = Orientation.Horizontal, Spacing = 6, IsVisible = false, Margin = new Thickness(isLow ? 8 : 12),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = isLow ? VerticalAlignment.Center : VerticalAlignment.Top
         };
-        ToolTip.SetTip(hide, Texts.Of("desk.hide_2"));
-        return new Panel { Margin = piece.Block.Inset, Children = { cover, hide } };
+        _hides[piece] = tools;
+        // The controller finds the same under Settings.
+        if (Buttons.FirstOrDefault(b => b.Id == piece.Id) is { } button)
+            tools.Children.Add(Tool("change:", Icons.Tune, () => Edit(button), Texts.Of("own_button.change")));
+        tools.Children.Add(Tool(HidePrefix, Icons.Close, () => Hide(piece), Texts.Of("desk.hide_2")));
+        return new Panel { Margin = piece.Block.Inset, Children = { cover, tools } };
+
+        ActionButton Tool(string prefix, string icon, Action press, string tip) {
+            var size = isLow ? 26 : 32;
+            var tool = new ActionButton(
+                prefix + piece.Id, ButtonLook.Label, _app.Skin, new IconView(icon, size - 16, 2.4), press,
+                $"{tip}: {piece.Screen.Title}"
+            ) { Focusable = false, Width = size, Height = size };
+            ToolTip.SetTip(tool, tip);
+            return tool;
+        }
+    }
+
+    private void Edit(OwnButton? button) {
+        Finish();
+        _app.Open(new OwnButtonDialog(_app, button));
     }
 
     /// <summary>Hidden widgets to bring back, and the way out. Takes the place of the tools.</summary>
     private Panel BuildBar() {
         var row = new StackPanel
             { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        row.Children.Add(
+            Press(
+                "new-button", WithPlus(Texts.Of("own_button.new")), () => Edit(null), Texts.Of("own_button.new")
+            )
+        );
         foreach (var piece in Pieces.Where(p => _layout.Of(p).IsHidden)) {
-            var content = new StackPanel {
-                Orientation = Orientation.Horizontal, Spacing = 7,
-                Children = { new IconView(Icons.Add, 13, 2.6), new TextBlock { Text = piece.Screen.Title } }
-            };
             row.Children.Add(
-                Press(ShowPrefix + piece.Id, content, () => Show(piece), Texts.Of("desk.show", piece.Screen.Title))
+                Press(
+                    ShowPrefix + piece.Id, WithPlus(piece.Screen.Title), () => Show(piece),
+                    Texts.Of("desk.show", piece.Screen.Title)
+                )
             );
         }
 
@@ -281,6 +338,13 @@ internal sealed class Desk {
         return new Panel {
             Width = DeskLayout.Sheet.Width - DeskLayout.Margin, Margin = new Thickness(0, 14, 0, 0), Children = { row }
         };
+
+        static StackPanel WithPlus(string name) {
+            return new StackPanel {
+                Orientation = Orientation.Horizontal, Spacing = 7,
+                Children = { new IconView(Icons.Add, 13, 2.6), new TextBlock { Text = name } }
+            };
+        }
 
         ActionButton Press(string id, object content, Action press, string label) {
             return new ActionButton(id, ButtonLook.Action, _app.Skin, content, press, label) { FontSize = 16 };

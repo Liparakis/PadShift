@@ -89,6 +89,12 @@ internal sealed class SettingsDialog(AppWindow app, string start = SettingsList.
 
         list.Children.Add(
             BuildLink(
+                SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), () => App.Open(new OwnButtonsDialog(App)),
+                $"{App.Desk.Buttons.Count}"
+            )
+        );
+        list.Children.Add(
+            BuildLink(
                 "arrange", Texts.Of("settings.rearrange_the_front_page"), () => {
                     App.CloseDialog();
                     App.Arrange();

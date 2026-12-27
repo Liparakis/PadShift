@@ -1,10 +1,12 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using PadShift.Lab.Arrangement;
 
 namespace PadShift.Lab.Storage;
 
 /// <summary>
-///     What the user changed about each front page, and which one is in use, in <c>layout.json</c>. UI thread only.
+///     What the user changed about each front page, which one is in use, and the buttons the user made, in
+///     <c>layout.json</c>. UI thread only.
 /// </summary>
 /// <remarks>
 ///     Layouts and blocks that this version does not know are kept. Version 1 held one page without a name, which is
@@ -13,10 +15,14 @@ namespace PadShift.Lab.Storage;
 /// </remarks>
 internal sealed class LayoutShelf {
     private const int Version = 2;
-    private static readonly JsonSerializerOptions Readable = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private static readonly JsonSerializerOptions Readable = new(JsonSerializerDefaults.Web) {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, false) }
+    };
 
     private readonly string _path;
     private readonly bool _canSave = true;
+    private readonly List<OwnButton> _buttons = [];
     private readonly Dictionary<string, PageEntry> _pages = [];
     private string _used = Layout.Classic.Id;
     private bool _isOld;
@@ -36,12 +42,20 @@ internal sealed class LayoutShelf {
                     foreach (var (id, page) in layouts)
                         _pages[id] = page ?? throw new JsonException($"The layout {id} is empty.");
                     _used = file.Used ?? _used;
+                    if (file.Buttons is { } buttons) {
+                        if (buttons.Count > OwnButton.Most || buttons.Any(b => b?.IsValid() != true) ||
+                            buttons.DistinctBy(b => b.Id).Count() < buttons.Count)
+                            throw new JsonException("A button is not valid.");
+                        _buttons.AddRange(buttons);
+                    }
+
                     break;
                 default:
                     throw new JsonException("The version is unknown.");
             }
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
             _canSave = false;
+            _pages.Clear();
             problems.Add($"layout.json was not used and is kept as it is: {e.Message}");
         }
 
@@ -51,6 +65,22 @@ internal sealed class LayoutShelf {
 
     /// <summary>The page in use. Classic when this version does not have the one that was chosen.</summary>
     public Layout Current => Layout.All.FirstOrDefault(l => l.Id == _used) ?? Layout.Classic;
+
+    /// <summary>The buttons the user made. Every page can show them.</summary>
+    public IReadOnlyList<OwnButton> Buttons => _buttons;
+
+    /// <summary>Adds a button, or replaces the one with its ID. Written with the next <see cref="Save" />.</summary>
+    public void Keep(OwnButton button) {
+        var at = _buttons.FindIndex(b => b.Id == button.Id);
+        if (at < 0) _buttons.Add(button);
+        else _buttons[at] = button;
+    }
+
+    /// <summary>Forgets a button and its place on every page. Written with the next <see cref="Save" />.</summary>
+    public void Remove(OwnButton button) {
+        _buttons.RemoveAll(b => b.Id == button.Id);
+        foreach (var page in _pages.Values) page.Pieces?.Remove(button.Id);
+    }
 
     /// <summary>The places that the user gave to blocks on a page, by the ID of the block.</summary>
     public IReadOnlyDictionary<string, Place> ChangesOf(Layout layout) {
@@ -63,12 +93,14 @@ internal sealed class LayoutShelf {
     }
 
     public void Save(Layout layout, IReadOnlyDictionary<string, Place> changes) {
+        _pages[layout.Id] = new PageEntry(new Dictionary<string, Place>(changes));
         // A file that could not be read is kept as it is. That was reported when it was read.
         if (!_canSave) return;
-        _pages[layout.Id] = new PageEntry(new Dictionary<string, Place>(changes));
         if (_isOld) File.Copy(_path, Path.ChangeExtension(_path, ".v1.json"), true);
         _isOld = false;
-        LabFolder.WriteSafely(_path, JsonSerializer.Serialize(new LayoutsFile(Version, _used, _pages), Readable));
+        LabFolder.WriteSafely(
+            _path, JsonSerializer.Serialize(new LayoutsFile(Version, _used, _pages, _buttons), Readable)
+        );
     }
 
     /// <param name="Pieces">Where a block is, by its ID. Only those that the user changed.</param>
@@ -79,9 +111,8 @@ internal sealed class LayoutShelf {
         int Version,
         string? Used = null,
         Dictionary<string, PageEntry>? Layouts = null,
-        [property: System.Text.Json.Serialization.JsonIgnore(
-            Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
-        )]
+        List<OwnButton>? Buttons = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         Dictionary<string, Place>? Pieces = null
     );
 }
