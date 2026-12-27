@@ -2,23 +2,24 @@ using System.Runtime.InteropServices;
 
 namespace PadShift.Platform.Windows.Voice.Listening;
 
-/// <summary>The default microphone of Windows, which also converts the sound. https://learn.microsoft.com/windows/win32/multimedia/waveform-audio</summary>
+/// <summary>A microphone of Windows, which also converts the sound. https://learn.microsoft.com/windows/win32/multimedia/waveform-audio</summary>
 /// <remarks>One thread only. What was recorded is cleared from its memory when it is taken and when it closes.</remarks>
 internal sealed unsafe class WaveMicrophone : IMicrophone {
     private const int Buffers = 20, BufferBytes = VoiceSession.PartSamples * 2;
-    private const uint DefaultDevice = uint.MaxValue, Done = 1;
+    private const uint DefaultDevice = uint.MaxValue, Done = 1, AskId = 0x811, AskIdSize = 0x812;
     private readonly nint _device;
     private readonly Header*[] _headers = new Header*[Buffers];
     private int _next;
     private bool _isStopped, _isClosed;
 
-    /// <exception cref="InvalidOperationException">There is no microphone, or Windows does not allow it.</exception>
-    public WaveMicrophone() {
+    /// <param name="endpoint">What Windows calls it for good, or null for the default one.</param>
+    /// <exception cref="InvalidOperationException">That microphone is not there, or Windows does not allow it.</exception>
+    public WaveMicrophone(string? endpoint) {
         var format = new Format {
             Tag = 1, Channels = 1, Rate = VoiceSession.Rate, BytesPerSecond = VoiceSession.Rate * 2, Align = 2,
             Bits = 16
         };
-        if (waveInOpen(out _device, DefaultDevice, format, 0, 0, 0) != 0)
+        if (waveInOpen(out _device, endpoint is null ? DefaultDevice : Find(endpoint), format, 0, 0, 0) != 0)
             throw new InvalidOperationException("The microphone cannot be opened.");
         for (var i = 0; i < Buffers; i++) {
             var header = _headers[i] = (Header*) NativeMemory.AllocZeroed((nuint) sizeof(Header));
@@ -66,6 +67,22 @@ internal sealed unsafe class WaveMicrophone : IMicrophone {
         waveInClose(_device);
     }
 
+    // Numbers change with every microphone that comes or goes, so it is looked up each time.
+    // https://learn.microsoft.com/windows/win32/coreaudio/device-roles-for-legacy-windows-multimedia-applications
+    private static uint Find(string endpoint) {
+        for (uint i = 0; i < waveInGetNumDevs(); i++) {
+            uint bytes = 0;
+            if (waveInMessage((nint) i, AskIdSize, (nint) (&bytes), 0) != 0) continue;
+            var id = new char[bytes / sizeof(char)];
+            fixed (char* start = id)
+                if (waveInMessage((nint) i, AskId, (nint) start, (nint) bytes) != 0)
+                    continue;
+            if (new string(id).TrimEnd('\0') == endpoint) return i;
+        }
+
+        throw new InvalidOperationException("The chosen microphone is not connected.");
+    }
+
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct Format {
         public ushort Tag, Channels;
@@ -81,6 +98,12 @@ internal sealed unsafe class WaveMicrophone : IMicrophone {
         public uint Flags, Loops;
         public nint Next, Reserved;
     }
+
+    [DllImport("winmm")]
+    private static extern uint waveInGetNumDevs();
+
+    [DllImport("winmm")]
+    private static extern int waveInMessage(nint device, uint message, nint first, nint second);
 
     [DllImport("winmm")]
     private static extern int waveInOpen(

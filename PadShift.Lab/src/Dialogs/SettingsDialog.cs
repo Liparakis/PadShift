@@ -132,6 +132,8 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         );
         list.Children.Add(BuildLink("tools", Texts.Of("settings.every_value"), App.OpenTools));
 
+        // Ends in the middle of a row, which says that there is more.
+        var rows = Scroll(list, 488);
         var side = Column(26, _preview, _about);
         side.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(side, 1);
@@ -139,7 +141,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         return Column(
             14, new Border { Padding = new Thickness(16, 0), Child = Heading(Title, 30) },
             new Grid {
-                ColumnDefinitions = new ColumnDefinitions("560,*"), ColumnSpacing = 44, Children = { list, side }
+                ColumnDefinitions = new ColumnDefinitions("560,*"), ColumnSpacing = 44, Children = { rows, side }
             }
         );
     }

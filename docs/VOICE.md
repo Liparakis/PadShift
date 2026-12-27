@@ -38,6 +38,7 @@ They go through two anonymous pipes that the process inherits, which no other pr
 
 - PadShift decides when to listen. Letting go of the button sends Finish. Pausing, a lost controller and a full-screen game send Cancel.
 - The voice process turns the microphone off by itself after 60 seconds, and ends when PadShift does.
+- The user chooses the microphone in Settings, Voice. PadShift writes what Windows calls it to `microphone.txt` beside the model, and the voice process reads that each time it starts to listen. Without a choice it is the default of Windows. A chosen one that is not connected is an error with its own message, never replaced by another silently. The microphone of a DualSense is only there with a cable, since Windows does not get it over Bluetooth.
 - PadShift ends a process that does not answer within 30 seconds. The next press starts a new one.
 - The process and its model start with the first press and end after 10 minutes without use, or after 1 when it uses the graphics card, whose memory games need. Five seconds after a sentence it rests: Windows gets nearly all of its physical memory back.
 - `OutsideRequests` in Core tells whether the buttons that started an action are still held. Core does not know what for.

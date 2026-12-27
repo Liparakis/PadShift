@@ -1,4 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
+using Avalonia.Input;
+using Avalonia.Layout;
 using Avalonia.Media;
 using PadShift.Lab.Overlay;
 
@@ -11,6 +14,18 @@ internal static class WindowLook {
         var wallpaper = body.Children.OfType<WallpaperView>().Single();
         (wallpaper.IsVisible, wallpaper.Veil) = (theme.IsGlass, theme.Veil);
         OverlayPalette.Use(AccentColor.Of(theme.AccentHue, isDark: true), theme.IsGlass);
+    }
+
+    /// <summary>Two strips along the top that nobody sees, to move and to resize the window with.</summary>
+    public static Control[] Handles(double titleBarHeight) => [
+        Handle(titleBarHeight, WindowDecorationsElementRole.TitleBar), Handle(5, WindowDecorationsElementRole.ResizeN)
+    ];
+
+    private static Border Handle(double height, WindowDecorationsElementRole role) {
+        var handle = new Border
+            { Height = height, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
+        WindowDecorationProperties.SetElementRole(handle, role);
+        return handle;
     }
 
     /// <summary>What lies behind an open screen is blurred, so the screen can be glass.</summary>

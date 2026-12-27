@@ -41,7 +41,8 @@ internal static class Program {
         reader.Start();
         try {
             using var session = new VoiceSession(
-                () => new WaveMicrophone(), () => new ParakeetEngine(models), e => VoiceWire.Write(events, e)
+                () => new WaveMicrophone(MicrophoneChoice.Read(models)), () => new ParakeetEngine(models),
+                e => VoiceWire.Write(events, e)
             );
             // Its memory is what games need, so that is given back soon.
             var unused = ParakeetEngine.UsesGraphicsCard(models) ? UnusedOnGraphicsCard : Unused;

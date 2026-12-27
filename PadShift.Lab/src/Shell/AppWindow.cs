@@ -107,16 +107,10 @@ internal sealed class AppWindow : Window {
             Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height,
             Children = { _desk.Sheet, _desk.Drag, _stage, _toast }
         };
-        var handle = new Border
-            { Height = TitleBarHeight, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
-        WindowDecorationProperties.SetElementRole(handle, WindowDecorationsElementRole.TitleBar);
-        var edge = new Border
-            { Height = 5, VerticalAlignment = VerticalAlignment.Top, Background = Brushes.Transparent };
-        WindowDecorationProperties.SetElementRole(edge, WindowDecorationsElementRole.ResizeN);
         _mist = new Mist(problems);
         _body.Children.AddRange(
             [
-                new WallpaperView(this), _mist, handle, edge,
+                new WallpaperView(this), _mist, .. WindowLook.Handles(TitleBarHeight),
                 new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer,
                 _light
             ]
@@ -133,6 +127,7 @@ internal sealed class AppWindow : Window {
         AddHandler(TextInputEvent, OnTyped, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel);
         AddHandler(GotFocusEvent, OnFocused);
+        AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         Activated += (_, _) => session.IsAppInFront = true;
         Deactivated += (_, _) => {
             session.IsAppInFront = false;
@@ -372,10 +367,10 @@ internal sealed class AppWindow : Window {
             return;
         }
 
-        var boxes = buttons.ConvertAll(b =>
-            b.TransformToVisual(this) is { } place ? new Rect(b.Bounds.Size).TransformToAABB(place) : default
-        );
-        if (FocusNavigator.Next(boxes, from, right, down) is { } next) Focus(buttons[next].Id);
+        if (FocusNavigator.Next(buttons, this, from, right, down) is not { } next) return;
+        Focus(next.Id);
+        // In a long list the one after it shows too.
+        next.BringIntoView(new Rect(next.Bounds.Size).Inflate(new Thickness(0, 26)));
     }
 
     private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false) {
@@ -423,6 +418,17 @@ internal sealed class AppWindow : Window {
             (e.Source as Visual)?.FindAncestorOfType<ActionButton>(true) is
             { IsFocused: false, IsEffectivelyEnabled: true } button &&
             (button.Focusable || button.StandsFor is not null)) Focus(button.StandsFor ?? button.Id);
+    }
+
+    // A list that scrolled has another row below the pointer.
+    private void OnWheel(object? sender, PointerWheelEventArgs e) {
+        if ((e.Source as Visual)?.FindAncestorOfType<ScrollViewer>(true) is not { } list) return;
+        var at = e.GetPosition(this);
+        Dispatcher.UIThread.Post(() => {
+                UpdateLayout();
+                if (FocusNavigator.At(at, this, list) is { IsFocused: false, Focusable: true } row) Focus(row.Id);
+            }
+        );
     }
 
     private void OnKeyPressed(object? sender, KeyEventArgs e) {

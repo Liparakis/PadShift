@@ -44,6 +44,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
 
         app.Voice = host.Voice;
         host.Voice.Models.Changed += () => Dispatcher.UIThread.Post(app.Draw);
+        host.Voice.Microphones.Changed += () => Dispatcher.UIThread.Post(app.Draw);
         host.Voice.Control.Changed += () => Dispatcher.UIThread.Post(() => {
                 state.Standing = host.Voice.Control.Standing;
                 overlay.RequestRefresh();

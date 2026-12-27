@@ -14,6 +14,9 @@ internal abstract class Screen(AppWindow app) {
     // Kept between builds, so a knob slides instead of jumping.
     private readonly Dictionary<string, SwitchView> _switches = [];
 
+    // Kept too, so a list stays where it is when something in it changes.
+    private readonly ScrollViewer _scroll = new();
+
     protected AppWindow App { get; } = app;
     protected Theme Theme => App.Skin;
 
@@ -91,6 +94,24 @@ internal abstract class Screen(AppWindow app) {
 
         return new ActionButton(id, ButtonLook.Item, Theme, row, press, label)
             { IsChosen = isChosen, IsFilled = isFilled };
+    }
+
+    /// <summary>What is too long for the window. One for each screen.</summary>
+    protected ScrollViewer Scroll(Control content, double height) {
+        (_scroll.Parent as Panel)?.Children.Remove(_scroll);
+        // The bar lies beside the content, not over it.
+        const double bar = 20;
+        var place = _scroll.Offset;
+        content.Margin = new Thickness(0, 0, bar, 0);
+        (_scroll.Content, _scroll.MaxHeight, _scroll.Margin) = (content, height, new Thickness(0, 0, -bar, 0));
+        // New content starts at the top, and how long it is shows only after the layout.
+        _scroll.LayoutUpdated += Return;
+        return _scroll;
+
+        void Return(object? sender, EventArgs e) {
+            _scroll.LayoutUpdated -= Return;
+            _scroll.Offset = place;
+        }
     }
 
     /// <summary>A list row that turns something on or off.</summary>

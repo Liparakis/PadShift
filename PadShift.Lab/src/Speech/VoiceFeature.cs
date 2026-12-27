@@ -17,6 +17,7 @@ internal sealed class VoiceFeature : IDisposable {
     /// <param name="models">Owned from here on.</param>
     public VoiceFeature(LabSession session, IDesktop desktop, UserActions actions, VoiceModels models) {
         Models = models;
+        Microphones = new VoiceMicrophones(models.Folder);
         _process = new VoiceProcess(Models.Program, Models.Folder);
         Control = new VoiceControl(
             session, desktop, _process.Send, WhyNot, () => actions.All, () => MonotonicClock.Now
@@ -31,6 +32,7 @@ internal sealed class VoiceFeature : IDisposable {
 
     public VoiceControl Control { get; }
     public VoiceModels Models { get; }
+    public VoiceMicrophones Microphones { get; }
     public bool IsInstalled => Models.Program is not null;
 
     /// <summary>Input thread only.</summary>
