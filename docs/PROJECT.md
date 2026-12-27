@@ -164,5 +164,5 @@ Look: the overlay follows `design/overlay.html`, in black, white, and gray only,
 - Which summon gesture is free? Steam and Game Bar both use the Guide button.
 - Which controllers does the owner have for testing?
 - What does an always-ready overlay cost beside a running game?
-- What license and dependencies does the Silksong voice mod have?
+- Which speech engine? See `VOICE.md`. The owner wrote all of the Silksong voice mod and allows its use here.
 - Is the PadShift name available as a trademark and on Steam? Not checked.
