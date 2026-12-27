@@ -18,7 +18,7 @@ internal sealed class LayoutShelf {
     private readonly string _path;
     private readonly bool _canSave = true;
     private readonly Dictionary<string, PageEntry> _pages = [];
-    private readonly string _used = Layout.Classic.Id;
+    private string _used = Layout.Classic.Id;
     private bool _isOld;
 
     public LayoutShelf(string root, List<string> problems) {
@@ -55,6 +55,11 @@ internal sealed class LayoutShelf {
     /// <summary>The places that the user gave to blocks on a page, by the ID of the block.</summary>
     public IReadOnlyDictionary<string, Place> ChangesOf(Layout layout) {
         return _pages.TryGetValue(layout.Id, out var page) ? page.Pieces ?? [] : [];
+    }
+
+    /// <summary>Chooses a page. It is written with the next <see cref="Save" />.</summary>
+    public void Use(Layout layout) {
+        _used = layout.Id;
     }
 
     public void Save(Layout layout, IReadOnlyDictionary<string, Place> changes) {

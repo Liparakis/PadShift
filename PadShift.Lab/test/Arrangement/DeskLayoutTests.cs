@@ -9,7 +9,7 @@ public class DeskLayoutTests {
 
     private static Piece Make(string id, bool canHide) {
         return new Piece(
-            new Block(id, _ => null!, new Size(200, 100), CanHide: canHide), null!, new Place(40, 40)
+            new Block(id, _ => null!, new Size(200, 100), Kind: canHide ? BlockKind.Widget : BlockKind.Menu), null!, new Place(40, 40)
         );
     }
 

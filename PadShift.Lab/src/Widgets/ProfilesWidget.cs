@@ -10,8 +10,8 @@ using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Widgets;
 
-/// <summary>The profiles of the shown controller type.</summary>
-internal sealed class ProfilesWidget(AppWindow app) : Screen(app) {
+/// <summary>The profiles of the shown controller type. A block on the page, or a screen of its own.</summary>
+internal sealed class ProfilesWidget(AppWindow app, double listHeight = 108) : Screen(app) {
     private const string Prefix = "profile:";
 
     public override string Title => Texts.Of("profiles.profiles");
@@ -53,7 +53,7 @@ internal sealed class ProfilesWidget(AppWindow app) : Screen(app) {
         title.VerticalAlignment = VerticalAlignment.Center;
         return Column(
             4, new Grid { Children = { title, tools } },
-            new ScrollViewer { Content = list, Height = 108, Margin = new Thickness(-12, 0, -10, 0) }
+            new ScrollViewer { Content = list, Height = listHeight, Margin = new Thickness(-12, 0, -10, 0) }
         );
     }
 

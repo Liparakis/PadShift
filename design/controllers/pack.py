@@ -1,5 +1,6 @@
-"""Packs the renders for the app and prints the table for ControllerArt.cs. Run: python pack.py <render folder> <app folder> <id ...>"""
-import json, sys
+"""Packs the renders for the app and prints the table for ControllerArt.cs. Run: python pack.py <render folder> <app folder> <id ...>
+With PAD_TONES=lit it packs only those pictures, in any size, and takes the boxes from ControllerArt.cs, since the shapes are the same."""
+import json, os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
@@ -40,6 +41,28 @@ def settle(parts, boxes):
         boxes[name] = [(left + right) / 2, y, right - left + 3, 2 * max(bottom - y, y - top) + 3]
 
 
+def split(layers, boxes):
+    """Buttons that PadShift does not use never move, so they become part of the body."""
+    fixed = np.array(layers["parts"]); moving = np.zeros(fixed.shape[:2], bool)
+    k = fixed.shape[1] / 620
+    for name in ORDER:
+        x, y, w, h = boxes[name]
+        box = [round(v * k) for v in (y - h / 2 + HEADROOM, y + h / 2 + HEADROOM, x - w / 2, x + w / 2)]
+        if "Bumper" not in name and "Trigger" not in name: moving[max(box[0], 0):box[1], box[2]:box[3]] = True
+    rest = fixed.copy(); rest[~moving] = 0; fixed[moving] = 0
+    layers["body"].alpha_composite(Image.fromarray(fixed)); layers["parts"] = Image.fromarray(rest)
+
+
+def pack_lit(job):
+    renders, app, id = job
+    from outline import IDS as NAMES, boxes_of
+    boxes = next(boxes_of()[name] for name in NAMES if NAMES[name] == id)
+    layers = {n: Image.open(f"{renders}/{id}-lit-{n}.png").convert("RGBA") for n in ("triggers", "bumpers", "body", "parts")}
+    split(layers, dict(zip(ORDER, list(boxes.values())[1:])))
+    for n, image in layers.items(): image.save(f"{app}/{id}-lit-{n}.webp", quality=90, method=6)
+    return f"{id} lit"
+
+
 def pack(job):
     renders, app, id = job
     boxes = json.load(open(f"{renders}/{id}.json"))
@@ -49,14 +72,7 @@ def pack(job):
         if tone == "dark":
             shoulders(layers, boxes)
             settle(layers["parts"], boxes)
-        # Buttons that PadShift does not use never move, so they become part of the body.
-        fixed = np.array(layers["parts"]); moving = np.zeros(fixed.shape[:2], bool)
-        for name in ORDER:
-            x, y, w, h = boxes[name]
-            box = [round(v * 2) for v in (y - h / 2 + HEADROOM, y + h / 2 + HEADROOM, x - w / 2, x + w / 2)]
-            if "Bumper" not in name and "Trigger" not in name: moving[max(box[0], 0):box[1], box[2]:box[3]] = True
-        rest = fixed.copy(); rest[~moving] = 0; fixed[moving] = 0
-        layers["body"].alpha_composite(Image.fromarray(fixed)); layers["parts"] = Image.fromarray(rest)
+        split(layers, boxes)
         for n, image in layers.items(): image.save(f"{app}/{id}-{tone}-{n}.webp", quality=90, method=6)
     cells = ", ".join("At({:g}, {:g}, {:g}, {:g})".format(*(round(v, 1) for v in boxes[n])) for n in ["Face"] + ORDER)
     return f"{id}: [{cells}]"
@@ -64,4 +80,4 @@ def pack(job):
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
-        for line in pool.map(pack, [(*sys.argv[1:3], id) for id in IDS]): print(line)
+        for line in pool.map(pack_lit if os.environ.get("PAD_TONES") == "lit" else pack, [(*sys.argv[1:3], id) for id in IDS]): print(line)

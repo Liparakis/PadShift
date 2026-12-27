@@ -21,7 +21,7 @@ internal sealed class Mist : Image {
     private Color? _ink;
 
     public Mist(List<string> problems) {
-        (_problems, Stretch, IsHitTestVisible) = (problems, Stretch.Fill, false);
+        (_problems, Stretch, IsHitTestVisible, Opacity) = (problems, Stretch.Fill, false, 0.55);
     }
 
     /// <summary>Works it out in the background and then shows it.</summary>

@@ -136,7 +136,8 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `apps.json` | Which app uses which profile |
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |
-| `layout.json` | Where you put the widgets, their size, and which are hidden |
+| `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Blocks and pages from a newer version are kept |
+| `layout.v1.json` | The file from before there were several front pages, kept as a backup |
 | `actions.json`, `scripts` | Your own actions and their scripts |
 | `controllers.json` | Controllers you set up: name, drawing, extra buttons, and a hash that recognizes the device. The serial number itself is not saved |
 | `*.unreadable` | A profile PadShift could not read. It is kept, not deleted |

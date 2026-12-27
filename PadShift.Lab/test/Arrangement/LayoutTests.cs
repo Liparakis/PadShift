@@ -19,9 +19,9 @@ public class LayoutTests {
         Assert.Equal(Block.All.Count, Block.All.Select(b => b.Id).Distinct().Count());
         foreach (var layout in Layout.All) {
             Assert.All(layout.Places, p => Assert.Contains(Block.All, b => b.Id == p.Block));
-            // What the page cannot do without is on every page.
-            Assert.All(Block.All.Where(b => !b.CanHide), b => Assert.Contains(layout.Places, p => p.Block == b.Id));
-            Assert.Contains(layout.Places, p => p.Block == Block.Controller);
+            var kinds = layout.Places.Select(p => Block.All.Single(b => b.Id == p.Block).Kind).ToList();
+            Assert.Single(kinds, BlockKind.Home);
+            Assert.Single(kinds, BlockKind.Menu);
         }
     }
 }

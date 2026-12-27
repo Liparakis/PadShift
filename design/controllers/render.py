@@ -11,7 +11,9 @@ from imported import SOURCES, load
 args = sys.argv[sys.argv.index("--") + 1:]
 OUT, IDS = args[0], args[1:] or list(SOURCES)
 TILT = math.radians(float(os.environ.get("PAD_TILT", 30)))  # How far the top edge leans toward the viewer.
-WIDTH, HEIGHT, HEADROOM, DENSITY = 620, 400, 8, 2  # The app's sheet, and pixels per unit.
+WIDTH, HEIGHT, HEADROOM = 620, 400, 8  # The app's sheet.
+DENSITY = int(os.environ.get("PAD_DENSITY", 2))  # Pixels per unit. The lit pictures are shown larger, so they take 3.
+TONES = os.environ.get("PAD_TONES", "dark light").split()  # Or "lit": nearly black, with a thin bright edge.
 LAYERS = ["triggers", "bumpers", "body", "parts"]
 WANTED = os.environ.get("PAD_LAYERS", " ".join(LAYERS)).split()  # To render only what changed.
 
@@ -48,15 +50,40 @@ def light(scene, name, place, size, power):
     scene.collection.objects.link(o)
 
 
-def light_up(scene, is_dark):
+def light_up(scene, tone):
+    is_dark = tone == "dark"
     for o in [o for o in scene.objects if o.type == "LIGHT"]: bpy.data.objects.remove(o)
+    bg = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
+    if tone == "lit":
+        light(scene, "Top", (310, 430, 330), (640, 70), 4e6)
+        light(scene, "Left", (-160, 140, 420), (60, 260), 9e5)
+        light(scene, "Right", (780, 140, 420), (60, 260), 9e5)
+        bg.inputs[0].default_value, bg.inputs[1].default_value = (1, 1, 1, 1), .03
+        return
     k = 1e6 * (.95 if is_dark else .43)
     light(scene, "Top", (310, 420, 330), (700, 130), (10 if is_dark else 7.5) * k)
     light(scene, "Left", (-460, -120, 150), (110, 460), (5 if is_dark else 2.6) * k)
     light(scene, "Right", (1080, -120, 150), (110, 460), (5 if is_dark else 2.6) * k)
     light(scene, "Front", (310, -500, 900), (700, 300), (.5 if is_dark else 2.6) * k)
-    bg = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
     bg.inputs[0].default_value, bg.inputs[1].default_value = (1, 1, 1, 1), .035 if is_dark else .16
+
+
+def edge(m):
+    """Darkens the plastic, and lets what turns away from the viewer glow, so every controller gets the same thin bright edge."""
+    t = m.node_tree; b = next(n for n in t.nodes if n.type == "BSDF_PRINCIPLED")
+    def join(operation, x, y):
+        n = t.nodes.new("ShaderNodeMath"); n.operation = operation
+        for value, socket in zip((x, y), n.inputs):
+            if isinstance(value, float): socket.default_value = value
+            else: t.links.new(value, socket)
+        return n.outputs[0]
+    def source(name): return next(l.from_socket for l in t.links if l.to_socket == b.inputs[name])
+    away = t.nodes.new("ShaderNodeLayerWeight"); away.inputs["Blend"].default_value = .5
+    thin = t.nodes.new("ShaderNodeMapRange"); thin.interpolation_type = "SMOOTHSTEP"
+    t.links.new(away.outputs["Facing"], thin.inputs[0]); thin.inputs[1].default_value = .84
+    t.links.new(join("ADD", source("Emission Strength"), join("MULTIPLY", thin.outputs[0], 1.5)), b.inputs["Emission Strength"])
+    t.links.new(join("MULTIPLY", source("Base Color"), .45), b.inputs["Base Color"])
+    return m
 
 
 def material():
@@ -88,9 +115,9 @@ def shoot(scene, objects, name, path):
 
 
 for id in IDS:
-    for tone in ("dark", "light"):
-        scene = setup(); light_up(scene, tone == "dark")
-        objects, boxes = load(id, tone == "dark", TILT, material())
+    for tone in TONES:
+        scene = setup(); light_up(scene, tone)
+        objects, boxes = load(id, tone != "light", TILT, edge(material()) if tone == "lit" else material())
         for n in WANTED: shoot(scene, objects, n, os.path.join(OUT, f"{id}-{tone}-{n}.png"))
         json.dump(boxes, open(os.path.join(OUT, f"{id}.json"), "w"))
         print("DONE", id, tone, flush=True)

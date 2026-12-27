@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.Styling;
 using PadShift.Core.Input;
 
 namespace PadShift.Lab.Shell;
@@ -39,7 +38,7 @@ internal sealed record ControllerImages(
 
     public static ControllerImages Of(ControllerType type, Theme theme, bool isSmall) {
         var name =
-            $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]}-{(theme.Variant == ThemeVariant.Dark ? "dark" : "light")}";
+            $"{type.Look.Id[(type.Look.Id.LastIndexOf('/') + 1)..]}-{(!theme.IsDark ? "light" : theme.Style.IsLit ? "lit" : "dark")}";
         if (isSmall) {
             if (!Small.TryGetValue(name, out var small)) Small[name] = small = Load(name, theme, true);
             return small;

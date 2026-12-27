@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -27,7 +28,7 @@ internal sealed class Desk {
     private readonly Dictionary<Piece, Control> _grips = [];
 
     private readonly Dictionary<Piece, Control> _hides = [];
-    private readonly DeskLayout _layout;
+    private DeskLayout _layout = new(new Dictionary<string, Place>());
     private readonly Dictionary<Piece, Border> _roots = [];
 
     // The widget that the D-pad moves, and where it was.
@@ -35,16 +36,16 @@ internal sealed class Desk {
 
     public Desk(AppWindow app, LayoutShelf shelf) {
         (_app, _shelf) = (app, shelf);
-        Pieces = shelf.Current.Build(Block.All, b => b.Create(app));
-        Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
-        _layout = new DeskLayout(shelf.ChangesOf(shelf.Current));
+        Use(shelf.Current);
     }
 
+    public Layout Layout => _shelf.Current;
+
     /// <summary>From the back to the front.</summary>
-    public IReadOnlyList<Piece> Pieces { get; }
+    public IReadOnlyList<Piece> Pieces { get; private set; }
 
     /// <summary>The block that shows the controller.</summary>
-    public HomeScreen Home { get; }
+    public HomeScreen Home { get; private set; }
 
     public Canvas Sheet { get; } = new()
         { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Background = Brushes.Transparent };
@@ -56,6 +57,19 @@ internal sealed class Desk {
     public IReadOnlyList<Screen> Order => [.. Shown.OrderBy(p => _layout.BoundsOf(p).Center.X).Select(p => p.Screen)];
 
     public IEnumerable<Piece> Shown => Pieces.Where(p => !_layout.Of(p).IsHidden);
+
+    /// <summary>Puts another page here. What the user changed about each one is kept.</summary>
+    [MemberNotNull(nameof(Pieces), nameof(Home))]
+    public void Use(Layout layout) {
+        if (layout != _shelf.Current) {
+            _shelf.Use(layout);
+            Save(() => _shelf.Save(_shelf.Current, _shelf.ChangesOf(layout)));
+        }
+
+        Pieces = layout.Build(Block.All, b => b.Create(_app));
+        Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
+        _layout = new DeskLayout(_shelf.ChangesOf(layout));
+    }
 
     public Rect BoundsOf(Screen screen) {
         return _layout.BoundsOf(Pieces.First(p => p.Screen == screen));
@@ -132,8 +146,12 @@ internal sealed class Desk {
     }
 
     public void Save() {
+        Save(() => _shelf.Save(_shelf.Current, _layout.Changed));
+    }
+
+    private void Save(Action write) {
         try {
-            _shelf.Save(_shelf.Current, _layout.Changed);
+            write();
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
             _app.Problems.Add(Texts.Of("desk.the_layout_was_not_saved", e.Message));
         }

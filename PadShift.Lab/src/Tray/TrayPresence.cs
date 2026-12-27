@@ -55,7 +55,7 @@ internal sealed class TrayPresence : IDisposable {
         _shown = Tuple.Create(state);
         _icon.Show(
             TrayPicture.Draw(PictureSize, IsAwake(state)),
-            Texts.Of("tray_presence.padshift", ControllerWidget.StatusOf(state))
+            Texts.Of("tray_presence.padshift", HomeScreen.StatusOf(state))
         );
     }
 
@@ -67,7 +67,7 @@ internal sealed class TrayPresence : IDisposable {
         _menu?.Close();
         var state = _app.Session.View.State;
         _menu = new TrayMenu(
-            _app.Skin, place, _app.Library.Connected.Name, ControllerWidget.StatusOf(state), IsAwake(state),
+            _app.Skin, place, _app.Library.Connected.Name, HomeScreen.StatusOf(state), IsAwake(state),
             _app.PrefersStillness, _app.Reveal, _quit
         );
         _menu.Show();

@@ -318,13 +318,6 @@ internal sealed class ControllerWidget : HomeScreen {
             battery.IsCharging ? "controller.charging" : "controller.battery", StatusOf(State), battery.Percent
         ) : StatusOf(State);
 
-    public static string StatusOf(SessionState state) => state switch {
-        SessionState.Running => Texts.Of("controller.connected"),
-        SessionState.Stopped => Texts.Of("controller.paused"),
-        SessionState.Silent => Texts.Of("controller.resting_while_a_full_screen"),
-        _ => Texts.Of("controller.connect_a_controller"),
-    };
-
     private bool IsUnderPointer(string id) => PartOf(id) is { } part && _labels.TryGetValue(part, out var label) &&
                                               (label.IsPointerOver || _spots.TryGetValue(part, out var spot) &&
                                                   spot.IsPointerOver);
@@ -335,15 +328,7 @@ internal sealed class ControllerWidget : HomeScreen {
         if (_wholeDPad is not null) _wholeDPad.IsVisible = focused == PadControl.DPad;
         if (_extras is not null) _extras.IsLit = App.Library.Shown.Extras.Any(_reading.IsDown) || FocusedId == ExtrasId;
         foreach (var (control, label) in _labels) {
-            label.IsLit = control == focused || control switch {
-                PadControl.LeftTrigger => _reading.LeftTrigger > 0.3,
-                PadControl.RightTrigger => _reading.RightTrigger > 0.3,
-                PadControl.LeftStick => (_reading.Buttons & PadButtons.LeftStick) != 0,
-                PadControl.RightStick => (_reading.Buttons & PadButtons.RightStick) != 0,
-                PadControl.DPad => (_reading.Buttons &
-                                    (PadButtons.Up | PadButtons.Down | PadButtons.Left | PadButtons.Right)) != 0,
-                _ => _reading.IsDown(control),
-            };
+            label.IsLit = control == focused || IsDown(control, _reading);
         }
 
         _wire?.Show([.. _labels.Where(l => l.Value.IsLit).Select(l => l.Key)]);

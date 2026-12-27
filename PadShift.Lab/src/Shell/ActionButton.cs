@@ -77,6 +77,9 @@ internal sealed class ActionButton : Button {
     /// <summary>The shape of a button on the controller drawing. It is what can be clicked, and what the outline follows.</summary>
     public ButtonOutline? Outline { get; init; }
 
+    /// <summary>Something else shows that it is focused, so it draws no outline.</summary>
+    public bool HasOwnLight { get; init; }
+
     /// <summary>The ID of the control that is focused instead when a pointer is over this one.</summary>
     public string? StandsFor { get; init; }
 
@@ -143,7 +146,7 @@ internal sealed class ActionButton : Button {
             var area = new Path { Data = outline.Shape, Fill = Brushes.Transparent };
             Canvas.SetLeft(area, -outline.Box.X);
             Canvas.SetTop(area, -outline.Box.Y);
-            _outline = new OutlineView(outline, _theme) { IsVisible = IsFocused };
+            _outline = new OutlineView(outline, _theme) { IsVisible = IsFocused && !HasOwnLight };
             return new Panel { Children = { new Canvas { Children = { area } }, content, _outline } };
         }
 
@@ -165,7 +168,7 @@ internal sealed class ActionButton : Button {
                     : IsFilled || _look is ButtonLook.Action or ButtonLook.Label
                         ? _theme.Raised
                         : _theme.Clear;
-        if (_outline is not null) _outline.IsVisible = IsFocused;
+        if (_outline is not null) _outline.IsVisible = IsFocused && !HasOwnLight;
         TextElement.SetForeground(this, IsLit ? _theme.OnAccent : _theme.Ink);
     }
 }

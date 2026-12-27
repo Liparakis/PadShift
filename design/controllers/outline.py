@@ -127,17 +127,23 @@ def trace(job):
         masks["face"] = np.logical_or.accumulate(light, 1) & np.logical_or.accumulate(light[:, ::-1], 1)[:, ::-1]
     elif id == "dualshock_4": masks["face"] = (np.abs(dx) < 163) & (ROWS > 292) & (ROWS < 479)
     elif id.startswith("xbox"): masks["face"] = np.hypot(dx / w, dy / h) < 1
+    masks["body"] = largest(solid["body"])
     return [f"{id} {button} {path(mask, button)}" for button, mask in masks.items()]
 
 
-if __name__ == "__main__":
+def boxes_of():
+    """The boxes in ControllerArt.cs, by the ID of each controller."""
     source = (LAB / "src/Shell/ControllerArt.cs").read_text("utf-8-sig")
-    jobs = []
+    boxes = {}
     for name in IDS:
-        text = source.split(f"ControllerArt {name} = new(")[1].split("]);")[0]
+        text = source.split(f"ControllerArt {name} = new(")[1].split("\n    );")[0]
         found = [tuple(map(float, b)) for b in re.findall(r"At\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\)", text)]
         assert len(found) == len(ORDER), name
-        jobs.append((name, dict(zip(ORDER, found))))
-    with ProcessPoolExecutor(3) as pool: lines = [line for part in pool.map(trace, jobs) for line in part]
+        boxes[name] = dict(zip(ORDER, found))
+    return boxes
+
+
+if __name__ == "__main__":
+    with ProcessPoolExecutor(3) as pool: lines = [line for part in pool.map(trace, boxes_of().items()) for line in part]
     (IMAGES / "outlines.txt").write_text("\n".join(lines) + "\n", "utf-8", newline="\n")
     print(len(lines), "outlines")

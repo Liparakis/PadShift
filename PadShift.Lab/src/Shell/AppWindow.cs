@@ -30,8 +30,6 @@ namespace PadShift.Lab.Shell;
 /// is scaled to the window, so it is as readable from a couch as it is on a desk.
 /// </remarks>
 internal sealed class AppWindow : Window {
-    private const double MistStrength = 0.55;
-
     public const double TitleBarHeight = 32;
 
     // Often enough that a crash loses at most this much of a change.
@@ -54,7 +52,6 @@ internal sealed class AppWindow : Window {
     private readonly Panel _body = new();
     private readonly DialogStage _stage = new();
     private readonly FocusLight _light = new();
-    private readonly Mist _mist;
     private readonly ToastView _toast = new();
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _liveTimer;
@@ -95,6 +92,7 @@ internal sealed class AppWindow : Window {
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         _desk = new Desk(this, new LayoutShelf(folder.Root, problems));
+        Skin = Skin with { Style = _desk.Layout.Style };
         _current = _desk.Home;
         _focus = _current.FirstFocus;
         _windowButtons = new WindowButtons(this);
@@ -104,10 +102,9 @@ internal sealed class AppWindow : Window {
             Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height,
             Children = { _desk.Sheet, _desk.Drag, _stage, _toast }
         };
-        _mist = new Mist(problems);
         _body.Children.AddRange(
             [
-                new WallpaperView(this), _mist, .. WindowLook.Handles(TitleBarHeight),
+                new WallpaperView(this), new Mist(problems), .. WindowLook.Handles(TitleBarHeight),
                 new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer,
                 _light
             ]
@@ -216,9 +213,16 @@ internal sealed class AppWindow : Window {
     }
 
     public void UseTheme(Theme theme) {
-        Skin = theme;
+        Skin = theme with { Style = _desk.Layout.Style };
         _folder.KeepTheme(theme, Problems);
         Draw();
+    }
+
+    public Layout Layout => _desk.Layout;
+    public void UseLayout(Layout layout) {
+        _desk.Use(layout);
+        (_current, _focusBeforeDialog) = (_desk.Home, _desk.Home.FirstFocus);
+        UseTheme(Skin);
     }
 
     public void Open(Screen dialog) {
@@ -255,8 +259,6 @@ internal sealed class AppWindow : Window {
         Tint.Use(_body, Skin);
         WindowLook.Use(this, _body, Skin);
         RequestedThemeVariant = Skin.Variant;
-        _mist.Opacity = Skin.IsGlass ? 0 : MistStrength;
-        if (!Skin.IsGlass) _mist.Use(Skin.Foreground);
         _toast.Use(Skin, PrefersStillness);
 
         // Removing the focused control makes Avalonia focus another one that is about to go too.

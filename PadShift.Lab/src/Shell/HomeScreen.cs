@@ -1,5 +1,6 @@
 using Avalonia;
 using PadShift.Core.Input;
+using PadShift.Core.Session;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Widgets;
 
@@ -50,6 +51,28 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         return app.Library.Shown == app.Library.Connected
             ? app.Monitor.Device?.Features ?? ControllerFeatures.None
             : ControllerFeatures.None;
+    }
+
+    public static string StatusOf(SessionState state) {
+        return state switch {
+            SessionState.Running => Texts.Of("controller.connected"),
+            SessionState.Stopped => Texts.Of("controller.paused"),
+            SessionState.Silent => Texts.Of("controller.resting_while_a_full_screen"),
+            _ => Texts.Of("controller.connect_a_controller")
+        };
+    }
+
+    /// <summary>Whether a part of the drawing is pressed on the real controller. A stick stands for its click.</summary>
+    public static bool IsDown(PadControl control, in PadState reading) {
+        return control switch {
+            PadControl.LeftTrigger => reading.LeftTrigger > 0.3,
+            PadControl.RightTrigger => reading.RightTrigger > 0.3,
+            PadControl.LeftStick => (reading.Buttons & PadButtons.LeftStick) != 0,
+            PadControl.RightStick => (reading.Buttons & PadButtons.RightStick) != 0,
+            PadControl.DPad => (reading.Buttons &
+                                (PadButtons.Up | PadButtons.Down | PadButtons.Left | PadButtons.Right)) != 0,
+            _ => reading.IsDown(control)
+        };
     }
 
     /// <summary>Lets the eyes look at another block.</summary>

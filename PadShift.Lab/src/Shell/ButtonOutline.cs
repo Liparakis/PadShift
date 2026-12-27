@@ -13,6 +13,7 @@ namespace PadShift.Lab.Shell;
 /// <remarks>For the UI thread only.</remarks>
 internal sealed class ButtonOutline(Rect box, Func<Geometry> make) {
     private const string FaceName = "face";
+    private const string BodyName = "body";
     private static readonly Lazy<Dictionary<string, ButtonOutline>> Traced = new(Load);
 
     /// <summary>
@@ -44,6 +45,27 @@ internal sealed class ButtonOutline(Rect box, Func<Geometry> make) {
     /// <summary>The touchpad or middle button that PadShift's eyes are on. Some controllers have neither there.</summary>
     public static ButtonOutline OfFace(ControllerType type) {
         return Traced.Value.GetValueOrDefault(Key(type, FaceName)) ?? Rounded(ControllerArt.Of(type).Face, 16);
+    }
+
+    /// <summary>The whole controller without its shoulder buttons.</summary>
+    public static ButtonOutline OfBody(ControllerType type) {
+        return Traced.Value[Key(type, BodyName)];
+    }
+
+    /// <summary>The highest and the lowest point of the edge at a distance from the left.</summary>
+    public double TopAt(double x) {
+        return MeetFrom(x, 1);
+    }
+
+    public double BottomAt(double x) {
+        return MeetFrom(x, -1);
+    }
+
+    private double MeetFrom(double x, int step) {
+        var bounds = Shape.Bounds;
+        var y = step > 0 ? bounds.Top : bounds.Bottom;
+        while (bounds.Top <= y && y <= bounds.Bottom && !Shape.FillContains(new Point(x, y))) y += step;
+        return y;
     }
 
     /// <summary>Where a level line that comes from one side meets the edge.</summary>

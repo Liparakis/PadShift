@@ -6,6 +6,7 @@ using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
+using PadShift.Lab.Arrangement;
 using PadShift.Lab.Shell;
 using PadShift.Platform.Windows.Desktop;
 
@@ -40,6 +41,10 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : Scr
     private bool IsPaused => App.Session.View.State == SessionState.Stopped;
 
     private IReadOnlyList<Setting> All => [
+        new(
+            "page", Texts.Of("settings.front_page"), [.. Layout.All.Select(l => l.Name())],
+            Layout.All.ToList().IndexOf(App.Layout), i => App.UseLayout(Layout.All[i])
+        ),
         new(
             "look", Texts.Of("settings.look"),
             [.. Theme.All.Select(t => Texts.Of("theme." + t.Name.ToLowerInvariant()))], Theme.IsDark ? 0 : 1,
@@ -102,7 +107,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : Scr
         var list = Column(
             0,
             [
-                BuildSetting(All[0]), BuildAccent(), .. All.Skip(1).Select(BuildSetting), BuildPause(),
+                BuildSetting(All[0]), BuildSetting(All[1]), BuildAccent(), .. All.Skip(2).Select(BuildSetting), BuildPause(),
                 new Border { Height = 14 }
             ]
         );
