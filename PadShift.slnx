@@ -1,12 +1,22 @@
 <Solution>
-  <Project Path="PadShift.Core/PadShift.Core.csproj" />
-  <Project Path="PadShift.Core/test/PadShift.Core.Tests.csproj" />
-  <Project Path="PadShift.Platform.Windows/PadShift.Platform.Windows.csproj" />
-  <Project Path="PadShift.Platform.Windows/test/PadShift.Platform.Windows.Tests.csproj" />
-  <Project Path="PadShift.Lab/PadShift.Lab.csproj" />
-  <Project Path="PadShift.Lab/test/PadShift.Lab.Tests.csproj" />
-  <Project Path="PadShift.Voice/PadShift.Voice.csproj" />
-  <Project Path="PadShift.Voice/test/PadShift.Voice.Tests.csproj" />
-  <Project Path="PadShift.Platform.Windows.Voice/PadShift.Platform.Windows.Voice.csproj" />
-  <Project Path="PadShift.Platform.Windows.Voice/test/PadShift.Platform.Windows.Voice.Tests.csproj" />
+  <Folder Name="/PadShift.Core/">
+    <Project Path="PadShift.Core/PadShift.Core.csproj" />
+    <Project Path="PadShift.Core/test/PadShift.Core.Tests.csproj" />
+  </Folder>
+  <Folder Name="/PadShift.Lab/">
+    <Project Path="PadShift.Lab/PadShift.Lab.csproj" />
+    <Project Path="PadShift.Lab/test/PadShift.Lab.Tests.csproj" />
+  </Folder>
+  <Folder Name="/PadShift.Platform.Windows/">
+    <Project Path="PadShift.Platform.Windows/PadShift.Platform.Windows.csproj" />
+    <Project Path="PadShift.Platform.Windows/test/PadShift.Platform.Windows.Tests.csproj" />
+  </Folder>
+  <Folder Name="/PadShift.Platform.Windows.Voice/">
+    <Project Path="PadShift.Platform.Windows.Voice/PadShift.Platform.Windows.Voice.csproj" />
+    <Project Path="PadShift.Platform.Windows.Voice/test/PadShift.Platform.Windows.Voice.Tests.csproj" />
+  </Folder>
+  <Folder Name="/PadShift.Voice/">
+    <Project Path="PadShift.Voice/PadShift.Voice.csproj" />
+    <Project Path="PadShift.Voice/test/PadShift.Voice.Tests.csproj" />
+  </Folder>
 </Solution>
