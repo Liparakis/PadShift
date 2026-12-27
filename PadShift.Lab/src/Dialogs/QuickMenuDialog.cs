@@ -14,11 +14,11 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
     private QuickMenuLayout Menu => isSecond ? App.Library.Current.Settings.SecondMenu : App.Library.Current.Settings.Menu;
     private QuickMenuLayout Usual => isSecond ? QuickMenuLayout.SecondDefault : QuickMenuLayout.Default;
 
-    public override string Title => isSecond ? "Second wheel" : "Quick menu";
+    public override string Title => isSecond ? Texts.Of("common.second_wheel") : Texts.Of("common.quick_menu");
 
     /// <summary>Which way a place lies, for people who cannot see the drawing.</summary>
     public static string WayOf(int place) =>
-        new[] { "Up", "Up right", "Right", "Down right", "Down", "Down left", "Left", "Up left" }[place];
+        new[] { Texts.Of("quick_menu.up"), Texts.Of("quick_menu.up_right"), Texts.Of("quick_menu.right"), Texts.Of("quick_menu.down_right"), Texts.Of("quick_menu.down"), Texts.Of("quick_menu.down_left"), Texts.Of("quick_menu.left"), Texts.Of("quick_menu.up_left") }[place];
 
     protected override bool IsTarget(string id) => id.StartsWith(Prefix, StringComparison.Ordinal);
 
@@ -31,7 +31,7 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
         return new ActionSlot($"{Title}, {WayOf(at).ToLowerInvariant()}", () => new WheelMark(at), current, Put, () => App.Open(new QuickMenuDialog(App, at, isSecond)))
         {
             // It is already open when a choice is made, so it cannot open itself.
-            Now = current is null ? Nothing : App.Actions.NameOf(current), Reset = current is null ? null : "Clear", Hidden = isSecond ? BuiltInActions.SecondMenu : BuiltInActions.QuickMenu,
+            Now = current is null ? Nothing : App.Actions.NameOf(current), Reset = current is null ? null : Texts.Of("common.clear"), Hidden = isSecond ? BuiltInActions.SecondMenu : BuiltInActions.QuickMenu,
         };
 
         void Put(string? action)
@@ -45,19 +45,19 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
     {
         var wheel = new WheelView(Menu, App.Actions.NameOf, App.Library.Shown.Symbols, App.Library.Current.Settings.Controls, PlaceOf(Target), (at, outline) =>
         {
-            var name = Menu.Actions[at] is { } action ? App.Actions.NameOf(action) : "Empty";
+            var name = Menu.Actions[at] is { } action ? App.Actions.NameOf(action) : Texts.Of("quick_menu.empty");
             return new ActionButton(Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}") { Outline = outline };
         });
         var side = Column(16, Column(4, BuildTop(), BuildHint()), wheel);
-        var tools = Row(8, Button("done", ButtonLook.Action, "Done", Leave), Button("other", ButtonLook.Action, isSecond ? "Quick menu" : "Second wheel", () => App.Open(new QuickMenuDialog(App, 0, !isSecond))));
-        if (!Menu.Equals(Usual)) tools.Children.Add(Button("reset", ButtonLook.Action, "Reset the wheel", Reset, "Bring back the usual actions"));
+        var tools = Row(8, Button("done", ButtonLook.Action, Texts.Of("common.done"), Leave), Button("other", ButtonLook.Action, isSecond ? Texts.Of("common.quick_menu") : Texts.Of("common.second_wheel"), () => App.Open(new QuickMenuDialog(App, 0, !isSecond))));
+        if (!Menu.Equals(Usual)) tools.Children.Add(Button("reset", ButtonLook.Action, Texts.Of("quick_menu.reset_the_wheel"), Reset, Texts.Of("quick_menu.bring_back_the_usual_actions")));
         side.Children.Add(tools);
         return side;
     }
 
     private Grid BuildTop()
     {
-        var place = Button("layout", ButtonLook.Action, "Size and place", () => App.Open(new WheelPlaceDialog(App, () => App.Open(new QuickMenuDialog(App, PlaceOf(Target), isSecond)))));
+        var place = Button("layout", ButtonLook.Action, Texts.Of("quick_menu.size_and_place"), () => App.Open(new WheelPlaceDialog(App, () => App.Open(new QuickMenuDialog(App, PlaceOf(Target), isSecond)))));
         Grid.SetColumn(place, 1);
         return new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Heading(Title, 28), place } };
     }
@@ -73,6 +73,6 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
     private void Change(QuickMenuLayout menu) =>
         App.Library.Change(Title, p => p with { Settings = isSecond ? p.Settings with { SecondMenu = menu } : p.Settings with { Menu = menu } });
 
-    private Control BuildHint() => !isSecond ? Row(8, Text("Hold", 16, Theme.Quiet), Glyph(PadControl.Menu), Text("to open it", 16, Theme.Quiet))
-        : Text(ApproveDialog.AllOf(App, App.Library.Current).Any(a => a.Action == BuiltInActions.SecondMenu) ? "Opens from where you put it" : "Put \u201cSecond wheel\u201d on a slice or a button to open it", 16, Theme.Quiet);
+    private Control BuildHint() => !isSecond ? Row(8, Text(Texts.Of("common.hold"), 16, Theme.Quiet), Glyph(PadControl.Menu), Text(Texts.Of("quick_menu.to_open_it"), 16, Theme.Quiet))
+        : Text(ApproveDialog.AllOf(App, App.Library.Current).Any(a => a.Action == BuiltInActions.SecondMenu) ? Texts.Of("quick_menu.opens_from_where_you_put") : Texts.Of("quick_menu.put_second_wheel_on_a"), 16, Theme.Quiet);
 }

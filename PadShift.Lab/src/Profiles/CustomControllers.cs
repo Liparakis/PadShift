@@ -40,9 +40,9 @@ internal sealed class CustomControllers
 
     /// <summary>Explains why a name cannot be used, or returns null.</summary>
     public string? NameProblem(string name, ControllerType renaming) =>
-        name.Length == 0 ? "Enter a name."
-        : name.Length > ProfileLibrary.LongestName ? $"Use up to {ProfileLibrary.LongestName} characters."
-        : ControllerType.All.Concat(_all).Any(c => !c.Equals(renaming) && c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ? "That name is already in use." : null;
+        name.Length == 0 ? Texts.Of("custom_controllers.enter_a_name")
+        : name.Length > ProfileLibrary.LongestName ? Texts.Of("custom_controllers.use_up_to_characters", ProfileLibrary.LongestName)
+        : ControllerType.All.Concat(_all).Any(c => !c.Equals(renaming) && c.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ? Texts.Of("custom_controllers.that_name_is_already_in") : null;
 
     /// <summary>A free name from what the controller calls itself.</summary>
     public string SuggestName(string name)
@@ -64,12 +64,12 @@ internal sealed class CustomControllers
     {
         try
         {
-            if (!_canSave) throw new IOException("The file there could not be read, so it is not replaced.");
+            if (!_canSave) throw new IOException(Texts.Of("custom_controllers.the_file_there_could_not"));
             _folder.SaveControllers(_all);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _problems.Add($"Your controllers are not saved in {_folder.Root}: {e.Message}");
+            _problems.Add(Texts.Of("custom_controllers.your_controllers_are_not_saved", _folder.Root, e.Message));
         }
     }
 }

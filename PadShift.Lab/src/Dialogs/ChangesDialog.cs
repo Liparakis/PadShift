@@ -10,7 +10,7 @@ internal sealed class ChangesDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string Prefix = "part:";
 
-    public override string Title => $"What {App.Library.Current.Name} changes";
+    public override string Title => Texts.Of("changes.what_changes", App.Library.Current.Name);
     public override string FirstFocus => Parts.Count > 0 ? IdOf(Parts[0]) : "done";
 
     private LabConfiguration General => App.Library.Profiles.First(p => p.Name == ProfileLibrary.DefaultName);
@@ -19,23 +19,23 @@ internal sealed class ChangesDialog(AppWindow app) : Shell.Screen(app)
     public override void Back() => App.Open(new AppsDialog(App));
 
     public override Control Build() => Column(16,
-        Column(3, Heading(Title, 28), Text(Parts.Count > 0 ? "Press one to take it from Default again" : "Nothing. It is the same as Default", 16, Theme.Quiet)),
+        Column(3, Heading(Title, 28), Text(Parts.Count > 0 ? Texts.Of("changes.press_one_to_take_it") : Texts.Of("changes.nothing_it_is_the_same"), 16, Theme.Quiet)),
         new ScrollViewer { MaxHeight = 380, Content = Column(6, [.. Parts.Select(BuildPart)]) },
-        Row(0, Button("done", ButtonLook.Action, "Done", Back)));
+        Row(0, Button("done", ButtonLook.Action, Texts.Of("common.done"), Back)));
 
     private static string IdOf(ProfilePart part) => $"{Prefix}{part.Kind}:{part.Id}";
 
     private ActionButton BuildPart(ProfilePart part)
     {
         var (name, own, general) = (PartTexts.Name(App, part), PartTexts.Value(App, part, App.Library.Current), PartTexts.Value(App, part, General));
-        var texts = Column(1, Text(name, 17), Text($"{own}, Default has {general}", 15, Theme.Quiet));
-        return Choice(IdOf(part), texts, false, () => Reset(part), $"{name}: {own}, Default has {general}");
+        var texts = Column(1, Text(name, 17), Text(Texts.Of("changes.default_has", own, general), 15, Theme.Quiet));
+        return Choice(IdOf(part), texts, false, () => Reset(part), Texts.Of("changes.default_has_2", name, own, general));
     }
 
     private void Reset(ProfilePart part)
     {
         var at = Parts.ToList().IndexOf(part);
-        App.Library.Change("Taken from Default", p => ProfileParts.Take(p, General, [part]));
+        App.Library.Change(Texts.Of("changes.taken_from_default"), p => ProfileParts.Take(p, General, [part]));
         App.Draw(Parts.Count == 0 ? "done" : IdOf(Parts[Math.Clamp(at, 0, Parts.Count - 1)]));
     }
 }

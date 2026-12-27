@@ -58,13 +58,13 @@ public sealed class DirectionControls(IDiscovery discovery, LabTimings timings)
         if (_waiting is not { } waiting) return default;
         if (now < waiting.Deadline) return Jump(waiting.Direction, false, pointer, from, now, settings);
         StopWaiting();
-        return new DirectionStep { Message = "Could not read this app in time" };
+        return new DirectionStep { Message = Texts.Of("direction_controls.could_not_read_this_app") };
     }
 
     private DirectionStep Jump(Direction direction, bool isFirst, Vector2 pointer, Target? from, double now, LabSettings settings)
     {
         // Does nothing else while reading is off, so a comparison with it off measures only discovery.
-        if (settings.DiscoveryEnabled <= 0) return new DirectionStep { HasLooked = true, Message = isFirst ? "Reading app targets is off" : null };
+        if (settings.DiscoveryEnabled <= 0) return new DirectionStep { HasLooked = true, Message = isFirst ? Texts.Of("direction_controls.reading_app_targets_is_off") : null };
         var started = Stopwatch.GetTimestamp();
         var scene = discovery.Current;
         var jump = _jumps.Press(scene, pointer, from, direction, isFirst, settings);
@@ -81,7 +81,7 @@ public sealed class DirectionControls(IDiscovery discovery, LabTimings timings)
         {
             JumpOutcome.Moved => step with { Target = jump.Selection.Chosen },
             JumpOutcome.AtEdge when isFirst => step with { IsAtEdge = true, Message = jump.Selection.Reason },
-            JumpOutcome.NoTargets => step with { Press = direction, Message = $"{jump.Selection.Reason}. Sending arrow keys" },
+            JumpOutcome.NoTargets => step with { Press = direction, Message = Texts.Of("direction_controls.sending_arrow_keys", jump.Selection.Reason) },
             _ => step,
         };
     }

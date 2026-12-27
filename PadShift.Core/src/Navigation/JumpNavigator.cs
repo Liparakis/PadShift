@@ -45,17 +45,17 @@ public sealed class JumpNavigator
     public Jump Press(SceneSnapshot scene, Vector2 pointer, Target? current, Direction direction, bool isFirst, LabSettings settings)
     {
         var window = scene.WindowAt(pointer);
-        if (window is null) return new Jump(JumpOutcome.Waiting, Selection.None("No window under the pointer"));
-        if (window.Level == DiscoveryLevel.Off) return new Jump(JumpOutcome.NoTargets, Selection.None($"{window.AppKey.Split('/')[0]} is too slow to read"));
+        if (window is null) return new Jump(JumpOutcome.Waiting, Selection.None(Texts.Of("jump_navigator.no_window_under_the_pointer")));
+        if (window.Level == DiscoveryLevel.Off) return new Jump(JumpOutcome.NoTargets, Selection.None(Texts.Of("jump_navigator.is_too_slow_to_read", window.AppKey.Split('/')[0])));
 
         var group = GroupTargets(scene, window.GroupId, pointer, out var isRead);
-        if (!isRead) return new Jump(JumpOutcome.Waiting, Selection.None("Reading targets"));
-        if (group.Count == 0) return new Jump(JumpOutcome.NoTargets, Selection.None("No targets found here"));
+        if (!isRead) return new Jump(JumpOutcome.Waiting, Selection.None(Texts.Of("jump_navigator.reading_targets")));
+        if (group.Count == 0) return new Jump(JumpOutcome.NoTargets, Selection.None(Texts.Of("jump_navigator.no_targets_found_here")));
 
         if (_last is { } last && current?.Id == last.To && direction == last.Direction.Opposite() &&
             group.Find(t => t.Id == last.From) is { } previous)
         {
-            return Accept(new Selection(previous, [], "Back to the previous target"), current, direction);
+            return Accept(new Selection(previous, [], Texts.Of("jump_navigator.back_to_the_previous_target")), current, direction);
         }
 
         var origin = current?.Visible ?? AroundPointer(pointer);
@@ -64,18 +64,18 @@ public sealed class JumpNavigator
         {
             if (Between(scene, window.GroupId, origin, chosen.Visible, direction) is { } inTheWay && Enter([inTheWay], origin, direction, settings) is { Chosen: not null } entered)
             {
-                return Accept(entered with { Reason = "Stopped at the window in the way" }, null, direction);
+                return Accept(entered with { Reason = Texts.Of("jump_navigator.stopped_at_the_window_in") }, null, direction);
             }
 
             if (current is null || (isFirst && _edge == direction) || !LeavesList(group, origin, chosen.Visible, direction)) return Accept(selection, current, direction);
             if (isFirst) _edge = direction;
-            return new Jump(JumpOutcome.AtEdge, selection with { Chosen = null, Reason = "End of the list. Press again to leave it" });
+            return new Jump(JumpOutcome.AtEdge, selection with { Chosen = null, Reason = Texts.Of("jump_navigator.end_of_the_list_press") });
         }
 
         if (!isFirst || _edge != direction)
         {
             if (isFirst) _edge = direction;
-            return new Jump(JumpOutcome.AtEdge, selection with { Reason = "Edge of the window. Press again to cross" });
+            return new Jump(JumpOutcome.AtEdge, selection with { Reason = Texts.Of("jump_navigator.edge_of_the_window_press") });
         }
 
         _edge = null;
@@ -122,8 +122,8 @@ public sealed class JumpNavigator
     {
         var selection = Enter(scene.Windows.Where(w => w.GroupId != groupId), origin, direction, settings);
         return selection.Chosen is null
-            ? new Jump(JumpOutcome.AtEdge, selection with { Reason = "No window in that direction" })
-            : Accept(selection with { Reason = "Crossed to the next window" }, null, direction);
+            ? new Jump(JumpOutcome.AtEdge, selection with { Reason = Texts.Of("jump_navigator.no_window_in_that_direction") })
+            : Accept(selection with { Reason = Texts.Of("jump_navigator.crossed_to_the_next_window") }, null, direction);
     }
 
     // The next window may not have been read yet. Landing on the window itself moves the pointer

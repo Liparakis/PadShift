@@ -59,7 +59,7 @@ internal sealed class TrayPresence : IDisposable
         var state = _app.Session.View.State;
         if (_shown?.Item1 == state) return;
         _shown = Tuple.Create(state);
-        _icon.Show(TrayPicture.Draw(PictureSize, IsAwake(state)), $"PadShift: {ControllerWidget.StatusOf(state)}");
+        _icon.Show(TrayPicture.Draw(PictureSize, IsAwake(state)), Texts.Of("tray_presence.padshift", ControllerWidget.StatusOf(state)));
     }
 
     private static bool IsAwake(SessionState state) => state == SessionState.Running;
@@ -77,6 +77,6 @@ internal sealed class TrayPresence : IDisposable
     {
         if (_hasExplained) return;
         _hasExplained = true;
-        _app.Session.Announce("PadShift is still on, next to the clock");
+        _app.Session.Announce(Texts.Of("tray_presence.padshift_is_still_on_next"));
     }
 }

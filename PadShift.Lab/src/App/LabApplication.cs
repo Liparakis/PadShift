@@ -28,12 +28,16 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
-        var host = new LabHost(new LabFolder(dataFolder));
+        var folder = new LabFolder(dataFolder);
+        // First, since everything after it can already say something.
+        var languages = new LanguageShelf(folder);
+        var host = new LabHost(folder);
+        host.Problems.AddRange(languages.Problems);
         var library = new ProfileLibrary(host.Folder, host.Session, ControllerType.DualSense, host.Problems);
         var state = new OverlayState(host.Session, () => host.Discovery.Current, () => host.PointerPosition, () => library.Connected, host.Actions.NameOf);
         var overlay = new OverlayController(state);
         var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
-        var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems) };
+        var app = new AppWindow(host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try, tools.Show) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
 
         host.Updates.Changed += () => Dispatcher.UIThread.Post(app.Draw);
         host.Updates.Restarting += () => Dispatcher.UIThread.Post(() => desktop.Shutdown());
@@ -49,7 +53,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         };
         host.Input.Failed += e => Dispatcher.UIThread.Post(() =>
         {
-            host.Problems.Add($"The controller stopped working: {e.Message}");
+            host.Problems.Add(Texts.Of("lab_application.the_controller_stopped_working", e.Message));
             app.Draw();
         });
 
@@ -95,7 +99,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
                 break;
             case LabCommand.ResetControls:
                 library.ResetActive();
-                host.Session.Announce("The original controls are back");
+                host.Session.Announce(Texts.Of("lab_application.the_original_controls_are_back"));
                 break;
             case LabCommand.ToggleDeveloperView:
                 tools.ToggleDeveloperView();
@@ -110,11 +114,11 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
                 try
                 {
                     host.Folder.Mark(library.Connected, library.Active.Name, host.Session, DateTimeOffset.Now);
-                    host.Session.Announce("Moment marked");
+                    host.Session.Announce(Texts.Of("lab_application.moment_marked"));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    host.Problems.Add($"Could not write to {host.Folder.Root}: {e.Message}");
+                    host.Problems.Add(Texts.Of("lab_application.could_not_write_to", host.Folder.Root, e.Message));
                     app.Draw();
                 }
 

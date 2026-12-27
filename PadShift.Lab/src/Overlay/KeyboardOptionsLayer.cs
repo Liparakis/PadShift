@@ -10,10 +10,10 @@ namespace PadShift.Lab.Overlay;
 internal static class KeyboardOptionsLayer
 {
     private const double Half = 330, RowHeight = 54, Space = 64, Glyph = 26;
-    private static readonly string[] Styles = ["Key by key", "Two sticks", "Radial"];
+    private static string[] Styles => [Texts.Of("keyboard_options.key_by_key"), Texts.Of("keyboard_options.two_sticks"), Texts.Of("keyboard_options.radial")];
 
     // In the order of KeyboardOptions.Tools.
-    private static readonly string[] Tools = ["Copy", "Cut", "Paste", "All", "Undo"];
+    private static string[] Tools => [Texts.Of("keyboard_options.copy"), Texts.Of("keyboard_options.cut"), Texts.Of("keyboard_options.paste"), Texts.Of("keyboard_options.all"), Texts.Of("common.undo")];
 
     /// <param name="center">Of the keyboard.</param>
     public static void Draw(DrawingContext context, KeyboardView view, Point center, ButtonSymbols symbols, ControlMap map)
@@ -31,13 +31,13 @@ internal static class KeyboardOptionsLayer
                     DrawChoices(context, Styles, (int)view.Style, middle);
                     break;
                 case KeyboardOption.StickSpeed:
-                    DrawScale(context, "Stick speed", view.StickSpeed, KeyboardChoice.Slowest, KeyboardChoice.Fastest, 1, "", middle);
+                    DrawScale(context, Texts.Of("keyboard_options.stick_speed"), view.StickSpeed, KeyboardChoice.Slowest, KeyboardChoice.Fastest, 1, "", middle);
                     break;
                 case KeyboardOption.Size:
-                    DrawScale(context, "Size", view.Size, KeyboardChoice.Smallest, KeyboardChoice.Largest, KeyboardChoice.PercentStep, "%", middle);
+                    DrawScale(context, Texts.Of("keyboard_options.size"), view.Size, KeyboardChoice.Smallest, KeyboardChoice.Largest, KeyboardChoice.PercentStep, "%", middle);
                     break;
                 default:
-                    DrawScale(context, "Opacity", view.Opacity, KeyboardChoice.FaintestOpacity, KeyboardChoice.FullOpacity, KeyboardChoice.PercentStep, "%", middle);
+                    DrawScale(context, Texts.Of("keyboard_options.opacity"), view.Opacity, KeyboardChoice.FaintestOpacity, KeyboardChoice.FullOpacity, KeyboardChoice.PercentStep, "%", middle);
                     break;
             }
 
@@ -45,7 +45,7 @@ internal static class KeyboardOptionsLayer
             middle += new Vector(0, Space);
         }
 
-        (PadControl, string)[] hints = [(PadControl.RightStick, "Move"), (PadControl.RightStickClick, "Auto place"), (PadControl.B, "Done")];
+        (PadControl, string)[] hints = [(PadControl.RightStick, Texts.Of("keyboard_options.move")), (PadControl.RightStickClick, Texts.Of("keyboard_options.auto_place")), (PadControl.B, Texts.Of("common.done"))];
         DrawHints(context, middle, symbols, map, view.Option == KeyboardOption.Edit ? [(PadControl.A, Tools[view.Tool]), .. hints] : hints);
     }
 

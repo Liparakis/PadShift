@@ -28,7 +28,7 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
         var windows = desktop.OtherWindows(QuickMenuLayout.Places);
         if (windows.Count == 0)
         {
-            say("No other window is open");
+            say(Texts.Of("wheels.no_other_window_is_open"));
             return;
         }
 

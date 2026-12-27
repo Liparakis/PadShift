@@ -24,7 +24,7 @@ internal sealed class HabitKeeper(HabitMemory habits, LabFolder folder, List<str
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            problems.Add($"What PadShift learned was not saved: {e.Message}");
+            problems.Add(Texts.Of("habit_keeper.what_padshift_learned_was_not", e.Message));
         }
     }
 }

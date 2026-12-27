@@ -21,7 +21,7 @@ internal static class Microphone
         lock (Gate)
         {
             var all = Open();
-            if (all.Count == 0) throw new COMException("There is no microphone.");
+            if (all.Count == 0) throw new COMException(Texts.Of("microphone.there_is_no_microphone"));
             var on = all.Where(m => !IsMuted(m.Volume)).ToList();
             if (on.Count > 0)
             {

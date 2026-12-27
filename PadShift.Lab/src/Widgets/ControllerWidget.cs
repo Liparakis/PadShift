@@ -59,7 +59,7 @@ internal sealed class ControllerWidget : Shell.Screen
 
     public ControllerWidget(AppWindow app) : base(app) => _rest.Tick += (_, _) => ShowCaption();
 
-    public override string Title => "Controller";
+    public override string Title => Texts.Of("controller.controller");
     public override string FirstFocus => _focused;
 
     /// <summary>What the shown controller can do, while it is connected.</summary>
@@ -169,7 +169,7 @@ internal sealed class ControllerWidget : Shell.Screen
         _carried = null;
         if (carried != control && ControlMap.SameKind(carried).Contains(control))
         {
-            App.Library.Change("Remapping", p => p with { Settings = p.Settings with { Controls = p.Settings.Controls.Assign(control, p.Settings.Controls.RoleOf(carried)) } });
+            App.Library.Change(Texts.Of("controller.remapping"), p => p with { Settings = p.Settings with { Controls = p.Settings.Controls.Assign(control, p.Settings.Controls.RoleOf(carried)) } });
         }
 
         App.Draw(IdAfter(control));
@@ -238,7 +238,7 @@ internal sealed class ControllerWidget : Shell.Screen
             if (IsCarrying) return;
             var below = Row(8);
             // One however many there are, since nobody can know where they are on the controller.
-            if (type.Extras.Count > 0) _extras = Pill(ExtrasId, type.Extras.Count == 1 ? "1 extra button" : $"{type.Extras.Count} extra buttons", () => App.Open(new ExtrasDialog(App)));
+            if (type.Extras.Count > 0) _extras = Pill(ExtrasId, type.Extras.Count == 1 ? "1 extra button" : Texts.Of("controller.extra_buttons", type.Extras.Count), () => App.Open(new ExtrasDialog(App)));
             below.HorizontalAlignment = HorizontalAlignment.Center;
             Place(new Panel { Width = PadWidth, Children = { below } }, PadLeft, ExtrasTop);
 
@@ -332,7 +332,7 @@ internal sealed class ControllerWidget : Shell.Screen
         (_state, _battery) = (state, App.Monitor.Battery);
         name.HorizontalAlignment = state.HorizontalAlignment = HorizontalAlignment.Center;
         var pick = new ActionButton("type", ButtonLook.Label, Theme, Row(16, light, Column(0, name, state), new IconView(Icons.Open, 14, 2.6)),
-            () => App.Open(new ControllersDialog(App)), $"Controller: {type.Name}, {StateText(type)}")
+            () => App.Open(new ControllersDialog(App)), Texts.Of("controller.controller_2", type.Name, StateText(type)))
         {
             Padding = new Thickness(20, 6, 20, 8), HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -356,7 +356,7 @@ internal sealed class ControllerWidget : Shell.Screen
             content.Children.Add(what);
         }
 
-        return new ActionButton(way.Target, ButtonLook.Quiet, Theme, content, Open, $"{way.When}: {way.What ?? "nothing yet"}")
+        return new ActionButton(way.Target, ButtonLook.Quiet, Theme, content, Open, $"{way.When}: {way.What ?? Texts.Of("controller.nothing_yet")}")
         {
             // The controller opens all of them by pressing the button itself.
             Focusable = false, StandsFor = IdOf(part), Padding = new Thickness(12, 0), CornerRadius = new CornerRadius(19), Height = 38,
@@ -368,15 +368,15 @@ internal sealed class ControllerWidget : Shell.Screen
     private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);
 
     private string StateText(ControllerType type) =>
-        type != App.Library.Connected ? "Not connected"
-        : State == SessionState.Running && App.Monitor.Battery is { } battery ? $"{StatusOf(State)}, {battery.Percent} %{(battery.IsCharging ? ", charging" : "")}" : StatusOf(State);
+        type != App.Library.Connected ? Texts.Of("controller.not_connected")
+        : State == SessionState.Running && App.Monitor.Battery is { } battery ? Texts.Of(battery.IsCharging ? "controller.charging" : "controller.battery", StatusOf(State), battery.Percent) : StatusOf(State);
 
     public static string StatusOf(SessionState state) => state switch
     {
-        SessionState.Running => "Connected",
-        SessionState.Stopped => "Paused",
-        SessionState.Silent => "Resting while a full-screen app is open",
-        _ => "Connect a controller",
+        SessionState.Running => Texts.Of("controller.connected"),
+        SessionState.Stopped => Texts.Of("controller.paused"),
+        SessionState.Silent => Texts.Of("controller.resting_while_a_full_screen"),
+        _ => Texts.Of("controller.connect_a_controller"),
     };
 
     private bool IsUnderPointer(string id) => PartOf(id) is { } part && _labels.TryGetValue(part, out var label) && (label.IsPointerOver || _spots.TryGetValue(part, out var spot) && spot.IsPointerOver);
@@ -411,20 +411,20 @@ internal sealed class ControllerWidget : Shell.Screen
         _caption.Children.Clear();
         if (_focused == ExtrasId)
         {
-            Say("Paddles and everything else your controller has", 1);
+            Say(Texts.Of("controller.paddles_and_everything_else_your"), 1);
             return;
         }
 
         if (PartOf(_focused) is not { } part)
         {
-            if (State == SessionState.Stopped) Say($"Hold {ButtonNames.Of(PadControl.View, type)} + {ButtonNames.Of(PadControl.Menu, type)} for a second to go on", 1);
+            if (State == SessionState.Stopped) Say(Texts.Of("controller.hold_for_a_second_to", ButtonNames.Of(PadControl.View, type), ButtonNames.Of(PadControl.Menu, type)), 1);
             return;
         }
 
         if (_carried is { } carried)
         {
             var job = Job(carried, isShort: false);
-            Say(part == carried ? $"Put “{job}” on a lit button" : $"Swap “{job}” with “{Job(part, isShort: false)}”", 1);
+            Say(part == carried ? Texts.Of("controller.put_on_a_lit_button", job) : Texts.Of("controller.swap_with", job, Job(part, isShort: false)), 1);
             return;
         }
 

@@ -35,8 +35,8 @@ internal sealed class LabHost : IDisposable
         Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);
         Session.ActionRequested += Run;
         _shortcut = new StopShortcut(Session.ToggleStopped);
-        if (!_shortcut.IsRegistered) Problems.Add("Ctrl+Alt+F12 is used by another program, so it cannot stop PadShift.");
-        _desktop.ProtectedAppInFront += () => Session.Announce("This app runs as administrator, so Windows blocks PadShift in it");
+        if (!_shortcut.IsRegistered) Problems.Add(Texts.Of("lab_host.ctrl_alt_f12_is_used"));
+        _desktop.ProtectedAppInFront += () => Session.Announce(Texts.Of("lab_host.this_app_runs_as_administrator"));
         Input = new ControllerInput(Session, _desktop);
         Updates = new AppUpdates(() => _desktop.IsFullscreenAppActive);
     }
@@ -73,10 +73,10 @@ internal sealed class LabHost : IDisposable
         else if (Actions.Find(id) is not { } action)
         {
             Session.StopSequence();
-            Session.Announce("This action is not on this computer");
+            Session.Announce(Texts.Of("lab_host.this_action_is_not_on"));
         }
         else if (action.Kind != ActionKind.Sequence) Runner.Run(action);
-        else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence)) Session.Announce("A sequence cannot run another one");
+        else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence)) Session.Announce(Texts.Of("lab_host.a_sequence_cannot_run_another"));
     }
 
     public void Dispose()

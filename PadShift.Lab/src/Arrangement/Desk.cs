@@ -126,7 +126,7 @@ internal sealed class Desk
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _app.Problems.Add($"The layout was not saved: {e.Message}");
+            _app.Problems.Add(Texts.Of("desk.the_layout_was_not_saved", e.Message));
         }
     }
 
@@ -210,18 +210,18 @@ internal sealed class Desk
     // Shows nothing itself, except a ring while focused.
     private Panel BuildCover(Piece piece)
     {
-        var cover = new ActionButton(CoverPrefix + piece.Id, ButtonLook.Spot, _app.Skin, new Border { Background = _held?.Piece == piece ? _app.Skin.Line : Brushes.Transparent, CornerRadius = new CornerRadius(22) }, () => ToggleHeld(piece), $"Move {piece.Screen.Title}")
+        var cover = new ActionButton(CoverPrefix + piece.Id, ButtonLook.Spot, _app.Skin, new Border { Background = _held?.Piece == piece ? _app.Skin.Line : Brushes.Transparent, CornerRadius = new CornerRadius(22) }, () => ToggleHeld(piece), Texts.Of("desk.move", piece.Screen.Title))
         {
             CornerRadius = new CornerRadius(26), Cursor = new Cursor(StandardCursorType.SizeAll), Margin = new Thickness(4),
             HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
         };
-        var hide = _hides[piece] = new ActionButton(HidePrefix + piece.Id, ButtonLook.Label, _app.Skin, new IconView(Icons.Close, 15, weight: 2.4), () => Hide(piece), $"Hide {piece.Screen.Title}")
+        var hide = _hides[piece] = new ActionButton(HidePrefix + piece.Id, ButtonLook.Label, _app.Skin, new IconView(Icons.Close, 15, weight: 2.4), () => Hide(piece), Texts.Of("desk.hide", piece.Screen.Title))
         {
             Focusable = false, IsVisible = false, Width = 32, Height = 32, Margin = new Thickness(12),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         };
-        ToolTip.SetTip(hide, "Hide");
+        ToolTip.SetTip(hide, Texts.Of("desk.hide_2"));
         return new Panel { Margin = piece.Inset, Children = { cover, hide } };
     }
 
@@ -232,11 +232,11 @@ internal sealed class Desk
         foreach (var piece in Pieces.Where(p => _layout.Of(p).IsHidden))
         {
             var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Children = { new IconView(Icons.Add, 13, weight: 2.6), new TextBlock { Text = piece.Screen.Title } } };
-            row.Children.Add(Press(ShowPrefix + piece.Id, content, () => Show(piece), $"Show {piece.Screen.Title}"));
+            row.Children.Add(Press(ShowPrefix + piece.Id, content, () => Show(piece), Texts.Of("desk.show", piece.Screen.Title)));
         }
 
-        if (_layout.Changed.Count > 0) row.Children.Add(Press("reset-layout", "Reset", Reset, "Reset the layout"));
-        row.Children.Add(Press(DoneId, "Done", Finish, "Done"));
+        if (_layout.Changed.Count > 0) row.Children.Add(Press("reset-layout", Texts.Of("common.reset"), Reset, Texts.Of("desk.reset_the_layout")));
+        row.Children.Add(Press(DoneId, Texts.Of("common.done"), Finish, Texts.Of("common.done")));
         return new Panel { Width = DeskLayout.Sheet.Width - DeskLayout.Margin, Margin = new Thickness(0, 14, 0, 0), Children = { row } };
 
         ActionButton Press(string id, object content, Action press, string label) => new(id, ButtonLook.Action, _app.Skin, content, press, label) { FontSize = 16 };

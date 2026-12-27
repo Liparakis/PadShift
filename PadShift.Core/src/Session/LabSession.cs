@@ -350,7 +350,7 @@ public sealed class LabSession
             case ClickResult.Refused:
                 _usage = _usage with { RefusedClicks = _usage.RefusedClicks + 1 };
                 RumbleRequested?.Invoke(1);
-                Notify("Not clicked: the target changed", NoticeKind.Warning);
+                Notify(Texts.Of("lab_session.not_clicked_the_target_changed"), NoticeKind.Warning);
                 if (_focus is { } focus) _discovery.ReportChange(focus.WindowId);
                 DropFocus();
                 break;
@@ -442,7 +442,7 @@ public sealed class LabSession
 
         // Read back, since the desktop may limit the position to the edge of a display.
         _pointer = _desktop.PointerPosition;
-        if (_watch.Check(before, position, _pointer, _now)) Notify("Another program is blocking the pointer", NoticeKind.Warning);
+        if (_watch.Check(before, position, _pointer, _now)) Notify(Texts.Of("lab_session.another_program_is_blocking_the"), NoticeKind.Warning);
     }
 
     // A drag that is going on keeps the button.
@@ -470,7 +470,7 @@ public sealed class LabSession
         else if (LabCommands.AbilityOf(action) is not Abilities.None and var ability)
         {
             Abilities ^= ability;
-            Notify($"{BuiltInActions.Find(action)!.Name} {(Abilities.HasFlag(ability) ? "on" : "off")}", NoticeKind.Info);
+            Notify(Texts.Of(Abilities.HasFlag(ability) ? "session.ability_on" : "session.ability_off", BuiltInActions.Find(action)!.Name), NoticeKind.Info);
         }
         else ActionRequested?.Invoke(action);
     }

@@ -117,7 +117,7 @@ internal sealed class ActionButton : Button
         {
             field = value;
             ShowState();
-            if (value) AutomationProperties.SetItemStatus(this, "Selected");
+            if (value) AutomationProperties.SetItemStatus(this, Texts.Of("action_button.selected"));
         }
     }
 

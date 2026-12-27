@@ -20,9 +20,10 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
 {
     private const string PauseId = "pause";
     public const string UpdatesId = "updates";
+    public const string LanguageId = "language";
     public const string VibrationId = "rumble";
     private const string AccentId = "accent";
-    private static readonly string[] OffOn = ["Off", "On"];
+    private readonly string[] _offOn = [Texts.Of("common.off"), Texts.Of("common.on")];
 
     /// <param name="Use">Puts the choice with this index in use.</param>
     private sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
@@ -38,16 +39,16 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
 
     private IReadOnlyList<Setting> All =>
     [
-        new("look", "Look", [.. Theme.All.Select(t => t.Name)], Theme.IsDark ? 0 : 1, i => App.UseTheme(Theme.Of(Theme.All[i].Name, Theme.AccentHue, Theme.IsGlass))),
-        new("glass", "Glass", OffOn, Theme.IsGlass ? 1 : 0, i => App.UseTheme(Theme.Of(Theme.Name, Theme.AccentHue, i == 1))),
-        new(VibrationId, "Vibration", [.. Vibration.Levels.Select(l => l.Name)], Vibration.Nearest(Settings.RumbleStrength), Vibrate),
-        new("games", "In full-screen games", ["Rest", "Stay on"], Settings.SilentInFullscreen > 0 ? 0 : 1, i => Change("Full-screen games", s => s with { SilentInFullscreen = 1 - i })),
-        new("animations", "Animations", OffOn, App.PrefersStillness ? 0 : 1, i => Change("Animations", s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
-        new("learn", "Learn how I move", OffOn, App.Session.Habits.IsOn ? 1 : 0, Learn),
-        new("startup", "Start with Windows", OffOn, StartupEntry.IsOn ? 1 : 0, Start),
+        new("look", Texts.Of("settings.look"), [.. Theme.All.Select(t => Texts.Of("theme." + t.Name.ToLowerInvariant()))], Theme.IsDark ? 0 : 1, i => App.UseTheme(Theme.Of(Theme.All[i].Name, Theme.AccentHue, Theme.IsGlass))),
+        new("glass", Texts.Of("settings.glass"), _offOn, Theme.IsGlass ? 1 : 0, i => App.UseTheme(Theme.Of(Theme.Name, Theme.AccentHue, i == 1))),
+        new(VibrationId, Texts.Of("settings.vibration"), [.. Vibration.Levels.Select(l => l.Name)], Vibration.Nearest(Settings.RumbleStrength), Vibrate),
+        new("games", Texts.Of("settings.in_full_screen_games"), [Texts.Of("settings.rest"), Texts.Of("settings.stay_on")], Settings.SilentInFullscreen > 0 ? 0 : 1, i => Change(Texts.Of("settings.full_screen_games"), s => s with { SilentInFullscreen = 1 - i })),
+        new("animations", Texts.Of("settings.animations"), _offOn, App.PrefersStillness ? 0 : 1, i => Change(Texts.Of("settings.animations"), s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs })),
+        new("learn", Texts.Of("settings.learn_how_i_move"), _offOn, App.Session.Habits.IsOn ? 1 : 0, Learn),
+        new("startup", Texts.Of("settings.start_with_windows"), _offOn, StartupEntry.IsOn ? 1 : 0, Start),
     ];
 
-    public override string Title => "Settings";
+    public override string Title => Texts.Of("common.settings");
     public override string FirstFocus => _focused;
     public override double Width => 1120;
 
@@ -80,13 +81,14 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
     {
         foreach (var kept in new Control[] { _preview, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
         var list = Column(0, [BuildSetting(All[0]), BuildAccent(), .. All.Skip(1).Select(BuildSetting), BuildPause(), new Border { Height = 14 }]);
-        if (App.Updates is { } updates) list.Children.Add(BuildLink(UpdatesId, "Updates", () => App.Open(new UpdatesDialog(App, updates)), updates.State.Ready is { } version ? $"{version} is ready" : updates.State.Channel.ToString()));
-        list.Children.Add(BuildLink("arrange", "Rearrange the front page", () =>
+        if (App.Languages is { } languages) list.Children.Add(BuildLink(LanguageId, Texts.Of("language.title"), () => App.Open(new LanguageDialog(App, languages)), Texts.Current.Name));
+        if (App.Updates is { } updates) list.Children.Add(BuildLink(UpdatesId, Texts.Of("settings.updates"), () => App.Open(new UpdatesDialog(App, updates)), updates.State.Ready is { } version ? Texts.Of("settings.is_ready", version) : UpdatesDialog.NameOf(updates.State.Channel)));
+        list.Children.Add(BuildLink("arrange", Texts.Of("settings.rearrange_the_front_page"), () =>
         {
             App.CloseDialog();
             App.Arrange();
         }));
-        list.Children.Add(BuildLink("tools", "Every value", App.OpenTools));
+        list.Children.Add(BuildLink("tools", Texts.Of("settings.every_value"), App.OpenTools));
 
         var side = Column(26, _preview, _about);
         side.VerticalAlignment = VerticalAlignment.Center;
@@ -97,7 +99,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
 
     private Border BuildSetting(Setting setting)
     {
-        Control value = setting.Choices == OffOn ? Knob(setting.Id, setting.Used == 1) : BuildSegments(setting);
+        Control value = setting.Choices == _offOn ? Knob(setting.Id, setting.Used == 1) : BuildSegments(setting);
         // Its strength is chosen with left and right, so pressing is free for the rest.
         Action press = setting.Id == VibrationId ? () => App.Open(new VibrationDialog(App)) : () => setting.Use((setting.Used + 1) % setting.Choices.Length);
         return SettingRow(setting.Id, setting.Name, value, press, $"{setting.Name}: {setting.Choices[setting.Used]}");
@@ -109,7 +111,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         (_accent.Parent as Panel)?.Children.Remove(_accent);
         _accent.Show(Theme, App.PrefersStillness);
         // Pressing jumps a sixth of the way around, for those who do not want to go step by step.
-        return SettingRow(AccentId, "Color", _accent, () => UseAccent(Theme.AccentHue < 0 ? 0 : (Theme.AccentHue + 60) % AccentColor.Hues), Theme.AccentHue < 0 ? "Color: none" : $"Color: hue {Theme.AccentHue}");
+        return SettingRow(AccentId, Texts.Of("settings.color"), _accent, () => UseAccent(Theme.AccentHue < 0 ? 0 : (Theme.AccentHue + 60) % AccentColor.Hues), Theme.AccentHue < 0 ? Texts.Of("settings.color_none") : Texts.Of("settings.color_hue", Theme.AccentHue));
     }
 
     private void UseAccent(int hue) => App.UseTheme(Theme.Of(Theme.Name, hue, Theme.IsGlass));
@@ -124,9 +126,9 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
 
     private Border BuildPause()
     {
-        var name = IsPaused ? "Go on" : "Pause now";
-        var ways = Row(8, new Border { Background = Theme.Line, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0), Child = Text(name, 17) }, Text("or hold", 17, Theme.Quiet), Glyph(PadControl.View, 24), Text("+", 17, Theme.Quiet), Glyph(PadControl.Menu, 24));
-        return SettingRow(PauseId, "Pause", ways, App.Session.ToggleStopped, name);
+        var name = IsPaused ? Texts.Of("settings.go_on") : Texts.Of("settings.pause_now");
+        var ways = Row(8, new Border { Background = Theme.Line, CornerRadius = new CornerRadius(17), Height = 34, Padding = new Thickness(14, 1, 14, 0), Child = Text(name, 17) }, Text(Texts.Of("settings.or_hold"), 17, Theme.Quiet), Glyph(PadControl.View, 24), Text("+", 17, Theme.Quiet), Glyph(PadControl.Menu, 24));
+        return SettingRow(PauseId, Texts.Of("settings.pause"), ways, App.Session.ToggleStopped, name);
     }
 
     // The arrow says that this leads somewhere else.
@@ -138,7 +140,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
 
     private void Vibrate(int level)
     {
-        Change("Vibration", s => s with { RumbleStrength = Vibration.Levels[level].Strength });
+        Change(Texts.Of("settings.vibration"), s => s with { RumbleStrength = Vibration.Levels[level].Strength });
         App.Session.TryRumble();
         if (!App.PrefersStillness) _preview.Shake(Vibration.Levels[level].Strength);
     }
@@ -151,7 +153,7 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
-            App.Toast("Windows did not allow this");
+            App.Toast(Texts.Of("settings.windows_did_not_allow_this"));
         }
 
         App.Draw();
@@ -172,14 +174,14 @@ internal sealed class SettingsDialog(AppWindow app, string start = "look") : She
         var rests = Settings.SilentInFullscreen > 0;
         _about.Text = _focused switch
         {
-            VibrationId => "Press to choose what it vibrates for",
-            "glass" => "Your wallpaper shines through",
-            "games" => rests ? "The game gets the controller to itself" : "PadShift keeps clicking inside the game",
-            "learn" => "What you click often gets easier to hit. It stays on this PC",
-            "startup" => "It waits next to the clock, without opening this window",
+            VibrationId => Texts.Of("settings.press_to_choose_what_it"),
+            "glass" => Texts.Of("settings.your_wallpaper_shines_through"),
+            "games" => rests ? Texts.Of("settings.the_game_gets_the_controller") : Texts.Of("settings.padshift_keeps_clicking_inside_the"),
+            "learn" => Texts.Of("settings.what_you_click_often_gets"),
+            "startup" => Texts.Of("settings.it_waits_next_to_the"),
             UpdatesId => App.Updates?.About,
-            PauseId => IsPaused ? "Paused. The same two buttons bring it back" : "Works everywhere, even in games. Hold them for 5 seconds to get the original controls back",
-            "tools" => "All numbers behind PadShift, for experts",
+            PauseId => IsPaused ? Texts.Of("settings.paused_the_same_two_buttons") : Texts.Of("settings.works_everywhere_even_in_games"),
+            "tools" => Texts.Of("settings.all_numbers_behind_padshift_for"),
             _ => "",
         };
         var controls = App.Library.Current.Settings.Controls;

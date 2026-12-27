@@ -11,40 +11,40 @@ internal static class RoleTexts
     /// <summary>One short line, for choosing a role.</summary>
     public static string Name(PadControl role) => role switch
     {
-        PadControl.A => "Click",
-        PadControl.B => "Back",
-        PadControl.X => "Right-click",
-        PadControl.Y => "On-screen keyboard",
-        PadControl.LeftBumper => "Previous tab, window controls",
-        PadControl.RightBumper => "Next tab",
-        PadControl.LeftTrigger => "Precise pointer",
-        PadControl.RightTrigger => "Click and drag",
-        PadControl.View => "Window wheel, movement menu",
-        PadControl.Menu => "Start menu, quick menu",
-        PadControl.LeftStick => "Move pointer",
-        PadControl.RightStick => "Scroll",
-        PadControl.LeftStickClick => "Go to the active window",
-        PadControl.RightStickClick => "Middle click",
-        _ when PadControls.IsExtra(role) => "Nothing yet",
-        _ when PadControls.IsDirection(role) => $"{(PadControls.PadOf(role) switch
+        PadControl.A => Texts.Of("role.click"),
+        PadControl.B => Texts.Of("role.back"),
+        PadControl.X => Texts.Of("role.right_click"),
+        PadControl.Y => Texts.Of("role.on_screen_keyboard"),
+        PadControl.LeftBumper => Texts.Of("role.previous_tab_window_controls"),
+        PadControl.RightBumper => Texts.Of("role.next_tab"),
+        PadControl.LeftTrigger => Texts.Of("role.precise_pointer"),
+        PadControl.RightTrigger => Texts.Of("role.click_and_drag"),
+        PadControl.View => Texts.Of("role.window_wheel_movement_menu"),
+        PadControl.Menu => Texts.Of("role.start_menu_quick_menu"),
+        PadControl.LeftStick => Texts.Of("role.move_pointer"),
+        PadControl.RightStick => Texts.Of("role.scroll"),
+        PadControl.LeftStickClick => Texts.Of("role.go_to_the_active_window"),
+        PadControl.RightStickClick => Texts.Of("role.middle_click"),
+        _ when PadControls.IsExtra(role) => Texts.Of("role.nothing_yet"),
+        _ when PadControls.IsDirection(role) => Texts.Of("button.direction", PadControls.PadOf(role) switch
         {
-            PadControl.LeftStick => "Move pointer",
-            PadControl.RightStick => "Scroll",
-            _ => "Jump",
-        })} {PadControls.DirectionOf(role).ToString().ToLowerInvariant()}",
-        _ => "Jump between targets",
+            PadControl.LeftStick => Texts.Of("role.move_pointer"),
+            PadControl.RightStick => Texts.Of("role.scroll"),
+            _ => Texts.Of("role.jump"),
+        }, ButtonNames.Way(role)),
+        _ => Texts.Of("role.jump_between_targets"),
     };
 
     /// <summary>What a control does in two or three words, for its label.</summary>
     public static string Short(PadControl control, ControlMap map) => EffectOf(control, map) switch
     {
-        PadControl.Y => "Keyboard",
-        PadControl.LeftBumper => "Previous tab",
-        PadControl.LeftTrigger => "Slow",
-        PadControl.RightTrigger => "Click, drag",
-        PadControl.View => "Window wheel",
-        PadControl.DPad => "Jump",
-        PadControl.Menu => "Start menu",
+        PadControl.Y => Texts.Of("role.keyboard"),
+        PadControl.LeftBumper => Texts.Of("role.previous_tab"),
+        PadControl.LeftTrigger => Texts.Of("role.slow"),
+        PadControl.RightTrigger => Texts.Of("role.click_drag"),
+        PadControl.View => Texts.Of("role.window_wheel"),
+        PadControl.DPad => Texts.Of("role.jump"),
+        PadControl.Menu => Texts.Of("role.start_menu"),
         var role => Name(role),
     };
 
@@ -69,11 +69,11 @@ internal static class RoleTexts
         var map = profile.Settings.Controls;
         var isStick = control is PadControl.LeftStickClick or PadControl.RightStickClick;
         var (when, what) = Press(control, profile, type);
-        List<Way> ways = [new(isStick ? "Click" : when, map.ActionOf(control) is { } own ? nameOf(own) : PadControls.IsExtra(control) && what == Name(control) ? null : what, "when:Press")];
-        AddGesture(GestureKind.Hold, isStick ? "Hold click" : "Hold", Hold(control, profile, type));
-        AddGesture(GestureKind.DoubleTap, isStick ? "Double-click" : "Double-tap", null);
+        List<Way> ways = [new(isStick ? Texts.Of("role.click") : when, map.ActionOf(control) is { } own ? nameOf(own) : PadControls.IsExtra(control) && what == Name(control) ? null : what, "when:Press")];
+        AddGesture(GestureKind.Hold, isStick ? Texts.Of("role.hold_click") : Texts.Of("common.hold"), Hold(control, profile, type));
+        AddGesture(GestureKind.DoubleTap, isStick ? Texts.Of("role.double_click") : Texts.Of("role.double_tap"), null);
         var combos = map.Combos.Where(c => c.Combo.Starter == control).ToList();
-        ways.Add(combos.Count == 0 ? new("Combo", null, NewCombo) : new(combos.Count == 1 ? "Combo" : $"{combos.Count} combos", nameOf(combos[0].Action), "combo:" + combos[0].Combo.Id));
+        ways.Add(combos.Count == 0 ? new(Texts.Of("role.combo"), null, NewCombo) : new(combos.Count == 1 ? Texts.Of("role.combo") : Texts.Of("role.combos", combos.Count), nameOf(combos[0].Action), "combo:" + combos[0].Combo.Id));
         return ways;
 
         void AddGesture(GestureKind kind, string name, string? usual)
@@ -87,39 +87,39 @@ internal static class RoleTexts
 
     /// <summary>What a plain press does without an action of the user, and what that press is called.</summary>
     public static (string When, string What) Press(PadControl control, LabConfiguration profile, ControllerType type) =>
-        DescribeRole(control, profile, type) is [var first, ..] && first.When != "Hold" ? first : ("Press", Of(control, profile.Settings.Controls));
+        DescribeRole(control, profile, type) is [var first, ..] && first.When != Texts.Of("common.hold") ? first : (Texts.Of("role.press"), Of(control, profile.Settings.Controls));
 
     /// <summary>What holding a control does without a gesture, or null when that is the same as pressing it.</summary>
     public static string? Hold(PadControl control, LabConfiguration profile, ControllerType type) =>
-        DescribeRole(control, profile, type).FirstOrDefault(d => d.When == "Hold").What;
+        DescribeRole(control, profile, type).FirstOrDefault(d => d.When == Texts.Of("common.hold")).What;
 
     private static IReadOnlyList<(string When, string What)> DescribeRole(PadControl control, LabConfiguration profile, ControllerType type)
     {
         var (map, abilities) = (profile.Settings.Controls, profile.Abilities);
         var role = EffectOf(control, map);
-        var window = $"With {ButtonNames.Of(map.ControlFor(PadControl.LeftBumper), type)} held";
+        var window = Texts.Of("role.with_held", ButtonNames.Of(map.ControlFor(PadControl.LeftBumper), type));
         var hold = BuiltInActions.Find(map.UsualHoldOf(control))?.Name ?? "";
         return role switch
         {
-            PadControl.A => [("Press", "Click"), ("Hold", "Drag")],
-            PadControl.B => [("Tap", "Back"), ("Hold", "Escape"), (window, "Hold to close the window")],
-            PadControl.X => [("Tap", "Right-click"), ("Hold", hold), (window, "Minimize")],
-            PadControl.Y => [("Tap", "On-screen keyboard"), ("Hold", hold), (window, "Maximize or restore")],
-            PadControl.LeftBumper => [("Tap", "Previous tab"), ("Hold", "Window controls")],
-            PadControl.RightBumper => [("Tap", "Next tab"), ("Hold", hold)],
-            PadControl.LeftTrigger => [("Hold", "Slow the pointer")],
-            PadControl.RightTrigger => [("Pull", "Click"), ("Hold", "Drag")],
-            PadControl.View => [("Tap", "Window wheel"), ("Hold", "Movement menu")],
-            PadControl.Menu => [("Tap", "Start menu"), ("Hold", "Quick menu")],
-            PadControl.LeftStick => [("Move", "Move the pointer"), (window, "Move it by its title bar. Push past an edge to snap.")],
-            PadControl.LeftStickClick or PadControl.RightStickClick => [("Tap", Name(role)), ("Hold", hold)],
+            PadControl.A => [(Texts.Of("role.press"), Texts.Of("role.click")), (Texts.Of("common.hold"), Texts.Of("role.drag"))],
+            PadControl.B => [(Texts.Of("role.tap"), Texts.Of("role.back")), (Texts.Of("common.hold"), Texts.Of("role.escape")), (window, Texts.Of("role.hold_to_close_the_window"))],
+            PadControl.X => [(Texts.Of("role.tap"), Texts.Of("role.right_click")), (Texts.Of("common.hold"), hold), (window, Texts.Of("role.minimize"))],
+            PadControl.Y => [(Texts.Of("role.tap"), Texts.Of("role.on_screen_keyboard")), (Texts.Of("common.hold"), hold), (window, Texts.Of("role.maximize_or_restore"))],
+            PadControl.LeftBumper => [(Texts.Of("role.tap"), Texts.Of("role.previous_tab")), (Texts.Of("common.hold"), Texts.Of("role.window_controls"))],
+            PadControl.RightBumper => [(Texts.Of("role.tap"), Texts.Of("role.next_tab")), (Texts.Of("common.hold"), hold)],
+            PadControl.LeftTrigger => [(Texts.Of("common.hold"), Texts.Of("role.slow_the_pointer"))],
+            PadControl.RightTrigger => [(Texts.Of("role.pull"), Texts.Of("role.click")), (Texts.Of("common.hold"), Texts.Of("role.drag"))],
+            PadControl.View => [(Texts.Of("role.tap"), Texts.Of("role.window_wheel")), (Texts.Of("common.hold"), Texts.Of("role.movement_menu"))],
+            PadControl.Menu => [(Texts.Of("role.tap"), Texts.Of("role.start_menu")), (Texts.Of("common.hold"), Texts.Of("common.quick_menu"))],
+            PadControl.LeftStick => [(Texts.Of("role.move"), Texts.Of("role.move_the_pointer")), (window, Texts.Of("role.move_it_by_its_title"))],
+            PadControl.LeftStickClick or PadControl.RightStickClick => [(Texts.Of("role.tap"), Name(role)), (Texts.Of("common.hold"), hold)],
             // The name already says it all.
             >= PadControl.LeftStickUp => [],
-            PadControl.RightStick => [("Move", "Scroll"), (window, "Pick an edge or corner, then resize")],
+            PadControl.RightStick => [(Texts.Of("role.move"), Texts.Of("role.scroll")), (window, Texts.Of("role.pick_an_edge_or_corner"))],
             _ =>
             [
-                ("Press", abilities.HasFlag(Abilities.Jumps) ? "Jump between items" : "Arrow keys"),
-                (window, "Snap to halves and quarters"),
+                (Texts.Of("role.press"), abilities.HasFlag(Abilities.Jumps) ? Texts.Of("role.jump_between_items") : Texts.Of("role.arrow_keys")),
+                (window, Texts.Of("role.snap_to_halves_and_quarters")),
             ],
         };
     }

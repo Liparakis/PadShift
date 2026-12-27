@@ -66,7 +66,7 @@ public sealed class WindowManipulation
             _window = desktop.GetActiveWindow();
             if (_window is null)
             {
-                Problem = "This window cannot be controlled. It may run as administrator.";
+                Problem = Texts.Of("window_manipulation.this_window_cannot_be_controlled");
                 return;
             }
         }
@@ -127,7 +127,7 @@ public sealed class WindowManipulation
         var window = _window!.Value;
         if (_grip is null && !TakeHold(window, desktop.PointerPosition, settings.WindowHandleHeight))
         {
-            Problem = "Point at the title bar to move this window";
+            Problem = Texts.Of("window_manipulation.point_at_the_title_bar");
             return;
         }
 

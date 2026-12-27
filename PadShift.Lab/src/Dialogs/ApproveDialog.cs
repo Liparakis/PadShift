@@ -10,7 +10,7 @@ namespace PadShift.Lab.Dialogs;
 /// <param name="add">Adds the profile that was agreed to.</param>
 internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Action<LabConfiguration> add) : Shell.Screen(app)
 {
-    public override string Title => "This profile runs your actions";
+    public override string Title => Texts.Of("approve.this_profile_runs_your_actions");
     public override string FirstFocus => "without";
 
     /// <summary>Where it would run something that exists here. An action that does not exist cannot run.</summary>
@@ -22,17 +22,17 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
         profile.Settings.Controls.Actions.Select(a => (ButtonNames.Of(a.Control, app.Library.Shown), a.Action))
             .Concat(profile.Settings.Controls.Gestures.Select(g => (ButtonNames.Of(g.Gesture, app.Library.Shown), g.Action)))
             .Concat(profile.Settings.Controls.Combos.Select(c => (ButtonNames.Of(c.Combo, app.Library.Shown), c.Action)))
-            .Concat(profile.Settings.Menu.Actions.OfType<string>().Select(a => ("Quick menu", a)))
-            .Concat(profile.Settings.SecondMenu.Actions.OfType<string>().Select(a => ("Second wheel", a)));
+            .Concat(profile.Settings.Menu.Actions.OfType<string>().Select(a => (Texts.Of("common.quick_menu"), a)))
+            .Concat(profile.Settings.SecondMenu.Actions.OfType<string>().Select(a => (Texts.Of("common.second_wheel"), a)));
 
     public override Control Build() => Column(16, Heading(Title, 28), new ScrollViewer
     {
         MaxHeight = 260,
         Content = Column(4, [.. Known(App, incoming).Select(a => Text($"{a.Place}: {App.Actions.NameOf(a.Action)}", 18))]),
     }, Row(10,
-        Button("without", ButtonLook.Action, "Add without them", () => add(Without())),
-        Button("with", ButtonLook.Action, "Add with them", () => add(incoming)),
-        Button("cancel", ButtonLook.Action, "Cancel", () => App.CloseDialog())));
+        Button("without", ButtonLook.Action, Texts.Of("approve.add_without_them"), () => add(Without())),
+        Button("with", ButtonLook.Action, Texts.Of("approve.add_with_them"), () => add(incoming)),
+        Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), () => App.CloseDialog())));
 
     private LabConfiguration Without()
     {

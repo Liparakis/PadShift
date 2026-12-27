@@ -29,7 +29,7 @@ internal static class Mist
         {
             // Only decoration. Nothing awaits this, so an error would otherwise end the program.
             place.IsVisible = false;
-            problems.Add($"The background could not be drawn: {e.Message}");
+            problems.Add(Texts.Of("mist.the_background_could_not_be", e.Message));
         }
     }
 

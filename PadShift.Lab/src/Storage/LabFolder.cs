@@ -76,7 +76,7 @@ internal sealed class LabFolder
     /// <param name="Theme">Name of the app's theme.</param>
     /// <param name="Accent">A hue, or -1 for none.</param>
     /// <param name="Keyboard">A name from <see cref="KeyboardStyles"/>.</param>
-    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null, string? Updates = null);
+    private sealed record AppFile(int Version, string? Theme, string? Keyboard = null, int? StickSpeed = null, float? KeyboardX = null, float? KeyboardY = null, int? KeyboardSize = null, int? KeyboardOpacity = null, int? Accent = null, bool? Glass = null, string? Updates = null, string? Language = null);
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles =
         [("key_by_key", KeyboardStyle.OneByOne), ("two_sticks", KeyboardStyle.TwoSticks), ("radial", KeyboardStyle.Radial)];
@@ -332,6 +332,24 @@ internal sealed class LabFolder
 
     public void SaveTheme(string theme, int accent, bool isGlass) =>
         SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme, Accent = accent, Glass = isGlass });
+
+    /// <summary>Saves the theme, or says why that did not work.</summary>
+    public void KeepTheme(Theme theme, List<string> problems)
+    {
+        try
+        {
+            SaveTheme(theme.Name, theme.AccentHue, theme.IsGlass);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            problems.Add(Texts.Of("app_window.the_theme_was_not_saved", e.Message));
+        }
+    }
+
+    /// <summary>The ID of the language, or null when none was chosen.</summary>
+    public string? LoadLanguage(List<string> problems) => ReadApp(problems).Language;
+
+    public void SaveLanguage(string id) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Language = id });
 
     /// <summary>Which new versions the user wants. Off until it was chosen.</summary>
     public UpdateChannel LoadUpdates(List<string> problems)

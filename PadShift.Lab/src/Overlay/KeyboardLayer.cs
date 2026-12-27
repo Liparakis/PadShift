@@ -73,7 +73,7 @@ internal static class KeyboardLayer
     private static void DrawOptionsHint(DrawingContext context, ButtonSymbols symbols, ControlMap map)
     {
         const double glyph = 24, gap = 10, y = Padding + WordHeight / 2;
-        var label = OverlayPalette.Label("Options", 21, OverlayPalette.QuietText);
+        var label = OverlayPalette.Label(Texts.Of("keyboard.options"), 21, OverlayPalette.QuietText);
         var control = map.ControlFor(PadControl.View);
         var x = Padding + (KeyboardLayout.Columns * KeyWidth - ButtonGlyphs.Width(control, glyph) - gap - label.Width) / 2;
         ButtonGlyphs.Draw(context, control, new Point(x, y - glyph / 2), glyph, symbols);
@@ -141,11 +141,11 @@ internal static class KeyboardLayer
 
         var name = kind switch
         {
-            KeyKind.Shift => view.IsLocked ? "Lock" : "Shift",
-            KeyKind.Language => "Lang",
-            KeyKind.Space => "Space",
-            KeyKind.Enter => "Enter",
-            KeyKind.Backspace => "Delete",
+            KeyKind.Shift => view.IsLocked ? Texts.Of("keyboard.lock") : Texts.Of("keyboard.shift"),
+            KeyKind.Language => Texts.Of("keyboard.lang"),
+            KeyKind.Space => Texts.Of("keyboard.space"),
+            KeyKind.Enter => Texts.Of("keyboard.enter"),
+            KeyKind.Backspace => Texts.Of("keyboard.delete"),
             KeyKind.Numbers => "123",
             _ => "",
         };

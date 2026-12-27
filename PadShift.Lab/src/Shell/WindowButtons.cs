@@ -11,7 +11,7 @@ internal sealed class WindowButtons(AppWindow app) : Screen(app)
 {
     private const string Prefix = "window:";
 
-    public override string Title => "Window";
+    public override string Title => Texts.Of("window_buttons.window");
     public override string FirstFocus => Prefix + "minimize";
 
     public static bool Owns(string id) => id.StartsWith(Prefix, StringComparison.Ordinal);
@@ -20,9 +20,9 @@ internal sealed class WindowButtons(AppWindow app) : Screen(app)
     {
         var isMaximized = App.WindowState == WindowState.Maximized;
         return Row(0,
-            WindowButton("minimize", Icons.Minimize, App.PutAway, "Minimize"),
-            WindowButton("maximize", isMaximized ? Icons.Restore : Icons.Maximize, () => App.WindowState = isMaximized ? WindowState.Normal : WindowState.Maximized, isMaximized ? "Restore" : "Maximize"),
-            WindowButton("close", Icons.CloseWindow, App.Close, "Close"));
+            WindowButton("minimize", Icons.Minimize, App.PutAway, Texts.Of("window_buttons.minimize")),
+            WindowButton("maximize", isMaximized ? Icons.Restore : Icons.Maximize, () => App.WindowState = isMaximized ? WindowState.Normal : WindowState.Maximized, isMaximized ? Texts.Of("window_buttons.restore") : Texts.Of("window_buttons.maximize")),
+            WindowButton("close", Icons.CloseWindow, App.Close, Texts.Of("common.close")));
     }
 
     // Leaves the button first, so it is not still selected when the window is shown again.

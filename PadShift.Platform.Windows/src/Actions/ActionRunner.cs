@@ -19,7 +19,7 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     public void Run(CustomAction action)
     {
         if (action.Kind != ActionKind.Keys) ThreadPool.QueueUserWorkItem(_ => Start(action, isTrial: false));
-        else if (!desktop.PressKeys(action.Target)) report($"{action.Name}: these keys are not known");
+        else if (!desktop.PressKeys(action.Target)) report(Texts.Of("action_runner.these_keys_are_not_known", action.Name));
     }
 
     /// <summary>Runs a script in a window that stays open, so its output and errors can be read.</summary>
@@ -30,11 +30,11 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     {
         try
         {
-            report(Microphone.Toggle() ? "All microphones muted" : "Microphone on");
+            report(Microphone.Toggle() ? Texts.Of("action_runner.all_microphones_muted") : Texts.Of("action_runner.microphone_on"));
         }
         catch (Exception e) when (e is COMException or InvalidCastException)
         {
-            report("The microphone could not be changed");
+            report(Texts.Of("action_runner.the_microphone_could_not_be"));
         }
     });
 
@@ -43,11 +43,11 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     {
         try
         {
-            report(SoundOutput.Next() is { } name ? $"Sound: {name}" : "There is no other sound output");
+            report(SoundOutput.Next() is { } name ? Texts.Of("action_runner.sound", name) : Texts.Of("action_runner.there_is_no_other_sound"));
         }
         catch (Exception e) when (e is COMException or InvalidCastException)
         {
-            report("The sound output could not be changed");
+            report(Texts.Of("action_runner.the_sound_output_could_not"));
         }
     });
 
@@ -62,11 +62,11 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
             {
                 var volume = by == 0 ? null : AppVolume.Change(app, by);
                 var isMuted = by == 0 ? AppVolume.ToggleMute(app) : null;
-                report(volume is { } loud ? $"This app: {Math.Round(loud * 100)} %" : isMuted is { } muted ? muted ? "This app is muted" : "This app is on" : "This app plays no sound");
+                report(volume is { } loud ? Texts.Of("action_runner.this_app", Math.Round(loud * 100)) : isMuted is { } muted ? muted ? Texts.Of("action_runner.this_app_is_muted") : Texts.Of("action_runner.this_app_is_on") : Texts.Of("action_runner.this_app_plays_no_sound"));
             }
             catch (Exception e) when (e is COMException or InvalidCastException)
             {
-                report("The volume of this app could not be changed");
+                report(Texts.Of("action_runner.the_volume_of_this_app"));
             }
         });
     }
@@ -81,16 +81,16 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
                 return;
             }
 
-            if (!File.Exists(Path.Combine(scripts, action.Target))) report($"{action.Name}: the script file is missing");
+            if (!File.Exists(Path.Combine(scripts, action.Target))) report(Texts.Of("action_runner.the_script_file_is_missing", action.Name));
             else if (CommandFor(action) is not { } command)
             {
-                report(action.Kind == ActionKind.Bash ? "Bash scripts need Git for Windows" : "C# scripts need the .NET 10 SDK");
+                report(action.Kind == ActionKind.Bash ? Texts.Of("action_runner.bash_scripts_need_git_for") : Texts.Of("action_runner.c_scripts_need_the_net"));
             }
             else StartScript(action, command, isTrial);
         }
         catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException)
         {
-            report($"{action.Name} could not start");
+            report(Texts.Of("action_runner.could_not_start", action.Name));
         }
     }
 
@@ -110,7 +110,7 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
         if (Interlocked.Increment(ref _running) > MostRunning)
         {
             Interlocked.Decrement(ref _running);
-            report($"{action.Name} did not start: {MostRunning} scripts are still running");
+            report(Texts.Of("action_runner.did_not_start_scripts_are", action.Name, MostRunning));
             return;
         }
 
@@ -118,7 +118,7 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
         process.Exited += (_, _) =>
         {
             Interlocked.Decrement(ref _running);
-            if (process.ExitCode != 0) report($"{action.Name} failed with code {process.ExitCode}");
+            if (process.ExitCode != 0) report(Texts.Of("action_runner.failed_with_code", action.Name, process.ExitCode));
             process.Dispose();
         };
         try

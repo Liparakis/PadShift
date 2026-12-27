@@ -16,10 +16,10 @@ namespace PadShift.Lab.Dialogs;
 /// <remarks>What comes in is hostile until <see cref="ShareCode"/> or <see cref="ConfigurationFormat"/> has read it.</remarks>
 internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
 {
-    private static readonly FilePickerFileType FileType = new("PadShift profile") { Patterns = ["*.json"] };
+    private static FilePickerFileType FileType => new(Texts.Of("share.padshift_profile")) { Patterns = ["*.json"] };
     private readonly TextBlock _note = Text("", 16);
 
-    public override string Title => $"Share {App.Library.Current.Name}";
+    public override string Title => Texts.Of("share.share", App.Library.Current.Name);
     public override string FirstFocus => "copy";
 
     public override Control Build()
@@ -29,9 +29,9 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
         return Column(16,
             Heading(Title, 28),
             BuildCode(),
-            Row(12, Button("copy", ButtonLook.Action, "Copy code", () => Try(Copy)), Button("save", ButtonLook.Action, "Save file", () => Try(Save))),
-            Text("Add a profile", 20),
-            Row(12, Button("paste", ButtonLook.Action, "Paste code", () => Try(Paste)), Button("open", ButtonLook.Action, "Open file", () => Try(Open))),
+            Row(12, Button("copy", ButtonLook.Action, Texts.Of("share.copy_code"), () => Try(Copy)), Button("save", ButtonLook.Action, Texts.Of("share.save_file"), () => Try(Save))),
+            Text(Texts.Of("share.add_a_profile"), 20),
+            Row(12, Button("paste", ButtonLook.Action, Texts.Of("share.paste_code"), () => Try(Paste)), Button("open", ButtonLook.Action, Texts.Of("share.open_file"), () => Try(Open))),
             _note);
     }
 
@@ -56,7 +56,7 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
     {
         if (App.Clipboard is not { } clipboard) return;
         await clipboard.SetTextAsync(ShareCode.Write(App.Library.Current));
-        _note.Text = "Copied";
+        _note.Text = Texts.Of("share.copied");
     }
 
     private async Task Paste()
@@ -78,19 +78,19 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
             await writer.WriteAsync(ConfigurationFormat.Write(profile with { Follows = false }));
         }
 
-        _note.Text = $"Saved {file.Name}";
+        _note.Text = Texts.Of("share.saved", file.Name);
     }
 
     private async Task Open()
     {
-        var files = await App.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Add a profile", FileTypeFilter = [FileType] });
+        var files = await App.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = Texts.Of("share.add_a_profile"), FileTypeFilter = [FileType] });
         if (files is not [var file, ..]) return;
         using (file)
         {
             await using var stream = await file.OpenReadAsync();
             var content = new byte[LabFolder.LargestFile + 1];
             var length = await stream.ReadAtLeastAsync(content, content.Length, throwOnEndOfStream: false);
-            if (length > LabFolder.LargestFile) throw new ConfigurationFormatException("The file is too large.");
+            if (length > LabFolder.LargestFile) throw new ConfigurationFormatException(Texts.Of("share.the_file_is_too_large"));
             using var reader = new StreamReader(new MemoryStream(content, 0, length));
             Add(ConfigurationFormat.Read(await reader.ReadToEndAsync()));
         }
@@ -112,8 +112,8 @@ internal sealed class ShareDialog(AppWindow app) : Shell.Screen(app)
         // The one setting that decides whether PadShift acts inside a game, so it is never taken over unseen.
         var warning = App.Library.Current.Settings.SilentInFullscreen == 0 ? ". It stays on in full-screen apps" : "";
         var missing = ApproveDialog.AllOf(App, App.Library.Current).Count(a => App.Actions.IsMissing(a.Action));
-        if (missing > 0) warning += $". {missing} of its actions {(missing == 1 ? "is" : "are")} not on this computer";
-        App.Toast((isNew ? $"Added {name}" : $"You already have this as {name}") + warning);
+        if (missing > 0) warning += ". " + (missing == 1 ? Texts.Of("share.one_missing") : Texts.Of("share.missing", missing));
+        App.Toast((isNew ? Texts.Of("share.added", name) : Texts.Of("share.you_already_have_this_as", name)) + warning);
     }
 
     private async void Try(Func<Task> action)

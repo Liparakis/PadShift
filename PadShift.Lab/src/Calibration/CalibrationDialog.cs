@@ -30,7 +30,7 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
     private double _peak;
     private Step _step;
 
-    public override string Title => "Calibrate";
+    public override string Title => Texts.Of("calibration.calibrate");
     public override double Width => 980;
     public override string FirstFocus => _step == Step.Result && HasChanges ? "use" : "cancel";
     private bool HasChanges => _trial != _before || Added != Abilities.None;
@@ -40,11 +40,11 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
     {
         (string Title, Control Content) shown = _step switch
         {
-            Step.Rest => ("Let go of both sticks", Gauges()),
-            Step.Round => ("Roll both sticks around the edge", Gauges()),
-            Step.Pull => ($"Click with {Shell.Screen.Name(PadControl.RightTrigger, App)} as you usually would, {Pulls} times", Dots()),
-            Step.Aim => (_rounds!.Round == 0 ? "Click the circles, big and small" : "Again, with a small change", _field ??= new TargetField(_rounds.Round, RoundDone)),
-            _ => (HasChanges ? "This fits you better" : "Your settings already fit you", Result()),
+            Step.Rest => (Texts.Of("calibration.let_go_of_both_sticks"), Gauges()),
+            Step.Round => (Texts.Of("calibration.roll_both_sticks_around_the"), Gauges()),
+            Step.Pull => (Texts.Of("calibration.click_with_as_you_usually", Shell.Screen.Name(PadControl.RightTrigger, App), Pulls), Dots()),
+            Step.Aim => (_rounds!.Round == 0 ? Texts.Of("calibration.click_the_circles_big_and") : Texts.Of("calibration.again_with_a_small_change"), _field ??= new TargetField(_rounds.Round, RoundDone)),
+            _ => (HasChanges ? Texts.Of("calibration.this_fits_you_better") : Texts.Of("calibration.your_settings_already_fit_you"), Result()),
         };
         var (title, content) = shown;
         Detach(content);
@@ -53,10 +53,10 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
         heading.HorizontalAlignment = HorizontalAlignment.Center;
         var buttons = Row(12);
         buttons.HorizontalAlignment = HorizontalAlignment.Center;
-        if (_step == Step.Result && HasChanges) buttons.Children.Add(Button("use", ButtonLook.Action, "Use these", Use));
+        if (_step == Step.Result && HasChanges) buttons.Children.Add(Button("use", ButtonLook.Action, Texts.Of("calibration.use_these"), Use));
         // A worn stick may never reach the whole edge.
-        if (_step == Step.Round) buttons.Children.Add(Button("next", ButtonLook.Action, "Next", SticksDone));
-        buttons.Children.Add(Button("cancel", ButtonLook.Action, _step == Step.Result && !HasChanges ? "Close" : "Cancel", () => App.CloseDialog()));
+        if (_step == Step.Round) buttons.Children.Add(Button("next", ButtonLook.Action, Texts.Of("calibration.next"), SticksDone));
+        buttons.Children.Add(Button("cancel", ButtonLook.Action, _step == Step.Result && !HasChanges ? Texts.Of("common.close") : Texts.Of("common.cancel"), () => App.CloseDialog()));
         // The pulls also click, and the pointer may well be on a button.
         buttons.IsHitTestVisible = _step != Step.Pull;
         return Column(26, heading, new Border { MinHeight = 400, Child = content }, buttons);
@@ -159,12 +159,12 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            App.Problems.Add($"This calibration cannot be brought back later: {e.Message}");
+            App.Problems.Add(Texts.Of("calibration.this_calibration_cannot_be_brought", e.Message));
         }
 
-        App.Library.Change("Calibration", p => p with { Settings = _trial, Abilities = p.Abilities | Added });
+        App.Library.Change(Texts.Of("calibration.calibration"), p => p with { Settings = _trial, Abilities = p.Abilities | Added });
         App.CloseDialog();
-        App.Toast("Calibrated");
+        App.Toast(Texts.Of("calibration.calibrated"));
     }
 
     private StackPanel Gauges()
@@ -190,13 +190,13 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
     // Every number is in the lab tools. Here it only matters what will feel different.
     private IEnumerable<string> Changes()
     {
-        foreach (var ability in AbilityTexts.All.Where(a => Added.HasFlag(a))) yield return $"{AbilityTexts.NameOf(ability)} turned on";
-        if (_trial.PointerSpeed != _before.PointerSpeed) yield return _trial.PointerSpeed > _before.PointerSpeed ? "Faster pointer" : "Slower pointer";
-        if (_trial.PointerCurve != _before.PointerCurve) yield return "Finer small movements";
-        if (_trial.MagnetPull != _before.MagnetPull || _trial.MagnetSlowdown != _before.MagnetSlowdown) yield return "Items hold the pointer more";
-        if (_trial.ClickPressPoint != _before.ClickPressPoint) yield return _trial.ClickPressPoint < _before.ClickPressPoint ? "Lighter click" : "Firmer click";
+        foreach (var ability in AbilityTexts.All.Where(a => Added.HasFlag(a))) yield return Texts.Of("calibration.turned_on", AbilityTexts.NameOf(ability));
+        if (_trial.PointerSpeed != _before.PointerSpeed) yield return _trial.PointerSpeed > _before.PointerSpeed ? Texts.Of("calibration.faster_pointer") : Texts.Of("calibration.slower_pointer");
+        if (_trial.PointerCurve != _before.PointerCurve) yield return Texts.Of("calibration.finer_small_movements");
+        if (_trial.MagnetPull != _before.MagnetPull || _trial.MagnetSlowdown != _before.MagnetSlowdown) yield return Texts.Of("calibration.items_hold_the_pointer_more");
+        if (_trial.ClickPressPoint != _before.ClickPressPoint) yield return _trial.ClickPressPoint < _before.ClickPressPoint ? Texts.Of("calibration.lighter_click") : Texts.Of("calibration.firmer_click");
         if ((_trial.LeftInnerDeadzone, _trial.LeftOuterDeadzone, _trial.RightInnerDeadzone, _trial.RightOuterDeadzone) !=
-            (_before.LeftInnerDeadzone, _before.LeftOuterDeadzone, _before.RightInnerDeadzone, _before.RightOuterDeadzone)) yield return "Fitted to your sticks";
+            (_before.LeftInnerDeadzone, _before.LeftOuterDeadzone, _before.RightInnerDeadzone, _before.RightOuterDeadzone)) yield return Texts.Of("calibration.fitted_to_your_sticks");
     }
 
     private StackPanel Result()
@@ -205,7 +205,7 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
         rows.VerticalAlignment = VerticalAlignment.Center;
         if (_rounds is { } rounds)
         {
-            rows.Children.Add(Row(70, Misses("Big circles", rounds.LargeMisses), Misses("Small circles", rounds.SmallMisses)));
+            rows.Children.Add(Row(70, Misses(Texts.Of("calibration.big_circles"), rounds.LargeMisses), Misses(Texts.Of("calibration.small_circles"), rounds.SmallMisses)));
             rows.Children.Add(new Border { Height = 8 });
         }
 
@@ -216,7 +216,7 @@ internal sealed class CalibrationDialog(AppWindow app) : Shell.Screen(app)
     private StackPanel Misses(string name, (double Before, double After) misses)
     {
         var (before, after) = (Show(misses.Before), Show(misses.After));
-        return Column(2, Text(name, 16, Theme.Quiet), Heading(before == after ? after : $"{before} → {after}", 34), Text("misses each", 14, Theme.Quiet));
+        return Column(2, Text(name, 16, Theme.Quiet), Heading(before == after ? after : $"{before} → {after}", 34), Text(Texts.Of("calibration.misses_each"), 14, Theme.Quiet));
         static string Show(double each) => each.ToString("0.#", CultureInfo.InvariantCulture);
     }
 

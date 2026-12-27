@@ -17,12 +17,12 @@ namespace PadShift.Lab.Dialogs;
 /// <param name="isChoosing">Whether to start among the actions.</param>
 internal abstract class BindingBoard(AppWindow app, string target, bool isChoosing = false) : Shell.Screen(app)
 {
-    public const string Nothing = "Nothing";
+    public static string Nothing => Texts.Of("binding_board.nothing");
     private const string ActionPrefix = "action:";
 
     private const string GroupPrefix = "group:";
-    private const string Popular = "Popular";
-    private const string Own = "Your own";
+    private static string Popular => Texts.Of("binding_board.popular");
+    private static string Own => Texts.Of("binding_board.your_own");
     private const int TilesPerRow = 3;
 
     // What most people want on a button. It is shown first, so most never need another group.
@@ -115,7 +115,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     /// <summary>What a step of making an action is for.</summary>
     public static Control Header(ActionSlot slot, string step)
     {
-        var texts = Column(3, Heading(step, 26), Text($"For: {slot.Title}", 16, Theme.Quiet));
+        var texts = Column(3, Heading(step, 26), Text(Texts.Of("binding_board.for", slot.Title), 16, Theme.Quiet));
         return Row(18, slot.Mark(), texts);
     }
 
@@ -127,19 +127,21 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     private StackPanel BuildActions(ActionSlot slot)
     {
         var head = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 56 };
-        head.Children.Add(Column(2, Heading(slot.Title, 24), Text(slot.Note is null ? $"Now: {slot.Now}" : $"Now: {slot.Now}. {slot.Note}", 15, Theme.Quiet)));
+        head.Children.Add(Column(2, Heading(slot.Title, 24), Text(slot.Note is null ? Texts.Of("binding_board.now", slot.Now) : Texts.Of("binding_board.now_2", slot.Now, slot.Note), 15, Theme.Quiet)));
         var tools = Row(8);
         tools.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Top;
-        if (App.Actions.Find(slot.Current) is { } own) tools.Children.Add(Button("edit", ButtonLook.Action, $"Edit {own.Name}", () => App.Open(new EditActionDialog(App, slot, own.Id))));
+        if (App.Actions.Find(slot.Current) is { } own) tools.Children.Add(Button("edit", ButtonLook.Action, Texts.Of("binding_board.edit", own.Name), () => App.Open(new EditActionDialog(App, slot, own.Id))));
         if (slot.Reset is { } reset) tools.Children.Add(Button("usual", ButtonLook.Action, reset, () => slot.Put(null)));
         Grid.SetColumn(tools, 1);
         head.Children.Add(tools);
 
         var group = _group ?? GroupOf(slot);
-        var tabs = Row(6, [.. Groups.Select(g => BuildTab(g, g == group))]);
+        // Another language can need a second line.
+        var tabs = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
+        tabs.Children.AddRange(Groups.Select(g => BuildTab(g, g == group)));
         var board = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*,*"), ColumnSpacing = 10, RowSpacing = 10 };
         var tiles = IdsIn(group, slot).Select(id => BuildTile(slot, id)).ToList();
-        if (group == Own) tiles.Add(Tile("new", Icons.Add, "Make your own", false, () => App.Open(new NewActionDialog(App, slot))));
+        if (group == Own) tiles.Add(Tile("new", Icons.Add, Texts.Of("binding_board.make_your_own"), false, () => App.Open(new NewActionDialog(App, slot))));
         for (var i = 0; i < tiles.Count; i++)
         {
             if (i % TilesPerRow == 0) board.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
@@ -174,11 +176,11 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     private static string NameOf(ActionGroup group) => group switch
     {
-        ActionGroup.Basics => "Basics",
-        ActionGroup.Sound => "Sound",
-        ActionGroup.Windows => "Windows",
-        ActionGroup.Editing => "Text",
-        ActionGroup.Browser => "Browser",
+        ActionGroup.Basics => Texts.Of("binding_board.basics"),
+        ActionGroup.Sound => Texts.Of("binding_board.sound"),
+        ActionGroup.Windows => Texts.Of("binding_board.windows"),
+        ActionGroup.Editing => Texts.Of("binding_board.text"),
+        ActionGroup.Browser => Texts.Of("binding_board.browser"),
         _ => "PadShift",
     };
 

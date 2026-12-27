@@ -29,7 +29,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     private StepSlider? _stiffness;
 
     private StepSlider? BuildStiffness() => ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerResistance) && ParameterOf(Map.RoleOf(control)) is { } parameter
-        ? new StepSlider(App, parameter, "Stiffness", 0.2, Side, v => v switch { <= 0 => "Off", < 0.4 => "Light", < 0.75 => "Medium", _ => "Strong" }) { IsLocked = () => IsTryingOut }
+        ? new StepSlider(App, parameter, Texts.Of("button_screen.stiffness"), 0.2, Side, v => v switch { <= 0 => Texts.Of("common.off"), < 0.4 => Texts.Of("button_screen.light"), < 0.75 => Texts.Of("common.medium"), _ => Texts.Of("common.strong") }) { IsLocked = () => IsTryingOut }
         : null;
 
     private const double UsualVibration = 0.6;
@@ -68,39 +68,39 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         var cards = Column(6, Card(Prefix + "Press"));
         if (Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
-        else cards.Children.Add(new Border { Padding = new Thickness(14, 9), Child = Column(1, Text("Hold", 14, Theme.Quiet), Text($"{UsualHold}, always", 17)) });
+        else cards.Children.Add(new Border { Padding = new Thickness(14, 9), Child = Column(1, Text("Hold", 14, Theme.Quiet), Text(Texts.Of("button_screen.always", UsualHold), 17)) });
 
         // One that was just recorded has no action yet.
         var combos = Map.Combos.Select(c => c.Combo).Where(c => c.Starter == control).ToList();
         if (ComboOf(Target) is { } recorded && !combos.Contains(recorded)) combos.Add(recorded);
-        if (combos.Count > 0) cards.Children.Add(new Border { Padding = new Thickness(14, 12, 0, 2), Child = Text(combos.Count == 1 ? "1 combo" : $"{combos.Count} combos", 14, Theme.Quiet) });
+        if (combos.Count > 0) cards.Children.Add(new Border { Padding = new Thickness(14, 12, 0, 2), Child = Text(combos.Count == 1 ? "1 combo" : Texts.Of("button_screen.combos", combos.Count), 14, Theme.Quiet) });
         foreach (var combo in combos) cards.Children.Add(Card(ComboPrefix + combo.Id));
 
-        var tools = Column(8, Tool("record", "Add a combo", () => App.Open(new ComboDialog(App, control))));
-        if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", "Remove its combos", () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
-        if (IsChanged) tools.Children.Add(Tool("clear", $"Reset {Title}", () => Change(Cleared, Prefix + "Press")));
-        if (IsExtra) tools.Children.Add(Tool("remove", "Remove this button", Remove));
-        if (PadControls.IsDirection(control)) tools.Children.Add(Tool("whole", "Move the whole D-pad", () => App.PickUp(PadControl.DPad)));
-        tools.Children.Add(Tool("done", "Done", Leave));
-        if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", "Change the quick menu", () => App.Open(new QuickMenuDialog(App))));
+        var tools = Column(8, Tool("record", Texts.Of("button_screen.add_a_combo"), () => App.Open(new ComboDialog(App, control))));
+        if (Map.Combos.Any(c => c.Combo.Starter == control)) tools.Children.Add(Tool("clear_combos", Texts.Of("button_screen.remove_its_combos"), () => Change(m => m.WithoutCombos(control), Prefix + "Press")));
+        if (IsChanged) tools.Children.Add(Tool("clear", Texts.Of("button_screen.reset", Title), () => Change(Cleared, Prefix + "Press")));
+        if (IsExtra) tools.Children.Add(Tool("remove", Texts.Of("button_screen.remove_this_button"), Remove));
+        if (PadControls.IsDirection(control)) tools.Children.Add(Tool("whole", Texts.Of("button_screen.move_the_whole_d_pad"), () => App.PickUp(PadControl.DPad)));
+        tools.Children.Add(Tool("done", Texts.Of("common.done"), Leave));
+        if (Map.RoleOf(control) == PadControl.Menu) tools.Children.Add(Tool("menu", Texts.Of("button_screen.change_the_quick_menu"), () => App.Open(new QuickMenuDialog(App))));
 
         var side = Column(14, Row(16, MarkOf(control), Heading(Title, 28)));
         if ((_stiffness ??= BuildStiffness()) is { } stiffness)
         {
-            side.Children.Add(Column(6, Text("How hard to pull", 16, Theme.Quiet), stiffness.Build()));
+            side.Children.Add(Column(6, Text(Texts.Of("button_screen.how_hard_to_pull"), 16, Theme.Quiet), stiffness.Build()));
         }
         if (Map.RoleOf(control) == PadControl.RightTrigger && ControllerWidget.FeaturesOf(App).HasFlag(ControllerFeatures.TriggerVibration))
         {
-            side.Children.Add(Switch("buzz", "Vibrate when it clicks", App.Library.Current.Settings.TriggerVibration > 0, () => App.Library.Change("Trigger vibration", p => p with { Settings = p.Settings with { TriggerVibration = p.Settings.TriggerVibration > 0 ? 0 : UsualVibration } })));
+            side.Children.Add(Switch("buzz", Texts.Of("button_screen.vibrate_when_it_clicks"), App.Library.Current.Settings.TriggerVibration > 0, () => App.Library.Change(Texts.Of("button_screen.trigger_vibration"), p => p with { Settings = p.Settings with { TriggerVibration = p.Settings.TriggerVibration > 0 ? 0 : UsualVibration } })));
         }
         if (CanSlide)
         {
-            var slide = Column(6, Switch("slide", "Slide to move the pointer", IsSliding, () => App.Library.Change("Touchpad", p => p with { Settings = p.Settings with { TouchpadSpeed = p.Settings.TouchpadSpeed > 0 ? 0 : 1 } })));
+            var slide = Column(6, Switch("slide", Texts.Of("button_screen.slide_to_move_the_pointer"), IsSliding, () => App.Library.Change(Texts.Of("button_screen.touchpad"), p => p with { Settings = p.Settings with { TouchpadSpeed = p.Settings.TouchpadSpeed > 0 ? 0 : 1 } })));
             // Its lowest step is not off, since the switch does that and the slider would vanish below the focus.
-            if (IsSliding) slide.Children.Add((_slideSpeed ??= new StepSlider(App, "touchpad.speed", "Touchpad speed", 0.4, Side, v => v switch { < 0.8 => "Slow", < 1.6 => "Medium", _ => "Fast" }) { Least = 0.2 }).Build());
+            if (IsSliding) slide.Children.Add((_slideSpeed ??= new StepSlider(App, "touchpad.speed", Texts.Of("button_screen.touchpad_speed"), 0.4, Side, v => v switch { < 0.8 => Texts.Of("button_screen.slow"), < 1.6 => Texts.Of("common.medium"), _ => Texts.Of("button_screen.fast") }) { Least = 0.2 }).Build());
             side.Children.Add(slide);
         }
-        if (CanTilt) side.Children.Add(Switch("tilt", "Tilt to aim while held", App.Library.Current.Settings.GyroSpeed > 0, () => App.Library.Change("Tilt to aim", p => p with { Settings = p.Settings with { GyroSpeed = p.Settings.GyroSpeed > 0 ? 0 : 1 } })));
+        if (CanTilt) side.Children.Add(Switch("tilt", Texts.Of("button_screen.tilt_to_aim_while_held"), App.Library.Current.Settings.GyroSpeed > 0, () => App.Library.Change(Texts.Of("button_screen.tilt_to_aim"), p => p with { Settings = p.Settings with { GyroSpeed = p.Settings.GyroSpeed > 0 ? 0 : 1 } })));
         side.Children.AddRange([new ScrollViewer { MaxHeight = IsExtra ? 250 : 400, Content = cards }, tools]);
         if (IsExtra) side.Children.Add(BuildRoles());
         side.Width = Side;
@@ -125,7 +125,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         {
             Now = current is null ? usual : App.Actions.NameOf(current),
             UsualAction = gesture?.Kind == GestureKind.Hold ? ActionPlaces.UsualHold(control, Map) : gesture is null && !IsExtra ? ActionPlaces.UsualPress(Map.JobOf(control)) : null,
-            Reset = !isChanged ? null : usual == Nothing || IsExtra && gesture is null ? "Clear" : $"Back to {usual}",
+            Reset = !isChanged ? null : usual == Nothing || IsExtra && gesture is null ? Texts.Of("common.clear") : Texts.Of("button_screen.back_to", usual),
             Note = current is null ? NoteOf(gesture) : null,
         };
 
@@ -145,7 +145,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         return new ActionSlot(ButtonNames.Of(combo, Type), () => ComboView.Of(combo.Buttons, Type, 34), current, Put, () => App.Open(new ActionDialog(App, control, target)))
         {
             Now = current is null ? Nothing : App.Actions.NameOf(current),
-            Reset = "Remove this combo",
+            Reset = Texts.Of("button_screen.remove_this_combo"),
             Note = NoteOf(combo),
         };
 
@@ -153,7 +153,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         {
             var isFull = action is not null && Map.Combos.Count == ControlMap.MostCombos && current is null;
             Change(m => m.WithCombo(combo, action), action is null ? Prefix + "Press" : target);
-            if (isFull) App.Toast($"A profile can have {ControlMap.MostCombos} combos");
+            if (isFull) App.Toast(Texts.Of("button_screen.a_profile_can_have_combos", ControlMap.MostCombos));
         }
     }
 
@@ -189,7 +189,7 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
 
     private void Change(Func<ControlMap, ControlMap> change, string line)
     {
-        App.Library.Change("Button", p => p with { Settings = p.Settings with { Controls = change(p.Settings.Controls) } });
+        App.Library.Change(Texts.Of("button_screen.changed"), p => p with { Settings = p.Settings with { Controls = change(p.Settings.Controls) } });
         App.Open(new ActionDialog(App, control, line));
     }
 
@@ -199,8 +199,8 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         var settings = App.Library.Current.Settings;
         return gesture?.Kind switch
         {
-            GestureKind.Hold when UsualHold == Nothing => "With an action here, a press acts when you let go",
-            GestureKind.DoubleTap => $"With an action here, a press waits {Seconds(settings.DoubleTapMs)} s for a second tap",
+            GestureKind.Hold when UsualHold == Nothing => Texts.Of("button_screen.with_an_action_here_a"),
+            GestureKind.DoubleTap => Texts.Of("button_screen.with_an_action_here_a_2", Seconds(settings.DoubleTapMs)),
             _ => null,
         };
 
@@ -210,9 +210,9 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
     /// <summary>What is easy to miss about a combo.</summary>
     private string? NoteOf(PadCombo combo)
     {
-        if (Map.Combos.Any(c => c.Combo.Buttons.Count > combo.Buttons.Count && c.Combo.Buttons.Take(combo.Buttons.Count).SequenceEqual(combo.Buttons))) return $"It waits {App.Library.Current.Settings.ComboPauseMs / 1000:0.##} s, since a longer combo starts the same way";
+        if (Map.Combos.Any(c => c.Combo.Buttons.Count > combo.Buttons.Count && c.Combo.Buttons.Take(combo.Buttons.Count).SequenceEqual(combo.Buttons))) return Texts.Of("button_screen.it_waits_s_since_a", $"{App.Library.Current.Settings.ComboPauseMs / 1000:0.##}");
         if (Map.RoleOf(combo.Starter) is PadControl.B or PadControl.LeftBumper or PadControl.View or PadControl.Menu) return null;
-        return $"{ButtonNames.Of(combo.Starter, Type)} alone then acts when you let go";
+        return Texts.Of("button_screen.alone_then_acts_when_you", ButtonNames.Of(combo.Starter, Type));
     }
 
     private GlyphView MarkOf(PadControl shown) => new(shown, Type.Symbols, 44) { VerticalAlignment = VerticalAlignment.Center };
@@ -225,8 +225,8 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         var when = combo is not null ? slot.Title : gesture switch
         {
             null => RoleTexts.Press(control, App.Library.Current, Type).When,
-            { Kind: GestureKind.DoubleTap } => "Double-tap",
-            _ => "Hold",
+            { Kind: GestureKind.DoubleTap } => Texts.Of("button_screen.double_tap"),
+            _ => Texts.Of("common.hold"),
         };
         var does = Row(9);
         if ((slot.Current ?? slot.UsualAction) is { } action) does.Children.Add(new IconView(ActionIcons.PathOf(action), 20));
@@ -257,11 +257,11 @@ internal sealed class ActionDialog(AppWindow app, PadControl control, string tar
         {
             var shown = Map.ControlFor(role);
             var (name, isUsed) = ($"{ButtonNames.Of(shown, Type)}: {RoleTexts.Of(shown, Map)}", Map.ActionOf(control) is null && Map.RoleOf(control) == role);
-            var button = new ActionButton("role:" + role, ButtonLook.Part, Theme, new GlyphView(shown, Type.Symbols, 24), () => Change(m => m.Assign(control, role), Prefix + "Press"), $"Copy {name}") { Width = 46, Height = 40, CornerRadius = new CornerRadius(12), IsOpen = isUsed, IsChosen = isUsed };
+            var button = new ActionButton("role:" + role, ButtonLook.Part, Theme, new GlyphView(shown, Type.Symbols, 24), () => Change(m => m.Assign(control, role), Prefix + "Press"), Texts.Of("button_screen.copy", name)) { Width = 46, Height = 40, CornerRadius = new CornerRadius(12), IsOpen = isUsed, IsChosen = isUsed };
             ToolTip.SetTip(button, name);
             row.Children.Add(button);
         }
 
-        return Column(4, Text("Or copy another button", 14, Theme.Quiet), row);
+        return Column(4, Text(Texts.Of("button_screen.or_copy_another_button"), 14, Theme.Quiet), row);
     }
 }

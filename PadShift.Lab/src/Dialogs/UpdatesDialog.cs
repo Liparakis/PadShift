@@ -12,11 +12,13 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Shell
 {
     private const string ChannelId = "channel";
     private const string CheckId = "check";
-    private static readonly string[] Channels = ["Off", "Release", "Beta"];
+    private static string[] Channels => [Texts.Of("common.off"), Texts.Of("updates.release"), Texts.Of("updates.beta")];
     private SegmentView? _channels;
 
-    public override string Title => "Updates";
+    public override string Title => Texts.Of("updates.updates");
     public override string FirstFocus => HasActions ? CheckId : ChannelId;
+
+    public static string NameOf(UpdateChannel channel) => Channels[(int)channel];
 
     private bool HasActions => updates.State is { CanUpdate: true, Channel: not UpdateChannel.Off };
 
@@ -41,12 +43,12 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Shell
         _channels.Show(used, Theme, App.PrefersStillness);
 
         var column = Column(16,
-            Column(3, Heading(Title, 28), Text(state.Version is { } version ? $"You have {version}" : "This PadShift was not installed", 16, Theme.Quiet)),
-            SettingRow(ChannelId, "Get new versions", _channels, () => Use((used + 1) % Channels.Length), $"Get new versions: {Channels[used]}"),
+            Column(3, Heading(Title, 28), Text(state.Version is { } version ? Texts.Of("updates.you_have", version) : Texts.Of("updates.this_padshift_was_not_installed"), 16, Theme.Quiet)),
+            SettingRow(ChannelId, Texts.Of("updates.get_new_versions"), _channels, () => Use((used + 1) % Channels.Length), Texts.Of("updates.get_new_versions_2", Channels[used])),
             new Border { MinHeight = 48, Padding = new Thickness(16, 0), Child = Text(updates.About, 18) });
         if (HasActions)
         {
-            column.Children.Add(Column(0, BuildAction(CheckId, "Check now", Icons.Again, updates.CheckNow), BuildAction("install", "Install and restart", Icons.Download, updates.Install)));
+            column.Children.Add(Column(0, BuildAction(CheckId, Texts.Of("updates.check_now"), Icons.Again, updates.CheckNow), BuildAction("install", Texts.Of("updates.install_and_restart"), Icons.Download, updates.Install)));
         }
 
         return column;

@@ -23,7 +23,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
     private bool _isChanged;
     private bool _mayDiscard;
 
-    public override string Title => existing?.Name ?? "Several in a row";
+    public override string Title => existing?.Name ?? Texts.Of("sequence.several_in_a_row");
 
     private int Chosen => IndexOf(Target);
 
@@ -37,7 +37,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         if (_isChanged && !_mayDiscard)
         {
             _mayDiscard = true;
-            App.Toast("Not saved. Go back again to discard it");
+            App.Toast(Texts.Of("sequence.not_saved_go_back_again"));
         }
         else slot.Back();
     }
@@ -46,10 +46,10 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
     {
         var at = IndexOf(target);
         var current = at < _steps.Count ? _steps[at].Action : null;
-        return new ActionSlot($"Step {at + 1}", () => Text($"{at + 1}", 30), current, Put, () => App.Open(this))
+        return new ActionSlot(Texts.Of("sequence.step", at + 1), () => Text($"{at + 1}", 30), current, Put, () => App.Open(this))
         {
             Now = current is null ? Nothing : App.Actions.NameOf(current),
-            Reset = current is null ? null : "Remove this step",
+            Reset = current is null ? null : Texts.Of("sequence.remove_this_step"),
             Hidden = BuiltInActions.QuickMenu,
             IsStep = true,
         };
@@ -78,16 +78,16 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         var cards = Column(6);
         for (var i = 0; i < Math.Min(_steps.Count + 1, ActionSequence.MostSteps); i++) cards.Children.Add(Card(i));
 
-        var side = Column(14, Column(3, Heading(Title, 28), Text($"For: {slot.Title}", 16, Theme.Quiet)), new ScrollViewer { MaxHeight = 330, Content = cards });
+        var side = Column(14, Column(3, Heading(Title, 28), Text(Texts.Of("sequence.for", slot.Title), 16, Theme.Quiet)), new ScrollViewer { MaxHeight = 330, Content = cards });
         if (Chosen < _steps.Count)
         {
             var wait = Array.IndexOf(Waits, Waits.Last(w => w <= _steps[Chosen].WaitMs));
             side.Children.Add(Column(8,
-                Row(8, Tool("earlier", "Move up", Chosen > 0, () => Move(-1)), Tool("later", "Move down", Chosen < _steps.Count - 1, () => Move(1))),
-                Row(8, Tool("less", "Wait less", wait > 0, () => Wait(Waits[wait - 1])), Tool("more", "Wait longer", wait < Waits.Length - 1, () => Wait(Waits[wait + 1])))));
+                Row(8, Tool("earlier", Texts.Of("sequence.move_up"), Chosen > 0, () => Move(-1)), Tool("later", Texts.Of("sequence.move_down"), Chosen < _steps.Count - 1, () => Move(1))),
+                Row(8, Tool("less", Texts.Of("sequence.wait_less"), wait > 0, () => Wait(Waits[wait - 1])), Tool("more", Texts.Of("sequence.wait_longer"), wait < Waits.Length - 1, () => Wait(Waits[wait + 1])))));
         }
 
-        if (_steps.Count > 0) side.Children.Add(Row(0, Button("save", ButtonLook.Action, "Save", Save)));
+        if (_steps.Count > 0) side.Children.Add(Row(0, Button("save", ButtonLook.Action, Texts.Of("common.save"), Save)));
         side.Width = Side;
         return side;
     }
@@ -98,11 +98,11 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
     {
         var id = Prefix + at;
         var isNew = at == _steps.Count;
-        var name = isNew ? "Add a step" : App.Actions.NameOf(_steps[at].Action);
-        var wait = isNew || _steps[at].WaitMs == 0 ? "" : $"after {_steps[at].WaitMs / 1000.0:0.#} s";
+        var name = isNew ? Texts.Of("sequence.add_a_step") : App.Actions.NameOf(_steps[at].Action);
+        var wait = isNew || _steps[at].WaitMs == 0 ? "" : Texts.Of("sequence.after_s", $"{_steps[at].WaitMs / 1000.0:0.#}");
         var face = Row(12, Text($"{at + 1}", 15, Theme.Quiet), new IconView(isNew ? Icons.Add : ActionIcons.PathOf(_steps[at].Action), 20), Text(name, 17, isNew ? Theme.Quiet : 1));
         if (wait.Length > 0) face.Children.Add(Text(wait, 14, Theme.Quiet));
-        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"Step {at + 1}: {name} {wait}") { IsFilled = true, IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
+        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), Texts.Of("sequence.step_2", at + 1, name, wait)) { IsFilled = true, IsOpen = id == Target, Padding = new Thickness(14, 9), HorizontalAlignment = HorizontalAlignment.Stretch };
     }
 
     // Stays where it is when there is nothing to do, so the focus never jumps away.
@@ -143,11 +143,11 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         }
 
         var suggestion = string.Join(", ", _steps.Select(s => App.Actions.NameOf(s.Action)));
-        App.Open(new NameDialog(App, "Name your action", UserActions.Shorten(suggestion).TrimEnd(',', ' '), UserActions.NameProblem, name =>
+        App.Open(new NameDialog(App, Texts.Of("common.name_your_action"), UserActions.Shorten(suggestion).TrimEnd(',', ' '), UserActions.NameProblem, name =>
         {
             if (App.Actions.Add(name, ActionKind.Sequence, target) is not { } action) return "";
             slot.Put(action.Id);
             return null;
-        }, () => App.Open(this), $"For: {slot.Title}"));
+        }, () => App.Open(this), Texts.Of("sequence.for", slot.Title)));
     }
 }

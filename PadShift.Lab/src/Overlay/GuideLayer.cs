@@ -28,19 +28,19 @@ internal static class GuideLayer
     // How far from its place an island starts.
     private const double Rise = 16;
     // What belongs together shares an island.
-    private static readonly Hint[][] WindowHints =
+    private static Hint[][] WindowHints =>
     [
-        [new("Move", PadControl.LeftStick), new("Resize", PadControl.RightStick), new("Snap", PadControl.DPad)],
-        [new("Maximize", PadControl.Y), new("Minimize", PadControl.X)],
-        [new("Hold to close", PadControl.B)],
+        [new(Texts.Of("guide.move"), PadControl.LeftStick), new(Texts.Of("guide.resize"), PadControl.RightStick), new(Texts.Of("guide.snap"), PadControl.DPad)],
+        [new(Texts.Of("guide.maximize"), PadControl.Y), new(Texts.Of("guide.minimize"), PadControl.X)],
+        [new(Texts.Of("guide.hold_to_close"), PadControl.B)],
     ];
 
-    private static readonly Hint[][] WelcomeHints =
+    private static Hint[][] WelcomeHints =>
     [
-        [new("Click", PadControl.RightTrigger), new("Slow", PadControl.LeftTrigger)],
-        [new("Window", PadControl.LeftBumper)],
-        [new("Movement", PadControl.View), new("Quick menu", PadControl.Menu)],
-        [new("Hold to stop", PadControl.View, PadControl.Menu) { IsFixed = true }],
+        [new(Texts.Of("guide.click"), PadControl.RightTrigger), new(Texts.Of("guide.slow"), PadControl.LeftTrigger)],
+        [new(Texts.Of("guide.window"), PadControl.LeftBumper)],
+        [new(Texts.Of("guide.movement"), PadControl.View), new(Texts.Of("common.quick_menu"), PadControl.Menu)],
+        [new(Texts.Of("guide.hold_to_stop"), PadControl.View, PadControl.Menu) { IsFixed = true }],
     ];
 
     /// <param name="part">How far it has come down from the top edge, from 0 to 1.</param>

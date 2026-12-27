@@ -146,6 +146,7 @@ internal sealed class AppWindow : Window
     public List<string> Problems { get; }
     public Theme Skin { get; private set; }
     public UpdateChoice? Updates { get; init; }
+    public LanguageShelf? Languages { get; init; }
     public PadMonitor Monitor { get; }
     public UserActions Actions { get; }
 
@@ -205,21 +206,13 @@ internal sealed class AppWindow : Window
 
     public void Undo()
     {
-        if (Library.Undo() is { } what) Toast($"Undone: {what}");
+        if (Library.Undo() is { } what) Toast(Texts.Of("app_window.undone", what));
     }
 
     public void UseTheme(Theme theme)
     {
         Skin = theme;
-        try
-        {
-            _folder.SaveTheme(theme.Name, theme.AccentHue, theme.IsGlass);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            Problems.Add($"The theme was not saved: {e.Message}");
-        }
-
+        _folder.KeepTheme(theme, Problems);
         Draw();
     }
 

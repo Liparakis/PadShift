@@ -43,12 +43,12 @@ public static class ShareCode
     /// <exception cref="ConfigurationFormatException">It is not a code, or it was changed or cut off.</exception>
     public static LabConfiguration Read(string text)
     {
-        if (text.Length > 2 * LongestCode) throw new ConfigurationFormatException("That is not a PadShift code.");
+        if (text.Length > 2 * LongestCode) throw new ConfigurationFormatException(Texts.Of("share_code.that_is_not_a_padshift"));
         var code = string.Concat(text.Where(c => !char.IsWhiteSpace(c)));
         if (!code.StartsWith(Prefix, StringComparison.Ordinal))
         {
             throw new ConfigurationFormatException(code.StartsWith("PADSHIFT", StringComparison.Ordinal)
-                ? "This code is from another version of PadShift." : "That is not a PadShift code.");
+                ? Texts.Of("share_code.this_code_is_from_another") : Texts.Of("share_code.that_is_not_a_padshift"));
         }
 
         var number = BigInteger.Zero;
@@ -68,6 +68,6 @@ public static class ShareCode
 
     private static byte[] Checksum(ReadOnlySpan<byte> content) => SHA256.HashData(content)[..ChecksumLength];
 
-    private static ConfigurationFormatException TooLarge() => new("This profile is too large for a code. Save it as a file.");
-    private static ConfigurationFormatException Damaged() => new("Part of this code is missing or wrong. Copy it again.");
+    private static ConfigurationFormatException TooLarge() => new(Texts.Of("share_code.this_profile_is_too_large"));
+    private static ConfigurationFormatException Damaged() => new(Texts.Of("share_code.part_of_this_code_is"));
 }

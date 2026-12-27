@@ -34,8 +34,8 @@ internal static class QuickMenuLayer
         DrawWheel(context, view, nameOf, symbols, map, abilities, isEditing: false);
 
         // How to get out without doing anything.
-        if (view.StaysOpen) DrawIsland(context, "Close", map.ControlFor(PadControl.B), symbols);
-        else if (view.Chosen is not null) DrawIsland(context, "Back to the middle to cancel", null, symbols);
+        if (view.StaysOpen) DrawIsland(context, Texts.Of("common.close"), map.ControlFor(PadControl.B), symbols);
+        else if (view.Chosen is not null) DrawIsland(context, Texts.Of("quick_menu.back_to_the_middle_to"), null, symbols);
     }
 
     /// <summary>Where the user wants a wheel, and how large. It is always completely on the display.</summary>
@@ -68,21 +68,21 @@ internal static class QuickMenuLayer
         var choice = view.Chosen is { } chosen ? view.Layout.Actions[chosen] : null;
         if (isEditing)
         {
-            if (view.Chosen is null) DrawHint(context, 0, "Hold", map.ControlFor(PadControl.Menu), symbols, 25, OverlayPalette.Text);
-            else DrawChoice(context, choice is null ? "Empty" : nameOf(choice), "Change", null, symbols, map);
+            if (view.Chosen is null) DrawHint(context, 0, Texts.Of("common.hold"), map.ControlFor(PadControl.Menu), symbols, 25, OverlayPalette.Text);
+            else DrawChoice(context, choice is null ? Texts.Of("quick_menu.empty") : nameOf(choice), Texts.Of("quick_menu.change"), null, symbols, map);
         }
         else if (choice is not null)
         {
             var ability = LabCommands.AbilityOf(choice);
-            var verb = view.Names is not null ? "Go there" : ability == Abilities.None ? "Run" : abilities.HasFlag(ability) ? "Turn off" : "Turn on";
-            DrawChoice(context, nameOf(choice), verb, view.StaysOpen ? null : BuiltInActions.Find(choice)?.Repeats == true ? "Hold for more" : $"Let go to {verb.ToLowerInvariant()}", symbols, map);
+            var verb = view.Names is not null ? "go_there" : ability == Abilities.None ? "run" : abilities.HasFlag(ability) ? "turn_off" : "turn_on";
+            DrawChoice(context, nameOf(choice), Texts.Of("wheel." + verb), view.StaysOpen ? null : BuiltInActions.Find(choice)?.Repeats == true ? Texts.Of("quick_menu.hold_for_more") : Texts.Of("wheel.let_go." + verb), symbols, map);
         }
         else
         {
             // The thumb that holds View cannot reach the left stick.
             var stick = view is { IsMovement: true, StaysOpen: false } ? PadControl.RightStick : PadControl.LeftStick;
-            DrawHint(context, view.StaysOpen ? 0 : -17, "Point", map.ControlFor(stick), symbols, 27, OverlayPalette.Text);
-            if (!view.StaysOpen) DrawLine(context, 24, view.WillClose ? "Let go to close" : "or let go, it stays", 19, OverlayPalette.QuietText);
+            DrawHint(context, view.StaysOpen ? 0 : -17, Texts.Of("quick_menu.point"), map.ControlFor(stick), symbols, 27, OverlayPalette.Text);
+            if (!view.StaysOpen) DrawLine(context, 24, view.WillClose ? Texts.Of("quick_menu.let_go_to_close") : Texts.Of("quick_menu.or_let_go_it_stays"), 19, OverlayPalette.QuietText);
         }
     }
 

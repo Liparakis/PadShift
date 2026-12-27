@@ -93,7 +93,7 @@ internal abstract class Screen(AppWindow app)
         Grid.SetColumn(view, 1);
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), MinHeight = 28, Children = { Text(name, 18), view } };
 
-        return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, $"{name}, {(isOn ? "on" : "off")}")
+        return new ActionButton(id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name))
         {
             IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(12), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
         };

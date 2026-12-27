@@ -92,7 +92,7 @@ internal sealed class ProfileLibrary
     }
 
     /// <summary>Gives the current profile to an app or a kind of apps, or takes it back. A profile with apps is only used in them.</summary>
-    public void ToggleApp(string app) => Edit("Apps of the profile", c =>
+    public void ToggleApp(string app) => Edit(Texts.Of("profile_library.apps_of_the_profile"), c =>
     {
         var name = c.CurrentName;
         if (name == DefaultName) return c;
@@ -150,7 +150,7 @@ internal sealed class ProfileLibrary
         _session.Abilities = Active.Abilities;
     }
 
-    public void Select(string name) => Edit("Profile selected", c => c.WithChosen(name));
+    public void Select(string name) => Edit(Texts.Of("profile_library.profile_selected"), c => c.WithChosen(name));
 
     public void Change(string what, Func<LabConfiguration, LabConfiguration> change) =>
         Edit(what, c => c with { Profiles = c.Profiles.Replace(c.Current, change(c.Current)) });
@@ -161,7 +161,7 @@ internal sealed class ProfileLibrary
         var name = Active.Name;
         Show(Connected);
         Select(name);
-        Change("Reset", p => p with { Settings = LabSettings.Default, Abilities = Abilities.Jumps });
+        Change(Texts.Of("common.reset"), p => p with { Settings = LabSettings.Default, Abilities = Abilities.Jumps });
     }
 
     /// <summary>Changes the active profile from the lab tools. A slider sends too many steps to undo one by one.</summary>
@@ -183,7 +183,7 @@ internal sealed class ProfileLibrary
         if (Shown != Connected) Show(Connected);
         if (_appInFront is { } app && ShelfOf(Connected).Contents.OwnerOf(app) is { } own)
         {
-            _session.Announce($"{AppNames.Of(app)} uses its own profile: {own}");
+            _session.Announce(Texts.Of("profile_library.uses_its_own_profile", AppNames.Of(app), own));
             return;
         }
 
@@ -191,10 +191,10 @@ internal sealed class ProfileLibrary
         var general = contents.Profiles.FindAll(p => !contents.HasApps(p.Name));
         var index = general.IndexOf(contents.Named(contents.BaseName));
         Select(general[(index + direction + general.Count) % general.Count].Name);
-        _session.Announce($"Profile: {Active.Name}");
+        _session.Announce(Texts.Of("profile_library.profile", Active.Name));
     }
 
-    public void Create(string name, LabConfiguration source) => Edit("Profile created", c => (c with { Profiles = Sort(c.Profiles.Add(source with { Name = name })) }).WithChosen(name));
+    public void Create(string name, LabConfiguration source) => Edit(Texts.Of("profile_library.profile_created"), c => (c with { Profiles = Sort(c.Profiles.Add(source with { Name = name })) }).WithChosen(name));
 
     /// <summary>Adds a profile from outside to the shown controller and selects it. One with the same content is not added twice.</summary>
     public (string Name, bool IsNew) Import(LabConfiguration incoming)
@@ -230,7 +230,7 @@ internal sealed class ProfileLibrary
 
     private static bool IsAllowedInName(char letter) => char.IsLetterOrDigit(letter) || "-_. ".Contains(letter);
 
-    public void Rename(string from, string to) => Edit("Profile renamed", c => new Contents(
+    public void Rename(string from, string to) => Edit(Texts.Of("profile_library.profile_renamed"), c => new Contents(
         Sort(c.Profiles.ConvertAll(p => p.Name == from ? p with { Name = to } : p)),
         c.CurrentName == from ? to : c.CurrentName, c.BaseName == from ? to : c.BaseName,
         c.Apps.SetItems(c.Apps.Where(a => a.Value == from).Select(a => KeyValuePair.Create(a.Key, to)))));
@@ -238,7 +238,7 @@ internal sealed class ProfileLibrary
     public void Delete(string name)
     {
         if (name == DefaultName) return;
-        Edit("Profile deleted", c => new Contents(
+        Edit(Texts.Of("profile_library.profile_deleted"), c => new Contents(
             c.Profiles.RemoveAll(p => p.Name == name), c.CurrentName == name ? DefaultName : c.CurrentName,
             c.BaseName == name ? DefaultName : c.BaseName, c.Apps.RemoveRange(c.Apps.Where(a => a.Value == name).Select(a => a.Key))));
     }
@@ -257,12 +257,12 @@ internal sealed class ProfileLibrary
     /// <summary>Explains why a name cannot be used, or returns null. A name is also a file name.</summary>
     public string? NameProblem(string name, string? renaming = null)
     {
-        if (name.Length == 0) return "Enter a name.";
-        if (name.Length > LongestName) return $"Use up to {LongestName} characters.";
-        if (!name.All(IsAllowedInName)) return "Use letters, numbers, spaces, - _ and .";
-        if (name[^1] == '.' || ReservedNames.Contains(name.Split('.')[0])) return "Windows cannot save that name.";
+        if (name.Length == 0) return Texts.Of("profile_library.enter_a_name");
+        if (name.Length > LongestName) return Texts.Of("profile_library.use_up_to_characters", LongestName);
+        if (!name.All(IsAllowedInName)) return Texts.Of("profile_library.use_letters_numbers_spaces_and");
+        if (name[^1] == '.' || ReservedNames.Contains(name.Split('.')[0])) return Texts.Of("profile_library.windows_cannot_save_that_name");
         return Profiles.Any(p => p.Name != renaming && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-            ? "That name is already in use." : null;
+            ? Texts.Of("profile_library.that_name_is_already_in") : null;
     }
 
     /// <summary>A free name to start from, so a new profile can be saved without typing.</summary>
@@ -281,7 +281,7 @@ internal sealed class ProfileLibrary
         var (contents, abilities) = (ShelfOf(Connected).Contents, _session.Abilities);
         var active = InUse(contents);
         if (active.Abilities == abilities) return;
-        if (Shown == Connected) Remember(contents, "Movement");
+        if (Shown == Connected) Remember(contents, Texts.Of("profile_library.movement"));
         Put(Connected, WithFollowers(contents, contents with { Profiles = contents.Profiles.Replace(active, active with { Abilities = abilities }) }));
         Changed?.Invoke();
     }
@@ -303,7 +303,7 @@ internal sealed class ProfileLibrary
         {
             if (_lastFailure == e.Message) return;
             _lastFailure = e.Message;
-            _problems.Add($"Profiles are not saved in {_folder.Root}: {e.Message}");
+            _problems.Add(Texts.Of("profile_library.profiles_are_not_saved_in", _folder.Root, e.Message));
             Changed?.Invoke();
         }
     }
@@ -380,7 +380,7 @@ internal sealed class ProfileLibrary
         if (name == "Defaults" && !saved.ContainsKey(name)) name = DefaultName;
         if (!profiles.Exists(p => p.Name == name))
         {
-            _problems.Add($"{type.Name}: the profile {name} is missing, so {DefaultName} is used.");
+            _problems.Add(Texts.Of("profile_library.the_profile_is_missing_so", type.Name, name, DefaultName));
             name = DefaultName;
         }
 

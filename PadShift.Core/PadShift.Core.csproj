@@ -3,7 +3,9 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="PadShift.Core.Languages" />
     <InternalsVisibleTo Include="PadShift.Core.Tests" />
+    <EmbeddedResource Include="src/Languages/*.json" LogicalName="languages.%(Filename).json" />
     <EmbeddedResource Include="src/Typing/words.txt" LogicalName="words.txt" />
     <EmbeddedResource Include="src/Typing/words-greek.txt" LogicalName="words-greek.txt" />
   </ItemGroup>

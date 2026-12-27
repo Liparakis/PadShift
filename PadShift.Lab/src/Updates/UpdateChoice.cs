@@ -29,7 +29,7 @@ internal sealed class UpdateChoice
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            _problems.Add($"The choice of updates was not saved: {e.Message}");
+            _problems.Add(Texts.Of("update_choice.the_choice_of_updates_was", e.Message));
         }
     }
 
@@ -38,14 +38,14 @@ internal sealed class UpdateChoice
 
     internal static string Describe(UpdateState state) => state switch
     {
-        { CanUpdate: false } => "Only works in a PadShift that was set up with the installer",
-        { Channel: UpdateChannel.Off } => "PadShift stays as it is and never looks for updates",
-        { Progress: { } percent } => $"Downloading, {percent} %",
-        { IsChecking: true } => "Looking for a new version",
-        { Ready: { } version } => $"{version} is ready. It is put in place when you close PadShift",
-        { HasFailed: true } => "GitHub could not be reached. PadShift tries again soon",
-        { LastCheck: { } time } => $"You have the newest version. Checked at {time.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)}",
-        { Channel: UpdateChannel.Beta } => "New things first, but they can still have mistakes",
-        _ => "Finished versions, downloaded from GitHub by themselves",
+        { CanUpdate: false } => Texts.Of("update_choice.only_works_in_a_padshift"),
+        { Channel: UpdateChannel.Off } => Texts.Of("update_choice.padshift_stays_as_it_is"),
+        { Progress: { } percent } => Texts.Of("update_choice.downloading", percent),
+        { IsChecking: true } => Texts.Of("update_choice.looking_for_a_new_version"),
+        { Ready: { } version } => Texts.Of("update_choice.is_ready_it_is_put", version),
+        { HasFailed: true } => Texts.Of("update_choice.github_could_not_be_reached"),
+        { LastCheck: { } time } => Texts.Of("update_choice.newest", time.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)),
+        { Channel: UpdateChannel.Beta } => Texts.Of("update_choice.new_things_first_but_they"),
+        _ => Texts.Of("update_choice.finished_versions_downloaded_from_github"),
     };
 }

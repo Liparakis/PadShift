@@ -128,7 +128,7 @@ internal sealed unsafe class HardwareExtras(PadMonitor monitor, LabSession sessi
         var battery = isKnown ? new Battery(Math.Clamp(percent, 0, 100), state != SDL_PowerState.SDL_POWERSTATE_ON_BATTERY) : null;
         if (battery != monitor.Battery) monitor.Battery = battery;
         var isLow = battery is { IsCharging: false, Percent: <= LowPercent };
-        if (isLow && !_hasWarned) session.Announce($"Controller battery: {battery!.Percent} %");
+        if (isLow && !_hasWarned) session.Announce(Texts.Of("hardware_extras.controller_battery", battery!.Percent));
         _hasWarned = isLow;
     }
 

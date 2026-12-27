@@ -14,10 +14,10 @@ internal sealed class FeelWidget(AppWindow app) : Shell.Screen(app)
 {
     private const string Prefix = "value:";
     private const double RowHeight = 30;
-    private static readonly (string Id, string Label, bool IsPercent)[] Values =
+    private static (string Id, string Label, bool IsPercent)[] Values =>
     [
-        ("pointer.speed", "Speed", false), ("pointer.curve", "Curve", false), ("stick.left_inner", "Deadzone", true),
-        ("magnet.pull", "Snapping", true), ("pointer.smoothing", "Smoothing", false),
+        ("pointer.speed", Texts.Of("feel.speed"), false), ("pointer.curve", Texts.Of("feel.curve"), false), ("stick.left_inner", Texts.Of("feel.deadzone"), true),
+        ("magnet.pull", Texts.Of("feel.snapping"), true), ("pointer.smoothing", Texts.Of("feel.smoothing"), false),
     ];
     // Kept between builds, so they can slide to a new value.
     private readonly Dictionary<string, ValueSlider> _sliders = [];
@@ -25,7 +25,7 @@ internal sealed class FeelWidget(AppWindow app) : Shell.Screen(app)
     private string _last = Prefix + Values[0].Id;
     private bool _isHeld;
 
-    public override string Title => "Pointer";
+    public override string Title => Texts.Of("feel.pointer");
     public override string FirstFocus => _last;
 
     public override void Focused(string id)

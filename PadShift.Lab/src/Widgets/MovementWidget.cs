@@ -16,20 +16,20 @@ internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app)
     private readonly StackPanel _about = new() { Spacing = 1 };
     private Abilities _shown = Abilities.Jumps;
 
-    public override string Title => "Movement";
+    public override string Title => Texts.Of("movement.movement");
     public override string FirstFocus => Prefix + Abilities.Magnet;
 
     public override void Focused(string id)
     {
         if (id.StartsWith(Prefix, StringComparison.Ordinal)) Show(Enum.Parse<Abilities>(id[Prefix.Length..]), !App.PrefersStillness);
-        else About("Make it yours", "Calibrate it, or let it learn from you");
+        else About(Texts.Of("movement.make_it_yours"), Texts.Of("movement.calibrate_it_or_let_it"));
     }
 
     public override Control Build()
     {
         foreach (var kept in new Control[] { _demo, _about }) (kept.Parent as Panel)?.Children.Remove(kept);
         Show(_shown, false);
-        var tune = new ActionButton("tune", ButtonLook.Part, Theme, new IconView(Icons.Tune, 26, 1.7), () => App.Open(new TuneDialog(App)), "Make it yours")
+        var tune = new ActionButton("tune", ButtonLook.Part, Theme, new IconView(Icons.Tune, 26, 1.7), () => App.Open(new TuneDialog(App)), Texts.Of("movement.make_it_yours"))
         {
             Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14),
         };
@@ -45,7 +45,7 @@ internal sealed class MovementWidget(AppWindow app) : Shell.Screen(app)
             Abilities.Slowdown => (Icons.Slowdown, null),
             _ => (Icons.Hybrid, Icons.HybridSolid),
         };
-        var tile = new ActionButton(Prefix + ability, ButtonLook.Part, Theme, Mark(new IconView(lines, 24, 1.7, solid), isOn), () => Toggle(ability), $"{AbilityTexts.NameOf(ability)}, {(isOn ? "on" : "off")}")
+        var tile = new ActionButton(Prefix + ability, ButtonLook.Part, Theme, Mark(new IconView(lines, 24, 1.7, solid), isOn), () => Toggle(ability), Texts.Of(isOn ? "common.is_on" : "common.is_off", AbilityTexts.NameOf(ability)))
         {
             IsChosen = isOn, Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14),
         };

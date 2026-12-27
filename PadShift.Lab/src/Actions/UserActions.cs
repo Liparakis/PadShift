@@ -33,13 +33,13 @@ internal sealed class UserActions
         map.ActionOf(control) is { } id ? NameOf(id) : null;
 
     /// <summary>The name of any action, made by the user or part of PadShift.</summary>
-    public string NameOf(string id) => BuiltInActions.Find(id)?.Name ?? Find(id)?.Name ?? "Missing action";
+    public string NameOf(string id) => BuiltInActions.Find(id)?.Name ?? Find(id)?.Name ?? Texts.Of("user_actions.missing_action");
 
     /// <summary>True for an action that does not exist here, such as one from someone else's profile.</summary>
     public bool IsMissing(string id) => BuiltInActions.Find(id) is null && Find(id) is null;
 
     public static string? NameProblem(string name) =>
-        name.Length == 0 ? "Enter a name." : name.Length > LongestName ? $"Use up to {LongestName} characters." : null;
+        name.Length == 0 ? Texts.Of("user_actions.enter_a_name") : name.Length > LongestName ? Texts.Of("user_actions.use_up_to_characters", LongestName) : null;
 
     /// <summary>Makes something a usable name to start from.</summary>
     public static string Shorten(string name)
@@ -54,7 +54,7 @@ internal sealed class UserActions
     {
         var id = CustomAction.NewId();
         var action = new CustomAction(id, name, kind, target);
-        if (_all.Count >= MostActions) return Fail($"There is room for {MostActions} actions.");
+        if (_all.Count >= MostActions) return Fail(Texts.Of("user_actions.there_is_room_for_actions", MostActions));
         try
         {
             if (action.IsScript)
@@ -67,7 +67,7 @@ internal sealed class UserActions
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return Fail($"The script was not made: {e.Message}");
+            return Fail(Texts.Of("user_actions.the_script_was_not_made", e.Message));
         }
     }
 
@@ -88,7 +88,7 @@ internal sealed class UserActions
         }
         catch (System.ComponentModel.Win32Exception)
         {
-            _problems.Add($"Notepad did not open. The script is in {_folder.Scripts}");
+            _problems.Add(Texts.Of("user_actions.notepad_did_not_open_the", _folder.Scripts));
         }
     }
 
@@ -96,14 +96,14 @@ internal sealed class UserActions
     {
         try
         {
-            if (!_canSave) throw new IOException("The file there could not be read, so it is not replaced.");
+            if (!_canSave) throw new IOException(Texts.Of("user_actions.the_file_there_could_not"));
             _folder.SaveActions(actions);
             _all = actions;
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Fail($"Your actions are not saved in {_folder.Root}: {e.Message}");
+            Fail(Texts.Of("user_actions.your_actions_are_not_saved", _folder.Root, e.Message));
             return false;
         }
     }

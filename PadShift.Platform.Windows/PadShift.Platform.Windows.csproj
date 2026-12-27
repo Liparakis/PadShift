@@ -4,6 +4,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="PadShift.Core.Languages" />
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
     <PackageReference Include="ppy.SDL3-CS" Version="2026.1217.0" />
     <PackageReference Include="Velopack" Version="1.2.0" />

@@ -11,8 +11,14 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
 {
     private const string Prefix = "type:";
 
-    public override string Title => "Controllers";
+    public override string Title => Texts.Of("controllers.controllers");
     public override string FirstFocus => Prefix + App.Library.Shown.Id;
+
+    private static string Describe(int count, bool isConnected)
+    {
+        var profiles = count == 1 ? Texts.Of("controllers.one_profile") : Texts.Of("controllers.profiles", count);
+        return isConnected ? Texts.Of("controllers.connected", profiles) : profiles;
+    }
 
     public override Control Build() => Column(14, [Heading(Title, 28), Column(8, [.. SetUp()]), new ScrollViewer
     {
@@ -23,10 +29,10 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
     // For a controller with paddles, or any that should have a name and profiles of its own.
     private IEnumerable<Control> SetUp()
     {
-        if (App.Library.Shown.IsCustom) yield return Edit($"Change {App.Library.Shown.Name}");
-        else if (App.Monitor.Device is { } device) yield return Edit($"Set up {device.Name} as your own");
+        if (App.Library.Shown.IsCustom) yield return Edit(Texts.Of("controllers.change", App.Library.Shown.Name));
+        else if (App.Monitor.Device is { } device) yield return Edit(Texts.Of("controllers.set_up_as_your_own", device.Name));
         if (App.Monitor.Device is null || App.Library.Shown != App.Library.Connected) yield break;
-        var add = Button("add", ButtonLook.Action, "Add an extra button", () => App.Open(new AddExtraDialog(App)));
+        var add = Button("add", ButtonLook.Action, Texts.Of("controllers.add_an_extra_button"), () => App.Open(new AddExtraDialog(App)));
         add.HorizontalAlignment = HorizontalAlignment.Left;
         yield return add;
     }
@@ -44,7 +50,7 @@ internal sealed class ControllersDialog(AppWindow app) : Shell.Screen(app)
         var isConnected = type == App.Library.Connected && App.Session.View.State != SessionState.NoController;
         var text = Column(2,
             Text(type.Name, 19),
-            Text($"{(isConnected ? "Connected, " : "")}{count} {(count == 1 ? "profile" : "profiles")}", 14, Theme.Quiet));
+            Text(Describe(count, isConnected), 14, Theme.Quiet));
         return Choice(Prefix + type.Id, Row(18, new PadView(type, Theme, 74), text), type == App.Library.Shown, () =>
         {
             App.Library.Show(type);

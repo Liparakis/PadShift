@@ -25,11 +25,11 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Scree
 
     private IReadOnlyList<Setting> All =>
     [
-        new("size", "Size", ["Small", "Medium", "Large"], Enumerable.Range(0, Sizes.Length).MinBy(i => Math.Abs(Sizes[i] - Settings.WheelSize)), i => Change(s => s with { WheelSize = Sizes[i] })),
-        new("place", "Opens", ["Left", "Middle", "Right", "At the pointer"], Math.Max(0, Array.IndexOf(Places, (WheelPlace)(int)Settings.WheelPlace)), i => Change(s => s with { WheelPlace = (double)Places[i] })),
+        new("size", Texts.Of("wheel_place.size"), [Texts.Of("wheel_place.small"), Texts.Of("common.medium"), Texts.Of("wheel_place.large")], Enumerable.Range(0, Sizes.Length).MinBy(i => Math.Abs(Sizes[i] - Settings.WheelSize)), i => Change(s => s with { WheelSize = Sizes[i] })),
+        new("place", Texts.Of("wheel_place.opens"), [Texts.Of("wheel_place.left"), Texts.Of("wheel_place.middle"), Texts.Of("wheel_place.right"), Texts.Of("wheel_place.at_the_pointer")], Math.Max(0, Array.IndexOf(Places, (WheelPlace)(int)Settings.WheelPlace)), i => Change(s => s with { WheelPlace = (double)Places[i] })),
     ];
 
-    public override string Title => "Size and place";
+    public override string Title => Texts.Of("wheel_place.size_and_place");
     public override string FirstFocus => "size";
     public override void Back() => back();
 
@@ -43,7 +43,7 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Shell.Scree
     }
 
     public override Control Build() => Column(18,
-        Column(3, Heading(Title, 28), Text("For the quick menu and every other wheel", 16, Theme.Quiet)),
+        Column(3, Heading(Title, 28), Text(Texts.Of("wheel_place.for_the_quick_menu_and"), 16, Theme.Quiet)),
         BuildPicture(),
         Column(0, [.. All.Select(BuildSetting)]));
 

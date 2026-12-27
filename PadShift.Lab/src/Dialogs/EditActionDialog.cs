@@ -20,18 +20,18 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
         var tools = Row(10);
         if (action.IsScript)
         {
-            tools.Children.Add(Button("script", ButtonLook.Action, "Edit script", () => App.Actions.Edit(action)));
-            tools.Children.Add(Button("try", ButtonLook.Action, "Try it", () => App.TryAction(action), "Try it in a window that shows its output"));
+            tools.Children.Add(Button("script", ButtonLook.Action, Texts.Of("edit_action.edit_script"), () => App.Actions.Edit(action)));
+            tools.Children.Add(Button("try", ButtonLook.Action, Texts.Of("edit_action.try_it"), () => App.TryAction(action), Texts.Of("edit_action.try_it_in_a_window")));
         }
 
-        if (action.Kind == ActionKind.Sequence) tools.Children.Add(Button("steps", ButtonLook.Action, "Change the steps", () => App.Open(new SequenceDialog(App, slot, action))));
-        tools.Children.Add(Button("rename", ButtonLook.Action, "Rename", () => App.Open(new NameDialog(App, "Name this action", action.Name, UserActions.NameProblem, name =>
+        if (action.Kind == ActionKind.Sequence) tools.Children.Add(Button("steps", ButtonLook.Action, Texts.Of("edit_action.change_the_steps"), () => App.Open(new SequenceDialog(App, slot, action))));
+        tools.Children.Add(Button("rename", ButtonLook.Action, Texts.Of("common.rename"), () => App.Open(new NameDialog(App, Texts.Of("edit_action.name_this_action"), action.Name, UserActions.NameProblem, name =>
         {
             App.Actions.Rename(id, name);
             slot.Back();
             return null;
         }, () => App.Open(this)))));
-        tools.Children.Add(Button("remove", ButtonLook.Action, "Delete", () => Remove(action.IsScript)));
+        tools.Children.Add(Button("remove", ButtonLook.Action, Texts.Of("edit_action.delete"), () => Remove(action.IsScript)));
         return Column(16, Heading(Title, 28), Text(Describe(action), 16, Theme.Quiet), tools);
     }
 
@@ -48,6 +48,6 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
         var name = Title;
         App.Actions.Remove(id);
         slot.Put(null);
-        App.Toast(isScript ? $"Removed {name}. Its script file is kept" : $"Removed {name}");
+        App.Toast(isScript ? Texts.Of("edit_action.removed_its_script_file_is", name) : Texts.Of("edit_action.removed", name));
     }
 }

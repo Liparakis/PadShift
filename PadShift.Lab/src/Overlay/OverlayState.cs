@@ -69,9 +69,9 @@ internal sealed class OverlayState(LabSession session, Func<SceneSnapshot> scene
 
     private string? StateText => View.State switch
     {
-        SessionState.Running => $"PadShift is on: {controller().Name}",
-        SessionState.Stopped => $"PadShift is stopped. Hold {StopButtons} to resume",
-        SessionState.NoController => "No controller connected",
+        SessionState.Running => Texts.Of("overlay_state.padshift_is_on", controller().Name),
+        SessionState.Stopped => Texts.Of("overlay_state.padshift_is_stopped_hold_to", StopButtons),
+        SessionState.NoController => Texts.Of("overlay_state.no_controller_connected"),
         _ => null,
     };
 

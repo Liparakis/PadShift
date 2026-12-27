@@ -42,7 +42,7 @@ internal sealed class NameDialog(AppWindow app, string title, string start, Func
         var keys = new UniformGrid { Columns = Columns, ColumnSpacing = 7, RowSpacing = 7 };
         foreach (var letter in Letters)
         {
-            var key = Button("key:" + letter, ButtonLook.Part, letter == ' ' ? "␣" : letter.ToString(), () => Add(letter), letter == ' ' ? "Space" : letter.ToString());
+            var key = Button("key:" + letter, ButtonLook.Part, letter == ' ' ? "␣" : letter.ToString(), () => Add(letter), letter == ' ' ? Texts.Of("name.space") : letter.ToString());
             key.Height = 40;
             key.CornerRadius = new CornerRadius(6);
             keys.Children.Add(new Border { Background = Theme.Raised, CornerRadius = new CornerRadius(6), Child = key });
@@ -57,8 +57,8 @@ internal sealed class NameDialog(AppWindow app, string title, string start, Func
             new Border { BorderBrush = Theme.Edge, BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 0, 0, 6), Child = _shown },
             keys,
             Row(12,
-                Button("save", ButtonLook.Action, Row(8, Glyph(PadControl.Y), Text("Save", 17)), Save, "Save"),
-                Button("erase", ButtonLook.Action, Row(8, Glyph(PadControl.X), Text("Erase", 17)), Erase, "Erase"),
+                Button("save", ButtonLook.Action, Row(8, Glyph(PadControl.Y), Text(Texts.Of("common.save"), 17)), Save, Texts.Of("common.save")),
+                Button("erase", ButtonLook.Action, Row(8, Glyph(PadControl.X), Text(Texts.Of("name.erase"), 17)), Erase, Texts.Of("name.erase")),
                 _note));
     }
 

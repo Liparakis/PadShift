@@ -24,6 +24,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | Customization | Swapping roles, extra buttons, own actions and scripts, gestures, curves, deadzones, trigger points, a reset by holding View + Menu for 5 seconds, choosing what vibrates | None |
 | Profiles | Per controller, per app and per kind of app, codes, files, undo, versions, approval of outside actions | None |
 | Keyboard | Own keyboard, Windows languages, three typing styles. Tried. English and Greek suggestions, copy and paste, selecting, size, opacity, private in password fields. Not tried | More languages for suggestions |
+| Languages | All texts come from one English file. Anyone can add a language as a file, switched in Settings ([TRANSLATING.md](TRANSLATING.md)). Not tried | Translations, right to left |
 | Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel that opens from a slice or a button, own size and place | None |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display, a wheel of open windows | Checks with displays of different scaling |
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |

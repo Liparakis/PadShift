@@ -40,7 +40,7 @@ internal static class ActionLayer
     private static void DrawClosing(DrawingContext context, Point center, double progress, double unit, ButtonSymbols symbols, PadControl closing)
     {
         OverlayPalette.Pill(context, new Rect(center.X - 112 * unit, center.Y - 34 * unit, 224 * unit, 68 * unit));
-        var label = OverlayPalette.Strong("Hold to close", 19 * unit);
+        var label = OverlayPalette.Strong(Texts.Of("action.hold_to_close"), 19 * unit);
         var glyph = 27 * unit;
         var gap = 9 * unit;
         var x = center.X - (glyph + gap + label.Width) / 2;

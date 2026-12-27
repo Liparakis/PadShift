@@ -92,7 +92,7 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
         else if (action == BuiltInActions.SelectText) Select(!IsSelecting);
         else if (action == BuiltInActions.Back) GoBack();
         else if (action is not (BuiltInActions.Minimize or BuiltInActions.Maximize or BuiltInActions.CloseWindow)) return false;
-        else if (desktop.GetActiveWindow() is not { } window) tell("This window cannot be controlled", NoticeKind.Warning);
+        else if (desktop.GetActiveWindow() is not { } window) tell(Texts.Of("button_actions.this_window_cannot_be_controlled"), NoticeKind.Warning);
         else if (action == BuiltInActions.Minimize) desktop.Minimize(window.Id);
         else if (action == BuiltInActions.Maximize) desktop.ToggleMaximized(window.Id);
         else desktop.Close(window.Id);
@@ -108,7 +108,7 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
     private void Select(bool isOn)
     {
         IsSelecting = isOn;
-        tell(isOn ? "Selecting text with the D-pad. Back ends it" : "No longer selecting text", NoticeKind.Info);
+        tell(isOn ? Texts.Of("button_actions.selecting_text_with_the_d") : Texts.Of("button_actions.no_longer_selecting_text"), NoticeKind.Info);
     }
 
     /// <param name="isPrecise">Selects single letters instead of words.</param>
@@ -122,7 +122,7 @@ public sealed class ButtonActions(IDesktop desktop, Action<string> run, Action<s
             _ => !IsSelecting ? DesktopKey.Right : isPrecise ? DesktopKey.SelectRight : DesktopKey.SelectWordRight,
         });
         // Keeps the mode visible while it is used.
-        if (IsSelecting) tell("Selecting text", NoticeKind.Info);
+        if (IsSelecting) tell(Texts.Of("button_actions.selecting_text"), NoticeKind.Info);
     }
 
     /// <summary>Forgets buttons that are held, for example because a wheel opened. Selecting text goes on, so an action from the wheel can use it.</summary>

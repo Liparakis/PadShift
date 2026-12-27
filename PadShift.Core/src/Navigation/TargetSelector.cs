@@ -73,7 +73,7 @@ public static class TargetSelector
             candidates.Add(new Candidate(target, distance + alignment - bonus, distance, alignment, bonus));
         }
 
-        return Choose(candidates, $"Nothing further {direction.ToString().ToLowerInvariant()}");
+        return Choose(candidates, Texts.Of("jump.nothing_further." + direction.ToString().ToLowerInvariant()));
     }
 
     /// <summary>The target under or nearest a point, within a radius. The smallest wins when several contain it.</summary>

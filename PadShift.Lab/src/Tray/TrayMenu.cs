@@ -29,7 +29,7 @@ internal sealed class TrayMenu : Window
     public TrayMenu(Theme theme, PixelPoint corner, string controller, string status, bool isAwake, bool isStill, Action show, Action quit)
     {
         _corner = corner;
-        Title = "PadShift menu";
+        Title = Texts.Of("tray_menu.padshift_menu");
         WindowDecorations = WindowDecorations.None;
         TransparencyLevelHint = [WindowTransparencyLevel.Transparent];
         Background = Brushes.Transparent;
@@ -39,7 +39,7 @@ internal sealed class TrayMenu : Window
         FontFamily = new FontFamily("Bahnschrift, Segoe UI");
         RequestedThemeVariant = theme.Variant;
 
-        _choices = [Choice(theme, "show", Icons.Window, "Show app", show), Choice(theme, "quit", Icons.Power, "Close", quit)];
+        _choices = [Choice(theme, "show", Icons.Window, Texts.Of("tray_menu.show_app"), show), Choice(theme, "quit", Icons.Power, Texts.Of("common.close"), quit)];
         var texts = new StackPanel
         {
             Spacing = 1,

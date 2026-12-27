@@ -13,7 +13,7 @@ internal sealed class AddExtraDialog(AppWindow app) : Shell.Screen(app)
     private readonly PressReader _reader = new();
     private readonly TextBlock _note = Text("", 18);
 
-    public override string Title => "Press the button on your controller";
+    public override string Title => Texts.Of("add_extra.press_the_button_on_your");
     public override string FirstFocus => "cancel";
 
     public override void Back()
@@ -34,8 +34,8 @@ internal sealed class AddExtraDialog(AppWindow app) : Shell.Screen(app)
     {
         (_note.Parent as Panel)?.Children.Remove(_note);
         AutomationProperties.SetLiveSetting(_note, AutomationLiveSetting.Polite);
-        _note.Text = App.Monitor.Device is null || App.Library.Shown != App.Library.Connected ? "Connect this controller first" : "Waiting for a paddle or any other extra button";
-        return Column(20, Column(3, Heading(Title, 26), Text("It is added as soon as PadShift sees it", 16, Theme.Quiet)), _note, Row(0, Button("cancel", ButtonLook.Action, "Cancel", Back)));
+        _note.Text = App.Monitor.Device is null || App.Library.Shown != App.Library.Connected ? Texts.Of("add_extra.connect_this_controller_first") : Texts.Of("add_extra.waiting_for_a_paddle_or");
+        return Column(20, Column(3, Heading(Title, 26), Text(Texts.Of("add_extra.it_is_added_as_soon"), 16, Theme.Quiet)), _note, Row(0, Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), Back)));
     }
 
     public override void Live(in PadState reading)
@@ -50,7 +50,7 @@ internal sealed class AddExtraDialog(AppWindow app) : Shell.Screen(app)
                 return;
             }
 
-            _note.Text = $"That is {ButtonNames.Of(control, App.Library.Shown)}, which is already on the picture. If an extra button does this, it only copies that one";
+            _note.Text = Texts.Of("add_extra.that_is_which_is_already", ButtonNames.Of(control, App.Library.Shown));
         }
 
         if (_reader.Released.Contains(App.Library.Current.Settings.Controls.ControlFor(PadControl.B))) Back();

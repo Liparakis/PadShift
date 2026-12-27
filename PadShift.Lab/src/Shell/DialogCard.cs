@@ -31,7 +31,7 @@ internal sealed class DialogCard : Panel
             BorderBrush = theme.Line, BorderThickness = new Thickness(1), BoxShadow = new BoxShadows(new BoxShadow { Blur = 40, OffsetY = 12, Color = Color.FromArgb(120, 0, 0, 0) }),
         };
         AutomationProperties.SetName(card, dialog.Title);
-        var x = new ActionButton(CloseId, ButtonLook.Label, theme, new IconView(Icons.CloseWindow, 14, 2), close, "Close")
+        var x = new ActionButton(CloseId, ButtonLook.Label, theme, new IconView(Icons.CloseWindow, 14, 2), close, Texts.Of("common.close"))
         {
             Width = CloseSize, Height = CloseSize, Margin = new Thickness(12), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         };

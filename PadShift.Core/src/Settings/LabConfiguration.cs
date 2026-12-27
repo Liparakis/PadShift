@@ -92,7 +92,7 @@ public static class ConfigurationFormat
         var actions = new Dictionary<PadControl, string>();
         foreach (var (control, action) in savedActions ?? [])
         {
-            if (PadControls.Find(control) is not { } from || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException($"The action of '{control}' is not valid.");
+            if (PadControls.Find(control) is not { } from || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_action_of_is_not", control));
             actions[from] = action;
         }
 
@@ -101,7 +101,7 @@ public static class ConfigurationFormat
         {
             if (PadControls.Find(control) is not { } from || PadControls.Find(role) is not { } to)
             {
-                throw new ConfigurationFormatException($"Unknown control '{control}' or role '{role}'.");
+                throw new ConfigurationFormatException(Texts.Of("lab_configuration.unknown_control_or_role", control, role));
             }
 
             changes[from] = to;
@@ -113,29 +113,29 @@ public static class ConfigurationFormat
         {
             if (id.StartsWith(RemovedPair, StringComparison.Ordinal))
             {
-                if (PadCombo.Find(id[RemovedPair.Length..]) is not { Buttons: [var one, var other] } pair || one > other || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException($"The gesture '{id}' is not valid.");
+                if (PadCombo.Find(id[RemovedPair.Length..]) is not { Buttons: [var one, var other] } pair || one > other || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_gesture_is_not_valid", id));
                 combos[pair] = combos[PadCombo.Of([other, one])!] = action;
                 continue;
             }
 
-            if (PadGesture.Find(id) is not { } gesture || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException($"The gesture '{id}' is not valid.");
+            if (PadGesture.Find(id) is not { } gesture || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_gesture_is_not_valid", id));
             gestures[gesture] = action;
         }
 
         foreach (var (id, action) in savedCombos ?? [])
         {
-            if (PadCombo.Find(id) is not { } combo || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException($"The combo '{id}' is not valid.");
+            if (PadCombo.Find(id) is not { } combo || !BuiltInActions.IsActionId(action)) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_combo_is_not_valid", id));
             combos[combo] = action;
         }
 
-        return ControlMap.FromChanges(changes, actions, gestures, combos) ?? throw new ConfigurationFormatException("The remapped controls do not fit together.");
+        return ControlMap.FromChanges(changes, actions, gestures, combos) ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_remapped_controls_do_not"));
     }
 
     private static QuickMenuLayout ReadMenu(IReadOnlyList<string?>? saved, QuickMenuLayout usual)
     {
         if (saved is null) return usual;
-        if (!saved.All(a => a is null || BuiltInActions.IsActionId(a))) throw new ConfigurationFormatException("The quick menu has an action that is not valid.");
-        return QuickMenuLayout.From(saved) ?? throw new ConfigurationFormatException($"The quick menu needs {QuickMenuLayout.Places} places.");
+        if (!saved.All(a => a is null || BuiltInActions.IsActionId(a))) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_quick_menu_has_an"));
+        return QuickMenuLayout.From(saved) ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_quick_menu_needs_places", QuickMenuLayout.Places));
     }
 
     public static LabConfiguration Read(string json)
@@ -147,18 +147,18 @@ public static class ConfigurationFormat
         }
         catch (JsonException e)
         {
-            throw new ConfigurationFormatException("The file is not a valid lab configuration.", e);
+            throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_is_not_a"), e);
         }
 
-        if (document is null || document.Version < 1) throw new ConfigurationFormatException("The file has no format version.");
+        if (document is null || document.Version < 1) throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_has_no_format"));
         if (document.Version > Version)
         {
             throw new ConfigurationFormatException(
-                $"The file uses format {document.Version}. This build supports up to {Version}.");
+                Texts.Of("lab_configuration.the_file_uses_format_this", document.Version, Version));
         }
 
         var abilities = (document.Abilities is { } names ? AbilityNames.From(names) : AbilityNames.FromModel(document.Model))
-            ?? throw new ConfigurationFormatException("The file uses a way to move that this build does not know.");
+            ?? throw new ConfigurationFormatException(Texts.Of("lab_configuration.the_file_uses_a_way"));
 
         var settings = LabSettings.Default with { Controls = ReadControls(document.Controls, document.Actions, document.Gestures, document.Combos), Menu = ReadMenu(document.Menu, QuickMenuLayout.Default), SecondMenu = ReadMenu(document.SecondMenu, QuickMenuLayout.SecondDefault) };
         var unknown = new Dictionary<string, double>();
@@ -168,6 +168,6 @@ public static class ConfigurationFormat
             else if (!RemovedValues.Any(r => id.StartsWith(r, StringComparison.Ordinal))) unknown[id] = value;
         }
 
-        return new LabConfiguration(document.Name ?? "Unnamed", abilities, settings) { Unknown = unknown, Follows = document.Follows == true };
+        return new LabConfiguration(document.Name ?? Texts.Of("lab_configuration.unnamed"), abilities, settings) { Unknown = unknown, Follows = document.Follows == true };
     }
 }

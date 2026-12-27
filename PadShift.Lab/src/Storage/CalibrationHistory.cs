@@ -9,7 +9,7 @@ namespace PadShift.Lab.Storage;
 /// <param name="IsStart">True for the values from before the first calibration.</param>
 internal sealed record PastCalibration(DateTime At, string Controller, bool IsStart, Dictionary<string, double> Values)
 {
-    public string Name => IsStart ? "Before the first test" : At.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture);
+    public string Name => IsStart ? Texts.Of("calibration_history.before_the_first_test") : At.ToString("d MMM, HH:mm", CultureInfo.InvariantCulture);
 
     // Imported or damaged numbers are kept within the limits of each value.
     public LabSettings ApplyTo(LabSettings settings) => Values.Aggregate(settings, (s, v) =>

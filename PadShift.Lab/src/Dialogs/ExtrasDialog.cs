@@ -14,14 +14,14 @@ internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Sh
 
     private ControlMap Map => App.Library.Current.Settings.Controls;
 
-    public override string Title => "Extra buttons";
+    public override string Title => Texts.Of("extras.extra_buttons");
     public override string FirstFocus => (first ?? App.Library.Shown.Extras.Cast<PadControl?>().FirstOrDefault()) is { } extra ? Prefix + extra : "add";
 
-    public override Control Build() => Column(14, Heading(Title, 28), Text(App.Library.Shown.Extras.Count == 0 ? "None yet" : "Press one on your controller to find it", 16, Theme.Quiet), new ScrollViewer
+    public override Control Build() => Column(14, Heading(Title, 28), Text(App.Library.Shown.Extras.Count == 0 ? Texts.Of("extras.none_yet") : Texts.Of("extras.press_one_on_your_controller"), 16, Theme.Quiet), new ScrollViewer
     {
         MaxHeight = 400,
         Content = Column(6, [.. App.Library.Shown.Extras.Select(BuildExtra)]),
-    }, Row(0, Button("add", ButtonLook.Action, "Add a button", () => App.Open(new AddExtraDialog(App)))));
+    }, Row(0, Button("add", ButtonLook.Action, Texts.Of("extras.add_a_button"), () => App.Open(new AddExtraDialog(App)))));
 
     public override void Live(in PadState reading)
     {
