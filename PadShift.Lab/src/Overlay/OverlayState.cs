@@ -66,7 +66,8 @@ internal sealed class OverlayState(
         get {
             var now = MonotonicClock.Now;
             var isAwake = View.State == SessionState.Running;
-            if (Standing is { } standing) return new OverlayMessage(standing, false, isAwake);
+            // The keyboard shows it itself.
+            if (Standing is { } standing && View.Keyboard is not { Option: null }) return new OverlayMessage(standing, false, isAwake);
             if (now < _stateUntil && StateText is { } text) return new OverlayMessage(text, false, isAwake);
             return now < _noticeUntil && View.Notice is { } notice
                 ? new OverlayMessage(notice.Text, notice.Kind == NoticeKind.Warning, isAwake)

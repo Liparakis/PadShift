@@ -1,4 +1,5 @@
 using System.Numerics;
+using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
 using PadShift.Core.Tests.Fixtures;
@@ -105,10 +106,59 @@ public class OnScreenKeyboardTests {
     public void ButtonsHaveTheirTypingJobs() {
         var lab = Typing();
         foreach (var button in (PadButtons[]) [
-                     PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu,
-                     PadButtons.RightStick
+                     PadButtons.X, PadButtons.Y, PadButtons.LeftBumper, PadButtons.RightBumper, PadButtons.Menu
                  ]) lab.Tap(button);
-        Assert.Equal(["Backspace", "Space", "Left", "Right", "Enter", "Delete"], lab.Log);
+        Assert.Equal(["Backspace", "Space", "Left", "Right", "Enter"], lab.Log);
+    }
+
+    [Theory]
+    [InlineData(KeyboardStyle.OneByOne)]
+    [InlineData(KeyboardStyle.TwoSticks)]
+    [InlineData(KeyboardStyle.Radial)]
+    public void TheRightStickAsksToTalkAndWhatIsSaidEndsTheWord(KeyboardStyle style) {
+        var lab = Typing();
+        var asked = new List<string>();
+        lab.Lab.ActionRequested += asked.Add;
+        Type(lab, "he");
+        lab.Lab.KeyboardChoice = lab.Lab.KeyboardChoice with { Style = style };
+        lab.Tap(PadButtons.RightStick);
+        Assert.Equal([BuiltInActions.Dictate], asked);
+        lab.Lab.Say("Hello there. ");
+        lab.Idle();
+        Assert.Equal("text Hello there. ", lab.Log[^1]);
+        // Or finishing the word would erase what was said.
+        Assert.Empty(lab.Lab.View.Keyboard!.Words);
+    }
+
+    // The first is a plain press, the second a hold beside a tap that does its usual job.
+    [Theory]
+    [InlineData(PadControl.DPadUp, PadButtons.Up, false)]
+    [InlineData(PadControl.X, PadButtons.X, true)]
+    public void TypeByVoiceOpensTheKeyboardAndItsButtonKeepsIt(PadControl control, PadButtons button, bool isHold) {
+        var lab = new SessionHarness();
+        var map = lab.Lab.Settings.Controls;
+        lab.Lab.Settings = lab.Lab.Settings.WithControls(
+            isHold
+                ? map.WithGesture(new PadGesture(GestureKind.Hold, control), BuiltInActions.Dictate)
+                : map.WithAction(control, BuiltInActions.Dictate)
+        );
+        lab.Idle();
+        var asked = new List<string>();
+        lab.Lab.ActionRequested += asked.Add;
+        for (var i = 1; i <= 2; i++) {
+            lab.Hold(new PadState { Buttons = button }, 2);
+            Assert.NotNull(lab.Lab.View.Keyboard);
+            Assert.True(lab.Lab.Requests.IsHeld);
+            lab.Idle(0.1);
+            Assert.False(lab.Lab.Requests.IsHeld);
+            Assert.Equal(i, asked.Count);
+        }
+
+        // No arrow, no right click, and no Backspace.
+        Assert.Empty(lab.Log);
+        lab.Tap(PadButtons.Menu);
+        lab.Tap(PadButtons.X);
+        Assert.Equal(["Enter", "Backspace"], lab.Log);
     }
 
     [Fact]

@@ -17,7 +17,8 @@ internal static class KeyboardOptionsLayer {
     // In the order of KeyboardOptions.Tools.
     private static string[] Tools => [
         Texts.Of("keyboard_options.copy"), Texts.Of("keyboard_options.cut"), Texts.Of("keyboard_options.paste"),
-        Texts.Of("keyboard_options.all"), Texts.Of("common.undo")
+        Texts.Of("keyboard_options.all"), Texts.Of("common.undo"),
+        Texts.Of("keyboard_options.delete")
     ];
 
     /// <param name="center">Of the keyboard.</param>

@@ -43,7 +43,7 @@ public sealed class LabSession {
     private readonly QuickMenu _menu = new();
     private readonly Wheels _wheels;
     private readonly WindowManipulation _windows = new();
-    private readonly ScrollMotion _scroll = new();
+    private readonly ScrollControls _scroll;
     private readonly SessionGate _gate = new();
     private readonly ClickController _clicks;
     private readonly OwnWindow _ownWindow = new();
@@ -81,7 +81,8 @@ public sealed class LabSession {
             )
         );
         _wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
-        _keyboard = new OnScreenKeyboard(desktop);
+        _keyboard = new OnScreenKeyboard(desktop, () => Carry(BuiltInActions.Dictate));
+        _scroll = new ScrollControls(desktop, discovery, _highlight);
         _habits = new HabitTracker(Habits);
         _assist = new PointerAssist(discovery, _habits);
     }
@@ -156,6 +157,9 @@ public sealed class LabSession {
     /// <summary>Does an action, as if a button had asked for it. Input thread only.</summary>
     public void Do(string action) => Run(action);
 
+    /// <summary>Types what was said, with the keyboard that is open. Input thread only.</summary>
+    public void Say(string text) => _keyboard.Say(text);
+
     /// <summary>Plays a sequence, or stops it when it is playing. Input thread only.</summary>
     /// <returns>False when a step of a sequence asked for it.</returns>
     public bool Play(string id, ActionSequence sequence) => _sequence.Start(id, sequence, _now);
@@ -188,7 +192,7 @@ public sealed class LabSession {
                          pad?.IsDown(settings.Controls.ControlFor(PadControl.LeftBumper)) != true;
         var reading = _remapper.Apply(
             pad ?? default, settings.Controls, mayRun, mayReplace, settings.GestureTimes, now,
-            mayRun && !_keyboard.IsOpen && !_menu.IsOpen
+            mayRun && !_keyboard.IsOpen && !_menu.IsOpen, _keyboard.IsOpen ? BuiltInActions.Dictate : null
         );
         if (isRecording) reading = default;
         var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
@@ -259,7 +263,8 @@ public sealed class LabSession {
             else UpdateButtons(settings);
         }
 
-        UpdateScroll(_keyboard.NeedsRightStick ? Vector2.Zero : baseRight, seconds, settings);
+        var scroll = _keyboard.NeedsRightStick ? Vector2.Zero : baseRight;
+        if (_scroll.Update(scroll, _pointer, seconds, now, settings)) DropFocus();
 
         var wanted = settings.DiscoveryEnabled > 0 && Active != Abilities.None &&
                      now - _lastTargetUse < settings.DiscoveryIdleSeconds;
@@ -425,15 +430,6 @@ public sealed class LabSession {
         _directions.Reset();
     }
 
-    private void UpdateScroll(Vector2 stick, double seconds, LabSettings settings) {
-        var (horizontal, vertical) = _scroll.Update(stick, seconds, settings);
-        if (horizontal == 0 && vertical == 0) return;
-        _desktop.Scroll(vertical, horizontal);
-        _highlight.Scrolled(_now);
-        DropFocus();
-        if (_discovery.Current.WindowAt(_pointer) is { } window) _discovery.ReportChange(window.Id);
-    }
-
     private void Focus(Target target) {
         Move(target.Visible.Center);
         _landing = _pointer;
@@ -469,6 +465,7 @@ public sealed class LabSession {
 
     private void Carry(string action) {
         Requests.Start();
+        if (action == BuiltInActions.Dictate && !_keyboard.IsOpen) OpenKeyboard();
         if (_buttons.Do(action) || _wheels.Do(action, _settings, _now)) return;
         if (action == BuiltInActions.Click) ClickOnce();
         else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);

@@ -46,6 +46,7 @@ internal sealed class GestureReader {
 
     /// <param name="mayRun">See <see cref="ControlRemapper.Apply"/>.</param>
     /// <param name="started">Gets the actions to run.</param>
+    /// <param name="always">See <see cref="ControlRemapper.Apply"/>.</param>
     public PadState Apply(
         in PadState reading,
         ControlMap map,
@@ -53,7 +54,8 @@ internal sealed class GestureReader {
         double now,
         bool mayRun,
         bool mayReplace,
-        List<string> started
+        List<string> started,
+        string? always = null
     ) {
         if (!ReferenceEquals(_map, map)) {
             if (_map is not null && !map.Equals(_map)) _buttons.Clear();
@@ -73,7 +75,9 @@ internal sealed class GestureReader {
 
             var wasDown = button.IsDown;
             button.IsDown = IsDown(reading, control, wasDown);
-            var may = PadControls.IsExtra(control) && setup.IsOwn ? mayRun : mayRun && mayReplace;
+            var isKept = always is not null &&
+                         (setup.Hold == always || setup.DoubleTap == always || map.ActionOf(control) == always);
+            var may = mayRun && (mayReplace || isKept || PadControls.IsExtra(control) && setup.IsOwn);
             // Both together stop PadShift, so neither may do anything else. Whoever reads them next must see both.
             if (button.IsDown && (control is PadControl.View or PadControl.Menu) &&
                 (reading.Buttons & StopButtons) == StopButtons) button.Phase = Phase.Passing;

@@ -42,6 +42,7 @@ public sealed class ControlRemapper {
     /// <param name="now">In seconds, for gestures.</param>
     /// <param name="mayRun">Whether custom actions run at all now.</param>
     /// <param name="mayCombine">Whether combos count now.</param>
+    /// <param name="always">An action that takes the place of a button's role even without <paramref name="mayReplace"/>.</param>
     /// <param name="mayReplace">Whether they may take the place of a button's usual role now. Extra buttons have none.</param>
     public PadState Apply(
         in PadState reading,
@@ -50,15 +51,18 @@ public sealed class ControlRemapper {
         bool mayReplace = false,
         GestureTimes times = default,
         double now = 0,
-        bool mayCombine = false
+        bool mayCombine = false,
+        string? always = null
     ) {
         _started.Clear();
         var state = _gestures.Apply(
             _combos.Apply(reading, map, times.ComboPause, now, mayCombine, _started), map, times, now, mayRun,
-            mayReplace, _started
+            mayReplace, _started, always
         );
         for (var i = 0; i < map.Actions.Count; i++)
-            state = TakeAction(state, map, map.Actions[i], mayRun, mayRun && mayReplace);
+            state = TakeAction(
+                state, map, map.Actions[i], mayRun, mayRun && (mayReplace || map.Actions[i].Action == always)
+            );
         if (ReferenceEquals(map, ControlMap.Default) && state.Extras == 0) return state;
         var buttons = PadButtons.None;
         foreach (var control in Buttons) {

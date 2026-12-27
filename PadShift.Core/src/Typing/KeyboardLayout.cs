@@ -10,7 +10,8 @@ public enum KeyKind {
     Enter,
     Backspace,
     Close,
-    Numbers
+    Numbers,
+    Talk
 }
 
 /// <param name="ScanCode">Where the key is on a real keyboard. The language in use decides what it types.</param>
@@ -30,8 +31,8 @@ public static class KeyboardLayout {
         [.. Characters(0x1E, 11), new(KeyKind.Character, 0x2B, 11, 1)],
         [new(KeyKind.Character, 0x56, 0, 1), .. Characters(0x2C, 10, 1), new(KeyKind.Character, 0x29, 11, 1)],
         [
-            new(KeyKind.Shift, 0, 0, 1.5), new(KeyKind.Language, 0, 1.5, 1), new(KeyKind.Left, 0, 2.5, 1),
-            new(KeyKind.Space, 0, 3.5, 3.5),
+            new(KeyKind.Shift, 0, 0, 1.5), new(KeyKind.Language, 0, 1.5, 1), new(KeyKind.Talk, 0, 2.5, 1),
+            new(KeyKind.Left, 0, 3.5, 1), new(KeyKind.Space, 0, 4.5, 2.5),
             new(KeyKind.Right, 0, 7, 1), new(KeyKind.Enter, 0, 8, 1.5), new(KeyKind.Backspace, 0, 9.5, 1.5),
             new(KeyKind.Close, 0, 11, 1),
         ],

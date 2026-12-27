@@ -30,7 +30,7 @@ internal sealed class VoiceControl(
 
     private readonly Lock _gate = new();
     private Turn? _turn;
-    private bool _isHeld;
+    private bool _isHeld, _hasKeyboard;
     private int _lastId;
     private (string Action, double Until)? _unconfirmed;
 
@@ -71,9 +71,11 @@ internal sealed class VoiceControl(
         lock (_gate) {
             if (_turn is not { } turn) return;
             id = turn.Id;
-            if (session.View.State != SessionState.Running) {
+            var isClosed = turn.IsDictation && _hasKeyboard && session.View.Keyboard is null;
+            _hasKeyboard |= session.View.Keyboard is not null;
+            if (isClosed || session.View.State != SessionState.Running) {
                 kind = VoiceRequestKind.Cancel;
-                End(turn);
+                End();
             } else if (_isHeld && !session.Requests.IsHeld) {
                 _isHeld = false;
                 kind = now() - turn.From < TapSeconds ? VoiceRequestKind.FinishAfterSilence : VoiceRequestKind.Finish;
@@ -87,7 +89,6 @@ internal sealed class VoiceControl(
 
     public void Receive(VoiceEvent answer) {
         Turn turn;
-        var isPrivate = true;
         lock (_gate) {
             if (_turn is not { } running || running.Id != answer.Id) return;
             turn = running;
@@ -95,18 +96,14 @@ internal sealed class VoiceControl(
             if (answer.Kind == VoiceEventKind.Listening)
                 Standing = Texts.Of(turn.IsDictation ? "voice.listening" : "voice.listening_for_a_command");
             else if (answer.Kind == VoiceEventKind.Thinking) Standing = Texts.Of("voice.one_moment");
-            // Checked now, since the answer is forgotten when the turn ends.
-            else {
-                isPrivate = desktop.IsTextFieldPrivate;
-                End(turn);
-            }
+            else End();
         }
 
         Changed?.Invoke();
         if (answer.Kind == VoiceEventKind.Final) {
             // Looked up here, so the input thread does not have to.
             var action = turn.IsDictation ? null : ActionFor(answer.Text);
-            session.Requests.Post(() => Deliver(turn, answer.Text, action, isPrivate));
+            session.Requests.Post(() => Deliver(turn, answer.Text, action));
         } else if (answer.Kind == VoiceEventKind.Failed)
             session.Announce(
                 Texts.Of(
@@ -124,12 +121,10 @@ internal sealed class VoiceControl(
     private void Listen(bool isDictation) {
         Turn turn;
         lock (_gate) {
-            _isHeld = true;
+            (_isHeld, _hasKeyboard) = (true, false);
             _turn = turn = new Turn(++_lastId, isDictation, desktop.GetActiveWindow()?.Id, now());
         }
 
-        // The answer needs a moment, so it is asked for now.
-        if (isDictation && session.View.Keyboard is null) desktop.WatchTextField(true);
         send(new VoiceRequest(turn.Id, VoiceRequestKind.Listen));
     }
 
@@ -145,8 +140,8 @@ internal sealed class VoiceControl(
     ).Find(said);
 
     // On the input thread.
-    private void Deliver(Turn turn, string text, string? action, bool isPrivate) {
-        if (turn.IsDictation) Type(turn, text, isPrivate);
+    private void Deliver(Turn turn, string text, string? action) {
+        if (turn.IsDictation) Type(turn, text);
         else if (action is null) session.Announce(Texts.Of("voice.no_action_for", Shorten(text)));
         else if (!NeedsConfirming(action)) session.Do(action);
         else {
@@ -160,12 +155,14 @@ internal sealed class VoiceControl(
         }
     }
 
-    private void Type(Turn turn, string text, bool isPrivate) {
+    private void Type(Turn turn, string text) {
+        // Closing the keyboard means never mind.
+        if (session.View.Keyboard is null) return;
         if (turn.Window is null || desktop.GetActiveWindow()?.Id != turn.Window)
             session.Announce(Texts.Of("voice.another_window_is_in_front"));
-        else if (isPrivate) session.Announce(Texts.Of("voice.not_typed_here"));
+        else if (desktop.IsTextFieldPrivate) session.Announce(Texts.Of("voice.not_typed_here"));
         // Without control characters, so speech can never press Enter or Tab.
-        else desktop.TypeText(string.Concat(text.Select(c => char.IsControl(c) ? ' ' : c)) + " ");
+        else session.Say(string.Concat(text.Select(c => char.IsControl(c) ? ' ' : c)) + " ");
     }
 
     // What cannot be taken back, or does more than its name says.
@@ -176,9 +173,5 @@ internal sealed class VoiceControl(
     private static string Shorten(string text) => text.Length <= LongestShown ? text : text[..LongestShown] + "…";
 
     // Only with the gate held.
-    private void End(Turn turn) {
-        (_turn, Standing) = (null, null);
-        // The on-screen keyboard follows the field as well, and goes on doing so.
-        if (turn.IsDictation && session.View.Keyboard is null) desktop.WatchTextField(false);
-    }
+    private void End() => (_turn, Standing) = (null, null);
 }

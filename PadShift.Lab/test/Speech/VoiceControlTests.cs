@@ -96,6 +96,28 @@ public class VoiceControlTests {
     }
 
     [Fact]
+    public void ClosingTheKeyboardStopsListening() {
+        Press(true);
+        Answer(VoiceEventKind.Listening);
+        _lab.Tap(PadButtons.B);
+        Answer(VoiceEventKind.Final, "never mind");
+        _lab.Idle();
+        Assert.Empty(_lab.Log);
+        Press(true);
+        Answer(VoiceEventKind.Listening);
+        _lab.Tap(PadButtons.B);
+        _voice.Update();
+        Assert.Equal(VoiceRequestKind.Cancel, Kinds.Last());
+        Assert.Null(_voice.Standing);
+    }
+
+    [Fact]
+    public void ACommandOpensNoKeyboard() {
+        Press(false);
+        Assert.Null(_lab.Lab.View.Keyboard);
+    }
+
+    [Fact]
     public void OnlyAWholePhraseRunsAnAction() {
         Say("Copy this.", false);
         Assert.Equal(["Copy"], _lab.Log);

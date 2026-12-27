@@ -10,7 +10,8 @@ namespace PadShift.Core.Typing;
 /// It types into the app in front, which never loses the focus. The word being typed is kept only in memory, only to
 /// suggest its ending, and is dropped with the word. In a password field it is not kept at all. Input thread only, except <see cref="View"/>, which is immutable.
 /// </remarks>
-internal sealed class OnScreenKeyboard(IDesktop desktop) {
+/// <param name="talk">Asks for what the user says next, which comes back through <see cref="Say"/>.</param>
+internal sealed class OnScreenKeyboard(IDesktop desktop, Action talk) {
     private enum Shift {
         Off,
         Once,
@@ -113,6 +114,12 @@ internal sealed class OnScreenKeyboard(IDesktop desktop) {
         SetWord("");
     }
 
+    /// <summary>Types what was said. A word that was begun before is over then.</summary>
+    public void Say(string text) {
+        desktop.TypeText(text);
+        SetWord("");
+    }
+
     /// <param name="isPulled">True when the trigger that clicks was just pulled. It types too.</param>
     /// <returns>True when a key was pressed.</returns>
     public bool Update(
@@ -170,7 +177,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop) {
 
         if (input.Released(layer, PadButtons.Menu)) Press(KeyKind.Enter, now);
         if (input.Pressed(layer, PadButtons.LeftStick)) Press(KeyKind.Shift, now);
-        if (input.Pressed(layer, PadButtons.RightStick)) Send(DesktopKey.Delete, now);
+        if (input.Pressed(layer, PadButtons.RightStick)) Press(KeyKind.Talk, now);
         if (input.Pressed(layer, PadButtons.View)) _options.Open();
         if (IsOpen) Show();
         return _hasPressed;
@@ -324,6 +331,10 @@ internal sealed class OnScreenKeyboard(IDesktop desktop) {
                 var left = _word.Length > 0 ? _word[..^1] : "";
                 Send(DesktopKey.Backspace, now);
                 SetWord(left);
+                break;
+            case KeyKind.Talk:
+                Pressed(now);
+                talk();
                 break;
             case KeyKind.Close:
                 Close();

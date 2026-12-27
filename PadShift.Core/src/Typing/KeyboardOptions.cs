@@ -18,7 +18,9 @@ public sealed class KeyboardOptions {
 
     /// <summary>What can be done with the text of the app in front.</summary>
     public static IReadOnlyList<DesktopKey> Tools { get; } =
-        [DesktopKey.Copy, DesktopKey.Cut, DesktopKey.Paste, DesktopKey.SelectAll, DesktopKey.Undo];
+        [
+            DesktopKey.Copy, DesktopKey.Cut, DesktopKey.Paste, DesktopKey.SelectAll, DesktopKey.Undo, DesktopKey.Delete
+        ];
 
     /// <summary>The chosen one of <see cref="Tools"/>. Paste comes first, since it is what people open this for.</summary>
     internal int Tool { get; private set; }

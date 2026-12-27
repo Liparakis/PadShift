@@ -13,7 +13,7 @@ internal static class KeyboardLayer {
     private const double KeyWidth = 84, KeyHeight = 68, Gap = 6, Padding = 18, WordHeight = 52;
     private const double PressSeconds = 0.12;
     private const double SideWidth = 190;
-    private static readonly KeyKind[] LeftKeys = [KeyKind.Shift, KeyKind.Backspace, KeyKind.Left, KeyKind.Language];
+    private static readonly KeyKind[] LeftKeys = [KeyKind.Shift, KeyKind.Backspace, KeyKind.Left, KeyKind.Language, KeyKind.Talk];
 
     private static readonly KeyKind[] RightKeys =
         [KeyKind.Numbers, KeyKind.Space, KeyKind.Right, KeyKind.Enter, KeyKind.Close];
@@ -23,13 +23,15 @@ internal static class KeyboardLayer {
 
     public static bool IsMoving(KeyboardView view) => MonotonicClock.Now - view.PressedAt < SettleSeconds;
 
+    /// <param name="listening">What to say about the microphone while it is on.</param>
     public static void Draw(
         DrawingContext context,
         KeyboardView view,
         PixelRect display,
         ButtonSymbols symbols,
         ControlMap map,
-        double unit
+        double unit,
+        string? listening
     ) {
         var (left, top, width, height, scale) = PlaceOf(view, display, unit);
         using var opacity = context.PushOpacity(view.Opacity / 100.0);
@@ -41,9 +43,12 @@ internal static class KeyboardLayer {
             return;
         }
 
-        if (view.Words.Count > 0) DrawWords(context, view, symbols, map);
-        else DrawOptionsHint(context, symbols, map);
+        if (listening is not null) DrawListening(context, listening);
+        else if (view.Words.Count > 0) DrawWords(context, view, symbols, map);
+        else DrawHints(context, symbols, map);
         DrawKeys(context, view, symbols, map);
+        if (listening is not null)
+            context.DrawRectangle(null, OverlayPalette.Line(OverlayPalette.Accent, 3), TalkBox(view), 12, 12);
     }
 
     /// <summary>Everything that <see cref="Draw"/> covers.</summary>
@@ -85,26 +90,72 @@ internal static class KeyboardLayer {
         for (var row = 0; row < KeyboardLayout.Rows.Count; row++) {
             for (var i = 0; i < KeyboardLayout.Rows[row].Count; i++) {
                 var key = KeyboardLayout.Rows[row][i];
-                var box = new Rect(
-                    Padding + key.X * KeyWidth, Padding + WordHeight + row * KeyHeight, key.Width * KeyWidth, KeyHeight
-                ).Deflate(Gap / 2);
                 var isSelected = view.Style == KeyboardStyle.TwoSticks
                     ? view.Left == (row, i) || view.Right == (row, i)
                     : view.Row == row && view.Index == i;
-                DrawKey(context, view, key.Kind, key.ScanCode, box, isSelected, symbols, map);
+                DrawKey(context, view, key.Kind, key.ScanCode, BoxOf(key, row), isSelected, symbols, map);
             }
         }
     }
 
     // Gone as soon as there are words to suggest.
-    private static void DrawOptionsHint(DrawingContext context, ButtonSymbols symbols, ControlMap map) {
-        const double glyph = 24, gap = 10, y = Padding + WordHeight / 2;
-        var label = OverlayPalette.Label(Texts.Of("keyboard.options"), 21, OverlayPalette.QuietText);
-        var control = map.ControlFor(PadControl.View);
-        var x = Padding + (KeyboardLayout.Columns * KeyWidth - ButtonGlyphs.Width(control, glyph) - gap - label.Width) /
-            2;
-        ButtonGlyphs.Draw(context, control, new Point(x, y - glyph / 2), glyph, symbols);
-        context.DrawText(label, new Point(x + ButtonGlyphs.Width(control, glyph) + gap, y - label.Height / 2));
+    private static void DrawHints(DrawingContext context, ButtonSymbols symbols, ControlMap map) {
+        const double glyph = 24, gap = 10, space = 44, y = Padding + WordHeight / 2;
+        var talk = (Control: map.ControlFor(PadControl.RightStickClick),
+            Label: OverlayPalette.Label(Texts.Of("keyboard.talk"), 21, OverlayPalette.QuietText));
+        var options = (Control: map.ControlFor(PadControl.View),
+            Label: OverlayPalette.Label(Texts.Of("keyboard.options"), 21, OverlayPalette.QuietText));
+        var x = Padding + (KeyboardLayout.Columns * KeyWidth - Width(talk) - space - Width(options)) / 2;
+        Draw(talk);
+        x += space;
+        Draw(options);
+
+        static double Width((PadControl Control, FormattedText Label) hint) =>
+            ButtonGlyphs.Width(hint.Control, glyph) + gap + hint.Label.Width;
+
+        void Draw((PadControl Control, FormattedText Label) hint) {
+            ButtonGlyphs.Draw(context, hint.Control, new Point(x, y - glyph / 2), glyph, symbols);
+            context.DrawText(
+                hint.Label, new Point(x + ButtonGlyphs.Width(hint.Control, glyph) + gap, y - hint.Label.Height / 2)
+            );
+            x += Width(hint);
+        }
+    }
+
+    // As clear as can be, since the microphone is on.
+    private static void DrawListening(DrawingContext context, string text) {
+        var label = OverlayPalette.Label(text, 23, OverlayPalette.Text);
+        var middle = new Point(Padding + KeyboardLayout.Columns * KeyWidth / 2, Padding + WordHeight / 2);
+        var left = middle.X - (label.Width + 32) / 2;
+        DrawMicrophone(context, new Point(left + 11, middle.Y), OverlayPalette.Line(OverlayPalette.Accent, 2.6));
+        context.DrawText(label, new Point(left + 32, middle.Y - label.Height / 2));
+    }
+
+    private static Rect TalkBox(KeyboardView view) {
+        if (view.Style == KeyboardStyle.Radial) return SideBox(Padding, LeftKeys, Array.IndexOf(LeftKeys, KeyKind.Talk));
+        var row = KeyboardLayout.Rows.Count - 1;
+        return BoxOf(KeyboardLayout.Rows[row].First(k => k.Kind == KeyKind.Talk), row);
+    }
+
+    private static Rect BoxOf(KeyboardKey key, int row) => new Rect(
+        Padding + key.X * KeyWidth, Padding + WordHeight + row * KeyHeight, key.Width * KeyWidth, KeyHeight
+    ).Deflate(Gap / 2);
+
+    private static Rect SideBox(double left, KeyKind[] keys, int index) {
+        var first = Padding * 1.5 + WordHeight + RadialKeyboardLayer.Radius - keys.Length * KeyHeight / 2;
+        return new Rect(left, first + index * KeyHeight, SideWidth, KeyHeight).Deflate(Gap / 2);
+    }
+
+    private static void DrawMicrophone(DrawingContext context, Point center, IPen pen) {
+        context.DrawRectangle(null, pen, new Rect(center.X - 4, center.Y - 11, 8, 14), 4, 4);
+        var cup = new StreamGeometry();
+        using (var line = cup.Open()) {
+            line.BeginFigure(center + new Vector(-8, -1), false);
+            line.ArcTo(center + new Vector(8, -1), new Size(8, 8), 0, false, SweepDirection.CounterClockwise);
+        }
+
+        context.DrawGeometry(null, pen, cup);
+        context.DrawLine(pen, center + new Vector(0, 7), center + new Vector(0, 11));
     }
 
     private static void DrawSide(
@@ -115,18 +166,15 @@ internal static class KeyboardLayer {
         ButtonSymbols symbols,
         ControlMap map
     ) {
-        var first = Padding * 1.5 + WordHeight + RadialKeyboardLayer.Radius - keys.Length * KeyHeight / 2;
         for (var i = 0; i < keys.Length; i++)
-            DrawKey(
-                context, view, keys[i], 0, new Rect(left, first + i * KeyHeight, SideWidth, KeyHeight).Deflate(Gap / 2),
-                false, symbols, map
-            );
+            DrawKey(context, view, keys[i], 0, SideBox(left, keys, i), false, symbols, map);
     }
 
     /// <summary>The button that presses a key directly, or null when the key has to be chosen.</summary>
     private static PadControl? ButtonOf(KeyKind kind, KeyboardStyle style) => (kind, style) switch {
         (KeyKind.Enter, _) => PadControl.Menu,
         (KeyKind.Close, _) => PadControl.B,
+        (KeyKind.Talk, _) => PadControl.RightStickClick,
         (KeyKind.Shift, KeyboardStyle.TwoSticks) => PadControl.LeftStickClick,
         (KeyKind.Shift, _) => PadControl.LeftTrigger,
         (KeyKind.Numbers, _) => PadControl.RightTrigger,
@@ -200,7 +248,7 @@ internal static class KeyboardLayer {
         var role = ButtonOf(kind, view.Style);
         const double glyph = 24;
         var color = isSelected ? OverlayPalette.Ink : OverlayPalette.Light;
-        var icon = kind is KeyKind.Left or KeyKind.Right or KeyKind.Close;
+        var icon = kind is KeyKind.Left or KeyKind.Right or KeyKind.Close or KeyKind.Talk;
         var label = name.Length > 0 ? OverlayPalette.Label(name, 20, ink) : null;
         var control = role is { } r ? map.ControlFor(r) : (PadControl?) null;
         var controlWidth = control is { } c ? ButtonGlyphs.Width(c, glyph) : 0;
@@ -218,6 +266,11 @@ internal static class KeyboardLayer {
     }
 
     private static void DrawIcon(DrawingContext context, KeyKind kind, Point center, IPen pen) {
+        if (kind == KeyKind.Talk) {
+            DrawMicrophone(context, center, pen);
+            return;
+        }
+
         if (kind == KeyKind.Close) {
             context.DrawLine(pen, center + new Vector(-7, -7), center + new Vector(7, 7));
             context.DrawLine(pen, center + new Vector(-7, 7), center + new Vector(7, -7));

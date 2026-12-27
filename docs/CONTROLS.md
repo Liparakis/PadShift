@@ -135,7 +135,7 @@ There are three styles. **View** opens the options while the keyboard is open. T
 
 | Control | In the options |
 |---|---|
-| Left stick or D-pad | Up and down go between the rows: copy, cut, paste, select all, undo; style; stick speed; size; opacity. Left and right change the row |
+| Left stick or D-pad | Up and down go between the rows: copy, cut, paste, select all, undo, delete; style; stick speed; size; opacity. Left and right change the row |
 | A | In the first row, does what is chosen and goes back to typing |
 | Right stick | Moves the keyboard |
 | Right stick click | Puts it back to its automatic place, away from the pointer |
@@ -157,7 +157,7 @@ Style, speed, size, opacity, and place are remembered. They belong to the person
 | Language | The Lang key | D-pad down | D-pad down |
 | Close | B | B | B with the stick at rest |
 
-In every style: Menu is Enter, right stick click is Delete, and left stick click twice locks Shift. The right stick scrolls, except in Two sticks. LB is not the window button while typing, so a quick press can never move a window.
+In every style: Menu is Enter, right stick click talks (see [Voice](#voice)), and left stick click twice locks Shift. Until 27 December 2026 right stick click was Delete, which is among the options now. The right stick scrolls, except in Two sticks. LB is not the window button while typing, so a quick press can never move a window.
 
 - **Two sticks:** a stick at rest is on D or K, like a finger. The keyboard splits between T and Y. The key is held while a trigger is pulled, since pulling shakes the stick. The selection goes over the keys one by one at a limited speed. The options change that speed, from 1 (5 keys a second) to 9 (29). It starts at 4 (14).
 - **Radial:** letters are in the order of the alphabet. A letter pressed within 0.12 s after the stick springs back still counts, and does not close the keyboard. Greek has the order of its own alphabet, with the accent key after omega. In other languages the groups follow the Latin key each letter shares.
@@ -170,8 +170,9 @@ In a password field nothing is kept or suggested. PadShift asks the focused app 
 
 Two actions that any button can have. No button has them from the start, and voice has to be downloaded first in **Settings > Voice**. English only for now. **Runs on**, in the same place, is the processor or any graphics card. A graphics card is usually faster, but 1.3 GB of its memory is used while voice is.
 
-- **Type by voice** types what is said where the text cursor is. Never in a password field, and never Enter.
-- **Voice command** does the action whose name is said, such as "copy" or "close this window". It has to be the whole phrase. Closing a window, scripts and sequences ask: press the same button again within 8 seconds.
+- **Type by voice** opens the on-screen keyboard and listens. What is said is typed where the text cursor is, and the keyboard stays open, so Enter and Backspace are at hand. A plain button that has this action keeps it while the keyboard is open. Closing the keyboard stops it. Speech is never typed in a password field, and never presses Enter.
+- **On the keyboard**, right stick click or the microphone key does the same.
+- **Voice command** opens nothing. It does the action whose name is said, such as "copy" or "close this window". It has to be the whole phrase. Closing a window, scripts and sequences ask: press the same button again within 8 seconds.
 - Hold the button while talking. Or tap it, and it stops when you stop talking. Pressing it again also ends it.
 - A sign on screen shows while the microphone is on. See [VOICE.md](VOICE.md).
 
