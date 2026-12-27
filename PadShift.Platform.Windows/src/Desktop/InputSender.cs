@@ -94,7 +94,7 @@ internal sealed class InputSender : IDisposable {
     }
 
     public void TypeText(string text) => Send(
-        [.. text.SelectMany(c => (Win32.Input[]) [Raw(c, UnicodeKey), Raw(c, UnicodeKey | KeyUp)])]
+        text.SelectMany(c => (Win32.Input[]) [Raw(c, UnicodeKey), Raw(c, UnicodeKey | KeyUp)]).ToArray()
     );
 
     public void MovePointer(Vector2 position) {

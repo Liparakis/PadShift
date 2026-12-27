@@ -26,7 +26,7 @@ public partial class PackageShapeTests {
         var parts = file.Split('/');
         Assert.True(parts.Length >= 4, "Classes sit in a subfolder of src or test.");
         var package = parts[1] == "test" ? parts[0] + ".Tests" : parts[0];
-        Assert.Equal(string.Join('.', [package, .. parts[2..^1]]), NamespaceLine().Match(text).Groups[1].Value);
+        Assert.Equal(string.Join('.', parts[2..^1].Prepend(package)), NamespaceLine().Match(text).Groups[1].Value);
         Assert.True(text.Count(c => c == '\n') < MaximumLines, $"Split this file. The limit is {MaximumLines} lines.");
     }
 

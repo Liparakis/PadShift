@@ -30,7 +30,7 @@ internal static class KeyText {
         if (modifiers.HasFlag(KeyModifiers.Alt)) parts.Add("alt");
         if (modifiers.HasFlag(KeyModifiers.Shift)) parts.Add("shift");
         if (modifiers.HasFlag(KeyModifiers.Meta)) parts.Add("win");
-        return string.Join('+', [.. parts, name]);
+        return string.Join('+', parts.Append(name));
     }
 
     /// <summary>A combination as people write it, such as Ctrl + Shift + S.</summary>

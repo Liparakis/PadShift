@@ -94,7 +94,7 @@ internal sealed class ControllerWidget : Shell.Screen {
 
     /// <summary>What is focused to choose a control. Only the D-pad as a whole has no place on the drawing, so that is its label. It is there while something is carried that can go to it.</summary>
     public static string IdOf(PadControl control) =>
-        (control == PadControl.DPad ? LabelPrefix : PartPrefix) + PlaceOf(control);
+        (control == PadControl.DPad ? LabelPrefix : PartPrefix) + PadControls.PlaceOf(control);
 
     // The D-pad as a whole goes away with its label once nothing is carried.
     private static string IdAfter(PadControl control) => IdOf(control == PadControl.DPad ? PadControl.DPadUp : control);
@@ -104,7 +104,7 @@ internal sealed class ControllerWidget : Shell.Screen {
         App.Actions.NameFor(control, Map) ?? (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
 
     private bool IsChanged(PadControl control) =>
-        Map.RoleOf(control) != control || !StarterProfile.IsUntouched(Map, ClickOf(control));
+        Map.RoleOf(control) != control || !StarterProfile.IsUntouched(Map, PadControls.ClickOf(control));
 
     public override bool Handle(AppCommand command, string focus) {
         if (command != AppCommand.Back || !IsCarrying) return false;
@@ -151,24 +151,11 @@ internal sealed class ControllerWidget : Shell.Screen {
         return had;
     }
 
-    /// <summary>The click of a stick, or the control itself.</summary>
-    public static PadControl ClickOf(PadControl control) => control switch {
-        PadControl.LeftStick => PadControl.LeftStickClick,
-        PadControl.RightStick => PadControl.RightStickClick,
-        _ => control,
-    };
-
-    /// <summary>Where a control is on the drawing. A stick click is on its stick.</summary>
-    public static PadControl PlaceOf(PadControl control) => control switch {
-        PadControl.LeftStickClick => PadControl.LeftStick,
-        PadControl.RightStickClick => PadControl.RightStick,
-        _ => control,
-    };
-
     /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick stands for its click.</summary>
     public void Press(PadControl control) {
         if (_carried is not { } carried) {
-            if (ClickOf(control) is var button && ControlMap.CanRun(button)) App.Open(new ActionDialog(App, button));
+            if (PadControls.ClickOf(control) is var button && ControlMap.CanRun(button))
+                App.Open(new ActionDialog(App, button));
             else PickUp(control);
             return;
         }
@@ -377,7 +364,7 @@ internal sealed class ControllerWidget : Shell.Screen {
 
     // One way of pressing a button. An empty one offers to be filled, so it is plain that a button can do more.
     private ActionButton BuildWay(PadControl part, RoleTexts.Way way) {
-        var button = ClickOf(part);
+        var button = PadControls.ClickOf(part);
         var when = Text(way.What is null ? $"+ {way.When}" : way.When, 16, Theme.Quiet);
         var content = Row(7, when);
         if (way.What is { } name) {
@@ -471,7 +458,7 @@ internal sealed class ControllerWidget : Shell.Screen {
             return;
         }
 
-        if (!ControlMap.CanRun(ClickOf(part))) {
+        if (!ControlMap.CanRun(PadControls.ClickOf(part))) {
             Say($"{ButtonNames.Of(part, type)}: {Job(part, isShort: false)}", 1);
             return;
         }
@@ -487,7 +474,7 @@ internal sealed class ControllerWidget : Shell.Screen {
                     2,
                     [
                         symbol,
-                        .. RoleTexts.Ways(ClickOf(part), App.Library.Current, type, App.Actions.NameOf)
+                        .. RoleTexts.Ways(PadControls.ClickOf(part), App.Library.Current, type, App.Actions.NameOf)
                                     .Select(w => BuildWay(part, w))
                     ]
                 ),

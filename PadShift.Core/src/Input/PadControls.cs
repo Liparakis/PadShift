@@ -51,6 +51,20 @@ public static class PadControls {
     /// <summary>Paddles and other buttons that most controllers do not have. They do nothing until they get a role, except for the halves of a touchpad.</summary>
     public static bool IsExtra(PadControl control) => control >= PadControl.LeftPaddle1;
 
+    /// <summary>The click of a stick, or the control itself.</summary>
+    public static PadControl ClickOf(PadControl control) => control switch {
+        PadControl.LeftStick => PadControl.LeftStickClick,
+        PadControl.RightStick => PadControl.RightStickClick,
+        _ => control,
+    };
+
+    /// <summary>Where a control is on a controller. A stick click is on its stick.</summary>
+    public static PadControl PlaceOf(PadControl control) => control switch {
+        PadControl.LeftStickClick => PadControl.LeftStick,
+        PadControl.RightStickClick => PadControl.RightStick,
+        _ => control,
+    };
+
     public static bool IsDirection(PadControl control) =>
         control is >= PadControl.LeftStickUp and <= PadControl.DPadRight;
 

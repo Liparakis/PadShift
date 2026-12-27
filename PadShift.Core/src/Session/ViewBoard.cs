@@ -33,6 +33,12 @@ internal sealed class ViewBoard(Action changed) {
         set => Volatile.Write(ref _view, value);
     }
 
+    /// <summary>Takes away everything that belongs to an input. For when PadShift stops acting.</summary>
+    public void Clear() => View = View with {
+        Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null,
+        WindowEdges = WindowEdges.None, CloseProgress = 0
+    };
+
     public void Notify(string text, NoticeKind kind, double now) {
         if (kind == NoticeKind.Warning && View.Notice?.Text == text && now - _noticeAt < 1) return;
         _noticeAt = now;

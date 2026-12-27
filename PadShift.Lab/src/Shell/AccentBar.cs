@@ -11,7 +11,6 @@ namespace PadShift.Lab.Shell;
 internal sealed class AccentBar : Control {
     /// <summary>Degrees between two choices of the controller.</summary>
     public const int Step = 10;
-
     private const double Dot = 9, Start = 36, Knob = 12, Thickness = 14;
     private readonly Action<int> _use;
     private readonly Glide _place;

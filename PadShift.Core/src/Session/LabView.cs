@@ -62,4 +62,8 @@ public sealed record LabView {
 }
 
 /// <summary>Counts for comparing abilities. No content or target names.</summary>
-public sealed record UsageCounts(long TriggerClicks, long ButtonClicks, long Jumps, long RefusedClicks);
+public sealed record UsageCounts(long TriggerClicks, long ButtonClicks, long Jumps, long RefusedClicks) {
+    internal UsageCounts Clicked(bool byTrigger) => byTrigger
+        ? this with { TriggerClicks = TriggerClicks + 1 }
+        : this with { ButtonClicks = ButtonClicks + 1 };
+}

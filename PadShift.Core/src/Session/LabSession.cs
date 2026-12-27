@@ -283,10 +283,7 @@ public sealed class LabSession {
         DropFocus();
         _assist.Forget();
         _discovery.SetDemand(default);
-        _board.View = _board.View with {
-            Layer = InputLayer.Base, Keyboard = null, Menu = null, Highlight = null, WindowOutline = null,
-            WindowEdges = WindowEdges.None, CloseProgress = 0
-        };
+        _board.Clear();
     }
 
     // PadShift's own window gained or lost the controller. Anything held stays with the previous owner.
@@ -349,9 +346,7 @@ public sealed class LabSession {
         var pulled = _trigger.IsDown && !triggerWasDown;
         var pressed = Pressed(PadButtons.A);
         if (pulled || pressed) {
-            _usage = pulled
-                ? _usage with { TriggerClicks = _usage.TriggerClicks + 1 }
-                : _usage with { ButtonClicks = _usage.ButtonClicks + 1 };
+            _usage = _usage.Clicked(byTrigger: pulled);
             Click(PointerButton.Primary);
         } else if (Pressed(PadButtons.X)) Click(PointerButton.Secondary);
         else if (Pressed(PadButtons.RightStick)) Click(PointerButton.Middle);
@@ -482,12 +477,7 @@ public sealed class LabSession {
         else if (LabCommands.Of(action) is { } command) CommandRequested?.Invoke(command);
         else if (LabCommands.AbilityOf(action) is not Abilities.None and var ability) {
             Abilities ^= ability;
-            Notify(
-                Texts.Of(
-                    Abilities.HasFlag(ability) ? "session.ability_on" : "session.ability_off",
-                    BuiltInActions.Find(action)!.Name
-                ), NoticeKind.Info
-            );
+            Notify(LabCommands.AbilityText(action, Abilities.HasFlag(ability)), NoticeKind.Info);
         } else ActionRequested?.Invoke(action);
     }
 

@@ -50,7 +50,7 @@ internal sealed class CustomControllers {
 
     /// <summary>A free name from what the controller calls itself.</summary>
     public string SuggestName(string name) {
-        var clean = new string([.. name.Where(c => !char.IsControl(c))]).Trim();
+        var clean = string.Concat(name.Where(c => !char.IsControl(c))).Trim();
         var start = clean.Length > 0 ? clean : "Controller";
         for (var number = 1;; number++) {
             var end = number == 1 ? "" : $" {number}";

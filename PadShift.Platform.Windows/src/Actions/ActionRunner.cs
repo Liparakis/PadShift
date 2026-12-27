@@ -63,10 +63,8 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
                     report(
                         volume is { } loud
                             ? Texts.Of("action_runner.this_app", Math.Round(loud * 100))
-                            :
-                            isMuted is { } muted
-                                ?
-                                muted
+                            : isMuted is { } muted
+                                ? muted
                                     ? Texts.Of("action_runner.this_app_is_muted")
                                     : Texts.Of("action_runner.this_app_is_on")
                                 : Texts.Of("action_runner.this_app_plays_no_sound")

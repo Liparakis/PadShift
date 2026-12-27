@@ -33,6 +33,10 @@ public static class LabCommands {
         _ => Abilities.None,
     };
 
+    /// <summary>Says whether the ability of this action is on now.</summary>
+    internal static string AbilityText(string action, bool isOn) =>
+        Texts.Of(isOn ? "session.ability_on" : "session.ability_off", BuiltInActions.Find(action)!.Name);
+
     public static LabCommand? Of(string action) => action switch {
         BuiltInActions.PreviousProfile => LabCommand.PreviousConfiguration,
         BuiltInActions.NextProfile => LabCommand.NextConfiguration,

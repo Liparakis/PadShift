@@ -461,25 +461,8 @@ internal sealed class LabFolder {
     }
 
     /// <summary>Saves the settings and timings of a moment worth discussing.</summary>
-    public void Mark(ControllerType controller, string configuration, LabSession session, DateTimeOffset time) {
-        var settings = session.Settings;
-        var line = JsonSerializer.Serialize(
-            new {
-                time,
-                controller = controller.Id,
-                configuration,
-                abilities = session.Abilities.ToString(),
-                changed = ParameterCatalog.All.Where(p => p.Get(settings) != p.Default)
-                                          .ToDictionary(p => p.Id, p => p.Get(settings)),
-                processing = session.Timings.Processing.Summarize(),
-                decision = session.Timings.Decision.Summarize(),
-                check = session.Timings.Verification.Summarize(),
-                highlight = session.Timings.Highlight.Summarize(),
-                usage = session.Usage,
-            }, JsonSerializerOptions.Web
-        );
-        File.AppendAllText(_marks, line + Environment.NewLine);
-    }
+    public void Mark(ControllerType controller, string configuration, LabSession session, DateTimeOffset time) =>
+        File.AppendAllText(_marks, MarkedMoment.Write(controller, configuration, session, time) + Environment.NewLine);
 
     public void LoadCosts(CostLedger ledger, List<string> problems) {
         if (!File.Exists(_costs)) return;
