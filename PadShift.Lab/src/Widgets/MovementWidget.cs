@@ -31,7 +31,7 @@ internal sealed class MovementWidget(AppWindow app) : Screen(app) {
             "tune", ButtonLook.Part, Theme, new IconView(Icons.Tune, 26, 1.7), () => App.Open(new TuneDialog(App)),
             Texts.Of("movement.make_it_yours")
         ) {
-            Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14)
+            Width = TileWidth, Height = 42, CornerRadius = Theme.Round(14)
         };
         return Column(5, _demo, _about, Row(6, [.. AbilityTexts.All.Select(BuildTile), tune]));
     }
@@ -47,7 +47,7 @@ internal sealed class MovementWidget(AppWindow app) : Screen(app) {
             Prefix + ability, ButtonLook.Part, Theme, Mark(new IconView(lines, 24, 1.7, solid), isOn),
             () => Toggle(ability), Texts.Of(isOn ? "common.is_on" : "common.is_off", AbilityTexts.NameOf(ability))
         ) {
-            IsChosen = isOn, Width = TileWidth, Height = 42, CornerRadius = new CornerRadius(14)
+            IsChosen = isOn, Width = TileWidth, Height = 42, CornerRadius = Theme.Round(14)
         };
         return tile;
     }

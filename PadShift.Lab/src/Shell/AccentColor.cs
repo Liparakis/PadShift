@@ -16,9 +16,10 @@ internal static class AccentColor {
     }
 
     /// <param name="isDark">Whether it is shown on dark surfaces.</param>
-    public static Color Of(int accent, bool isDark) {
+    /// <param name="surface">The surface, when it is not black or white.</param>
+    public static Color Of(int accent, bool isDark, Color? surface = null) {
         if (accent == Neutral) return isDark ? Color.FromRgb(250, 250, 250) : Color.FromRgb(16, 16, 20);
-        var ground = isDark ? Colors.Black : Colors.White;
+        var ground = surface ?? (isDark ? Colors.Black : Colors.White);
         for (var step = 0;; step++) {
             var lightness = isDark ? 0.6 + step * 0.01 : 0.5 - step * 0.01;
             var color = new HslColor(1, accent, 0.92, lightness).ToRgb();

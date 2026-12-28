@@ -51,7 +51,7 @@ internal sealed class ShareDialog(AppWindow app) : Screen(app) {
         var text = Text(code, 15);
         (text.MaxLines, text.TextTrimming) = (3, TextTrimming.CharacterEllipsis);
         return new Border {
-            Background = Theme.Line, CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 10), Child = text
+            Background = Theme.Line, CornerRadius = Theme.Round(8), Padding = new Thickness(14, 10), Child = text
         };
     }
 

@@ -54,9 +54,9 @@ internal sealed class NameDialog(
                 letter == ' ' ? Texts.Of("name.space") : letter.ToString()
             );
             key.Height = 40;
-            key.CornerRadius = new CornerRadius(6);
+            key.CornerRadius = Theme.Round(6);
             keys.Children.Add(
-                new Border { Background = Theme.Raised, CornerRadius = new CornerRadius(6), Child = key }
+                new Border { Background = Theme.Raised, CornerRadius = Theme.Round(6), Child = key }
             );
         }
 

@@ -11,17 +11,19 @@ using Vector = Avalonia.Vector;
 namespace PadShift.Lab.Shell;
 
 /// <summary>
-///     The user's wallpaper behind the window, blurred like frosted glass and in its true place. Windows only blurs when
-///     its
-///     transparency effects are on, and sharp shapes behind text are hard to look at. The picture stays in memory.
+///     What lies behind the window: the user's wallpaper, blurred like frosted glass and in its true place, or the picture
+///     of a skin. Windows only blurs when its transparency effects are on, and sharp shapes behind text are hard to look
+///     at. The picture stays in memory.
 /// </summary>
 /// <remarks>UI thread only. Read again when the window is activated or reaches another display, so a rest costs nothing.</remarks>
 internal sealed class WallpaperView : Control {
     private const int BlurredWidth = 256, Radius = 7, Passes = 3;
     private readonly Window _window;
-    private Bitmap? _blurred;
     private bool _isLoading;
-    private (WallpaperPicture Picture, DateTime Written)? _source;
+    private (string Path, bool IsSoft)? _own;
+    private Bitmap? _picture;
+    private Source? _source;
+    private IBrush? _veil;
 
     public WallpaperView(Window window) {
         _window = window;
@@ -30,14 +32,19 @@ internal sealed class WallpaperView : Control {
         window.Opened += (_, _) => Load();
         window.PositionChanged += (_, _) => {
             InvalidateVisual();
-            if (_source is { } source && !source.Picture.Display.Contains(Middle)) Load();
+            if (_source?.Wallpaper is { } shown && !shown.Display.Contains(Middle)) Load();
         };
     }
 
-    /// <summary>Drawn over the picture, so that text stays readable on any wallpaper.</summary>
-    public IBrush? Veil {
-        get;
-        set => (field, _) = (value, Redraw());
+    /// <summary>Shows what a theme has behind it.</summary>
+    public void Use(Theme theme) {
+        var skin = theme.Definition;
+        (string, bool)? own = skin is { Backdrop: Backdrop.Picture, Picture: { } path } ? (path, skin.IsSoft) : null;
+        // Over the picture, so that text stays readable on any of them.
+        IsVisible = theme.IsGlass && (own is not null || skin.Backdrop == Backdrop.Wallpaper);
+        (_veil, _own) = (theme.Veil, own);
+        InvalidateVisual();
+        Load();
     }
 
     private Vector2 Middle => new(
@@ -46,20 +53,23 @@ internal sealed class WallpaperView : Control {
     );
 
     public override void Render(DrawingContext context) {
-        if (_blurred is not { } blurred || _source is not { } source) return;
-        var (display, scale) = (source.Picture.Display, _window.RenderScaling);
-        var corner = this.PointToScreen(default);
-        var place = PlaceOf(blurred.Size, new Size(display.Width, display.Height), source.Picture.IsStretched);
-        var screen = new Rect(
-            (place.X + display.Left - corner.X) / scale, (place.Y + display.Top - corner.Y) / scale,
-            place.Width / scale, place.Height / scale
-        );
+        if (_picture is not { } picture || _source is not { } source) return;
+        var place = PlaceOf(picture.Size, Bounds.Size, false);
+        if (source.Wallpaper is { } wallpaper) {
+            var (display, scale, corner) = (wallpaper.Display, _window.RenderScaling, this.PointToScreen(default));
+            var there = PlaceOf(picture.Size, new Size(display.Width, display.Height), wallpaper.IsStretched);
+            place = new Rect(
+                (there.X + display.Left - corner.X) / scale, (there.Y + display.Top - corner.Y) / scale,
+                there.Width / scale, there.Height / scale
+            );
+        }
+
         using (context.PushClip(new Rect(Bounds.Size)))
         using (context.PushRenderOptions(
-                   new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.MediumQuality }
+                   new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.LowQuality }
                ))
-            context.DrawImage(blurred, screen);
-        if (Veil is not null) context.FillRectangle(Veil, new Rect(Bounds.Size));
+            context.DrawImage(picture, place);
+        if (_veil is not null) context.FillRectangle(_veil, new Rect(Bounds.Size));
     }
 
     /// <summary>Where a picture lies on a display that it covers completely.</summary>
@@ -87,38 +97,39 @@ internal sealed class WallpaperView : Control {
         }
     }
 
-    private bool Redraw() {
-        InvalidateVisual();
-        return true;
-    }
-
     private async void Load() {
         if (_isLoading || !IsVisible) return;
         _isLoading = true;
-        var (middle, before) = (Middle, _source);
+        var (middle, before, own) = (Middle, _source, _own);
         try {
-            var (source, blurred) = await Task.Run(() => Read(middle, before));
-            if (source == before) return;
-            (_source, _blurred) = (source, blurred);
-            InvalidateVisual();
+            var (source, picture) = await Task.Run(() => Read(middle, own, before));
+            if (source != before) (_source, _picture) = (source, picture);
         } catch (Exception e) when (e is COMException or IOException or UnauthorizedAccessException or ArgumentException
                                         or InvalidOperationException or NotSupportedException) {
             // Only decoration. The window's plain color stays.
-            (_source, _blurred) = (null, null);
-            InvalidateVisual();
+            (_source, _picture) = (null, null);
         } finally {
             _isLoading = false;
         }
+
+        InvalidateVisual();
+        // Another skin was chosen in the meantime.
+        if (own != _own) Load();
     }
 
-    private static ((WallpaperPicture, DateTime)?, Bitmap?) Read(Vector2 middle, (WallpaperPicture, DateTime)? before) {
-        if (Wallpaper.At(middle) is not { } picture) return (null, null);
-        var source = (picture, File.GetLastWriteTimeUtc(picture.Path));
+    private static (Source?, Bitmap?) Read(Vector2 middle, (string Path, bool IsSoft)? own, Source? before) {
+        var wallpaper = own is null ? Wallpaper.At(middle) : null;
+        if ((own?.Path ?? wallpaper?.Path) is not { } path) return (null, null);
+        var source = new Source(path, File.GetLastWriteTimeUtc(path), wallpaper, own?.IsSoft ?? true);
         if (source == before) return (before, null);
-        using var file = File.OpenRead(picture.Path);
+        using var file = File.OpenRead(path);
+        if (!source.IsSoft) return (source, new Bitmap(file));
         using var small = Bitmap.DecodeToWidth(file, BlurredWidth);
         return (source, Blur(small));
     }
+
+    /// <param name="Wallpaper">Null for the picture of a skin, which fills the window.</param>
+    private sealed record Source(string Path, DateTime Written, WallpaperPicture? Wallpaper, bool IsSoft);
 
     private static WriteableBitmap Blur(Bitmap picture) {
         var (width, height) = (picture.PixelSize.Width, picture.PixelSize.Height);

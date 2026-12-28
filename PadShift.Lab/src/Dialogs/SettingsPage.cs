@@ -128,7 +128,10 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
             Link(
                 SettingsList.PageId, Texts.Of("settings.front_page"), App.Layout.Name(), () => App.Open(new PageMenu(App))
             ),
-            Choice(SettingsList.LookId), accent, Choice("glass"), Choice("animations"),
+            Link(
+                SettingsList.LookId, Texts.Of("settings.look"), Theme.Definition.Name, () => App.Open(new SkinMenu(App))
+            ),
+            accent, Choice("glass"), Choice("animations"),
             Link(
                 SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), $"{App.Desk.Buttons.Count}",
                 () => App.Open(new OwnButtonsDialog(App))
@@ -262,8 +265,8 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         Control value = entry.Id == SettingsList.AccentId
             ? new Ellipse { Width = 13, Height = 13, Fill = Theme.Accent, VerticalAlignment = VerticalAlignment.Center }
             : Text(entry.Value, 15, Theme.Quiet);
-        // The only one that opens a list.
-        if (entry.Id == SettingsList.PageId) value = Row(7, value, new IconView(Icons.Open, 11, 2.4));
+        // These open a list.
+        if (entry.Id is SettingsList.PageId or SettingsList.LookId) value = Row(7, value, new IconView(Icons.Open, 11, 2.4));
         TextElement.SetForeground(value, Theme.Ink);
         Grid.SetColumn(value, 1);
         return new ActionButton(

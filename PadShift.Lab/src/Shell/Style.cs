@@ -18,4 +18,13 @@ internal sealed record Style(
     public static Style Classic { get; } = new("Bahnschrift, Segoe UI", 26, 12, 16, 100);
 
     public static Style Stage { get; } = Classic with { Font = "Segoe UI Variable Display, Segoe UI", IsLit = true };
+
+    /// <param name="part">1 for as round as it is, and 0 for sharp corners.</param>
+    public Style Rounded(double part) {
+        // A pill has as much as fits, so the first step below that starts at half the height of a button.
+        const double half = 20;
+        return part >= 1
+            ? this
+            : this with { Card = Card * part, Row = Row * part, Setting = Setting * part, Pill = half * part };
+    }
 }

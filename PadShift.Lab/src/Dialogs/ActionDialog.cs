@@ -401,7 +401,7 @@ internal sealed class ActionDialog(
             () => Choose(id), $"{when}: {slot.Now}"
         ) {
             LightsUp = true, IsChosen = id == Target, Height = 38, Padding = new Thickness(8, 0),
-            CornerRadius = new CornerRadius(8), HorizontalAlignment = HorizontalAlignment.Stretch,
+            CornerRadius = Theme.Round(8), HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
@@ -420,7 +420,7 @@ internal sealed class ActionDialog(
             var button = new ActionButton(
                 "role:" + role, ButtonLook.Part, Theme, new GlyphView(shown, Type.Symbols, 24),
                 () => Change(m => m.Assign(control, role), Prefix + "Press"), Texts.Of("button_screen.copy", name)
-            ) { Width = 46, Height = 40, CornerRadius = new CornerRadius(12), IsOpen = isUsed, IsChosen = isUsed };
+            ) { Width = 46, Height = 40, CornerRadius = Theme.Round(12), IsOpen = isUsed, IsChosen = isUsed };
             ToolTip.SetTip(button, name);
             row.Children.Add(button);
         }

@@ -150,7 +150,7 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         ) {
             // The controller opens all of them by pressing the button itself.
             Focusable = false, StandsFor = IdOf(part), LightsUp = isLit,
-            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = new CornerRadius(19), Height = isLit ? 26 : 38
+            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = Theme.Round(19), Height = isLit ? 26 : 38
         };
 
         void Open() => App.Open(

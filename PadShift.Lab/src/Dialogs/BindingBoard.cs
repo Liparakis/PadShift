@@ -150,7 +150,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
             id, ButtonLook.Quiet, Theme, icon is null ? text : Row(10, new IconView(icon, 17), text), press, name
         ) {
             LightsUp = true, RestOpacity = 0.78, IsChosen = isChosen, Height = ActionList.RowHeight,
-            Padding = new Thickness(8, 0), CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(8, 0), CornerRadius = Theme.Round(6),
             HorizontalContentAlignment = HorizontalAlignment.Left
         };
     }

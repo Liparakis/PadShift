@@ -21,7 +21,7 @@ internal sealed class DropDown : Canvas {
             if (ReferenceEquals(e.Source, this)) screen.Back();
         };
         _card = new Border {
-            Width = screen.Width, Padding = new Thickness(8), CornerRadius = new CornerRadius(16), Child = screen.Build(),
+            Width = screen.Width, Padding = new Thickness(8), CornerRadius = theme.Round(16), Child = screen.Build(),
             Background = new ImmutableSolidColorBrush(theme.Mix(theme.IsDark ? 0.1 : 0)), BorderBrush = theme.Line,
             BorderThickness = new Thickness(1), RenderTransform = _shift,
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 30, OffsetY = 10, Color = Color.FromArgb(140, 0, 0, 0) })

@@ -59,7 +59,7 @@ internal sealed class OwnButtonWidget(AppWindow app, OwnButton button) : Screen(
         var size = SizeOf(button.Shape);
         var face = new Border {
             Width = size.Width, Height = size.Height,
-            CornerRadius = new CornerRadius(isTile ? 20 : size.Height / 2),
+            CornerRadius = theme.Round(isTile ? 20 : size.Height / 2),
             Child = new StackPanel {
                 Orientation = isTile ? Orientation.Vertical : Orientation.Horizontal, Spacing = isTile ? 8 : 11,
                 HorizontalAlignment = button.Shape == ButtonShape.Word

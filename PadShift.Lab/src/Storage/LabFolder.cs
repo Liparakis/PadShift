@@ -83,7 +83,8 @@ internal sealed class LabFolder {
         int? Accent = null,
         bool? Glass = null,
         string? Updates = null,
-        string? Language = null
+        string? Language = null,
+        string? Skin = null
     );
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles = [
@@ -346,17 +347,15 @@ internal sealed class LabFolder {
         return (file.Theme, null, file.Glass);
     }
 
-    public void SaveTheme(string theme, int accent, bool isGlass) =>
-        SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme, Accent = accent, Glass = isGlass });
+    public void SaveTheme(string theme, int accent, bool isGlass) => SaveApp(
+        (_appFile ?? new AppFile(AppVersion, null)) with { Theme = theme, Accent = accent, Glass = isGlass, Skin = null }
+    );
 
-    /// <summary>Saves the theme, or says why that did not work.</summary>
-    public void KeepTheme(Theme theme, List<string> problems) {
-        try {
-            SaveTheme(theme.Name, theme.AccentHue, theme.IsGlass);
-        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
-            problems.Add(Texts.Of("app_window.the_theme_was_not_saved", e.Message));
-        }
-    }
+    /// <summary>The ID of the user's own skin in use, or null.</summary>
+    public string? LoadSkin(List<string> problems) => ReadApp(problems).Skin;
+
+    // The theme stays as it was, for when the skin is gone and for a PadShift that knows no skins.
+    public void SaveSkin(string id) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Skin = id });
 
     /// <summary>The ID of the language, or null when none was chosen.</summary>
     public string? LoadLanguage(List<string> problems) => ReadApp(problems).Language;

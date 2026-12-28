@@ -59,6 +59,8 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller, with every way of pressing the button you are on below it. A **+** means that nothing is there yet, and a click on one changes it. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
 
+**Settings**, **Look** opens the skins: **Void**, **Light**, and your own. **New skin** copies the one in use and opens it to change: dark or light, the accent and background color, what is behind the window (nothing, your wallpaper, or a picture), how much of that shows through, and how round the corners are. The window shows every change at once. However you set it, text stays readable, so even 100 % is not fully clear.
+
 The name of the profile at the top right opens the same kind of list for profiles.
 
 Everything stays where it is until you choose **Settings**, **Move things around**. While you arrange, each widget is a plain card with its name, and the controller shows no labels.
@@ -150,6 +152,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `apps.json` | Which app uses which profile |
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |
+| `skins/*.json` | Your own skins, one file each, with its picture beside it as a `.jpg` of the same name. Only data. A file that is damaged, or from a newer version, is reported and left as it is. `app.json` says which one is in use |
 | `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Also your own front pages, with their names, and your own buttons. Blocks and pages from a newer version are kept |
 | `layout.v1.json` | The file from before there were several front pages, kept as a backup |
 | `actions.json`, `scripts` | Your own actions and their scripts |

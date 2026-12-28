@@ -55,7 +55,7 @@ internal sealed class StepSlider {
                 if (!IsLocked()) Set(Value >= _parameter.Maximum ? Math.Max(Least, _parameter.Minimum) : After(1));
             }, FormattableString.Invariant($"{_what}: {Value * 100:0} %")
         ) {
-            IsFilled = true, Padding = new Thickness(Room, 0), CornerRadius = new CornerRadius(16),
+            IsFilled = true, Padding = new Thickness(Room, 0), CornerRadius = _app.Skin.Round(16),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }

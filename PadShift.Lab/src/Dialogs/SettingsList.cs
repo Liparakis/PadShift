@@ -32,13 +32,15 @@ internal sealed class SettingsList(AppWindow app) {
 
     public IReadOnlyList<Setting> All => [
         new(
-            LookId, Texts.Of("settings.look"),
-            [.. Theme.All.Select(t => Texts.Of("theme." + t.Name.ToLowerInvariant()))], Skin.IsDark ? 0 : 1,
-            i => app.UseTheme(Theme.Of(Theme.All[i].Name, Skin.AccentHue, Skin.IsGlass))
-        ),
-        new(
             "glass", Texts.Of("settings.glass"), _offOn, Skin.IsGlass ? 1 : 0,
-            i => app.UseTheme(Theme.Of(Skin.Name, Skin.AccentHue, i == 1))
+            i => app.UseTheme(
+                Theme.Of(
+                    Skin.Definition with {
+                        Backdrop = i == 0 ? Backdrop.None :
+                        Skin.Definition.Picture is null ? Backdrop.Wallpaper : Backdrop.Picture
+                    }
+                )
+            )
         ),
         new(
             VibrationId, Texts.Of("settings.vibration"), [.. Vibration.Levels.Select(l => l.Name)],
@@ -88,7 +90,7 @@ internal sealed class SettingsList(AppWindow app) {
     }
 
     public void UseAccent(int hue) {
-        app.UseTheme(Theme.Of(Skin.Name, hue, Skin.IsGlass));
+        app.UseTheme(Theme.Of(Skin.Definition with { Accent = hue }));
     }
 
     private void Vibrate(int level) {

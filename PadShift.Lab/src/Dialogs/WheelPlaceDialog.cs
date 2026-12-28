@@ -91,7 +91,7 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Screen(app)
         Canvas.SetTop(arrow, pointer.Y - 3);
         return new Border {
             Width = PictureWidth, Height = PictureHeight, Background = Theme.Raised,
-            CornerRadius = new CornerRadius(12), ClipToBounds = true,
+            CornerRadius = Theme.Round(12), ClipToBounds = true,
             Child = new Canvas { Children = { wheel, arrow } }
         };
     }

@@ -347,7 +347,7 @@ internal sealed class ControllerWidget : HomeScreen {
             { Margin = new Thickness(6, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
         _caption.Children.Add(
             new Border {
-                Background = Theme.Raised, CornerRadius = new CornerRadius(24), Height = 48,
+                Background = Theme.Raised, CornerRadius = Theme.Round(24), Height = 48,
                 Padding = new Thickness(10, 5),
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
                 Child = Row(

@@ -92,7 +92,7 @@ internal sealed class FeelWidget(AppWindow app) : Screen(app) {
             Prefix + id, ButtonLook.Part, Theme, Row(0, name, slider), () => Hold(Prefix + id, !_isHeld),
             $"{label}, {slider.Reading}"
         ) {
-            Width = 346, Height = RowHeight, CornerRadius = new CornerRadius(10)
+            Width = 346, Height = RowHeight, CornerRadius = Theme.Round(10)
         };
     }
 

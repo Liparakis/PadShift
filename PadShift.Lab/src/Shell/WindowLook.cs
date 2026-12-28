@@ -12,7 +12,7 @@ internal static class WindowLook {
     public static void Use(Window window, Panel body, Theme theme) {
         window.Background = body.Background = theme.Paper;
         var wallpaper = body.Children.OfType<WallpaperView>().Single();
-        (wallpaper.IsVisible, wallpaper.Veil) = (theme.IsGlass, theme.Veil);
+        wallpaper.Use(theme);
         var mist = body.Children.OfType<Mist>().Single();
         mist.IsVisible = theme is { IsGlass: false, Style.IsLit: false };
         if (mist.IsVisible) mist.Use(theme.Foreground);

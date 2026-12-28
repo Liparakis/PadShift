@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
@@ -18,7 +19,11 @@ internal sealed record Theme(
     int AccentHue,
     bool IsGlass
 ) {
-    public Style Style { get; init; } = Style.Classic;
+    /// <summary>What it was made from.</summary>
+    public required SkinDefinition Definition { get; init; }
+
+    /// <summary>The shapes, as round as the skin wants them.</summary>
+    public Style Style { get => field.Rounded(Definition.Roundness / 100.0); init; } = Style.Classic;
 
     /// <summary>Quieter text. An opacity instead of a color, so it also fits an inverted button.</summary>
     public const double Quiet = 0.74;
@@ -60,7 +65,14 @@ internal sealed record Theme(
     public bool IsDark => Variant == ThemeVariant.Dark;
 
     /// <summary>Over the blurred wallpaper. Enough to keep text readable on any of them.</summary>
-    public IBrush Veil => new ImmutableSolidColorBrush(Background, IsDark ? 0.62 : 0.74);
+    public IBrush Veil => new ImmutableSolidColorBrush(
+        Background, IsDark ? 0.95 - 0.35 * Definition.Glass / 100 : 0.98 - 0.25 * Definition.Glass / 100
+    );
+
+    /// <summary>Corners of this radius, as round as the skin wants them.</summary>
+    public CornerRadius Round(double radius) {
+        return new CornerRadius(radius * Definition.Roundness / 100);
+    }
 
     /// <summary>An opaque shade between the background (0) and the foreground (1), slightly warmed by the accent.</summary>
     public Color Mix(double amount) {
@@ -70,9 +82,17 @@ internal sealed record Theme(
     /// <summary>The theme with this name and look, or the usual value for what is missing or unknown.</summary>
     public static Theme Of(string? name, int? accent, bool? isGlass) {
         var (hue, glass) = (accent is { } a && AccentColor.IsValid(a) ? a : AccentColor.Default, isGlass ?? true);
-        return name == "Light"
-            ? new Theme("Light", Colors.White, Dark, AccentColor.Of(hue, false), ThemeVariant.Light, hue, glass)
-            : new Theme("Void", Colors.Black, Bright, AccentColor.Of(hue, true), ThemeVariant.Dark, hue, glass);
+        return Of(SkinDefinition.BuiltIn(name != "Light", hue, glass));
+    }
+
+    public static Theme Of(SkinDefinition skin) {
+        var ground = skin.Tint == AccentColor.Neutral ? skin.IsDark ? Colors.Black : Colors.White
+            : new HslColor(1, skin.Tint, 0.55, skin.IsDark ? 0.055 : 0.955).ToRgb();
+        return new Theme(
+            skin.IsDark ? "Void" : "Light", ground, skin.IsDark ? Bright : Dark,
+            AccentColor.Of(skin.Accent, skin.IsDark, ground), skin.IsDark ? ThemeVariant.Dark : ThemeVariant.Light,
+            skin.Accent, skin.Backdrop != Backdrop.None
+        ) { Definition = skin };
     }
 
     private static Color Lerp(Color from, Color to, double part) {

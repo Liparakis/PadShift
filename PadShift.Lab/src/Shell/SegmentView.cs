@@ -12,6 +12,7 @@ internal sealed class SegmentView : Decorator {
     private const double Edge = 3;
     private readonly StackPanel _cells = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(Edge) };
     private readonly Glide _place;
+    private double _roundness = 1;
 
     static SegmentView() {
         AffectsRender<SegmentView>(Tint.AccentProperty, TextElement.ForegroundProperty);
@@ -38,6 +39,7 @@ internal sealed class SegmentView : Decorator {
 
     public void Show(int used, Theme theme, bool isStill) {
         _place.To(used, isStill);
+        _roundness = theme.Definition.Roundness / 100.0;
         for (var i = 0; i < _cells.Children.Count; i++)
             ((TextBlock) ((Border) _cells.Children[i]).Child!).Foreground = i == used ? theme.OnAccent : theme.Ink;
     }
@@ -45,7 +47,7 @@ internal sealed class SegmentView : Decorator {
     public override void Render(DrawingContext context) {
         using (context.PushOpacity(0.12)) {
             context.DrawRectangle(
-                TextElement.GetForeground(this), null, new RoundedRect(new Rect(Bounds.Size), Bounds.Height / 2)
+                TextElement.GetForeground(this), null, new RoundedRect(new Rect(Bounds.Size), Bounds.Height / 2 * _roundness)
             );
         }
 
@@ -54,7 +56,7 @@ internal sealed class SegmentView : Decorator {
         var box = new Rect(
             double.Lerp(from.X, to.X, part), from.Y, double.Lerp(from.Width, to.Width, part), from.Height
         );
-        context.DrawRectangle(Tint.Of(this), null, new RoundedRect(box, box.Height / 2));
+        context.DrawRectangle(Tint.Of(this), null, new RoundedRect(box, box.Height / 2 * _roundness));
     }
 
     protected override Size ArrangeOverride(Size finalSize) {

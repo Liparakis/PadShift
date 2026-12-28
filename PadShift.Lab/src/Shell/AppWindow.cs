@@ -65,6 +65,7 @@ internal sealed class AppWindow : Window {
     private int _shownProblems;
     private readonly HabitKeeper _habits;
     public CalibrationHistory Calibrations { get; }
+    public SkinShelf Skins { get; }
     private volatile Tuple<SessionState, Abilities>? _shownState;
 
     public AppWindow(
@@ -81,8 +82,8 @@ internal sealed class AppWindow : Window {
             problems, monitor, actions, tryAction, openTools);
         _habits = new HabitKeeper(session.Habits, folder, problems);
         Calibrations = new CalibrationHistory(folder.Root);
-        var (name, accent, isGlass) = folder.LoadTheme(problems);
-        Skin = Shell.Theme.Of(name, accent, isGlass);
+        Skins = new SkinShelf(folder, problems);
+        Skin = Skins.Load();
         // The title still names the window in the taskbar, for switching windows, and for screen readers.
         Title = "PadShift";
         ExtendClientAreaToDecorationsHint = true;
@@ -92,7 +93,6 @@ internal sealed class AppWindow : Window {
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         _desk = new Desk(this, new LayoutShelf(folder.Root, problems));
-        Skin = Skin with { Style = _desk.Layout.Style };
         _current = _desk.Home;
         _focus = _current.FirstFocus;
         _windowButtons = new WindowButtons(this);
@@ -227,7 +227,7 @@ internal sealed class AppWindow : Window {
 
     public void UseTheme(Theme theme) {
         Skin = theme;
-        _folder.KeepTheme(theme, Problems);
+        Skins.Keep(theme);
         Draw();
     }
 
