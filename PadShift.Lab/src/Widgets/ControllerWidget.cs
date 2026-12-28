@@ -46,7 +46,6 @@ internal sealed class ControllerWidget : HomeScreen {
     private static readonly double PadLeft = (Size.Width - PadWidth) / 2;
 
     // A longer name ends in dots.
-    private const double LongestWay = 210;
 
     // A pointer on its way to the boxes below passes other buttons. They only take over the boxes when it rests on
     // them.
@@ -282,32 +281,6 @@ internal sealed class ControllerWidget : HomeScreen {
         head.Width = 400;
         Canvas.SetLeft(head, (Size.Width - head.Width) / 2);
         sheet.Children.Add(head);
-    }
-
-    // One way of pressing a button. An empty one offers to be filled, so it is plain that a button can do more.
-    private ActionButton BuildWay(PadControl part, RoleTexts.Way way) {
-        var button = PadControls.ClickOf(part);
-        var when = Text(way.What is null ? $"+ {way.When}" : way.When, 16, Theme.Quiet);
-        var content = Row(7, when);
-        if (way.What is { } name) {
-            var what = Text(name, 16);
-            (what.TextWrapping, what.TextTrimming, what.MaxWidth) =
-                (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, LongestWay);
-            content.Children.Add(what);
-        }
-
-        return new ActionButton(
-            way.Target, ButtonLook.Quiet, Theme, content, Open,
-            $"{way.When}: {way.What ?? Texts.Of("controller.nothing_yet")}"
-        ) {
-            // The controller opens all of them by pressing the button itself.
-            Focusable = false, StandsFor = IdOf(part), Padding = new Thickness(12, 0),
-            CornerRadius = new CornerRadius(19), Height = 38,
-        };
-
-        void Open() => App.Open(
-            way.Target == RoleTexts.NewCombo ? new ComboDialog(App, button) : new ActionDialog(App, button, way.Target)
-        );
     }
 
     private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);

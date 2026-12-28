@@ -27,7 +27,7 @@ public sealed class RoleTextsTests {
                             .WithGesture(new PadGesture(GestureKind.DoubleTap, PadControl.LeftTrigger), copy);
         Assert.Equal(("Hold", "Copy"), Ways(PadControl.LeftTrigger, map)[1]);
         Assert.Equal(("Double-tap", "Copy"), Ways(PadControl.LeftTrigger, map)[2]);
-        Assert.DoesNotContain(Ways(PadControl.LeftTrigger, ControlMap.Default), w => w.When == "Hold");
+        Assert.Equal(["Press", "Hold", "Double-tap", "Combo"], Ways(PadControl.LeftTrigger, ControlMap.Default).Select(w => w.When));
     }
 
     private static List<(string When, string? What)> Ways(PadControl control, ControlMap map) {

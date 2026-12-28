@@ -99,9 +99,6 @@ internal static class RoleTexts {
         return ways;
 
         void AddGesture(GestureKind kind, string name, string? usual) {
-            // Slowing the pointer is all that this trigger does, so its press already says it.
-            if (kind == GestureKind.Hold && map.JobOf(control) == PadControl.LeftTrigger &&
-                map.ActionOf(new PadGesture(kind, control)) is null) return;
             var isFree = map.Allows(control, kind);
             if (isFree || usual is not null) {
                 ways.Add(

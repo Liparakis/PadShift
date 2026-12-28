@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
@@ -21,8 +22,9 @@ internal sealed class ControllersDialog(AppWindow app) : Screen(app) {
     public override Control Build() {
         return Column(
             14, Heading(Title, 34), Column(8, [.. SetUp()]), new ScrollViewer {
-                MaxHeight = 360,
-                Content = Column(6, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)])
+                // All that come with PadShift fit. It still scrolls when the user has added more.
+                MaxHeight = 416, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                Content = Column(2, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)])
             }
         );
     }
@@ -56,7 +58,7 @@ internal sealed class ControllersDialog(AppWindow app) : Screen(app) {
             Text(Describe(count, isConnected), 14, Theme.Quiet)
         );
         return Choice(
-            Prefix + type.Id, Row(18, new PadView(type, Theme, 74), text), type == App.Library.Shown, () => {
+            Prefix + type.Id, Row(18, new PadView(type, Theme, 62), text), type == App.Library.Shown, () => {
                 App.Library.Show(type);
                 App.CloseDialog();
             }, type.Name

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Dialogs;
@@ -13,6 +14,7 @@ namespace PadShift.Lab.Shell;
 internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     private const string PartPrefix = "part:";
     protected const string LabelPrefix = "label:";
+    private const double LongestWay = 210;
 
     private PadControl? _carried;
 
@@ -125,6 +127,35 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     protected string Job(PadControl control, bool isShort) {
         return App.Actions.NameFor(control, Map) ??
                (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
+    }
+
+    /// <summary>
+    ///     One way of pressing a button. An empty one offers to be filled, so it is plain that a button can do more.
+    /// </summary>
+    protected ActionButton BuildWay(PadControl part, RoleTexts.Way way) {
+        var (button, isLit) = (PadControls.ClickOf(part), Theme.Style.IsLit);
+        var size = isLit ? 15 : 16;
+        var when = Text(way.What is null ? $"+ {way.When}" : way.When, size, Theme.Quiet);
+        var content = Row(7, when);
+        if (way.What is { } name) {
+            var what = Text(name, size);
+            (what.TextWrapping, what.TextTrimming, what.MaxWidth) =
+                (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, LongestWay);
+            content.Children.Add(what);
+        }
+
+        return new ActionButton(
+            way.Target, ButtonLook.Quiet, Theme, content, Open,
+            $"{way.When}: {way.What ?? Texts.Of("controller.nothing_yet")}"
+        ) {
+            // The controller opens all of them by pressing the button itself.
+            Focusable = false, StandsFor = IdOf(part), LightsUp = isLit,
+            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = new CornerRadius(19), Height = isLit ? 26 : 38
+        };
+
+        void Open() => App.Open(
+            way.Target == RoleTexts.NewCombo ? new ComboDialog(App, button) : new ActionDialog(App, button, way.Target)
+        );
     }
 
     // The D-pad as a whole goes away with its label once nothing is carried.

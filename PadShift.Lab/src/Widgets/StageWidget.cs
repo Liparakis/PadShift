@@ -65,8 +65,12 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
     }
 
     public override void Focused(string id) {
-        FocusedId = id;
-        ShowSelected();
+        // Built again in the middle of a click, the words below the controller would lose it.
+        if (id != FocusedId) {
+            FocusedId = id;
+            ShowSelected();
+        }
+
         if (_eyes is null) return;
         var art = ControllerArt.Of(Type);
         Vector way = PartOf(id) is { } part && !PadControls.IsTouchpadHalf(part)
@@ -339,14 +343,11 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         var symbol = BuildSymbol(part);
         var name = Heading(Job(part, true), IsSmall ? 32 : 44);
         name.MaxWidth = 900;
-        var more = Row(8);
+        var more = Row(0);
         var nothing = App.Actions.NameOf(BuiltInActions.Nothing);
         // A stick is named by what moving it does, so its click is one of the other ways.
-        foreach (var way in ways.Skip(isStick ? 0 : 1).Where(w => w.What is not null && w.What != nothing)) {
-            if (more.Children.Count > 0) more.Children.Add(new Border { Width = 14 });
-            more.Children.Add(Text(way.When, LabelSize, Dim));
-            more.Children.Add(Text(way.What!, LabelSize));
-        }
+        foreach (var way in ways.Skip(isStick ? 0 : 1))
+            more.Children.Add(BuildWay(part, way.What == nothing ? way with { What = null } : way));
 
         var all = Column(2, Row(16, symbol, name), more);
         foreach (var line in all.Children) line.HorizontalAlignment = HorizontalAlignment.Center;

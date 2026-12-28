@@ -57,7 +57,7 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 ### Arrange the desk
 
-**Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
+**Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller, with every way of pressing the button you are on below it. A **+** means that nothing is there yet, and a click on one changes it. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
 
 The name of the profile at the top right opens the same kind of list for profiles.
 
