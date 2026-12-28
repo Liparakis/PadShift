@@ -1,0 +1,89 @@
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Platform.Storage;
+using PadShift.Lab.Sharing;
+using PadShift.Lab.Shell;
+
+namespace PadShift.Lab.Dialogs;
+
+/// <summary>
+///     Shows a front page from someone else before it is added, and all that its buttons do outside PadShift. Those only
+///     come along when the user says so.
+/// </summary>
+internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app) {
+    public const double PageWidth = 1200, PictureWidth = 600;
+    private Control? _picture;
+
+    public override string Title => Texts.Of("preview.add", look.Name);
+    public override string FirstFocus => look.Actions.Count > 0 ? "without" : "add";
+    public override double Width => PageWidth;
+
+    /// <summary>Lets the user choose a file, and opens it here.</summary>
+    public static async void Choose(AppWindow app) {
+        try {
+            if (await app.StorageProvider.OpenFilePickerAsync(
+                    new FilePickerOpenOptions {
+                        Title = Texts.Of("look.add_from_a_file"),
+                        FileTypeFilter = [
+                            new FilePickerFileType(Texts.Of("look.file_type")) { Patterns = [ShareLookDialog.FilePattern] }
+                        ]
+                    }
+                ) is not [var file, ..]) return;
+            using (file) {
+                await using var stream = await file.OpenReadAsync();
+                var look = await Task.Run(() => {
+                        var content = new MemoryStream();
+                        var part = new byte[64 * 1024];
+                        for (int length; content.Length <= SharedLookFormat.LargestFile && (length = stream.Read(part)) > 0;)
+                            content.Write(part, 0, length);
+                        return SharedLookFormat.Read(content.GetBuffer().AsSpan(0, (int) content.Length));
+                    }
+                );
+                app.Open(new AddLookDialog(app, look));
+            }
+        } catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException) {
+            app.Toast(e.Message);
+        }
+    }
+
+    public override void Back() {
+        Pages.OpenSettings(App, SettingsList.PageId);
+    }
+
+    public override Control Build() {
+        var column = Column(16, Column(3, Heading(Title, 34), Text(LookTexts.Summary(look), 16, Theme.Quiet)));
+        if (look.UnknownBlocks > 0) column.Children.Add(Text(Texts.Of("look.parts_need_a_newer_padshift"), 16));
+        var buttons = Row(12);
+        if (look.Actions.Count > 0) {
+            column.Children.Add(Text(Texts.Of("look.its_buttons_do_this_outside"), 17));
+            column.Children.Add(Scroll(Column(2, [.. LookTexts.Outside(look).Select((t, i) => ReadOnlyLine("line:" + i, t))]), 250));
+            buttons.Children.Add(Button("without", ButtonLook.Action, Texts.Of("approve.add_without_them"), () => Add(false)));
+            buttons.Children.Add(Button("with", ButtonLook.Action, Texts.Of("approve.add_with_them"), () => Add(true)));
+        } else buttons.Children.Add(Button("add", ButtonLook.Action, Texts.Of("preview.add_2"), () => Add(false)));
+
+        buttons.Children.Add(Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), Back));
+        column.Children.Add(buttons);
+        return Beside(column, _picture ??= LookPicture.Draw(App, look, PictureWidth));
+    }
+
+    public static Grid Beside(Control text, Control picture) {
+        (picture.Parent as Panel)?.Children.Remove(picture);
+        (picture.VerticalAlignment, picture.HorizontalAlignment) = (VerticalAlignment.Top, HorizontalAlignment.Right);
+        Grid.SetColumn(picture, 1);
+        return new Grid {
+            ColumnDefinitions = new ColumnDefinitions($"*,{PictureWidth}"), ColumnSpacing = 40, Children = { text, picture }
+        };
+    }
+
+    private void Add(bool withActions) {
+        try {
+            var (page, skin) = new LookSharer(App.Desk.Shelf, App.Skins, App.Actions).Add(look, withActions);
+            App.UseLayout(page);
+            App.UseTheme(Theme.Of(skin));
+            App.CloseDialog(toFront: true);
+            App.Toast(Texts.Of("share.added", page.Name()));
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            App.Toast(e.Message);
+        }
+    }
+}

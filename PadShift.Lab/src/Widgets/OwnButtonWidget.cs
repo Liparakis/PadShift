@@ -47,8 +47,9 @@ internal sealed class OwnButtonWidget(AppWindow app, OwnButton button) : Screen(
     }
 
     /// <summary>Makes the button itself, also for where it is only shown.</summary>
-    public static ActionButton Draw(AppWindow app, OwnButton button, string id, Action press) {
-        var theme = app.Skin;
+    /// <param name="skin">The one it is shown in, when that is not the one in use.</param>
+    public static ActionButton Draw(AppWindow app, OwnButton button, string id, Action press, Theme? skin = null) {
+        var theme = skin ?? app.Skin;
         var isTile = button.Shape == ButtonShape.Tile;
         var name = new TextBlock {
             Text = NameOf(app, button), FontSize = isTile ? 14.5 : 17, VerticalAlignment = VerticalAlignment.Center,

@@ -76,9 +76,21 @@ internal sealed class LayoutShelf {
 
     /// <summary>Makes a page like this one, with everything the user changed about it. The next save writes it.</summary>
     public Layout Copy(Layout from, string name) {
-        var id = Layout.OwnPrefix + Guid.NewGuid().ToString("N")[..12];
-        var origin = _pages.GetValueOrDefault(from.Id)?.Base ?? from.Id;
-        Read(id, new PageEntry(new Dictionary<string, Place>(ChangesOf(from)), name, origin));
+        return Add(name, OriginOf(from), ChangesOf(from));
+    }
+
+    /// <summary>The ID of the page of PadShift that this one is or was made from.</summary>
+    public string OriginOf(Layout layout) {
+        return _pages.GetValueOrDefault(layout.Id)?.Base ?? layout.Id;
+    }
+
+    /// <summary>Adds a page of the user's own. The next save writes it.</summary>
+    /// <param name="origin">The ID of a page of PadShift.</param>
+    public Layout Add(string name, string origin, IReadOnlyDictionary<string, Place> places) {
+        Read(
+            Layout.OwnPrefix + Guid.NewGuid().ToString("N")[..12],
+            new PageEntry(new Dictionary<string, Place>(places), name, origin)
+        );
         return _layouts[^1];
     }
 

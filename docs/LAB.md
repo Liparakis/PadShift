@@ -61,6 +61,8 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Settings**, **Look** opens the skins: **Void**, **Light**, and your own. **New skin** copies the one in use and opens it to change: dark or light, the accent and background color, what is behind the window (nothing, your wallpaper, or a picture), how much of that shows through, and how round the corners are. The window shows every change at once. However you set it, text stays readable, so even 100 % is not fully clear.
 
+**Front page**, **Share this page** saves the page in use with its skin and its buttons as one `.padshift` file, and **Add from a file** adds one from someone else as a new page and a new skin. Nothing you have is changed, and what your controller does is not in the file. You first see a picture of it, and in full what its buttons do outside PadShift. Those only come along with **Add with them**. A file can hold PadShift's own actions, key combinations, website addresses, and sequences of those. Programs, files, and scripts never travel: they stay on your PC, and their button says that the action is missing until someone sets it up. The checks are in `SharedLookFormat`.
+
 The name of the profile at the top right opens the same kind of list for profiles.
 
 Everything stays where it is until you choose **Settings**, **Move things around**. While you arrange, each widget is a plain card with its name, and the controller shows no labels.

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using PadShift.Lab.Arrangement;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Storage;
@@ -13,7 +12,6 @@ namespace PadShift.Lab.Storage;
 ///     again, so a skin says nothing about where it came from, and what else was in the file is gone.
 /// </remarks>
 internal sealed class SkinShelf {
-    private const int Version = 1;
     private const int Most = 60;
     private const int LargestFile = 16 * 1024;
     private const int LargestPicture = 40 * 1024 * 1024;
@@ -87,6 +85,43 @@ internal sealed class SkinShelf {
         return skin with { Picture = PictureOf(skin.Id) };
     }
 
+    /// <summary>Adds a skin from someone else, and writes it.</summary>
+    /// <param name="picture">Only one that <see cref="PictureShrinker" /> made.</param>
+    /// <exception cref="IOException">It could not be written.</exception>
+    /// <exception cref="UnauthorizedAccessException">It could not be written.</exception>
+    public SkinDefinition Add(SkinDefinition skin, byte[]? picture) {
+        skin = skin with { Id = SkinDefinition.OwnPrefix + Guid.NewGuid().ToString("N")[..12], Picture = null };
+        try {
+            if (picture is not null) {
+                Directory.CreateDirectory(_root);
+                File.WriteAllBytes(PictureOf(skin.Id), picture);
+                skin = skin with { Picture = PictureOf(skin.Id) };
+            }
+
+            Write(skin);
+        } catch {
+            File.Delete(PictureOf(skin.Id));
+            throw;
+        }
+
+        _own.Add(skin);
+        return skin;
+    }
+
+    /// <summary>Makes a picture from outside safe to keep and to send.</summary>
+    /// <exception cref="FormatException">It is no picture, or too large.</exception>
+    public static byte[] Clean(byte[] picture) {
+        var folder = Directory.CreateTempSubdirectory("padshift-");
+        try {
+            var (whole, small) = (Path.Combine(folder.FullName, "whole"), Path.Combine(folder.FullName, "small"));
+            File.WriteAllBytes(whole, picture);
+            PictureShrinker.Shrink(whole, small, PictureWidth);
+            return File.ReadAllBytes(small);
+        } finally {
+            folder.Delete(true);
+        }
+    }
+
     /// <summary>Deletes one of the user's own.</summary>
     /// <exception cref="IOException">It could not be deleted.</exception>
     /// <exception cref="UnauthorizedAccessException">It could not be deleted.</exception>
@@ -134,10 +169,7 @@ internal sealed class SkinShelf {
         Directory.CreateDirectory(_root);
         LabFolder.WriteSafely(
             FileOf(skin.Id), JsonSerializer.Serialize(
-                new SkinFile(
-                    Version, skin.Name, skin.IsDark ? "dark" : "light", skin.Accent, skin.Tint,
-                    skin.Backdrop.ToString().ToLowerInvariant(), skin.Glass, skin.IsSoft, skin.Roundness
-                ), Readable
+                SkinFile.Of(skin), Readable
             )
         );
     }
@@ -145,17 +177,10 @@ internal sealed class SkinShelf {
     private SkinDefinition Read(string path) {
         if (new FileInfo(path).Length > LargestFile) throw new JsonException("The file is too large.");
         var file = JsonSerializer.Deserialize<SkinFile>(File.ReadAllText(path), Readable);
-        if (file is not { Version: Version }) throw new JsonException("It is from a newer PadShift, or no skin.");
         var id = SkinDefinition.OwnPrefix + Path.GetFileNameWithoutExtension(path);
-        var backdrop = Enum.GetValues<Backdrop>().Where(b => b.ToString().ToLowerInvariant() == file.Backdrop).ToArray();
-        if (file.Name is not { } name || !OwnButton.IsName(name) || file.Look is not ("dark" or "light") ||
-            backdrop.Length == 0) throw new JsonException("It has a value that PadShift does not know.");
-        var skin = new SkinDefinition(
-            id, name, file.Look == "dark", file.Accent, file.Tint, backdrop[0], file.Glass, file.Soft, file.Roundness
-        );
-        if (!skin.IsValid) throw new JsonException("It has a value that is out of range.");
+        var skin = file?.ToSkin(id) ?? throw new JsonException("It is empty.");
         if (File.Exists(PictureOf(id))) return skin with { Picture = PictureOf(id) };
-        if (skin.Backdrop == Backdrop.Picture) _problems.Add($"The picture of the skin {name} is missing.");
+        if (skin.Backdrop == Backdrop.Picture) _problems.Add($"The picture of the skin {skin.Name} is missing.");
         return skin;
     }
 
@@ -169,17 +194,4 @@ internal sealed class SkinShelf {
             return [];
         }
     }
-
-    /// <summary>What is written. See <see cref="SkinDefinition" /> for what the values mean.</summary>
-    private sealed record SkinFile(
-        int Version,
-        string? Name,
-        string? Look,
-        int Accent,
-        int Tint,
-        string? Backdrop,
-        int Glass,
-        bool Soft,
-        int Roundness
-    );
 }

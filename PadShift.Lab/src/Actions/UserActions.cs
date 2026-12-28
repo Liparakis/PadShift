@@ -76,6 +76,14 @@ internal sealed class UserActions {
         }
     }
 
+    /// <summary>Adds actions that someone else made, once the user agreed. All of them or none.</summary>
+    /// <returns>False when they could not be saved, which is reported.</returns>
+    public bool AddAll(IReadOnlyList<CustomAction> actions) {
+        if (_all.Count + actions.Count <= MostActions) return actions.Count == 0 || Save([.. _all, .. actions]);
+        Fail(Texts.Of("user_actions.there_is_room_for_actions", MostActions));
+        return false;
+    }
+
     /// <summary>Gives an action that is no script something else to do.</summary>
     public void Change(string id, string target) {
         Save([.. _all.Select(a => a.Id == id ? a with { Target = target } : a)]);

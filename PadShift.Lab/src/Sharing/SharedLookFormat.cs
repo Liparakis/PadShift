@@ -1,0 +1,162 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using PadShift.Core.Actions;
+using PadShift.Lab.Arrangement;
+using PadShift.Lab.Shell;
+using PadShift.Lab.Storage;
+using PadShift.Platform.Windows.Desktop;
+
+namespace PadShift.Lab.Sharing;
+
+/// <summary>Turns a front page with its skin and buttons into one file, and back.</summary>
+/// <remarks>
+///     A file from outside is hostile until it was read here. It can hold what PadShift itself does, key combinations, and
+///     addresses of websites. There is no way to write a program or a script in it. Everything in it gets a new ID, so it
+///     can never mean something that the user already has, such as one of their scripts.
+/// </remarks>
+internal static class SharedLookFormat {
+    public const int LargestFile = 12 * 1024 * 1024;
+    private const string Format = "padshift-look";
+    private const int Version = 1;
+    private const int MostPlaces = 200;
+    private const int MostActions = 200;
+    private const int LongestAddress = 500;
+
+    // Far more than the page, so only nonsense is refused.
+    private const double Farthest = 10_000;
+
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web) {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, false) }
+    };
+
+    public static byte[] Write(SharedLook look) {
+        return JsonSerializer.SerializeToUtf8Bytes(
+            new LookFile(
+                Format, Version, look.Name, look.Origin, look.Places.ToDictionary(), SkinFile.Of(look.Skin), look.Picture,
+                [.. look.Buttons], [.. look.Actions.Select(a => new ActionEntry(a.Id, a.Name, a.Kind, a.Target))]
+            ), Options
+        );
+    }
+
+    /// <summary>Reads a file from outside. Its picture is made again, so nothing else in it is kept.</summary>
+    /// <exception cref="FormatException">It is no such file, it is damaged, or it needs a newer PadShift.</exception>
+    /// <exception cref="IOException">There was no room for its picture.</exception>
+    /// <exception cref="UnauthorizedAccessException">There was no room for its picture.</exception>
+    public static SharedLook Read(ReadOnlySpan<byte> content) {
+        if (content.Length > LargestFile) throw new FormatException(Texts.Of("share.the_file_is_too_large"));
+        try {
+            if (content.StartsWith("\uFEFF"u8)) content = content[3..];
+            var file = JsonSerializer.Deserialize<LookFile>(content, Options);
+            if (file?.Format != Format) throw new FormatException(Texts.Of("look.this_is_no_front_page"));
+            if (file.Version != Version || Layout.All.All(l => l.Id != file.Page))
+                throw new FormatException(Texts.Of("look.this_needs_a_newer_padshift"));
+            return Read(file);
+        } catch (JsonException) {
+            throw new FormatException(Texts.Of("look.this_file_is_damaged"));
+        }
+    }
+
+    /// <summary>Whether an action can be in a shared file.</summary>
+    /// <param name="find">Finds the actions that a sequence runs.</param>
+    public static bool CanTravel(CustomAction action, Func<string, CustomAction?> find) {
+        return action.Kind switch {
+            ActionKind.Keys => KeyNames.Parse(action.Target) is not null,
+            ActionKind.Open => AddressOf(action.Target) is not null,
+            ActionKind.Sequence => ActionSequence.Parse(action.Target) is { } sequence && sequence.Steps.All(s =>
+                !CustomAction.IsId(s.Action) ||
+                (find(s.Action) is { Kind: not ActionKind.Sequence } step && CanTravel(step, find))
+            ),
+            _ => false
+        };
+    }
+
+    /// <summary>The address of a website, written so that it cannot look like another one, or null for anything else.</summary>
+    private static string? AddressOf(string text) {
+        if (text.Length > LongestAddress || !Uri.TryCreate(text, UriKind.Absolute, out var address) ||
+            address.Scheme is not ("https" or "http") || address.UserInfo.Length > 0 || address.IdnHost.Length == 0)
+            return null;
+        var plain = new UriBuilder(address) { Host = address.IdnHost }.Uri.AbsoluteUri;
+        return plain.All(char.IsAscii) ? plain : null;
+    }
+
+    private static SharedLook Read(LookFile file) {
+        if (file.Name is not { } name || !OwnButton.IsName(name) || file.Skin is null ||
+            file.Places is not { Count: <= MostPlaces } places || file.Buttons is not { Count: <= OwnButton.Most } buttons ||
+            file.Actions is not { Count: <= MostActions } actions || buttons.Any(b => b?.IsValid() != true) ||
+            buttons.Any(b => !BuiltInActions.IsActionId(b.Action)) ||
+            buttons.DistinctBy(b => b.Id).Count() < buttons.Count) throw new JsonException();
+
+        var known = ReadActions(actions);
+        var buttonIds = buttons.ToDictionary(b => b.Id, _ => OwnButton.NewId());
+        // One that is not in the file gets an ID that nothing has, and not the one it came with.
+        var ready = buttons.Select(b => b with {
+                Id = buttonIds[b.Id],
+                Action = !CustomAction.IsId(b.Action) ? b.Action : known.GetValueOrDefault(b.Action)?.Id ?? CustomAction.NewId()
+            }
+        ).ToList();
+        var used = ready.Select(b => b.Action).ToHashSet();
+        foreach (var sequence in known.Values.Where(a => a.Kind == ActionKind.Sequence && used.Contains(a.Id)).ToList())
+            used.UnionWith(ActionSequence.Parse(sequence.Target)!.Steps.Select(s => s.Action));
+
+        var here = new Dictionary<string, Place>();
+        foreach (var (id, place) in places) {
+            if (!IsNear(place.X) || !IsNear(place.Y) || !IsNear(place.Scale) || id.Length > 64) throw new JsonException();
+            if (buttonIds.TryGetValue(id, out var button)) here[button] = place;
+            else if (id.StartsWith(Block.Prefix, StringComparison.Ordinal)) here[id] = place;
+        }
+
+        var skin = file.Skin.ToSkin("");
+        var picture = skin.Backdrop == Backdrop.Picture && file.Picture is { } bytes ? SkinShelf.Clean(bytes) : null;
+        if (skin.Backdrop == Backdrop.Picture && picture is null) skin = skin with { Backdrop = Backdrop.None };
+        return new SharedLook(
+            name, file.Page!, here, skin, ready, [.. known.Values.Where(a => used.Contains(a.Id))], picture
+        );
+
+        static bool IsNear(double value) {
+            return Math.Abs(value) <= Farthest;
+        }
+    }
+
+    // By the ID they came with, each with a new one.
+    private static Dictionary<string, CustomAction> ReadActions(List<ActionEntry> entries) {
+        var read = new Dictionary<string, CustomAction>();
+        // Sequences last, since they name the others.
+        foreach (var entry in entries.OrderBy(e => e?.Kind == ActionKind.Sequence)) {
+            if (entry is not { Id: { } id, Name: { } name, Target: { } target } || !CustomAction.IsId(id) ||
+                !OwnButton.IsName(name)) throw new JsonException();
+            var action = new CustomAction(CustomAction.NewId(), name, entry.Kind, target);
+            if (!CanTravel(action, read.GetValueOrDefault)) throw new JsonException();
+            action = action.Kind switch {
+                ActionKind.Open => action with { Target = AddressOf(target)! },
+                ActionKind.Sequence => action with { Target = Renamed(target, read) },
+                _ => action
+            };
+            if (!read.TryAdd(id, action)) throw new JsonException();
+        }
+
+        return read;
+    }
+
+    /// <summary>The same steps, with the IDs that their actions have now.</summary>
+    public static string Renamed(string sequence, IReadOnlyDictionary<string, CustomAction> now) {
+        var steps = ActionSequence.Parse(sequence)!.Steps;
+        return new ActionSequence(
+            [.. steps.Select(s => now.TryGetValue(s.Action, out var action) ? s with { Action = action.Id } : s)]
+        ).ToString();
+    }
+
+    private sealed record ActionEntry(string? Id, string? Name, ActionKind Kind, string? Target);
+
+    private sealed record LookFile(
+        string? Format,
+        int Version,
+        string? Name,
+        string? Page,
+        Dictionary<string, Place>? Places,
+        SkinFile? Skin,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        byte[]? Picture,
+        List<OwnButton>? Buttons,
+        List<ActionEntry>? Actions
+    );
+}

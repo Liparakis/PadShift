@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Arrangement;
+using PadShift.Lab.Sharing;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
 
@@ -29,6 +30,8 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
             steps.Children.Add(MenuStep("delete", Icons.Delete, Texts.Of("page_menu.delete"), Delete));
         }
 
+        steps.Children.Add(MenuStep("share", Icons.Share, Texts.Of("look.share"), Share));
+        steps.Children.Add(MenuStep("add", Icons.Download, Texts.Of("look.add_from_a_file"), () => AddLookDialog.Choose(App)));
         return Column(8, list, Divider(), steps);
     }
 
@@ -56,6 +59,15 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
         App.CloseDialog();
         App.Arrange();
         App.Toast(Texts.Of("page_menu.made", name));
+    }
+
+    private void Share() {
+        try {
+            var look = new LookSharer(Shelf, App.Skins, App.Actions).Collect(App.Skin.Definition, out var staying);
+            App.Open(new ShareLookDialog(App, look, staying));
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            App.Toast(e.Message);
+        }
     }
 
     private void Rename() {

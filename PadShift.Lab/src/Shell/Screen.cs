@@ -126,6 +126,11 @@ internal abstract class Screen(AppWindow app) {
             { IsChosen = isChosen, IsFilled = isFilled, LightsUp = Theme.Style.IsLit };
     }
 
+    /// <summary>A line of a list to read. It can be selected, so that the controller reaches all of a long list.</summary>
+    public ActionButton ReadOnlyLine(string id, string text) {
+        return Choice(id, Text(text, 16), false, () => { }, text);
+    }
+
     /// <summary>What is too long for the window. One for each screen.</summary>
     protected ScrollViewer Scroll(Control content, double height) {
         (_scroll.Parent as Panel)?.Children.Remove(_scroll);

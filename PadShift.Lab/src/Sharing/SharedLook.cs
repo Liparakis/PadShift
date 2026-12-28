@@ -1,0 +1,33 @@
+using PadShift.Core.Actions;
+using PadShift.Lab.Arrangement;
+using PadShift.Lab.Shell;
+
+namespace PadShift.Lab.Sharing;
+
+/// <summary>A front page with its skin and buttons, on its way to someone else or from them.</summary>
+/// <param name="Origin">The ID of the page of PadShift it was made from.</param>
+/// <param name="Places">Where blocks are, by ID. Also those that this version does not know.</param>
+/// <param name="Buttons">Those on the page.</param>
+/// <param name="Actions">
+///     What the buttons do that is not part of PadShift: only keys, websites, and sequences of those. Never a program or a
+///     script, see <see cref="SharedLookFormat" />.
+/// </param>
+/// <param name="Picture">Behind the window, as a JPEG.</param>
+internal sealed record SharedLook(
+    string Name,
+    string Origin,
+    IReadOnlyDictionary<string, Place> Places,
+    SkinDefinition Skin,
+    IReadOnlyList<OwnButton> Buttons,
+    IReadOnlyList<CustomAction> Actions,
+    byte[]? Picture
+) {
+    public CustomAction? Find(string id) {
+        return Actions.FirstOrDefault(a => a.Id == id);
+    }
+
+    /// <summary>How many of its blocks need a newer PadShift.</summary>
+    public int UnknownBlocks => Places.Keys.Count(k =>
+        k.StartsWith(Block.Prefix, StringComparison.Ordinal) && Block.All.All(b => b.Id != k)
+    );
+}
