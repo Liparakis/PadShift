@@ -8,7 +8,10 @@ internal static class NewElements {
     public static Element Of(ElementKind kind, Design design) {
         var (width, height) = kind switch {
             ElementKind.Text => (260.0, 60.0), ElementKind.Picture => (300, 200), ElementKind.Box => (200, 120),
-            ElementKind.Circle => (120, 120), ElementKind.Icon => (64, 64), ElementKind.Bar => (260, 14),
+            ElementKind.Slider =>
+                (264, 30), ElementKind.Curve =>
+                    (160, 160), ElementKind.Circle =>
+                        (120, 120), ElementKind.Icon => (64, 64), ElementKind.Bar => (260, 14),
             // As its drawing is, see PadView.
             _ => (
                 480, 480 * (Shell.ControllerArt.SheetHeight + Shell.PadView.Headroom) / Shell.ControllerArt.SheetWidth
@@ -27,6 +30,8 @@ internal static class NewElements {
             ElementKind.Icon => element with { Icon = Core.Actions.BuiltInActions.Click },
             ElementKind.Bar =>
                 element with { Color = Paint.Accent, LineColor = "raised", Round = 7, Value = "Battery" },
+            ElementKind.Slider => element with { Setting = "pointer.speed", Round = 10 },
+            ElementKind.Controller => element with { IsUsed = design.IsPage && design.UsedPad is null },
             _ => element
         };
 

@@ -8,14 +8,13 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Widgets;
 
 /// <summary>The five values that change the pointer most, beside the curve they make.</summary>
-/// <remarks>With a controller, a value is taken hold of before it moves, so passing over it never changes anything.</remarks>
 internal sealed class FeelWidget(AppWindow app) : Screen(app) {
     private const string Prefix = "value:";
     private const double RowHeight = 30;
 
     // Kept between builds, so they can slide to a new value.
     private readonly Dictionary<string, ValueSlider> _sliders = [];
-    private bool _isHeld;
+    private readonly ValueGrip _grip = new(app);
     private string _last = Prefix + Values[0].Id;
     private ResponsePlot? _plot;
 
@@ -30,33 +29,12 @@ internal sealed class FeelWidget(AppWindow app) : Screen(app) {
     public override string FirstFocus => _last;
 
     public override void Focused(string id) {
-        if (id != _last) _isHeld = false;
+        _grip.Focused(id);
         _last = id;
     }
 
     public override bool Handle(AppCommand command, string focus) {
-        var parameter = Find(focus);
-        switch (command) {
-            case AppCommand.Left or AppCommand.Right when _isHeld:
-                Set(
-                    parameter,
-                    Math.Round(
-                        parameter.Get(App.Library.Current.Settings) +
-                        (command == AppCommand.Left ? -1 : 1) * parameter.Step, 6
-                    )
-                );
-                return true;
-            case AppCommand.Up or AppCommand.Down when _isHeld:
-                return true;
-            case AppCommand.Back when _isHeld:
-                Hold(focus, false);
-                return true;
-            case AppCommand.Reset:
-                Set(parameter, parameter.Default);
-                return true;
-            default:
-                return false;
-        }
+        return _grip.Handle(command, focus, ParameterCatalog.Find(focus[Prefix.Length..])!);
     }
 
     public override void Live(in PadState reading) {
@@ -71,25 +49,21 @@ internal sealed class FeelWidget(AppWindow app) : Screen(app) {
         return row;
     }
 
-    private static Parameter Find(string focus) {
-        return ParameterCatalog.Find(focus[Prefix.Length..])!;
-    }
-
     private ActionButton BuildSlider(string id, string label, bool isPercent) {
         var parameter = ParameterCatalog.Find(id)!;
         var current = parameter.Get(App.Library.Current.Settings);
         if (!_sliders.TryGetValue(id, out var slider)) {
             _sliders[id] = slider = new ValueSlider(parameter, current, isPercent) { Width = 248, Height = RowHeight };
             slider.Slid += ShowCurve;
-            slider.Moved += next => Set(parameter, next);
+            slider.Moved += next => _grip.Set(parameter, next);
         }
 
         (slider.Parent as Panel)?.Children.Remove(slider);
-        slider.Set(current, _isHeld && _last == Prefix + id, App.PrefersStillness);
+        slider.Set(current, _grip.IsHeld(Prefix + id), App.PrefersStillness);
         var name = Text(label, 14.5, Theme.Quiet);
         name.Width = 82;
         return new ActionButton(
-            Prefix + id, ButtonLook.Part, Theme, Row(0, name, slider), () => Hold(Prefix + id, !_isHeld),
+            Prefix + id, ButtonLook.Part, Theme, Row(0, name, slider), () => _grip.Toggle(Prefix + id),
             $"{label}, {slider.Reading}"
         ) {
             Width = 346, Height = RowHeight, CornerRadius = Theme.Round(10)
@@ -101,18 +75,6 @@ internal sealed class FeelWidget(AppWindow app) : Screen(app) {
         _plot!.Settings = _sliders.Aggregate(
             App.Library.Current.Settings,
             (settings, slider) => ParameterCatalog.Find(slider.Key)!.Apply(settings, slider.Value.Shown)
-        );
-    }
-
-    private void Hold(string focus, bool isHeld) {
-        _isHeld = isHeld;
-        App.Draw(focus);
-    }
-
-    private void Set(Parameter parameter, double value) {
-        if (parameter.Get(App.Library.Current.Settings) == value) return;
-        App.Library.Change(
-            Values.First(v => v.Id == parameter.Id).Label, p => p with { Settings = parameter.Apply(p.Settings, value) }
         );
     }
 }

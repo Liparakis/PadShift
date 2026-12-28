@@ -24,6 +24,11 @@ internal sealed record Design(
     /// <summary>Whether it is what lies on an empty page, and no block to add to others.</summary>
     public bool IsPage { get; init; }
 
+    /// <summary>The controller on a page whose buttons can be selected, if it has one.</summary>
+    public Element? UsedPad => IsPage
+        ? Elements.FirstOrDefault(e => e is { Kind: ElementKind.Controller, IsUsed: true })
+        : null;
+
     /// <summary>Whether everything in it can be used as it was read from a file.</summary>
     public bool IsValid() {
         return Name is { } name && OwnButton.IsName(name) && Width is >= 20 and <= 1280 && Height is >= 20 and <= 720 &&

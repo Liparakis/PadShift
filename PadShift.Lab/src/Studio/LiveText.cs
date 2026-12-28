@@ -11,7 +11,12 @@ internal sealed class LiveText {
     public const string Script = "script:";
 
     /// <summary>What can stand between the braces, besides a script.</summary>
-    public static IReadOnlyList<string> Names { get; } = ["time", "date", "battery", "controller", "profile"];
+    public static IReadOnlyList<string> Names { get; } = [
+        "time", "date", "battery", "controller", "profile", "status", "extras", .. OfButton
+    ];
+
+    /// <summary>What is about the button that the piece belongs to.</summary>
+    public static IReadOnlyList<string> OfButton => ["symbol", "button", "does", "click", "hold", "double", "combo"];
 
     private readonly List<(string Text, bool IsName)> _parts = [];
 
@@ -32,6 +37,12 @@ internal sealed class LiveText {
             at = close + 1;
         }
     }
+
+    /// <summary>Whether something in it changes by itself. The rest only does when the page is built again.</summary>
+    public bool HasClock => _parts.Any(p => p.IsName && !OfButton.Contains(p.Text));
+
+    /// <summary>Whether something besides the symbol of the button is filled in.</summary>
+    public bool HasMore => _parts.Any(p => p is { IsName: true, Text: not "symbol" });
 
     public bool IsLive => _parts.Any(p => p.IsName);
 

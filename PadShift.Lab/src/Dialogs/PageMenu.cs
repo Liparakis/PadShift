@@ -29,6 +29,8 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
             2, MenuStep("new", Icons.Add, Texts.Of("page_menu.new"), Create),
             MenuStep("empty", Icons.Rename, Texts.Of("page_menu.empty"), CreateEmpty)
         );
+        if (!App.Layout.IsBlank)
+            steps.Children.Add(MenuStep("apart", Icons.Tune, Texts.Of("page_menu.take_apart"), TakeApart));
         if (App.Layout.IsBlank)
             steps.Children.Add(
                 MenuStep(
@@ -85,6 +87,29 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
         if (FreeName() is not { } name) return;
         App.UseLayout(Shelf.Add(name, Layout.Blank.Id, new Dictionary<string, Place>()));
         StudioDialog.Open(App, App.Desk.PageDesign);
+    }
+
+    // A copy, since the pieces fit only the controller that is shown now, and the page itself fits every one.
+    private void TakeApart() {
+        if (FreeName() is not { } name) return;
+        var (pieces, places) = PageParts.Of(App.Desk);
+        var page = Shelf.Add(name, Layout.Blank.Id, places);
+        try {
+            var paper = App.Studio.Shelf.New(name, DeskLayout.Sheet.Width, DeskLayout.Sheet.Height);
+            App.Studio.Shelf.Keep(paper with {
+                    Id = DesignShelf.PageId(page), IsPage = true, Elements = pieces,
+                    Folder = App.Studio.Shelf.FolderOf(DesignShelf.PageId(page))
+                }
+            );
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            Shelf.Remove(page);
+            App.Toast(e.Message);
+            return;
+        }
+
+        App.UseLayout(page);
+        StudioDialog.Open(App, App.Desk.PageDesign);
+        App.Toast(Texts.Of("page_menu.taken_apart", name));
     }
 
     private string? FreeName() {

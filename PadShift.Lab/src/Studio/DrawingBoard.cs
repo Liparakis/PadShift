@@ -41,7 +41,7 @@ internal sealed class DrawingBoard : Panel {
         var scale = Math.Min(2.5, Math.Min(room.Width / design.Width, room.Height / design.Height));
         (Width, Height) = (design.Width * scale, design.Height * scale);
         var theme = app.Skin;
-        _view = new DesignView(app, design, false) { IsHitTestVisible = false };
+        _view = new DesignView(app, design, null) { IsHitTestVisible = false };
         _layer = new Canvas {
             Width = design.Width, Height = design.Height, Background = Brushes.Transparent,
             RenderTransform = new ScaleTransform(scale, scale), RenderTransformOrigin = RelativePoint.TopLeft,

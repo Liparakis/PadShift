@@ -29,7 +29,7 @@ public sealed class DesignShelfTests : IDisposable {
             Elements = [
                 Text(), new Element(
                     "box-1", ElementKind.Box, 5, 6, 70, 80, 30, 50, Paint.Accent, "#80FF0000", 3, 12,
-                    Follows: "LeftStick", Reach: -20, PressedBy: "A", Action: "padshift:click",
+                    Follows: "LeftStick", Reach: -20, Button: "A", Action: "padshift:click",
                     Selected: new Change("#00FF00", Scale: 110), Pressed: new Change(Opacity: 0, Down: 4), Pace: 0
                 )
             ]
@@ -56,7 +56,10 @@ public sealed class DesignShelfTests : IDisposable {
     [InlineData("\"file\": \"C:/secret.png\"")]
     [InlineData("\"file\": \"nul.png\"")]
     [InlineData("\"value\": \"Password\"")]
-    [InlineData("\"pressedBy\": \"3\"")]
+    [InlineData("\"button\": \"3\"")]
+    [InlineData("\"opens\": \"Calculator\"")]
+    [InlineData("\"setting\": \"pointer.nothing\"")]
+    [InlineData("\"while\": \"Raining\"")]
     [InlineData("\"opacity\": 900")]
     [InlineData("\"kind\": 1")]
     [InlineData("\"selected\": { \"scale\": 9000 }")]
@@ -117,6 +120,13 @@ public sealed class DesignShelfTests : IDisposable {
         shelf.Remove(design);
         Assert.NotNull(copy.PathOf("a.png"));
         Assert.False(Directory.Exists(design.Folder));
+    }
+
+    [Fact]
+    public void EveryButtonHasANameThatIsFoundAgain() {
+        Assert.All(LiveValue.Buttons, b => Assert.Equal(b, LiveValue.ButtonOf(LiveValue.NameOf(b))));
+        Assert.Null(LiveValue.ButtonOf("0"));
+        Assert.Equal(LiveValue.Buttons.Count, LiveValue.Buttons.Select(LiveValue.NameOf).Distinct().Count());
     }
 
     [Fact]

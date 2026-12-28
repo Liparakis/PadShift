@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Threading;
 using PadShift.Core.Input;
 
 namespace PadShift.Lab.Shell;
@@ -62,7 +63,16 @@ internal sealed record ControllerImages(
             return small;
         }
 
-        if (_large?.Name != name) _large = (name, Load(name, theme, false));
+        if (_large?.Name == name) return _large.Value.Images;
+        // The set before is still shown until the page is built again, so it cannot be freed here. The runtime does not
+        // see how much memory it takes, and would keep several of them.
+        if (_large is not null) {
+            // What earlier pages left behind goes first, since loading takes the most memory of all.
+            GC.Collect();
+            Dispatcher.UIThread.Post(GC.Collect, DispatcherPriority.Background);
+        }
+
+        _large = (name, Load(name, theme, false));
         return _large.Value.Images;
     }
 
@@ -90,15 +100,13 @@ internal sealed record ControllerImages(
     private static Piece Crop(Bitmap whole, Color? ink) {
         var (width, height) = (whole.PixelSize.Width, whole.PixelSize.Height);
         var stride = width * 4;
-        // One row at a time. A whole sheet is 9 MB, which stayed in memory long after it was cut.
-        using var sheet = new WriteableBitmap(whole.PixelSize, whole.Dpi, whole.Format, AlphaFormat.Premul);
-        using var all = sheet.Lock();
-        whole.CopyPixels(new PixelRect(whole.PixelSize), all.Address, all.RowBytes * height, all.RowBytes);
-        var row = new byte[stride];
+        // One row at a time, since another copy of the whole sheet is 9 MB. Pinned, so it can be written to directly.
+        var row = GC.AllocateUninitializedArray<byte>(stride, true);
+        var start = Marshal.UnsafeAddrOfPinnedArrayElement(row, 0);
 
         var (left, top, right, bottom) = (width, height, 0, 0);
         for (var y = 0; y < height; y++) {
-            Marshal.Copy(all.Address + y * all.RowBytes, row, 0, stride);
+            whole.CopyPixels(new PixelRect(0, y, width, 1), start, stride, stride);
             for (var x = 0; x < width; x++) {
                 // The opacity is the fourth byte in every format that images decode to.
                 if (row[x * 4 + 3] == 0) continue;
@@ -129,7 +137,7 @@ internal sealed record ControllerImages(
             using var target = part.Lock();
             var length = (right - left) * 4;
             for (var y = top; y < bottom; y++) {
-                Marshal.Copy(all.Address + y * all.RowBytes + left * 4, row, 0, length);
+                whole.CopyPixels(new PixelRect(left, y, right - left, 1), start, length, length);
                 if (fill is { } color) {
                     for (var i = 0; i < length; i += 4) {
                         var alpha = row[i + 3];

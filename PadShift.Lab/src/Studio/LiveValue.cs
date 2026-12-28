@@ -1,4 +1,6 @@
 using PadShift.Core.Input;
+using PadShift.Core.Session;
+using PadShift.Core.Settings;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Studio;
@@ -15,22 +17,43 @@ internal static class LiveValue {
         PadControl.A, PadControl.B, PadControl.X, PadControl.Y, PadControl.DPadUp, PadControl.DPadDown,
         PadControl.DPadLeft, PadControl.DPadRight, PadControl.LeftBumper, PadControl.RightBumper,
         PadControl.LeftTrigger, PadControl.RightTrigger, PadControl.LeftStick, PadControl.RightStick, PadControl.View,
-        PadControl.Menu
+        PadControl.Menu, PadControls.TouchpadLeft, PadControls.TouchpadRight
     ];
 
     public static bool IsKnown(string name) {
         return Names.Contains(name);
     }
 
-    public static bool IsButton(string name) {
-        return ButtonOf(name) is not null;
+    /// <summary>Stands for the button that is selected on the page, in the place of the name of one.</summary>
+    public const string Chosen = "Selected";
+
+    /// <summary>What can be so or not, for a look that a piece only has meanwhile.</summary>
+    public static IReadOnlyList<string> States { get; } = ["Magnet", "Slowdown", "Jumps", "Connected", "Paused"];
+
+    /// <param name="state">One of <see cref="States" />.</param>
+    public static bool IsSo(string? state, AppWindow app) {
+        return state switch {
+            "Magnet" => app.Library.Current.Abilities.HasFlag(Abilities.Magnet),
+            "Slowdown" => app.Library.Current.Abilities.HasFlag(Abilities.Slowdown),
+            "Jumps" => app.Library.Current.Abilities.HasFlag(Abilities.Jumps),
+            "Connected" => app.Library.Shown == app.Library.Connected &&
+                           app.Session.View.State != SessionState.NoController,
+            "Paused" => app.Session.View.State == SessionState.Stopped,
+            _ => false
+        };
     }
 
     public static PadControl? ButtonOf(string? name) {
-        // Not Enum.TryParse alone, which also takes numbers.
-        return Enum.TryParse(name, out PadControl control) && Buttons.Contains(control) && control.ToString() == name
-            ? control
-            : null;
+        if (name is null) return null;
+        foreach (var button in Buttons)
+            if (NameOf(button) == name) return button;
+        return null;
+    }
+
+    /// <summary>The name of a button in the file of a design. It must never change.</summary>
+    public static string NameOf(PadControl button) {
+        return button == PadControls.TouchpadLeft ? "TouchpadLeft"
+            : button == PadControls.TouchpadRight ? "TouchpadRight" : button.ToString();
     }
 
     public static bool IsDown(PadControl button, in PadState reading) {

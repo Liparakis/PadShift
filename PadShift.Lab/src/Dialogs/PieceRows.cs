@@ -10,21 +10,27 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>What can be set about a piece of a design, on a few tabs, or about the design while no piece is
 /// chosen.</summary>
-internal sealed class PieceRows(StudioDialog studio) {
+internal sealed class PieceRows {
     private const string Letters = "{}:.,!?%/#+()'";
-    private const int Place = 0, Look = 1, Live = 2, Selected = 3, Pressed = 4;
+    private const int Place = 0, Look = 1, Live = 2, On = 3, Selected = 4, Pressed = 5;
 
     // The usual one, and the colors by name. See Paint.
     private static readonly string[] Weights = [Texts.Of("design.normal"), Texts.Of("design.bold")];
     private static readonly string[] Icons = [.. BuiltInActions.All.Select(a => a.Id).DistinctBy(ActionIcons.PathOf)];
+    private readonly LiveRows _live;
+    private readonly StudioDialog _studio;
     private int _tab;
+
+    public PieceRows(StudioDialog studio) {
+        (_studio, _live) = (studio, new LiveRows(studio, this));
+    }
 
     /// <summary>The first row of the tab that is open.</summary>
     public string First => Build()[0].Id;
 
-    public string? Note => studio.Piece is not { } piece ? Texts.Of("design.add_or_choose_a_piece")
+    public string? Note => _studio.Piece is not { } piece ? Texts.Of("design.add_or_choose_a_piece")
         : _tab == Live && piece.Kind == ElementKind.Text ? Texts.Of("design.live_values_stand_in_the_text")
-        : _tab == Selected && piece.Action is null ? Texts.Of("design.needs_an_action")
+        : _tab == Selected && piece is { CanBePressed: false, Button: null } ? Texts.Of("design.needs_an_action")
         : null;
 
     public static string NameOf(ElementKind kind) {
@@ -32,6 +38,7 @@ internal sealed class PieceRows(StudioDialog studio) {
             ElementKind.Text => Texts.Of("design.text"), ElementKind.Picture => Texts.Of("design.picture"),
             ElementKind.Box => Texts.Of("design.box"), ElementKind.Circle => Texts.Of("design.circle"),
             ElementKind.Icon => Texts.Of("design.icon"), ElementKind.Bar => Texts.Of("design.bar"),
+            ElementKind.Slider => Texts.Of("design.slider"), ElementKind.Curve => Texts.Of("design.curve"),
             _ => Texts.Of("controller.controller")
         };
     }
@@ -56,7 +63,8 @@ internal sealed class PieceRows(StudioDialog studio) {
     public StackPanel BuildTabs() {
         var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
         string[] names = [
-            Texts.Of("design.place"), Texts.Of("design.look"), Texts.Of("design.live"), Texts.Of("design.selected"),
+            Texts.Of("design.place"), Texts.Of("design.look"), Texts.Of("design.live"), Texts.Of("design.on"),
+            Texts.Of("design.selected"),
             Texts.Of("design.pressed")
         ];
         for (var i = 0; i < names.Length; i++) {
@@ -64,7 +72,7 @@ internal sealed class PieceRows(StudioDialog studio) {
             var isOpen = _tab == i;
             var name = new TextBlock { Text = names[i], FontSize = 15 };
             row.Children.Add(
-                new ActionButton("tab:" + i, ButtonLook.Quiet, studio.Window.Skin, name, () => Open(at), names[i]) {
+                new ActionButton("tab:" + i, ButtonLook.Quiet, _studio.Window.Skin, name, () => Open(at), names[i]) {
                     LightsUp = true,
                     RestOpacity = isOpen ? 1 : 0.55,
                     Padding = new Avalonia.Thickness(8, 6),
@@ -77,44 +85,45 @@ internal sealed class PieceRows(StudioDialog studio) {
 
         void Open(int tab) {
             _tab = tab;
-            studio.Window.Draw("tab:" + tab);
+            _studio.Window.Draw("tab:" + tab);
         }
     }
 
     public List<RowScreen.Line> Build() {
-        if (studio.Piece is not { } piece) return BuildDesign();
+        if (_studio.Piece is not { } piece) return BuildDesign();
         return _tab switch {
-            Place => BuildPlace(piece), Look => [.. BuildLook(piece)], Live => [.. BuildLive(piece)],
-            Selected => BuildChange(piece.Selected ?? Change.None, c => studio.Set(p => p with { Selected = c })),
-            _ => BuildChange(piece.Pressed ?? Change.None, c => studio.Set(p => p with { Pressed = c }))
+            Place => BuildPlace(piece), Look => [.. BuildLook(piece)], Live => [.. _live.Build(piece)],
+            On => _live.BuildOn(piece),
+            Selected => BuildChange(piece.Selected ?? Change.None, c => _studio.Set(p => p with { Selected = c })),
+            _ => BuildChange(piece.Pressed ?? Change.None, c => _studio.Set(p => p with { Pressed = c }))
         };
     }
 
     private List<RowScreen.Line> BuildDesign() {
-        var design = studio.Design;
+        var design = _studio.Design;
         // A page has the size of the window, and its name is with the other pages.
         return design.IsPage
-            ? [studio.WordRow("pieces", Texts.Of("design.pieces"), design.Elements.Count.ToString(), () => { })]
+            ? [_studio.WordRow("pieces", Texts.Of("design.pieces"), design.Elements.Count.ToString(), () => { })]
             : [
-                studio.WordRow(
+                _studio.WordRow(
                     "design-name", Texts.Of("design.name"), design.Name, () => Ask(
-                        Texts.Of("design.name"), design.Name, UserActions.NameProblem, studio.Rename, "design-name"
+                        Texts.Of("design.name"), design.Name, UserActions.NameProblem, _studio.Rename, "design-name"
                     )
                 ),
-                studio.SlideRow(
+                _studio.SlideRow(
                     "design-width", Texts.Of("design.width"), 20, 1280, 10, 320, (int) design.Width,
-                    v => studio.Resize(v, studio.Design.Height)
+                    v => _studio.Resize(v, _studio.Design.Height)
                 ),
-                studio.SlideRow(
+                _studio.SlideRow(
                     "design-height", Texts.Of("design.height"), 20, 720, 10, 180, (int) design.Height,
-                    v => studio.Resize(studio.Design.Width, v)
+                    v => _studio.Resize(_studio.Design.Width, v)
                 ),
-                studio.WordRow("delete-design", Texts.Of("design.delete"), "", studio.DeleteDesign)
+                _studio.WordRow("delete-design", Texts.Of("design.delete"), "", _studio.DeleteDesign)
             ];
     }
 
     private List<RowScreen.Line> BuildPlace(Element piece) {
-        var (width, height) = ((int) studio.Design.Width, (int) studio.Design.Height);
+        var (width, height) = ((int) _studio.Design.Width, (int) _studio.Design.Height);
         return [
             Slide("x", Texts.Of("design.from_the_left"), -200, width, 1, 0, piece.X, (p, v) => p with { X = v }),
             Slide("y", Texts.Of("design.from_the_top"), -200, height, 1, 0, piece.Y, (p, v) => p with { Y = v }),
@@ -138,13 +147,13 @@ internal sealed class PieceRows(StudioDialog studio) {
     private IEnumerable<RowScreen.Line> BuildLook(Element piece) {
         switch (piece.Kind) {
             case ElementKind.Text:
-                yield return studio.WordRow(
+                yield return _studio.WordRow(
                     "text", Texts.Of("design.text"), piece.Text ?? "",
                     () => Ask(
                         Texts.Of("design.text"),
                         piece.Text ?? "",
                         _ => null,
-                        t => studio.Set(p => p with { Text = t }),
+                        t => _studio.Set(p => p with { Text = t }),
                         "text",
                         Element.LongestText
                     )
@@ -152,40 +161,40 @@ internal sealed class PieceRows(StudioDialog studio) {
                 yield return Slide(
                     "size", Texts.Of("design.size"), 8, 200, 2, 24, piece.Size, (p, v) => p with { Size = v }
                 );
-                yield return studio.WordRow(
+                yield return _studio.WordRow(
                     "font", Texts.Of("design.font"), piece.Font ?? Texts.Of("design.usual"), ChooseFont
                 );
-                yield return studio.PickRow(
+                yield return _studio.PickRow(
                     "bold", Texts.Of("design.weight"), Weights, piece.IsBold ? 1 : 0,
-                    i => studio.Set(p => p with { IsBold = i == 1 })
+                    i => _studio.Set(p => p with { IsBold = i == 1 })
                 );
-                yield return studio.PickRow(
+                yield return _studio.PickRow(
                     "align", Texts.Of("design.align"),
                     [Texts.Of("design.left"), Texts.Of("design.middle"), Texts.Of("design.right")], (int) piece.Align,
-                    i => studio.Set(p => p with { Align = (Side) i })
+                    i => _studio.Set(p => p with { Align = (Side) i })
                 );
                 break;
             case ElementKind.Picture:
-                yield return studio.WordRow(
-                    "picture", Texts.Of("design.picture"), Texts.Of("design.choose"), studio.PickPicture
+                yield return _studio.WordRow(
+                    "picture", Texts.Of("design.picture"), Texts.Of("design.choose"), _studio.PickPicture
                 );
                 break;
             case ElementKind.Icon:
-                yield return studio.WordRow(
-                    "icon", Texts.Of("design.icon"), studio.Window.Actions.NameOf(piece.Icon ?? ""), () =>
+                yield return _studio.WordRow(
+                    "icon", Texts.Of("design.icon"), _studio.Window.Actions.NameOf(piece.Icon ?? ""), () =>
                         NextIcon(1), NextIcon
                 );
                 break;
         }
 
         // The controller and a picture have colors of their own.
-        if (piece.Kind is not (ElementKind.Picture or ElementKind.Controller)) {
+        if (piece.Kind is not (ElementKind.Picture or ElementKind.Controller or ElementKind.Curve)) {
             foreach (
                 var row in BuildColor(
                     "color",
                     Texts.Of("settings.color"),
                     piece.Color,
-                    c => studio.Set(p => p with { Color = c ?? Paint.Ink })
+                    c => _studio.Set(p => p with { Color = c ?? Paint.Ink })
                 )
             )
                 yield return row;
@@ -195,11 +204,15 @@ internal sealed class PieceRows(StudioDialog studio) {
             yield return Slide(
                 "line", Texts.Of("design.outline"), 0, 40, 1, 0, piece.Line, (p, v) => p with { Line = v }
             );
-        if (piece.Kind == ElementKind.Bar || piece.Line > 0) {
-            var name = Texts.Of(piece.Kind == ElementKind.Bar ? "design.behind_it" : "design.outline_color");
+        var hasSymbol = piece.Text?.Contains("{symbol}") == true;
+        if (piece.Kind == ElementKind.Bar || piece.Line > 0 || hasSymbol) {
+            var name = Texts.Of(
+                hasSymbol ? "design.symbol_color"
+                : piece.Kind == ElementKind.Bar ? "design.behind_it" : "design.outline_color"
+            );
             foreach (
                 var row in BuildColor(
-                    "line-color", name, piece.LineColor, c => studio.Set(p => p with { LineColor = c ?? Paint.None })
+                    "line-color", name, piece.LineColor, c => _studio.Set(p => p with { LineColor = c ?? Paint.None })
                 )
             )
                 yield return row;
@@ -214,52 +227,7 @@ internal sealed class PieceRows(StudioDialog studio) {
         );
     }
 
-    private IEnumerable<RowScreen.Line> BuildLive(Element piece) {
-        yield return studio.WordRow(
-            "action", Texts.Of("design.does"), piece.Action is { } id
-                ? studio.Window.Actions.NameOf(id)
-                : Texts.Of("binding_board.nothing"),
-            () => studio.Window.Open(
-                new PieceActionDialog(
-                    studio.Window, piece, chosen =>
-                        studio.Set(p => p with { Action = chosen }), () => studio.Return("action")
-                )
-            ), way => {
-                if (way == 0) studio.Set(p => p with { Action = null });
-            }
-        );
-        if (piece.Kind == ElementKind.Text)
-            yield return studio.WordRow(
-                "insert", Texts.Of("design.put_in"), Texts.Of("design.time_battery_and_more"), InsertValue
-            );
-        if (piece.Kind == ElementKind.Bar)
-            yield return Cycle(
-                "value", Texts.Of("design.shows"), [.. LiveValue.Names], piece.Value ?? LiveValue.Names[0], NameOfValue,
-                v => studio.Set(p => p with { Value = v })
-            );
-        yield return Cycle(
-            "pressed-by", Texts.Of("design.pressed_by"), [null, .. LiveValue.Buttons.Select(b =>
-                b.ToString())], piece.PressedBy,
-            name =>
-                LiveValue.ButtonOf(name) is { } button
-                    ? ButtonNames.Of(button, studio.Window.Library.Shown)
-                    : Texts.Of("design.click_only"),
-            v => studio.Set(p => p with { PressedBy = v })
-        );
-        yield return Cycle(
-            "follows", Texts.Of("design.moves_with"), [null, "LeftStick", "RightStick"], piece.Follows,
-            name => name is null ? Texts.Of("binding_board.nothing") : Texts.Of(
-                name == "LeftStick" ? "design.left_stick" : "design.right_stick"
-            ),
-            v => studio.Set(p => p with { Follows = v, Reach = p.Reach == 0 ? 20 : p.Reach })
-        );
-        if (piece.Follows is not null)
-            yield return Slide(
-                "reach", Texts.Of("design.how_far"), -200, 200, 5, 20, piece.Reach, (p, v) => p with { Reach = v }
-            );
-    }
-
-    private List<RowScreen.Line> BuildChange(Change change, Action<Change> use) {
+    public List<RowScreen.Line> BuildChange(Change change, Action<Change> use) {
         return [
             .. BuildColor(
                 "change-color", Texts.Of("settings.color"), change.Color, c => use(change with { Color = c }), true
@@ -281,7 +249,7 @@ internal sealed class PieceRows(StudioDialog studio) {
                 0,
                 100,
                 5,
-                studio.Piece!.Opacity,
+                _studio.Piece!.Opacity,
                 change.Opacity,
                 v => change with { Opacity = v },
                 "%"
@@ -307,7 +275,7 @@ internal sealed class PieceRows(StudioDialog studio) {
                 1000,
                 20,
                 120,
-                studio.Piece!.Pace,
+                _studio.Piece!.Pace,
                 (p, v) => p with { Pace = v },
                 "ms"
             )
@@ -326,7 +294,7 @@ internal sealed class PieceRows(StudioDialog studio) {
             Change> with,
             string unit = ""
         ) {
-            return studio.SlideRow(
+            return _studio.SlideRow(
                 id, name, least, most, step, usual, value ?? usual, v => use(with(v == usual ? null : v)), unit
             ) with { Press = null };
         }
@@ -352,17 +320,17 @@ internal sealed class PieceRows(StudioDialog studio) {
                 use, id
             )
         };
-        yield return studio.HueRow(
+        yield return _studio.HueRow(
             id + "-hue", Texts.Of("design.own_color"), Paint.HueOf(value ?? Paint.Ink), hue =>
                 use(Paint.OfHue(hue)), AccentColor.Neutral
         );
     }
 
     // Left and right go through the choices, and pressing goes on to the next.
-    private RowScreen.Line Cycle(
+    public RowScreen.Line Cycle(
         string id, string name, string?[] choices, string? used, Func<string?, string> nameOf, Action<string?> use
     ) {
-        return studio.WordRow(id, name, nameOf(used), () => Next(1), Next);
+        return _studio.WordRow(id, name, nameOf(used), () => Next(1), Next);
 
         void Next(int way) {
             var at = Array.IndexOf(choices, used);
@@ -374,7 +342,7 @@ internal sealed class PieceRows(StudioDialog studio) {
         }
     }
 
-    private RowScreen.Line Slide(
+    public RowScreen.Line Slide(
         string id,
         string name,
         int least,
@@ -387,13 +355,13 @@ internal sealed class PieceRows(StudioDialog studio) {
         Element> with,
         string unit = ""
     ) {
-        return studio.SlideRow(
-            id, name, least, most, step, usual, (int) Math.Round(value), v => studio.Set(p => with(p, v)), unit
+        return _studio.SlideRow(
+            id, name, least, most, step, usual, (int) Math.Round(value), v => _studio.Set(p => with(p, v)), unit
         );
     }
 
     private void NextIcon(int way) {
-        studio.Set(p => {
+        _studio.Set(p => {
                 var at = Array.FindIndex(Icons, i => ActionIcons.PathOf(i) == ActionIcons.PathOf(p.Icon ?? ""));
                 return p with { Icon = way == 0
                     ? BuiltInActions.Click
@@ -403,59 +371,30 @@ internal sealed class PieceRows(StudioDialog studio) {
     }
 
     private void ChooseFont() {
-        var (usual, now) = (Texts.Of("design.usual"), studio.Piece?.Font);
+        var (usual, now) = (Texts.Of("design.usual"), _studio.Piece?.Font);
         List<string> fonts = [
-            usual, .. DesignFonts.Beside(studio.Design), .. FontManager.Current.SystemFonts.Select(f => f.Name).Order()
+            usual, .. DesignFonts.Beside(_studio.Design), .. FontManager.Current.SystemFonts.Select(f => f.Name).Order()
         ];
-        studio.Window.Open(
+        _studio.Window.Open(
             new ChoiceDialog(
-                studio.Window, Texts.Of("design.font"), fonts, now is null ? 0 : fonts.IndexOf(now), i => {
-                    studio.Set(p => p with { Font = i == 0 ? null : fonts[i] });
-                    studio.Return("font");
-                }, () => studio.Return("font")
+                _studio.Window, Texts.Of("design.font"), fonts, now is null ? 0 : fonts.IndexOf(now), i => {
+                    _studio.Set(p => p with { Font = i == 0 ? null : fonts[i] });
+                    _studio.Return("font");
+                }, () => _studio.Return("font")
             )
         );
-    }
-
-    private void InsertValue() {
-        var scripts = studio.Window.Actions.All.Where(a => a.IsScript).ToList();
-        List<string> names = [
-            .. LiveText.Names.Select(n => Texts.Of("live." + n)), .. scripts.Select(
-                s => Texts.Of("design.output_of", s.Name)
-            )
-        ];
-        studio.Window.Open(
-            new ChoiceDialog(
-                studio.Window, Texts.Of("design.put_in"), names, -1, i => {
-                    var name = i < LiveText.Names.Count
-                        ? LiveText.Names[i]
-                        : LiveText.Script + scripts[i - LiveText.Names.Count].Id;
-                    studio.Set(p => p with { Text = $"{p.Text}{{{name}}}" });
-                    studio.Return("insert");
-                }, () => studio.Return("insert")
-            )
-        );
-    }
-
-    private static string NameOfValue(string? name) {
-        return name switch {
-            "Battery" => Texts.Of("live.battery"), "LeftTrigger" => Texts.Of("design.left_trigger"),
-            "RightTrigger" => Texts.Of("design.right_trigger"), "LeftStickX" => Texts.Of("design.left_stick_sideways"),
-            "LeftStickY" => Texts.Of("design.left_stick_up"), "RightStickX" => Texts.Of("design.right_stick_sideways"),
-            _ => Texts.Of("design.right_stick_up")
-        };
     }
 
     private void Ask(
         string title, string start, Func<string, string?> problem, Action<string> use, string row, int longest = 18
     ) {
-        studio.Window.Open(
+        _studio.Window.Open(
             new NameDialog(
-                studio.Window, title, start, problem, text => {
+                _studio.Window, title, start, problem, text => {
                     use(text);
-                    studio.Return(row);
+                    _studio.Return(row);
                     return null;
-                }, () => studio.Return(row), longest: longest, more: Letters
+                }, () => _studio.Return(row), longest: longest, more: Letters
             )
         );
     }

@@ -12,7 +12,13 @@ internal enum ElementKind {
     Bar,
 
     /// <summary>The controller in use, doing what the real one does.</summary>
-    Controller
+    Controller,
+
+    /// <summary>One of PadShift's settings, see <see cref="Element.Setting" />.</summary>
+    Slider,
+
+    /// <summary>How fast the pointer gets for every tilt of the stick.</summary>
+    Curve
 }
 
 internal enum Side {
@@ -59,7 +65,16 @@ internal sealed record Change(
 /// <param name="Value">What a bar shows, see <see cref="LiveValue" />.</param>
 /// <param name="Follows">The stick it moves with: <c>LeftStick</c> or <c>RightStick</c>.</param>
 /// <param name="Reach">How far it moves with the stick.</param>
-/// <param name="PressedBy">The button of the controller that also makes it look pressed.</param>
+/// <param name="Button">
+///     The button of the controller that it belongs to, see <see cref="LiveValue.ButtonOf" />. It looks pressed or
+///     selected together with that one, and its text can say what that one does. <see cref="LiveValue.Chosen" /> stands
+///     for whichever is selected on the page.
+/// </param>
+/// <param name="Opens">What it opens when it is pressed and has no action, see <see cref="WindowPages" />.</param>
+/// <param name="Setting">The ID of what a slider changes, see <see cref="Core.Settings.ParameterCatalog" />.</param>
+/// <param name="IsUsed">Whether the buttons of a controller on a page can be selected and changed.</param>
+/// <param name="While">What has to be so for the look in <paramref name="On" />, see <see cref="LiveValue.IsSo"
+/// />.</param>
 /// <param name="Action">The ID of what it does. Null for something that is only looked at.</param>
 /// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
 internal sealed record Element(
@@ -85,13 +100,22 @@ internal sealed record Element(
     string? Value = null,
     string? Follows = null,
     int Reach = 0,
-    string? PressedBy = null,
+    string? Button = null,
     string? Action = null,
+    string? Opens = null,
+    string? Setting = null,
+    bool IsUsed = false,
+    string? While = null,
+    Change? On = null,
     Change? Selected = null,
     Change? Pressed = null,
     int Pace = 120
 ) {
     public const int LongestText = 500;
+
+    /// <summary>Whether something happens when it is pressed.</summary>
+    public bool CanBePressed => Action is not null || Opens is not null || Kind == ElementKind.Slider;
+
     private const int LongestName = 100;
     private const double Farthest = 4000;
 
@@ -105,7 +129,10 @@ internal sealed record Element(
                Text is null or { Length: <= LongestText } && Size is >= 4 and <= 400 && IsName(Font) && IsName(Icon) &&
                (File is null || Design.IsFileName(File)) && (Value is null || LiveValue.IsKnown(Value)) &&
                Follows is null or "LeftStick" or "RightStick" && Reach is >= -500 and <= 500 &&
-               (PressedBy is null || LiveValue.IsButton(PressedBy)) && IsName(Action) &&
+               (Button is null or LiveValue.Chosen || LiveValue.ButtonOf(Button) is not null) && IsName(Action) &&
+               (Opens is null || WindowPages.Names.Contains(Opens)) &&
+               (Setting is null || Core.Settings.ParameterCatalog.Find(Setting) is not null) &&
+               (While is null || LiveValue.States.Contains(While)) && On?.IsValid() != false &&
                Selected?.IsValid() != false && Pressed?.IsValid() != false && Pace is >= 0 and <= 5000;
 
         static bool IsNear(double value) => Math.Abs(value) <= Farthest;

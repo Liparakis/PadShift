@@ -7,8 +7,10 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using PadShift.Core.Input;
+using PadShift.Core.Settings;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Widgets;
 using Vector = Avalonia.Vector;
 
 namespace PadShift.Lab.Studio;
@@ -20,46 +22,58 @@ internal sealed class ElementView : Panel {
     private readonly Glide _pressed;
     private readonly Glide _selected;
     private readonly Shape? _shape;
-    private readonly TextBlock? _text;
+    private readonly List<GlyphView> _symbols = [];
+    private readonly Change _on;
+    private readonly ResponsePlot? _curve;
     private readonly Theme _theme;
     private readonly PadControl? _button;
-    private bool _isDown;
+    private readonly FontFamily? _font;
+    private readonly ButtonSymbols _shapes;
+    private bool _isDown, _isSelected;
+    private string? _written;
     private Vector _offset;
 
-    /// <param name="type">The controller that is shown, for a piece that draws it.</param>
     /// <param name="scale">How many pixels one step of the sheet has at most.</param>
+    /// <param name="allowed">The buttons that can be selected now on a controller, or null for all.</param>
     public ElementView(
-        Element element, Design design, StudioHost studio, Theme theme, ControllerType type, double scale
+        AppWindow app, Element element, Design design, Theme theme, double scale,
+        IReadOnlyCollection<PadControl>? allowed
     ) {
-        (_element, _theme, _button) = (element, theme, LiveValue.ButtonOf(element.PressedBy));
+        var type = app.Library.Shown;
+        (_element, _theme, _button, _shapes) = (element, theme, LiveValue.ButtonOf(element.Button), type.Symbols);
+        _on = LiveValue.IsSo(element.While, app) ? element.On ?? Change.None : Change.None;
         (Width, Height, IsHitTestVisible) = (element.Width, element.Height, false);
         RenderTransformOrigin = RelativePoint.Center;
         var pace = TimeSpan.FromMilliseconds(Math.Max(1, element.Pace / 3.0));
         _selected = new Glide(this, 0, Show, pace);
         _pressed = new Glide(this, 0, Show, pace);
+        var settings = app.Library.Current.Settings;
         Control? content = element.Kind switch {
-            ElementKind.Text => _text = new TextBlock {
-                Text = element.Text, FontSize = element.Size, TextWrapping = TextWrapping.Wrap,
-                FontWeight = element.IsBold ? FontWeight.Bold : FontWeight.Normal,
-                VerticalAlignment = VerticalAlignment.Center, TextAlignment = element.Align switch {
-                    Side.Middle => TextAlignment.Center, Side.Right => TextAlignment.Right, _ => TextAlignment.Left
-                }
-            },
+            ElementKind.Text => null,
             ElementKind.Icon => new IconView(
                 ActionIcons.PathOf(element.Icon ?? ""), Math.Min(element.Width, element.Height)
             ),
             ElementKind.Controller => _pad = new PadView(type, theme, element.Width) {
-                VerticalAlignment = VerticalAlignment.Top
+                VerticalAlignment = VerticalAlignment.Top, Clear = allowed,
+                IsAwake = !element.IsUsed || PadSpots.IsAwake(app)
             },
-            ElementKind.Picture => BuildPicture(design, studio, scale),
+            ElementKind.Picture => BuildPicture(design, app.Studio, scale),
+            ElementKind.Slider => Slider = BuildSlider(settings),
+            ElementKind.Curve => _curve = new ResponsePlot(settings) { Width = element.Width, Height = element.Height },
             _ => _shape = new Shape(element)
         };
-        if (_text is not null && studio.Fonts.Of(element.Font, design) is { } font) _text.FontFamily = font;
+        _font = app.Studio.Fonts.Of(element.Font, design);
         if (content is not null) Children.Add(content);
+        else Text = element.Text ?? "";
         Show();
     }
 
+    /// <summary>What changes the setting, when this is a slider.</summary>
+    public ValueSlider? Slider { get; }
+
     public void Select(bool isSelected, bool isStill) {
+        if (_isSelected == isSelected) return;
+        _isSelected = isSelected;
         _selected.To(isSelected ? 1 : 0, isStill);
     }
 
@@ -69,15 +83,73 @@ internal sealed class ElementView : Panel {
         _pressed.To(isPressed ? 1 : 0, isStill);
     }
 
+    /// <summary>What a text says now. <see cref="ButtonTexts.Symbol" /> in it is drawn as the button.</summary>
     public string Text {
         set {
-            if (_text is not null) _text.Text = value;
+            if (_element.Kind != ElementKind.Text || value == _written) return;
+            _written = value;
+            Children.Clear();
+            _symbols.Clear();
+            Children.Add(
+                value.Contains(ButtonTexts.Symbol) ? BuildLine(value.Split(ButtonTexts.Symbol)) : Write(value)
+            );
+            Show();
         }
+    }
+
+    /// <summary>The button that a symbol in the text stands for.</summary>
+    public PadControl? SymbolOf { private get; set; }
+
+    private StackPanel BuildLine(string[] parts) {
+        // Large letters need a smaller symbol beside them, or it looks heavier than they do.
+        var height = Math.Min(_element.Size * 1.07, 8 + _element.Size * 0.6);
+        var line = new StackPanel {
+            Orientation = Orientation.Horizontal, Spacing = Math.Min(16, _element.Size * 0.53),
+            VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = _element.Align switch {
+                Side.Middle => HorizontalAlignment.Center, Side.Right => HorizontalAlignment.Right,
+                _ => HorizontalAlignment.Left
+            }
+        };
+        for (var i = 0; i < parts.Length; i++) {
+            if (i > 0 && SymbolOf is { } button) {
+                _symbols.Add(new GlyphView(button, _shapes, height));
+                line.Children.Add(_symbols[^1]);
+            }
+
+            if (parts[i].Trim() is not { Length: > 0 } words) continue;
+            var text = Write(words);
+            (text.TextWrapping, text.TextTrimming, text.MaxWidth) = (
+                TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, Math.Max(1, _element.Width - 2 * height)
+            );
+            line.Children.Add(text);
+        }
+
+        return line;
+    }
+
+    private TextBlock Write(string words) {
+        var text = new TextBlock {
+            Text = words, FontSize = _element.Size, TextWrapping = TextWrapping.Wrap,
+            FontWeight = _element.IsBold ? FontWeight.SemiBold : FontWeight.Normal,
+            VerticalAlignment = VerticalAlignment.Center, TextAlignment = _element.Align switch {
+                Side.Middle => TextAlignment.Center, Side.Right => TextAlignment.Right, _ => TextAlignment.Left
+            }
+        };
+        if (_font is not null) text.FontFamily = _font;
+        return text;
+    }
+
+    private ValueSlider? BuildSlider(LabSettings settings) {
+        if (ParameterCatalog.Find(_element.Setting ?? "") is not { } parameter) return null;
+        var isPercent = FeelWidget.Values.Any(v => v.Id == parameter.Id && v.IsPercent);
+        return new ValueSlider(parameter, parameter.Get(settings), isPercent)
+            { Width = _element.Width, Height = _element.Height };
     }
 
     /// <summary>Follows the controller. Allocates nothing while nothing changes.</summary>
     public void Live(in PadState reading, Battery? battery, bool isStill) {
         if (_pad is not null) _pad.Reading = reading;
+        if (_curve is not null) _curve.Tilt = reading.LeftStick.Length();
         if (_button is { } button) Press(LiveValue.IsDown(button, reading), isStill);
         if (_element.Value is { } value && _shape is not null) _shape.Fill = Math.Round(
             LiveValue.Of(value, reading, battery), 3
@@ -102,20 +174,23 @@ internal sealed class ElementView : Panel {
 
     private void Show() {
         var (selected, pressed) = (_element.Selected ?? Change.None, _element.Pressed ?? Change.None);
-        Opacity = Between(_element.Opacity, selected.Opacity, pressed.Opacity) / 100;
-        var scale = Between(100, selected.Scale, pressed.Scale) / 100;
-        var turn = Between(0, selected.Turn, pressed.Turn) * Math.PI / 180;
+        Opacity = Between(_on.Opacity ?? _element.Opacity, selected.Opacity, pressed.Opacity) / 100;
+        var scale = Between(_on.Scale ?? 100, selected.Scale, pressed.Scale) / 100;
+        var turn = Between(_on.Turn ?? 0, selected.Turn, pressed.Turn) * Math.PI / 180;
         var (x, y) = (
-            Between(0, selected.Right, pressed.Right) + _offset.X, Between(0, selected.Down, pressed.Down) + _offset.Y
+            Between(_on.Right ?? 0, selected.Right, pressed.Right) + _offset.X,
+            Between(_on.Down ?? 0, selected.Down, pressed.Down) + _offset.Y
         );
         RenderTransform = new ImmutableTransform(
             Matrix.CreateScale(scale, scale) * Matrix.CreateRotation(turn) * Matrix.CreateTranslation(x, y)
         );
-        var color = Mix(_element.Color, selected.Color, pressed.Color);
-        if (_text is not null) _text.Foreground = color;
+        var color = Mix(_on.Color ?? _element.Color, selected.Color, pressed.Color);
         TextElement.SetForeground(this, color);
+        var line = Mix(_on.LineColor ?? _element.LineColor, selected.LineColor, pressed.LineColor);
+        // Without a color of its own, a symbol has that of the text.
+        foreach (var symbol in _symbols) TextElement.SetForeground(symbol, line.Color.A == 0 ? color : line);
         if (_shape is null) return;
-        (_shape.Color, _shape.LineColor) = (color, Mix(_element.LineColor, selected.LineColor, pressed.LineColor));
+        (_shape.Color, _shape.LineColor) = (color, line);
         _shape.InvalidateVisual();
     }
 

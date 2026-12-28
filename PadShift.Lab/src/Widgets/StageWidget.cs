@@ -10,6 +10,7 @@ using PadShift.Lab.Arrangement;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Studio;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace PadShift.Lab.Widgets;
@@ -45,10 +46,9 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
 
     private readonly Panel _headline = new() { Width = Size.Width };
     private readonly Dictionary<PadControl, ActionButton> _labels = [];
-    private EyesView? _eyes;
+    private PadSpots? _spots;
     private PadView? _pad;
     private PadState _reading;
-    private PadSelection? _selection;
 
     public override string Title => Texts.Of("controller.controller");
 
@@ -71,21 +71,16 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             ShowSelected();
         }
 
-        if (_eyes is null) return;
-        var art = ControllerArt.Of(Type);
-        Vector way = PartOf(id) is { } part && !PadControls.IsTouchpadHalf(part)
-            ? art.BoxOf(part).Center - art.Face.Center
-            : default;
-        _eyes.Look = way == default ? default : way / Math.Max(1, way.Length);
+        _spots?.LookAt(PartOf(id));
     }
 
     public override void LookAway(Vector direction) {
-        if (_eyes is not null) _eyes.Look = direction;
+        _spots?.Look(direction);
     }
 
     public override void Live(in PadState reading) {
         if (_pad is not null) _pad.Reading = reading;
-        _selection?.Follow(reading);
+        _spots?.Follow(reading);
         var before = _reading;
         _reading = reading;
         foreach (var control in _labels.Keys)
@@ -95,11 +90,40 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             }
     }
 
-    /// <summary>What nothing else may cover: the controller with its words, the large words, and what the buttons do.</summary>
+    /// <summary>What nothing else may cover: the controller with its words, the large words, and what the buttons
+    /// do.</summary>
     public static Rect[] SolidParts(bool isSmall) {
         return isSmall
             ? [new Rect(170, 60, 940, 334), new Rect(400, 394, 480, 78), new Rect(980, 668, 300, 52)]
-            : [new Rect(90, 60, 1100, 380), new Rect(210, 440, 860, 110), new Rect(400, 550, 480, 118), new Rect(980, 668, 300, 52)];
+           
+               
+                   
+                       
+                           
+                               
+                                   
+                                       
+                                           
+                                               
+                                                   
+                                                       
+                                                           
+                                                               
+                                                                   
+                                                                       
+                                                                           
+                                                                               
+                                                                                   
+                                                                                       
+                                                                                           
+                                                                                               
+                                                                                                   
+                                                                                                       
+                                                                                                           
+                                                                                                               
+                                                                                                                   
+                                                                                                                       
+                                                                                                                            : [new Rect(90, 60, 1100, 380), new Rect(210, 440, 860, 110), new Rect(400, 550, 480, 118), new Rect(980, 668, 300, 52)];
     }
 
     /// <summary>Only the controller, without its words.</summary>
@@ -111,14 +135,14 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
 
     public override Control Build() {
         var allowed = Carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null;
-        var isAwake = App.Session.View.State == SessionState.Running || Type != App.Library.Connected;
         var sheet = NewSheet();
         _pad = new PadView(Type, Theme, PadWidth) {
-            Clear = allowed, IsAwake = isAwake, IsHitTestVisible = false,
+            Clear = allowed, IsAwake = PadSpots.IsAwake(App), IsHitTestVisible = false,
             Reading = Type == App.Library.Connected ? App.Monitor.Latest : default
         };
         Place(sheet, _pad, Left, PadTop);
-        Place(sheet, BuildSpots(allowed, isAwake), Left, PadTop + PadView.Headroom * Scale);
+        _spots = new PadSpots(App, this, Theme, Scale, allowed);
+        Place(sheet, _spots, Left, PadTop + PadView.Headroom * Scale);
         AddLabels(sheet, allowed);
         (_headline.Parent as Panel)?.Children.Remove(_headline);
         _headline.Height = IsSmall ? 78 : 90;
@@ -127,35 +151,6 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         if (Type.Extras.Count > 0 && !IsCarrying) Place(sheet, BuildExtras(), DeskLayout.Margin - 10, HintsTop);
         ShowSelected();
         return sheet;
-    }
-
-    // Everything on the controller itself, on the controller's own sheet.
-    private Canvas BuildSpots(HashSet<PadControl>? allowed, bool isAwake) {
-        var spots = new Canvas {
-            Width = ControllerArt.SheetWidth, Height = ControllerArt.SheetHeight,
-            RenderTransform = new ScaleTransform(Scale, Scale), RenderTransformOrigin = RelativePoint.TopLeft
-        };
-        var face = ButtonOutline.OfFace(Type).Box;
-        _eyes = new EyesView(Math.Min(7.5, Math.Min(face.Width / 16, face.Height / 5.5))) {
-            IsOpen = isAwake, IsTall = true, IsHitTestVisible = false, Width = face.Width, Height = face.Height
-        };
-        Place(spots, _eyes, face.X, face.Y);
-        Place(spots, _selection = new PadSelection(Type, Theme), 0, 0);
-        foreach (var control in ControllerArt.SpotsOf(Type).Where(c => allowed?.Contains(c) != false)) {
-            var outline = ButtonOutline.Of(control, Type);
-            Place(
-                spots, new ActionButton(
-                    IdOf(control), ButtonLook.Spot, Theme, new Panel(), () => Press(control),
-                    $"{ButtonNames.Of(control, Type)}: {Job(control, false)}"
-                ) {
-                    Outline = outline, HasOwnLight = true, Width = outline.Box.Width, Height = outline.Box.Height,
-                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    VerticalContentAlignment = VerticalAlignment.Stretch
-                }, outline.Box.X, outline.Box.Y
-            );
-        }
-
-        return spots;
     }
 
     private void AddLabels(Canvas sheet, HashSet<PadControl>? allowed) {
@@ -259,6 +254,42 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         }
     }
 
+    public override IReadOnlyList<Element> TakeApart() {
+        Build();
+        List<Element> pieces = [PageParts.Pad(Left, PadTop, PadWidth)];
+        foreach (var (control, label) in _labels) {
+            var place = new Rect(Canvas.GetLeft(label), Canvas.GetTop(label), label.Width, LabelHeight).Deflate(
+                new Thickness(6, 0)
+            );
+            var middle = OnPage(ControllerArt.Of(Type).BoxOf(control).Center).X;
+            // What is above or below its button grows to both sides, and the others away from the controller.
+            var side = place.Left > middle ? Side.Left : place.Right < middle ? Side.Right : Side.Middle;
+            const double room = 90;
+            var left = side == Side.Left ? place.X : Math.Max(0, place.X - (side == Side.Middle ? room / 2 : room));
+            var right = side == Side.Right ? place.Right : place.Right + (side == Side.Middle ? room / 2 : room);
+            pieces.Add(
+                PageParts.Label(
+                    control, new Rect(left, place.Y, right - left, LabelHeight), side,
+                    middle < Size.Width / 2, LabelSize, (int) (Dim * 100)
+                )
+            );
+        }
+
+        pieces.AddRange(PageParts.Headline(new Point(Size.Width / 2, HeadlineTop), IsSmall ? 32 : 44, 2, true));
+        pieces.Add(
+            PageParts.Text("extras", new Rect(DeskLayout.Margin, HintsTop, 300, LabelHeight), "{extras}", LabelSize) with {
+                Opens = "Extras", Opacity = (int) (Dim * 100), Selected = new Change(Opacity: 100)
+            }
+        );
+        pieces.Add(
+            PageParts.Text(
+                "hint", new Rect(1040, HintsTop - 2, 200, LabelHeight), $"{{symbol}} {Texts.Of("stage.change")}", 16,
+                Side.Right
+            ) with { Button = nameof(PadControl.A) }
+        );
+        return pieces;
+    }
+
     // Moves words that would touch apart, evenly around where they belong.
     private static double[] Spread(double[] tops) {
         const double step = LabelHeight + 6;
@@ -301,7 +332,7 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
     }
 
     private void ShowSelected() {
-        _selection?.Show(PartOf(FocusedId), App.PrefersStillness);
+        _spots?.Show(PartOf(FocusedId), App.PrefersStillness);
         ShowLabels();
         ShowHeadline();
     }
@@ -326,12 +357,8 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             return;
         }
 
-        if (Carried is { } carried) {
-            Say(
-                part == carried
-                    ? Texts.Of("controller.put_on_a_lit_button", Job(carried, false))
-                    : Texts.Of("controller.swap_with", Job(carried, false), Job(part, false))
-            );
+        if (IsCarrying) {
+            Say(TextOf(part));
             return;
         }
 

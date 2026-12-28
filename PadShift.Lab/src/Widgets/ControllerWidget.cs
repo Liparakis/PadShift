@@ -10,6 +10,7 @@ using PadShift.Core.Settings;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Studio;
 
 namespace PadShift.Lab.Widgets;
 
@@ -102,7 +103,7 @@ internal sealed class ControllerWidget : HomeScreen {
     public override void Live(in PadState reading) {
         if (_pad is not null) _pad.Reading = reading;
         if (_state is not null && _battery != App.Monitor.Battery)
-            (_battery, _state.Text) = (App.Monitor.Battery, StateText(App.Library.Shown));
+            (_battery, _state.Text) = (App.Monitor.Battery, StateOf(App, App.Library.Shown));
         if (reading.Buttons == _reading.Buttons && reading.Extras == _reading.Extras &&
             (reading.LeftTrigger > 0.3) == (_reading.LeftTrigger > 0.3) &&
             (reading.RightTrigger > 0.3) == (_reading.RightTrigger > 0.3)) return;
@@ -196,8 +197,10 @@ internal sealed class ControllerWidget : HomeScreen {
     }
 
     /// <summary>
-    /// Adds a label for every button and every direction of the D-pad, beside the half of the controller it is on, in an order that
-    /// keeps the lines apart. Both sides have the same rows. While something is carried that the D-pad can take, it is one label.
+    /// Adds a label for every button and every direction of the D-pad, beside the half of the controller it is on, in
+    /// an order that
+    /// keeps the lines apart. Both sides have the same rows. While something is carried that the D-pad can take, it is
+    /// one label.
     /// </summary>
     private Dictionary<PadControl, WiringView.Wire> AddLabels(
         Canvas sheet,
@@ -246,6 +249,34 @@ internal sealed class ControllerWidget : HomeScreen {
         static bool IsOnLeft(Rect box) => box.Center.X < ControllerArt.SheetWidth / 2;
     }
 
+    public override IReadOnlyList<Element> TakeApart() {
+        var wires = AddLabels(
+            new Canvas(), App.Library.Shown, ControllerArt.Of(App.Library.Shown), null
+        );
+        List<Element> pieces = [PageParts.Pad(PadLeft, PadTop, PadWidth)];
+        foreach (var (control, wire) in wires) {
+            pieces.AddRange(PageParts.Line(control, wire.Label, wire.End));
+            var isLeft = wire.Label.X < Size.Width / 2;
+            pieces.Add(
+                PageParts.Label(
+                    control, new Rect(isLeft ? 0 : Size.Width - LabelWidth, wire.Label.Y - 14, LabelWidth, 28),
+                    isLeft ? Side.Right : Side.Left, isLeft, 16, 80
+                )
+            );
+        }
+
+        pieces.AddRange(PageParts.Headline(new Point(Size.Width / 2, CaptionTop - 6), 20, 0, false));
+        pieces.Add(
+            PageParts.Text("name", new Rect(300, 2, 400, 30), "{controller}", 22, Side.Middle) with {
+                IsBold = true, Opens = "Controllers", Selected = new Change(Paint.Accent)
+            }
+        );
+        pieces.Add(
+            PageParts.Text("status", new Rect(300, 31, 400, 20), "{status}", 13.5, Side.Middle) with { Color = "quiet" }
+        );
+        return pieces;
+    }
+
     private ActionButton BuildLabel(PadControl control, ControllerType type, bool isLeft, double height) {
         var text = Text(Job(control, isShort: true), Math.Min(16, height * 0.52));
         text.FontWeight = IsChanged(control) ? FontWeight.Bold : FontWeight.Normal;
@@ -267,12 +298,14 @@ internal sealed class ControllerWidget : HomeScreen {
         var light = new IconView(Icons.Light, 14, 2.4, isInUse ? Icons.Light : null);
         if (isInUse) TextElement.SetForeground(light, Theme.Accent);
         var name = Heading(type.Name, 22);
-        var state = Text(StateText(type), 13.5, Theme.Quiet);
+        var state = Text(StateOf(App, type), 13.5, Theme.Quiet);
         (_state, _battery) = (state, App.Monitor.Battery);
         name.HorizontalAlignment = state.HorizontalAlignment = HorizontalAlignment.Center;
         var pick = new ActionButton(
             "type", ButtonLook.Label, Theme, Row(16, light, Column(0, name, state), new IconView(Icons.Open, 14, 2.6)),
-            () => App.Open(new ControllersDialog(App)), Texts.Of("controller.controller_2", type.Name, StateText(type))
+            () => App.Open(new ControllersDialog(App)), Texts.Of(
+                "controller.controller_2", type.Name, StateOf(App, type)
+            )
         ) {
             Padding = new Thickness(20, 6, 20, 8), HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -284,12 +317,6 @@ internal sealed class ControllerWidget : HomeScreen {
     }
 
     private ControllerArt ArtOf() => ControllerArt.Of(App.Library.Shown);
-
-    private string StateText(ControllerType type) =>
-        type != App.Library.Connected ? Texts.Of("controller.not_connected")
-        : State == SessionState.Running && App.Monitor.Battery is { } battery ? Texts.Of(
-            battery.IsCharging ? "controller.charging" : "controller.battery", StatusOf(State), battery.Percent
-        ) : StatusOf(State);
 
     private bool IsUnderPointer(string id) => PartOf(id) is { } part && _labels.TryGetValue(part, out var label) &&
                                               (label.IsPointerOver || _spots.TryGetValue(part, out var spot) &&
@@ -328,13 +355,8 @@ internal sealed class ControllerWidget : HomeScreen {
             return;
         }
 
-        if (Carried is { } carried) {
-            var job = Job(carried, isShort: false);
-            Say(
-                part == carried
-                    ? Texts.Of("controller.put_on_a_lit_button", job)
-                    : Texts.Of("controller.swap_with", job, Job(part, isShort: false)), 1
-            );
+        if (IsCarrying) {
+            Say(TextOf(part), 1);
             return;
         }
 

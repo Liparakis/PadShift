@@ -343,7 +343,9 @@ internal sealed class Desk {
         var root = _roots[piece] = new Border {
             Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(_app.Skin.Style.Card),
             BorderThickness = new Thickness(piece.Block.HasFrame ? 1 : 0),
-            Background = Brushes.Transparent, Child = layers, RenderTransformOrigin = RelativePoint.TopLeft
+            // The tabs leave most of their row free, so what the user put there has to get its clicks.
+            Background = piece.Block.Kind == BlockKind.Menu ? null : Brushes.Transparent,
+            Child = layers, RenderTransformOrigin = RelativePoint.TopLeft
         };
         AutomationProperties.SetName(root, piece.Screen.Title);
         Put(piece);

@@ -3,6 +3,7 @@ using Avalonia.Media;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Dialogs;
+using PadShift.Lab.Studio;
 using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Shell;
@@ -21,7 +22,13 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     public override string FirstFocus => FocusedId;
 
     /// <summary>What is focused on it, or was last.</summary>
-    protected string FocusedId { get; set; } = IdOf(PadControl.A);
+    protected string FocusedId {
+        get;
+        set {
+            field = value;
+            Selected = PartOf(value);
+        }
+    } = IdOf(PadControl.A);
 
     /// <summary>The control whose action was picked up and not put down yet.</summary>
     protected PadControl? Carried => _carried;
@@ -30,6 +37,9 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
 
     /// <summary>The action that is being carried, in words.</summary>
     public string CarriedText => _carried is { } carried ? Job(carried, true) : "";
+
+    /// <summary>The button that is selected on it, or was last.</summary>
+    public virtual PadControl? Selected { get; private set; } = PadControl.A;
 
     protected ControlMap Map => App.Library.Current.Settings.Controls;
 
@@ -64,7 +74,8 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         };
     }
 
-    /// <summary>Whether a part of the drawing is pressed on the real controller. A stick stands for its click.</summary>
+    /// <summary>Whether a part of the drawing is pressed on the real controller. A stick stands for its
+    /// click.</summary>
     public static bool IsDown(PadControl control, in PadState reading) {
         return control switch {
             PadControl.LeftTrigger => reading.LeftTrigger > 0.3,
@@ -92,7 +103,8 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         App.Draw(IdAfter(carried));
     }
 
-    /// <summary>Like <see cref="Cancel" />, for a caller that draws and focuses itself. Returns whether there was one.</summary>
+    /// <summary>Like <see cref="Cancel" />, for a caller that draws and focuses itself. Returns whether there was
+    /// one.</summary>
     public bool Drop() {
         var had = IsCarrying;
         _carried = null;
@@ -100,7 +112,8 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         return had;
     }
 
-    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick stands for its click.</summary>
+    /// <summary>Opens the choice of what a button does, or puts the carried action on it. A stick stands for its
+    /// click.</summary>
     public void Press(PadControl control) {
         if (_carried is not { } carried) {
             if (PadControls.ClickOf(control) is var button && ControlMap.CanRun(button))
@@ -124,9 +137,33 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     }
 
     /// <summary>What a button does when it is pressed on its own.</summary>
-    protected string Job(PadControl control, bool isShort) {
+    public string Job(PadControl control, bool isShort) {
         return App.Actions.NameFor(control, Map) ??
                (isShort ? RoleTexts.Short(control, Map) : RoleTexts.Of(control, Map));
+    }
+
+    /// <summary>What the selected button does, or what happens to the carried action there.</summary>
+    public string TextOf(PadControl part) {
+        return Carried is not { } carried ? Job(part, true)
+            : part == carried ? Texts.Of("controller.put_on_a_lit_button", Job(carried, false))
+            : Texts.Of("controller.swap_with", Job(carried, false), Job(part, false));
+    }
+
+    /// <summary>
+    ///     The same as pieces that the user can change one by one, at their places on this block. They fit the
+    ///     controller that is shown now.
+    /// </summary>
+    public virtual IReadOnlyList<Element> TakeApart() {
+        return [];
+    }
+
+    /// <summary>What is known about a controller besides its name: how it is, and its battery.</summary>
+    public static string StateOf(AppWindow app, ControllerType type) {
+        var state = app.Session.View.State;
+        return type != app.Library.Connected ? Texts.Of("controller.not_connected")
+            : state == SessionState.Running && app.Monitor.Battery is { } battery ? Texts.Of(
+                battery.IsCharging ? "controller.charging" : "controller.battery", StatusOf(state), battery.Percent
+            ) : StatusOf(state);
     }
 
     /// <summary>
