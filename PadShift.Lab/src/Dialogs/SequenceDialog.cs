@@ -17,6 +17,7 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomAction? existing = null)
     : BindingBoard(app, Prefix + "0") {
     private const string Prefix = "step:";
+    private const double Side = 420;
     private static readonly int[] Waits = [0, 200, 500, 1000, 2000, 3000, 5000, ActionSequence.LongestWaitMs];
 
     private readonly List<SequenceStep> _steps = [.. ActionSequence.Parse(existing?.Target)?.Steps ?? []];
@@ -25,7 +26,6 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
 
     public override string Title => existing?.Name ?? Texts.Of("sequence.several_in_a_row");
 
-    private double Side => IsPage ? 420 : 296;
     private int Chosen => IndexOf(Target);
 
     protected override bool IsTarget(string id) {
@@ -51,7 +51,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
             Texts.Of("sequence.step", at + 1), () => Text($"{at + 1}", 30), current, Put, () => App.Open(this)
         ) {
             Now = current is null ? Nothing : App.Actions.NameOf(current),
-            Reset = current is null ? null : Texts.Of("sequence.remove_this_step"),
+            CanClear = current is not null,
             Hidden = BuiltInActions.QuickMenu,
             IsStep = true
         };
@@ -76,7 +76,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         for (var i = 0; i < Math.Min(_steps.Count + 1, ActionSequence.MostSteps); i++) cards.Children.Add(Card(i));
 
         var side = Column(
-            14, Column(3, Heading(Title, 28), Text(Texts.Of("sequence.for", slot.Title), 16, Theme.Quiet)),
+            14, Column(3, Heading(Title, 34), Text(Texts.Of("sequence.for", slot.Title), 16, Theme.Quiet)),
             new ScrollViewer { MaxHeight = 330, Content = cards }
         );
         if (Chosen < _steps.Count) {
@@ -127,7 +127,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         return new ActionButton(
             id, ButtonLook.Item, Theme, face, () => Choose(id), Texts.Of("sequence.step_2", at + 1, name, wait)
         ) {
-            IsFilled = true, IsOpen = id == Target, Padding = new Thickness(14, 9),
+            LightsUp = true, IsChosen = id == Target, Padding = new Thickness(14, 9),
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
     }

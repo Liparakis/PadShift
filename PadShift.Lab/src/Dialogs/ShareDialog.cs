@@ -25,7 +25,7 @@ internal sealed class ShareDialog(AppWindow app) : Screen(app) {
         AutomationProperties.SetLiveSetting(_note, AutomationLiveSetting.Polite);
         return Column(
             16,
-            Heading(Title, 28),
+            Heading(Title, 34),
             BuildCode(),
             Row(
                 12, Button("copy", ButtonLook.Action, Texts.Of("share.copy_code"), () => Try(Copy)),

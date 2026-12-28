@@ -26,7 +26,7 @@ internal sealed class PreviewDialog(AppWindow app, LabConfiguration incoming, Ac
             parts.Count == 1 ? Texts.Of("preview.one_change") : Texts.Of("preview.changes", parts.Count);
         return Column(
             16,
-            Column(3, Heading(Title, 28), Text(note, 16, Theme.Quiet)),
+            Column(3, Heading(Title, 34), Text(note, 16, Theme.Quiet)),
             Row(
                 12, Button("add", ButtonLook.Action, Texts.Of("preview.add_2"), add),
                 Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), Back)

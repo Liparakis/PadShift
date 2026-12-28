@@ -50,14 +50,16 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Pointer | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
 | Profiles | All profiles of the shown controller type |
 | Top right | **Undo**, **Quick menu**, and **Settings** for everything that is not needed every day |
-| The X on every screen | Closes it. For the pointer only, since B closes from anywhere |
-| Settings | One list: look, color, glass, vibration, full-screen games, animations, learning, starting with Windows, updates, and how to pause. Left and right change the row you are on at once, and the controller beside it shows what that does. The rows below the line lead elsewhere |
+| Every menu | A page with the controller beside it. **Back**, at the bottom right, closes it, like B |
+| Settings | Everything at once, in groups. Press a row to change it. Color and the pointer values open a slider: change them with left and right, and press again when they are right |
 
-Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. The most common ones come first, and the tabs, or **LB** and **RB**, lead to the others. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
+Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. Every action is in sight, in groups. **Clear**, or **Y**, takes away what you gave the chosen way of pressing, combo, or place on a wheel. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
 
 ### Arrange the desk
 
-**Settings**, **Front page**, **New** changes all of this to three pages behind tabs: Controller, Quick menu, and Settings. L1 and R1 go from one to the next. Quick menu and the page of a button show every action at once. In Settings, press a value such as Speed or Color to take hold of it, change it with left and right, and press again when it is right. Everything else changes when you press it.
+**Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
+
+The name of the profile at the top right opens the same kind of list for profiles.
 
 Everything stays where it is until you choose **Settings**, **Move things around**. While you arrange, each widget is a plain card with its name, and the controller shows no labels.
 
@@ -147,7 +149,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `apps.json` | Which app uses which profile |
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |
-| `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Also your own buttons. Blocks and pages from a newer version are kept |
+| `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Also your own front pages, with their names, and your own buttons. Blocks and pages from a newer version are kept |
 | `layout.v1.json` | The file from before there were several front pages, kept as a backup |
 | `actions.json`, `scripts` | Your own actions and their scripts |
 | `controllers.json` | Controllers you set up: name, drawing, extra buttons, and a hash that recognizes the device. The serial number itself is not saved |

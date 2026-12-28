@@ -63,7 +63,7 @@ internal sealed class Desk {
     /// <summary>Puts another page here. What the user changed about each one is kept.</summary>
     [MemberNotNull(nameof(Pieces), nameof(Home))]
     public void Use(Layout layout) {
-        if (layout != _shelf.Current) {
+        if (layout.Id != _shelf.Current.Id) {
             _shelf.Use(layout);
             Save(() => _shelf.Save(_shelf.Current, _shelf.ChangesOf(layout)));
         }
@@ -72,6 +72,9 @@ internal sealed class Desk {
         Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
         _layout = new DeskLayout(_shelf.ChangesOf(layout));
     }
+
+    /// <summary>The pages with their names, and what makes, renames, and removes the user's own.</summary>
+    public LayoutShelf Shelf => _shelf;
 
     /// <summary>The buttons the user made, also those that are not on this page.</summary>
     public IReadOnlyList<OwnButton> Buttons => _shelf.Buttons;

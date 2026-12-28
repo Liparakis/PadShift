@@ -40,7 +40,7 @@ internal sealed record OwnButton(
                AccentColor.IsValid(Color) && Enum.IsDefined(Shape);
     }
 
-    private static bool IsName(string name) {
+    public static bool IsName(string name) {
         return name.Length is > 0 and <= Actions.UserActions.LongestName && !name.Any(char.IsControl);
     }
 }

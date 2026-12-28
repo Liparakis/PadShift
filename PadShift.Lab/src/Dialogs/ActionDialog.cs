@@ -28,6 +28,7 @@ internal sealed class ActionDialog(
     public const string ComboPrefix = "combo:";
 
 
+    private const double Side = 420;
     private const double UsualVibration = 0.6;
 
     private long _lastPull = long.MinValue / 2;
@@ -36,7 +37,6 @@ internal sealed class ActionDialog(
     // Built once, so the knob slides. Null for everything that cannot get stiff.
     private StepSlider? _stiffness;
 
-    private double Side => IsPage ? 420 : 296;
     private ControllerType Type => App.Library.Shown;
     private ControlMap Map => App.Library.Current.Settings.Controls;
 
@@ -102,7 +102,7 @@ internal sealed class ActionDialog(
     }
 
     protected override Control BuildTargets() {
-        var cards = Column(IsPage ? 2 : 6, Card(Prefix + "Press"));
+        var cards = Column(2, Card(Prefix + "Press"));
         if (Map.Allows(control, GestureKind.DoubleTap)) cards.Children.Add(Card(Prefix + "DoubleTap"));
         if (Map.Allows(control, GestureKind.Hold)) cards.Children.Add(Card(Prefix + "Hold"));
         else {
@@ -133,7 +133,7 @@ internal sealed class ActionDialog(
         foreach (var combo in combos) cards.Children.Add(Card(ComboPrefix + combo.Id));
 
         var tools = Column(
-            IsPage ? 2 : 8, Tool("record", Texts.Of("button_screen.add_a_combo"), () => App.Open(new ComboDialog(App, control)))
+            2, Tool("record", Texts.Of("button_screen.add_a_combo"), () => App.Open(new ComboDialog(App, control)))
         );
         if (Map.Combos.Any(c => c.Combo.Starter == control)) {
             tools.Children.Add(
@@ -157,16 +157,15 @@ internal sealed class ActionDialog(
             );
         }
 
-        if (!IsPage) tools.Children.Add(Tool("done", Texts.Of("common.done"), Leave));
         if (Map.RoleOf(control) == PadControl.Menu) {
             tools.Children.Add(
                 Tool("menu", Texts.Of("button_screen.change_the_quick_menu"), () => App.Open(new QuickMenuDialog(App)))
             );
         }
 
-        var side = Column(14, IsPage ? Heading(Title, 34) : Row(16, MarkOf(control), Heading(Title, 28)));
+        var side = Column(14, Heading(Title, 34));
         // An extra button is not on the picture.
-        if (IsPage && ControllerArt.SpotsOf(Type).Contains(control))
+        if (ControllerArt.SpotsOf(Type).Contains(control))
             side.Children.Add(new PadCloseUp(control, Type, Theme, new Size(Side, 160)));
         if ((_stiffness ??= BuildStiffness()) is { } stiffness) {
             side.Children.Add(
@@ -234,7 +233,7 @@ internal sealed class ActionDialog(
             );
         }
 
-        side.Children.AddRange([new ScrollViewer { MaxHeight = IsPage ? 210 : IsExtra ? 250 : 400, Content = cards }, tools]);
+        side.Children.AddRange([new ScrollViewer { MaxHeight = 210, Content = cards }, tools]);
         if (IsExtra) side.Children.Add(BuildRoles());
         side.Width = Side;
         return side;
@@ -261,9 +260,7 @@ internal sealed class ActionDialog(
             Now = current is null ? usual : App.Actions.NameOf(current),
             UsualAction = gesture?.Kind == GestureKind.Hold ? ActionPlaces.UsualHold(control, Map) :
                 gesture is null && !IsExtra ? ActionPlaces.UsualPress(Map.JobOf(control)) : null,
-            Reset = !isChanged ? null :
-                usual == Nothing || (IsExtra && gesture is null) ? Texts.Of("common.clear") :
-                Texts.Of("button_screen.back_to", usual),
+            CanClear = isChanged,
             Note = current is null ? NoteOf(gesture) : null
         };
 
@@ -285,7 +282,7 @@ internal sealed class ActionDialog(
             () => App.Open(new ActionDialog(App, control, target))
         ) {
             Now = current is null ? Nothing : App.Actions.NameOf(current),
-            Reset = Texts.Of("button_screen.remove_this_combo"),
+            CanClear = true,
             Note = NoteOf(combo)
         };
 
@@ -388,33 +385,10 @@ internal sealed class ActionDialog(
                 { Kind: GestureKind.DoubleTap } => Texts.Of("button_screen.double_tap"),
                 _ => Texts.Of("common.hold")
             };
-        if (IsPage) return Line(id, combo is null ? Text(when, 16) : ComboView.Of(combo.Buttons, Type, 20), when, slot);
-        var does = Row(9);
-        if ((slot.Current ?? slot.UsualAction) is { } action)
-            does.Children.Add(new IconView(ActionIcons.PathOf(action), 20));
-        does.Children.Add(Text(slot.Now, 17, slot.Now == Nothing ? Theme.Quiet : 1));
-        var face = new Grid {
-            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
-            Children = {
-                Column(
-                    combo is null ? 2 : 5,
-                    combo is null ? Text(when, 14, Theme.Quiet) : ComboView.Of(combo.Buttons, Type, 20), does
-                )
-            }
-        };
-        if (id == Target) {
-            var arrow = new IconView("M9 5L16 12L9 19", 18);
-            Grid.SetColumn(arrow, 1);
-            face.Children.Add(arrow);
-        }
-
-        return new ActionButton(id, ButtonLook.Item, Theme, face, () => Choose(id), $"{when}: {slot.Now}") {
-            IsFilled = true, IsOpen = id == Target, Padding = new Thickness(14, 9),
-            HorizontalAlignment = HorizontalAlignment.Stretch
-        };
+        return Line(id, combo is null ? Text(when, 16) : ComboView.Of(combo.Buttons, Type, 20), when, slot);
     }
 
-    // On a page: how it is pressed on the left, and what it does then on the right.
+    // How it is pressed on the left, and what it does then on the right.
     private ActionButton Line(string id, Control way, string when, ActionSlot slot) {
         var does = Row(9);
         if ((slot.Current ?? slot.UsualAction) is { } action)
@@ -433,10 +407,7 @@ internal sealed class ActionDialog(
     }
 
     private ActionButton Tool(string id, string name, Action press) {
-        if (IsPage) return Word(id, null, name, press);
-        var button = Button(id, ButtonLook.Action, name, press);
-        button.HorizontalAlignment = HorizontalAlignment.Left;
-        return button;
+        return Word(id, null, name, press);
     }
 
     // An extra button can also be a copy of another one, which even drags and holds like it.

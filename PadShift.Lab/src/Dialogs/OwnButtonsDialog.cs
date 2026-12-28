@@ -31,6 +31,6 @@ internal sealed class OwnButtonsDialog(AppWindow app) : Screen(app) {
         var add = Button(
             AddId, ButtonLook.Action, Texts.Of("own_button.new"), () => App.Open(new OwnButtonDialog(App))
         );
-        return Column(18, Heading(Title, 28), Scroll(list, 380), Row(0, add));
+        return Column(18, Heading(Title, 34), Scroll(list, 380), Row(0, add));
     }
 }

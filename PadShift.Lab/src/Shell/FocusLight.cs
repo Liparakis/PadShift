@@ -35,9 +35,11 @@ internal sealed class FocusLight : Control {
         _strength = new Glide(this, 0, InvalidateVisual, Pace);
     }
 
-    /// <summary>The middle of the outline, seen from another part of the window.</summary>
-    public Point? CenterIn(Visual other) {
-        return _button is null ? null : this.TranslatePoint(_goal.Box.Center, other);
+    /// <summary>Where the outline is, seen from another part of the window.</summary>
+    public Rect? BoxIn(Visual other) {
+        return _button is null || this.TransformToVisual(other) is not { } place
+            ? null
+            : _goal.Box.TransformToAABB(place);
     }
 
     /// <param name="layer">What the button lies on. The outline never slides from one layer to another.</param>

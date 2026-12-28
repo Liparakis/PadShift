@@ -44,7 +44,7 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
 
     public override Control Build() {
         return Column(
-            16, Heading(Title, 28), new ScrollViewer {
+            16, Heading(Title, 34), new ScrollViewer {
                 MaxHeight = 260,
                 Content = Column(
                     4, [.. Known(App, incoming).Select(a => Text($"{a.Place}: {App.Actions.NameOf(a.Action)}", 18))]

@@ -41,7 +41,7 @@ internal sealed class AppsDialog : Screen {
         list.Margin = new Thickness(0, 0, 14, 0);
         return Column(
             16,
-            Heading(Title, 28),
+            Heading(Title, 34),
             Text(
                 App.Library.AppsOf(name).Any()
                     ? Texts.Of("apps.padshift_uses_this_profile_in")
@@ -60,7 +60,7 @@ internal sealed class AppsDialog : Screen {
                 Button(
                     "changes", ButtonLook.Action, Texts.Of("apps.see_what_it_changes"),
                     () => App.Open(new ChangesDialog(App))
-                ), Button("done", ButtonLook.Action, Texts.Of("common.done"), () => App.CloseDialog())
+                )
             )
         );
     }

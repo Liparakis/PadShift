@@ -23,7 +23,7 @@ internal sealed class ChangesDialog(AppWindow app) : Screen(app) {
         return Column(
             16,
             Column(
-                3, Heading(Title, 28),
+                3, Heading(Title, 34),
                 Text(
                     Parts.Count > 0
                         ? Texts.Of("changes.press_one_to_take_it")

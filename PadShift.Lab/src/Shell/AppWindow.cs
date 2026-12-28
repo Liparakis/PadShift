@@ -57,7 +57,7 @@ internal sealed class AppWindow : Window {
     private readonly DispatcherTimer _liveTimer;
     private readonly HashSet<Key> _heldKeys = [];
     private Screen? _dialog;
-    private Screen? _page; // What a card was opened from.
+    private Screen? _page; // What a menu was opened from.
     private Screen _current;
     private string _focus;
     private string _focusBeforeDialog = "";
@@ -226,12 +226,15 @@ internal sealed class AppWindow : Window {
     }
 
     public void UseTheme(Theme theme) {
-        Skin = theme with { Style = _desk.Layout.Style };
+        Skin = theme;
         _folder.KeepTheme(theme, Problems);
         Draw();
     }
 
     public Layout Layout => _desk.Layout;
+
+    /// <summary>The tab of the page that is open.</summary>
+    public string Tab => _page?.Tab ?? Dialogs.Pages.Controller;
     public void UseLayout(Layout layout) {
         _desk.Use(layout);
         _page = null;
@@ -248,10 +251,10 @@ internal sealed class AppWindow : Window {
         Draw(dialog.FirstFocus);
     }
 
-    /// <summary>Goes back to the page a card was opened from, or to the front page.</summary>
-    public void CloseDialog(string? focus = null) {
+    /// <summary>Goes back to the page a menu was opened from, or to the front page.</summary>
+    public void CloseDialog(string? focus = null, bool toFront = false) {
         var closed = _dialog;
-        _dialog = closed is { IsPage: false } ? _page : _page = null;
+        _dialog = closed is { IsPage: false } && !toFront ? _page : _page = null;
         closed?.Closed();
         Draw(focus ?? _dialog?.FirstFocus ?? _focusBeforeDialog);
     }
@@ -270,6 +273,9 @@ internal sealed class AppWindow : Window {
     public void Draw(string focus) {
         if (Content is null) return;
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
+        // Every menu is a page of its own. Only a drop-down has the front page behind it.
+        var isFront = _dialog is null || (_dialog.IsDropDown && _page is null);
+        Skin = Skin with { Style = isFront ? _desk.Layout.Style : Style.Stage };
         TextElement.SetForeground(_body, Skin.Ink);
         FontFamily = new FontFamily(Skin.Style.Font);
         Tint.Use(_body, Skin);
@@ -279,15 +285,14 @@ internal sealed class AppWindow : Window {
 
         // Removing the focused control makes Avalonia focus another one that is about to go too.
         _isClearing = true;
-        _desk.Build();
-        _stage.Show(_dialog, Skin, () => CloseDialog(), _light.CenterIn(_stage), PrefersStillness);
+        if (isFront) _desk.Build();
+        _stage.Show(_dialog, this, _light.BoxIn(_stage));
         _windowButtonLayer.Children.Clear();
         _isClearing = false;
         _windowButtonLayer.Children.Add(_windowButtons.Build());
         _desk.Sheet.IsEnabled = _dialog is null;
-        // The lit pages have nothing behind them. Drawing that again with every step made them lag.
-        _desk.Sheet.IsVisible = _dialog is null || !Skin.Style.IsLit;
-        WindowLook.Frost(_desk.Sheet, _dialog is not null && Skin.IsGlass);
+        // Drawing it again behind a page with every step made the menus lag.
+        _desk.Sheet.IsVisible = isFront;
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();
@@ -328,6 +333,7 @@ internal sealed class AppWindow : Window {
         var reading = Library.Shown == Library.Connected ? Monitor.Latest : default;
         foreach (var piece in _desk.Shown) piece.Screen.Live(reading);
         _light.Follow(PrefersStillness);
+        _stage.Live(reading);
         // Behind another window the buttons belong to that one.
         if (_dialog?.IsRecording != true || IsActive) _dialog?.Live(reading);
         Session.IsRecording = _dialog?.IsRecording == true;
@@ -376,9 +382,8 @@ internal sealed class AppWindow : Window {
     }
 
     private void Move(int right, int down) {
-        // The D-pad leaves the window buttons and the X of a screen, but only the pointer goes to them.
-        var buttons = Reachable(WindowButtons.Owns(_focus)).Where(b => b.Id != DialogCard.CloseId || b.Id == _focus)
-                                                           .ToList();
+        // The D-pad leaves the window buttons, but only the pointer goes to them.
+        var buttons = Reachable(WindowButtons.Owns(_focus)).ToList();
         var from = buttons.FindIndex(b => b.Id == _focus);
         if (from < 0) {
             Focus((_dialog ?? _current).FirstFocus);

@@ -30,9 +30,4 @@ internal static class WindowLook {
         WindowDecorationProperties.SetElementRole(handle, role);
         return handle;
     }
-
-    /// <summary>What lies behind an open screen is blurred, so the screen can be glass.</summary>
-    public static void Frost(Control behind, bool isOn) {
-        if (isOn != behind.Effect is not null) behind.Effect = isOn ? new BlurEffect { Radius = 24 } : null;
-    }
 }

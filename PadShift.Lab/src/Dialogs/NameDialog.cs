@@ -66,7 +66,7 @@ internal sealed class NameDialog(
         ShowName();
         return Column(
             16,
-            detail is null ? Heading(Title, 28) : Column(3, Heading(Title, 26), Text(detail, 16, Theme.Quiet)),
+            detail is null ? Heading(Title, 34) : Column(3, Heading(Title, 26), Text(detail, 16, Theme.Quiet)),
             new Border {
                 BorderBrush = Theme.Edge, BorderThickness = new Thickness(0, 0, 0, 1),
                 Padding = new Thickness(0, 0, 0, 6), Child = _shown

@@ -284,7 +284,7 @@ These replace the desktop actions while the window is in front and the pointer i
 |---|---|
 | D-pad | Move the focus, or change a value you are holding |
 | A / B | Select, pick up or hold / cancel, or return to the controller |
-| X / Y | Reset a value / new profile, as a copy of the current one |
+| X / Y | Reset a value / new profile, as a copy of the current one. Where an action is chosen, Y clears it |
 | LB / RB | Previous / next widget, from left to right |
 | Left stick click | Undo |
 | Menu | Choose a controller type |

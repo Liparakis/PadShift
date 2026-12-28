@@ -2,7 +2,10 @@ using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Arrangement;
 
-/// <summary>A front page as it comes with PadShift. What the user changes about it is kept apart, see <see cref="DeskLayout" />.</summary>
+/// <summary>
+///     A front page: one that comes with PadShift, or one the user made from it. What the user changes about its places is
+///     kept apart, see <see cref="DeskLayout" />.
+/// </summary>
 /// <param name="Id">Saved, so it must never change.</param>
 /// <param name="Places">Its blocks by ID, from the back to the front.</param>
 /// <param name="Name">In the language in use.</param>
@@ -14,6 +17,10 @@ internal sealed record Layout(
     IReadOnlyList<(string Block, Place Place)> Places
 ) {
     public const string Prefix = "padshift:layout/";
+    public const string OwnPrefix = "user:layout/";
+
+    /// <summary>Whether the user made it.</summary>
+    public bool IsOwn => Id.StartsWith(OwnPrefix, StringComparison.Ordinal);
 
     public static Layout Classic { get; } = new(
         Prefix + "classic", () => Texts.Of("layout.classic"), Style.Classic,
@@ -24,12 +31,12 @@ internal sealed record Layout(
         ]
     );
 
-    public static Layout New { get; } = new(
-        Prefix + "stage", () => Texts.Of("layout.new"), Style.Stage,
+    public static Layout Modern { get; } = new(
+        Prefix + "stage", () => Texts.Of("layout.modern"), Style.Stage,
         [(Block.Stage, new Place(0, 0)), (Block.Tabs, new Place(30, 14))]
     );
 
-    public static IReadOnlyList<Layout> All { get; } = [New, Classic];
+    public static IReadOnlyList<Layout> All { get; } = [Modern, Classic];
 
     /// <summary>
     ///     A piece for every block: first those of this layout, then the other widgets, hidden in the middle. So a block that

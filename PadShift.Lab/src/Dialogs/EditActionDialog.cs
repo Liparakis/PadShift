@@ -58,7 +58,7 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
         tools.Children.Add(
             Button("remove", ButtonLook.Action, Texts.Of("edit_action.delete"), () => Remove(action.IsScript))
         );
-        return Column(16, Heading(Title, 28), Text(Describe(action), 16, Theme.Quiet), tools);
+        return Column(16, Heading(Title, 34), Text(Describe(action), 16, Theme.Quiet), tools);
     }
 
     private string Describe(CustomAction action) {

@@ -58,7 +58,7 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Screen(app)
     public override Control Build() {
         return Column(
             18,
-            Column(3, Heading(Title, 28), Text(Texts.Of("wheel_place.for_the_quick_menu_and"), 16, Theme.Quiet)),
+            Column(3, Heading(Title, 34), Text(Texts.Of("wheel_place.for_the_quick_menu_and"), 16, Theme.Quiet)),
             BuildPicture(),
             Column(0, [.. All.Select(BuildSetting)])
         );

@@ -17,6 +17,7 @@ internal sealed class SettingsList(AppWindow app) {
     public const string LanguageId = "language";
     public const string VoiceId = "voice";
     public const string VibrationId = "rumble";
+    public const string VibrateForId = "vibrate_for";
     public const string AccentId = "accent";
     public const string ButtonsId = "own_buttons";
     private readonly string[] _offOn = [Texts.Of("common.off"), Texts.Of("common.on")];
@@ -30,10 +31,6 @@ internal sealed class SettingsList(AppWindow app) {
     private bool Rests => Settings.SilentInFullscreen > 0;
 
     public IReadOnlyList<Setting> All => [
-        new(
-            PageId, Texts.Of("settings.front_page"), [.. Layout.All.Select(l => l.Name())],
-            Layout.All.ToList().IndexOf(app.Layout), UsePage
-        ),
         new(
             LookId, Texts.Of("settings.look"),
             [.. Theme.All.Select(t => Texts.Of("theme." + t.Name.ToLowerInvariant()))], Skin.IsDark ? 0 : 1,
@@ -90,18 +87,8 @@ internal sealed class SettingsList(AppWindow app) {
             id == PauseId ? [controls.ControlFor(PadControl.View), controls.ControlFor(PadControl.Menu)] : []);
     }
 
-    public bool IsSwitch(Setting setting) {
-        return setting.Choices == _offOn;
-    }
-
     public void UseAccent(int hue) {
         app.UseTheme(Theme.Of(Skin.Name, hue, Skin.IsGlass));
-    }
-
-    // The other page shows its settings in its own way.
-    private void UsePage(int index) {
-        app.UseLayout(Layout.All[index]);
-        Pages.OpenSettings(app, PageId);
     }
 
     private void Vibrate(int level) {

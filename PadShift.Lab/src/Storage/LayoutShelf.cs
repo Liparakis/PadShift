@@ -22,7 +22,9 @@ internal sealed class LayoutShelf {
 
     private readonly string _path;
     private readonly bool _canSave = true;
+    private const int MostOwn = 40;
     private readonly List<OwnButton> _buttons = [];
+    private readonly List<Layout> _layouts = [.. Layout.All];
     private readonly Dictionary<string, PageEntry> _pages = [];
     private string _used = Layout.Classic.Id;
     private bool _isOld;
@@ -40,7 +42,7 @@ internal sealed class LayoutShelf {
                     break;
                 case { Version: Version, Layouts: { } layouts }:
                     foreach (var (id, page) in layouts)
-                        _pages[id] = page ?? throw new JsonException($"The layout {id} is empty.");
+                        Read(id, page ?? throw new JsonException($"The layout {id} is empty."));
                     _used = file.Used ?? _used;
                     if (file.Buttons is { } buttons) {
                         if (buttons.Count > OwnButton.Most || buttons.Any(b => b?.IsValid() != true) ||
@@ -56,15 +58,41 @@ internal sealed class LayoutShelf {
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
             _canSave = false;
             _pages.Clear();
+            _layouts.RemoveAll(l => l.IsOwn);
             problems.Add($"layout.json was not used and is kept as it is: {e.Message}");
         }
 
-        if (Layout.All.All(l => l.Id != _used))
+        if (_layouts.All(l => l.Id != _used))
             problems.Add(Texts.Of("layout.not_in_this_version", _used));
     }
 
     /// <summary>The page in use. Classic when this version does not have the one that was chosen.</summary>
-    public Layout Current => Layout.All.FirstOrDefault(l => l.Id == _used) ?? Layout.Classic;
+    public Layout Current => _layouts.FirstOrDefault(l => l.Id == _used) ?? Layout.Classic;
+
+    /// <summary>Every page there is to choose from: those of PadShift, then the user's own.</summary>
+    public IReadOnlyList<Layout> Layouts => _layouts;
+
+    public bool HasRoom => _layouts.Count < Layout.All.Count + MostOwn;
+
+    /// <summary>Makes a page like this one, with everything the user changed about it. The next save writes it.</summary>
+    public Layout Copy(Layout from, string name) {
+        var id = Layout.OwnPrefix + Guid.NewGuid().ToString("N")[..12];
+        var origin = _pages.GetValueOrDefault(from.Id)?.Base ?? from.Id;
+        Read(id, new PageEntry(new Dictionary<string, Place>(ChangesOf(from)), name, origin));
+        return _layouts[^1];
+    }
+
+    public void Rename(Layout layout, string name) {
+        var (at, page) = (_layouts.FindIndex(l => l.Id == layout.Id), _pages[layout.Id] with { Name = name });
+        (_pages[layout.Id], _layouts[at]) = (page, layout with { Name = () => name });
+    }
+
+    /// <summary>Forgets one of the user's own pages. The page it was made from takes its place.</summary>
+    public void Remove(Layout layout) {
+        if (_used == layout.Id) _used = _pages[layout.Id].Base!;
+        _layouts.RemoveAll(l => l.Id == layout.Id);
+        _pages.Remove(layout.Id);
+    }
 
     /// <summary>The buttons the user made. Every page can show them.</summary>
     public IReadOnlyList<OwnButton> Buttons => _buttons;
@@ -93,7 +121,10 @@ internal sealed class LayoutShelf {
     }
 
     public void Save(Layout layout, IReadOnlyDictionary<string, Place> changes) {
-        _pages[layout.Id] = new PageEntry(new Dictionary<string, Place>(changes));
+        var places = new Dictionary<string, Place>(changes);
+        _pages[layout.Id] = _pages.TryGetValue(layout.Id, out var page)
+            ? page with { Pieces = places }
+            : new PageEntry(places);
         // A file that could not be read is kept as it is. That was reported when it was read.
         if (!_canSave) return;
         if (_isOld) File.Copy(_path, Path.ChangeExtension(_path, ".v1.json"), true);
@@ -103,8 +134,26 @@ internal sealed class LayoutShelf {
         );
     }
 
+    private void Read(string id, PageEntry page) {
+        _pages[id] = page;
+        if (!id.StartsWith(Layout.OwnPrefix, StringComparison.Ordinal)) return;
+        if (page.Name is not { } name || !OwnButton.IsName(name))
+            throw new JsonException($"The name of {id} is not valid.");
+        // One that was made from a page of a newer version is kept, but cannot be shown.
+        if (Layout.All.FirstOrDefault(l => l.Id == page.Base) is { } origin)
+            _layouts.Add(origin with { Id = id, Name = () => name });
+    }
+
     /// <param name="Pieces">Where a block is, by its ID. Only those that the user changed.</param>
-    private sealed record PageEntry(Dictionary<string, Place>? Pieces);
+    /// <param name="Name">Only for the user's own pages.</param>
+    /// <param name="Base">The page of PadShift that one of the user's own was made from.</param>
+    private sealed record PageEntry(
+        Dictionary<string, Place>? Pieces,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Name = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Base = null
+    );
 
     /// <param name="Pieces">Only in version 1.</param>
     private sealed record LayoutsFile(

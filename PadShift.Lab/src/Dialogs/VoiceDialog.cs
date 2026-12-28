@@ -49,8 +49,8 @@ internal sealed class VoiceDialog : Shell.Screen {
             name
         );
         return Column(
-            16, Column(3, Heading(Title, 28), Text(Texts.Of("voice.english_only"), 16, Theme.Quiet)),
-            new Border { MinHeight = 72, Padding = new Thickness(16, 0), Child = Text(about, 18) },
+            16, Column(3, Heading(Title, 34), Text(Texts.Of("voice.english_only"), 16, Theme.Quiet)),
+            new Border { MinHeight = 72, Child = Text(about, 18) },
             canChoose ? Scroll(Column(16, BuildMicrophones(), BuildPlaces(state), model), 420) : model
         );
     }
@@ -66,7 +66,7 @@ internal sealed class VoiceDialog : Shell.Screen {
             list.Children.Add(Microphone(chosen, Texts.Of("voice.not_connected", chosen.Name)));
         list.Children.Add(
             new Border {
-                Padding = new Thickness(16, 0), Child = Text(Texts.Of("voice.about_controllers"), 16, Theme.Quiet)
+                Child = Text(Texts.Of("voice.about_controllers"), 16, Theme.Quiet)
             }
         );
         return list;

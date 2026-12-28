@@ -1,39 +1,51 @@
 using Avalonia;
 using Avalonia.Controls;
+using PadShift.Core.Input;
+using PadShift.Core.Session;
+using PadShift.Lab.Dialogs;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>
-///     Where screens open over the window. A screen grows out of the button that opened it, and shrinks back when it
-///     closes.
-/// </summary>
+/// <summary>Where menus open. A page takes the place of what was there, and a drop-down lies over it.</summary>
 internal sealed class DialogStage : Panel {
-    // Another screen in place of an open one only changes the content, so it moves less.
+    // It only changes what fills the window, so it moves little.
     private const double Swapped = 0.45;
+    private readonly PadPreview _pad = new() { ClipToBounds = false, IsHitTestVisible = false };
+    private Rect _anchor;
     private DialogCard? _card;
     private Screen? _dialog;
-    private Point _origin;
+    private DropDown? _drop;
 
-    /// <summary>What is in front. A screen that is closing no longer counts.</summary>
-    public Visual Front => (Visual?) _card ?? this;
+    /// <summary>What is in front.</summary>
+    public Visual Front => (Visual?) _drop ?? (Visual?) _card ?? this;
 
-    /// <summary>Builds the open screen again, or closes it.</summary>
-    /// <param name="origin">Where the button is that opened it, if anywhere.</param>
-    public void Show(Screen? dialog, Theme theme, Action close, Point? origin, bool isStill) {
-        var (before, isSame) = (_card, _dialog == dialog);
-        _dialog = dialog;
-        if (dialog is null) {
-            _card = null;
-            before?.Leave(() => Children.Remove(before), isStill || before.IsPage);
+    /// <summary>Builds the open menu again, or closes it.</summary>
+    /// <param name="opener">Where the button is that opened it, if anywhere.</param>
+    public void Show(Screen? dialog, AppWindow app, Rect? opener) {
+        var before = _drop;
+        if (before is not null) Children.Remove(before);
+        _drop = null;
+        if (dialog is { IsDropDown: true }) {
+            // It stays where it opened, whatever is focused in it now.
+            if (before is null) _anchor = opener ?? new Rect(Bounds.Center, default(Size));
+            _drop = new DropDown(dialog, app.Skin, _anchor, Bounds.Size);
+            Children.Add(_drop);
+            if (before is null) _drop.Enter(app.PrefersStillness);
             return;
         }
 
-        if (before is null) _origin = origin ?? new Point(Bounds.Width / 2, Bounds.Height / 2);
-        else Children.Remove(before);
-        _card = new DialogCard(dialog, theme, close, _origin);
+        var (last, isSame) = (_card, _dialog == dialog);
+        if (last is not null) Children.Remove(last);
+        (_dialog, _card) = (dialog, null);
+        if (dialog is null) return;
+        var page = dialog.IsPage ? dialog.Build() : Pages.Frame(app, dialog, _pad);
+        _card = new DialogCard(page, dialog.Title, (opener ?? new Rect(Bounds.Size)).Center);
         Children.Add(_card);
-        _card.Enter(
-            before is null ? dialog.IsPage ? Swapped : 0 : isSame ? before.Shown : Math.Min(before.Shown, Swapped), before is not null, isStill
-        );
+        _card.Enter(isSame ? last?.Shown ?? 1 : Swapped, app.PrefersStillness);
+    }
+
+    /// <summary>Moves the controller beside a menu.</summary>
+    public void Live(in PadState reading) {
+        if (_dialog is { IsPage: false }) _pad.Live(reading);
     }
 }

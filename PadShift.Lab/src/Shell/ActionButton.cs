@@ -85,7 +85,10 @@ internal sealed class ActionButton : Button {
     /// <summary>Something else shows that it is focused, so it draws no outline.</summary>
     public bool HasOwnLight { get; init; }
 
-    /// <summary>A plain word that takes the accent when it is focused, without a shape around it.</summary>
+    /// <summary>
+    ///     A plain word that takes the accent when it is focused, without an outline around it. A pill is filled with the
+    ///     accent.
+    /// </summary>
     public bool LightsUp {
         get;
         init {
@@ -182,9 +185,11 @@ internal sealed class ActionButton : Button {
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
         var isUsed = IsFocused || (!Focusable && IsPointerOver);
+        var isPill = LightsUp && _look == ButtonLook.Action;
         _face.Opacity = isUsed || IsChosen ? 1 : RestOpacity;
         _face.Background = IsLit
             ? _theme.Accent
+            : isPill ? isUsed ? _theme.Accent : _theme.Raised
             : LightsUp ? !IsChosen ? _theme.Clear : isUsed ? _theme.Accent : _theme.Ink
             : IsOpen || IsChosen
                 ? _theme.Open
@@ -196,7 +201,7 @@ internal sealed class ActionButton : Button {
                         : _theme.Clear;
         if (_outline is not null) _outline.IsVisible = IsFocused && !HasOwnLight;
         TextElement.SetForeground(
-            this, IsLit ? _theme.OnAccent :
+            this, IsLit || (isPill && isUsed) ? _theme.OnAccent :
             !LightsUp || !(IsChosen || isUsed) ? _theme.Ink :
             !IsChosen ? _theme.Accent : isUsed ? _theme.OnAccent : _theme.Paper
         );

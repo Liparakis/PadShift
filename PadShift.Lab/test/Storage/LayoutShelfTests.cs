@@ -1,5 +1,6 @@
 using Avalonia;
 using PadShift.Lab.Arrangement;
+using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Storage;
@@ -61,6 +62,39 @@ public sealed class LayoutShelfTests : IDisposable {
     }
 
     [Fact]
+    public void AnOwnPageIsACopyThatGoesItsOwnWay() {
+        var shelf = Open();
+        shelf.Save(Layout.Classic, new Dictionary<string, Place> { [Block.Pointer] = new(3, 4) });
+        var own = shelf.Copy(shelf.Copy(Layout.Classic, "First"), "Second");
+        shelf.Use(own);
+        shelf.Save(own, new Dictionary<string, Place> { [Block.Pointer] = new(5, 6) });
+        shelf.Rename(own, "Couch");
+        shelf.Save(shelf.Current, shelf.ChangesOf(own));
+
+        var again = Open();
+        Assert.Equal((own.Id, "Couch", Style.Classic), (again.Current.Id, again.Current.Name(), again.Current.Style));
+        Assert.Equal(Layout.Classic.Places, again.Current.Places);
+        Assert.Equal(new Place(5, 6), again.ChangesOf(again.Current)[Block.Pointer]);
+        Assert.Equal(new Place(3, 4), again.ChangesOf(Layout.Classic)[Block.Pointer]);
+        Assert.Equal(4, again.Layouts.Count);
+
+        again.Remove(again.Current);
+        Assert.Equal(Layout.Classic, again.Current);
+        Assert.Empty(_problems);
+    }
+
+    [Fact]
+    public void APageMadeFromALaterOneIsKeptButNotOffered() {
+        System.IO.File.WriteAllText(
+            File, """{ "version": 2, "layouts": { "user:layout/a": { "name": "Mine", "base": "padshift:layout/later" } } }"""
+        );
+        var shelf = Open();
+        Assert.Equal(Layout.All, shelf.Layouts);
+        shelf.Save(Layout.Classic, new Dictionary<string, Place>());
+        Assert.Contains("padshift:layout/later", System.IO.File.ReadAllText(File));
+    }
+
+    [Fact]
     public void OwnButtonsComeBackAsTheyWereOnEveryPage() {
         var button = new OwnButton("user:button/abc", "padshift:copy", "Copy it", 120, ButtonShape.Tile);
         var plain = new OwnButton("user:button/def", "user:action/gone");
@@ -69,13 +103,13 @@ public sealed class LayoutShelfTests : IDisposable {
         shelf.Keep(plain);
         shelf.Keep(button);
         shelf.Save(Layout.Classic, new Dictionary<string, Place> { [button.Id] = new(3, 4) });
-        shelf.Save(Layout.New, new Dictionary<string, Place> { [button.Id] = new(5, 6) });
+        shelf.Save(Layout.Modern, new Dictionary<string, Place> { [button.Id] = new(5, 6) });
         var again = Open();
         Assert.Equal([button, plain], again.Buttons);
-        Assert.Equal(new Place(5, 6), again.ChangesOf(Layout.New)[button.Id]);
+        Assert.Equal(new Place(5, 6), again.ChangesOf(Layout.Modern)[button.Id]);
 
         again.Remove(button);
-        again.Save(Layout.New, new Dictionary<string, Place>());
+        again.Save(Layout.Modern, new Dictionary<string, Place>());
         Assert.Equal([plain], Open().Buttons);
         Assert.DoesNotContain(button.Id, System.IO.File.ReadAllText(File));
         Assert.Empty(_problems);

@@ -27,7 +27,6 @@ internal sealed class TuneDialog(AppWindow app) : Screen(app) {
         var learned = Row(12);
         if (Habits.Count > 0 || Habits.Coach.Tuning != Tuning.None)
             learned.Children.Add(Button("forget", ButtonLook.Action, Texts.Of("tune.forget_what_it_learned"), Forget));
-        learned.Children.Add(Button("done", ButtonLook.Action, Texts.Of("common.done"), () => App.CloseDialog()));
         var calibrate = Row(12);
         if (CanCalibrate) {
             calibrate.Children.Add(
@@ -39,7 +38,7 @@ internal sealed class TuneDialog(AppWindow app) : Screen(app) {
 
         return Column(
             18,
-            Heading(Title, 28),
+            Heading(Title, 34),
             Text(
                 CanCalibrate ? Texts.Of("tune.play_a_one_minute_test") : Texts.Of("tune.wake_up_your_controller_to"), 18
             ),

@@ -46,7 +46,7 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Scree
         var column = Column(
             16,
             Column(
-                3, Heading(Title, 28),
+                3, Heading(Title, 34),
                 Text(
                     state.Version is { } version
                         ? Texts.Of("updates.you_have", version)
@@ -57,7 +57,7 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Scree
                 ChannelId, Texts.Of("updates.get_new_versions"), _channels, () => Use((used + 1) % Channels.Length),
                 Texts.Of("updates.get_new_versions_2", Channels[used])
             ),
-            new Border { MinHeight = 48, Padding = new Thickness(16, 0), Child = Text(updates.About, 18) }
+            new Border { MinHeight = 48, Child = Text(updates.About, 18) }
         );
         if (HasActions) {
             column.Children.Add(

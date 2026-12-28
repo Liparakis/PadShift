@@ -31,7 +31,7 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
         }[place];
     }
 
-    protected override string Tab => Pages.Menu;
+    public override string Tab => Pages.Menu;
 
     protected override bool IsTarget(string id) {
         return id.StartsWith(Prefix, StringComparison.Ordinal);
@@ -50,7 +50,7 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
         ) {
             // It is already open when a choice is made, so it cannot open itself.
             Now = current is null ? Nothing : App.Actions.NameOf(current),
-            Reset = current is null ? null : Texts.Of("common.clear"),
+            CanClear = current is not null,
             Hidden = isSecond ? BuiltInActions.SecondMenu : BuiltInActions.QuickMenu
         };
 
@@ -68,28 +68,9 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
                 return new ActionButton(
                     Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}"
                 ) { Outline = outline };
-            }, IsPage ? 430 : 344
+            }, 430
         );
-        if (IsPage) return Column(20, wheel, BuildWords());
-        var side = Column(16, Column(4, BuildTop(), BuildHint()), wheel);
-        var tools = Row(
-            8, Button("done", ButtonLook.Action, Texts.Of("common.done"), Leave),
-            Button(
-                "other", ButtonLook.Action, isSecond ? Texts.Of("common.quick_menu") : Texts.Of("common.second_wheel"),
-                () => App.Open(new QuickMenuDialog(App, 0, !isSecond))
-            )
-        );
-        if (!Menu.Equals(Usual)) {
-            tools.Children.Add(
-                Button(
-                    "reset", ButtonLook.Action, Texts.Of("quick_menu.reset_the_wheel"), Reset,
-                    Texts.Of("quick_menu.bring_back_the_usual_actions")
-                )
-            );
-        }
-
-        side.Children.Add(tools);
-        return side;
+        return Column(20, wheel, BuildWords());
     }
 
     // How it opens, and what is about the whole wheel.
@@ -108,13 +89,6 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
 
     private void OpenPlace() {
         App.Open(new WheelPlaceDialog(App, () => App.Open(new QuickMenuDialog(App, PlaceOf(Target), isSecond))));
-    }
-
-    private Grid BuildTop() {
-        var place = Button("layout", ButtonLook.Action, Texts.Of("quick_menu.size_and_place"), OpenPlace);
-        Grid.SetColumn(place, 1);
-        return new Grid
-            { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Heading(Title, 28), place } };
     }
 
     private static int PlaceOf(string id) {

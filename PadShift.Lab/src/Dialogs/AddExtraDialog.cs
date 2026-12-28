@@ -22,7 +22,7 @@ internal sealed class AddExtraDialog(AppWindow app) : Screen(app) {
 
     public override void Back() {
         if (App.Library.Shown.Extras.Count > 0) App.Open(new ExtrasDialog(App));
-        else App.CloseDialog("extras");
+        else App.CloseDialog("extras", true);
     }
 
     public override bool KeyPressed(Key key, KeyModifiers modifiers) {

@@ -4,6 +4,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -24,11 +25,10 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private const double Left = Pages.Left, ColumnWidth = 290, ColumnGap = 44, Top = 88;
     private const double RowHeight = 26, DetailTop = 548, DetailScale = 1.35;
-    private const double PadWidth = 980, PadLeft = 700, PadTop = 40;
 
     private readonly StackPanel _detail = new() { Spacing = 14 };
     private readonly SettingsList _list = new(app);
-    private readonly PadPreview _preview = new() { Width = PadWidth, ClipToBounds = false, IsHitTestVisible = false };
+    private readonly PadPreview _preview = new() { Width = Pages.PadWidth, ClipToBounds = false, IsHitTestVisible = false };
     private readonly Dictionary<string, ValueSlider> _sliders = [];
     private AccentBar? _accent;
     private Dictionary<string, Entry> _entries = [];
@@ -41,11 +41,14 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     public override string Title => Texts.Of("common.settings");
     public override string FirstFocus => _shown;
     public override bool IsPage => true;
+    public override string Tab => Pages.Settings;
 
     private LabSettings Settings => App.Library.Current.Settings;
 
     public override bool Handle(AppCommand command, string focus) {
         _way = command <= AppCommand.Right ? command : null;
+        // One that leads nowhere must not count for what the pointer goes to next.
+        Dispatcher.UIThread.Post(() => _way = null);
         if (command == AppCommand.Reset && focus == _shown && _sliders.ContainsKey(focus)) {
             var parameter = ParameterCatalog.Find(focus)!;
             Set(parameter, parameter.Default);
@@ -95,8 +98,8 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                 ]
         );
         page.Children.Insert(0, _preview);
-        Canvas.SetLeft(_preview, PadLeft);
-        Canvas.SetTop(_preview, PadTop);
+        Canvas.SetLeft(_preview, Pages.PadLeft);
+        Canvas.SetTop(_preview, Pages.PadTop);
 
         var (look, feel, pointer, system) = (BuildLook(), BuildFeel(), BuildPointer(), BuildSystem());
         _entries = look.Concat(feel).Concat(pointer).Concat(system).ToDictionary(e => e.Id);
@@ -122,7 +125,10 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
             Label = hue < 0 ? Texts.Of("settings.color_none") : Texts.Of("settings.color_hue", hue)
         };
         return [
-            Choice(SettingsList.PageId), Choice(SettingsList.LookId), accent, Choice("glass"), Choice("animations"),
+            Link(
+                SettingsList.PageId, Texts.Of("settings.front_page"), App.Layout.Name(), () => App.Open(new PageMenu(App))
+            ),
+            Choice(SettingsList.LookId), accent, Choice("glass"), Choice("animations"),
             Link(
                 SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), $"{App.Desk.Buttons.Count}",
                 () => App.Open(new OwnButtonsDialog(App))
@@ -140,7 +146,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         return [
             Choice(SettingsList.VibrationId),
             new Entry(
-                "vibrate_for", Texts.Of("vibration.vibrate_for"), "", null, () => App.Open(new VibrationDialog(App))
+                SettingsList.VibrateForId, Texts.Of("vibration.vibrate_for"), "", null, () => App.Open(new VibrationDialog(App))
             ) { About = Texts.Of("vibration.warnings_and_pausing_padshift_always") },
             Choice("learn"), .. AbilityTexts.All.Select(BuildAbility)
         ];
@@ -256,6 +262,8 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         Control value = entry.Id == SettingsList.AccentId
             ? new Ellipse { Width = 13, Height = 13, Fill = Theme.Accent, VerticalAlignment = VerticalAlignment.Center }
             : Text(entry.Value, 15, Theme.Quiet);
+        // The only one that opens a list.
+        if (entry.Id == SettingsList.PageId) value = Row(7, value, new IconView(Icons.Open, 11, 2.4));
         TextElement.SetForeground(value, Theme.Ink);
         Grid.SetColumn(value, 1);
         return new ActionButton(

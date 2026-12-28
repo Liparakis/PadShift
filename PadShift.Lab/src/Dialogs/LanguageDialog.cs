@@ -20,14 +20,13 @@ internal sealed class LanguageDialog(AppWindow app, LanguageShelf languages) : S
     public override Control Build() {
         return Column(
             16,
-            Heading(Title, 28),
+            Heading(Title, 34),
             new ScrollViewer { MaxHeight = 380, Content = Column(4, [.. languages.All.Select(BuildLanguage)]) },
             Text(Texts.Of("language.how_to_add"), 16, Theme.Quiet),
             Row(
                 12,
                 Button("translate", ButtonLook.Action, Texts.Of("language.translate"), Translate),
-                Button("again", ButtonLook.Action, Texts.Of("language.look_again"), LookAgain),
-                Button("done", ButtonLook.Action, Texts.Of("common.done"), Back)
+                Button("again", ButtonLook.Action, Texts.Of("language.look_again"), LookAgain)
             )
         );
     }

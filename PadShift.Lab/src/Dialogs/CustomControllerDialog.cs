@@ -50,7 +50,7 @@ internal sealed class CustomControllerDialog(AppWindow app) : Screen(app) {
             : Texts.Of("custom_controller.added_change_them_under_the", Controller.Extras.Count);
         return Column(
             16,
-            Heading(Title, 28),
+            Heading(Title, 34),
             Row(
                 12, Button("name", ButtonLook.Action, Texts.Of("common.rename"), Rename),
                 Button("done", ButtonLook.Action, Texts.Of("common.done"), () => App.CloseDialog("type")),

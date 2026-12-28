@@ -9,7 +9,7 @@ using PadShift.Lab.Overlay;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>A widget or a dialog. Built again after every change, so it keeps no control for long.</summary>
+/// <summary>A widget or a menu. Built again after every change, so it keeps no control for long.</summary>
 internal abstract class Screen(AppWindow app) {
     // Kept between builds, so a knob slides instead of jumping.
     private readonly Dictionary<string, SwitchView> _switches = [];
@@ -25,11 +25,19 @@ internal abstract class Screen(AppWindow app) {
     /// <summary>What is focused when the screen is entered, or when the focused control is gone.</summary>
     public abstract string FirstFocus { get; }
 
-    /// <summary>How wide it is as a dialog.</summary>
-    public virtual double Width => 620;
+    public const double MenuWidth = 560;
 
-    /// <summary>Whether it fills the window instead of opening as a card over it.</summary>
+    /// <summary>How wide it is as a menu. A wider one has the page to itself, without the controller beside it.</summary>
+    public virtual double Width => MenuWidth;
+
+    /// <summary>Whether it is one of the main pages, which build all of the window themselves.</summary>
     public virtual bool IsPage => false;
+
+    /// <summary>Whether it is a short list below the button that opened it.</summary>
+    public virtual bool IsDropDown => false;
+
+    /// <summary>The tab it belongs to.</summary>
+    public virtual string Tab => App.Tab;
 
     /// <summary>Whether it only listens to the controller, so that the buttons do nothing else.</summary>
     public virtual bool IsRecording => false;
@@ -76,7 +84,17 @@ internal abstract class Screen(AppWindow app) {
     }
 
     protected ActionButton Button(string id, ButtonLook look, object content, Action press, string? label = null) {
-        return new ActionButton(id, look, Theme, content, press, label) { FontSize = 17 };
+        return new ActionButton(id, look, Theme, content, press, label)
+            { FontSize = 17, LightsUp = Theme.Style.IsLit && look == ButtonLook.Action };
+    }
+
+    /// <summary>A line of a drop-down that does something, below what can be chosen.</summary>
+    protected ActionButton MenuStep(string id, string icon, string name, Action press) {
+        return Choice(id, Row(12, new IconView(icon, 18), Text(name, 17)), false, press, name);
+    }
+
+    protected Border Divider() {
+        return new Border { Height = 1, Background = Theme.Line, Margin = new Thickness(14, 0) };
     }
 
     /// <summary>A round button with only a drawing. Its name is its tooltip.</summary>
@@ -105,7 +123,7 @@ internal abstract class Screen(AppWindow app) {
         }
 
         return new ActionButton(id, ButtonLook.Item, Theme, row, press, label)
-            { IsChosen = isChosen, IsFilled = isFilled };
+            { IsChosen = isChosen, IsFilled = isFilled, LightsUp = Theme.Style.IsLit };
     }
 
     /// <summary>What is too long for the window. One for each screen.</summary>
@@ -137,7 +155,7 @@ internal abstract class Screen(AppWindow app) {
         return new ActionButton(
             id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name)
         ) {
-            IsFilled = true, Padding = new Thickness(14, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
+            IsFilled = true, LightsUp = Theme.Style.IsLit, Padding = new Thickness(Theme.Style.IsLit ? 0 : 14, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
@@ -152,7 +170,7 @@ internal abstract class Screen(AppWindow app) {
         var row = new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
-            IsFilled = true, Height = 39, Padding = new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
+            IsFilled = true, LightsUp = Theme.Style.IsLit, Height = 39, Padding = Theme.Style.IsLit ? default : new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         return new Border { Padding = new Thickness(0, 3), Child = button };

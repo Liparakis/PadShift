@@ -28,7 +28,7 @@ internal sealed class VibrationDialog(AppWindow app) : Screen(app) {
     public override string FirstFocus => Reasons[0].Id;
 
     public override void Back() {
-        Pages.OpenSettings(App, SettingsList.VibrationId);
+        Pages.OpenSettings(App, SettingsList.VibrateForId);
     }
 
     public override bool Handle(AppCommand command, string focus) {
@@ -41,7 +41,7 @@ internal sealed class VibrationDialog(AppWindow app) : Screen(app) {
         return Column(
             16,
             Column(
-                3, Heading(Title, 28), Text(Texts.Of("vibration.warnings_and_pausing_padshift_always"), 16, Theme.Quiet)
+                3, Heading(Title, 34), Text(Texts.Of("vibration.warnings_and_pausing_padshift_always"), 16, Theme.Quiet)
             ),
             Column(0, [.. Reasons.Select(BuildReason)])
         );

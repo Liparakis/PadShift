@@ -20,7 +20,7 @@ internal sealed class ControllersDialog(AppWindow app) : Screen(app) {
 
     public override Control Build() {
         return Column(
-            14, Heading(Title, 28), Column(8, [.. SetUp()]), new ScrollViewer {
+            14, Heading(Title, 34), Column(8, [.. SetUp()]), new ScrollViewer {
                 MaxHeight = 360,
                 Content = Column(6, [.. App.Library.Controllers.All.Concat(ControllerType.All).Select(BuildType)])
             }

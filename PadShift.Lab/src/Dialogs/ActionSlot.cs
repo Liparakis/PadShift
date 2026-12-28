@@ -15,8 +15,8 @@ internal sealed record ActionSlot(string Title, Func<Control> Mark, string? Curr
     /// <summary>The action that is the same as its usual job, if there is one. Choosing it only takes the user's action away.</summary>
     public string? UsualAction { get; init; }
 
-    /// <summary>What taking its action away is called, or null when there is nothing to take away.</summary>
-    public string? Reset { get; init; }
+    /// <summary>Whether there is an action to take away.</summary>
+    public bool CanClear { get; init; }
 
     /// <summary>What having an action changes about the button, if that is easy to miss.</summary>
     public string? Note { get; init; }

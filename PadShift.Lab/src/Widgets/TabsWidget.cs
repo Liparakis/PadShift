@@ -21,8 +21,8 @@ internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) 
 
     public override Control Build() {
         var pages = Row(
-            12, Tab(Pages.Controller, Texts.Of("controller.controller")), Tab(Pages.Menu, Texts.Of("common.quick_menu")),
-            Tab(Pages.Settings, Texts.Of("common.settings"))
+            12, PageTab(Pages.Controller, Texts.Of("controller.controller")), PageTab(Pages.Menu, Texts.Of("common.quick_menu")),
+            PageTab(Pages.Settings, Texts.Of("common.settings"))
         );
         var side = Row(4);
         side.HorizontalAlignment = HorizontalAlignment.Right;
@@ -34,7 +34,7 @@ internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) 
         side.Children.Add(
             Word(
                 "profiles", Row(8, Text(profile, 16), new IconView(Icons.Open, 13, 2.4)), 1,
-                () => App.Open(new ProfilesWidget(App, 340)), $"{Texts.Of("profiles.profiles")}: {profile}"
+                () => App.Open(new ProfileMenu(App)), $"{Texts.Of("profiles.profiles")}: {profile}"
             )
         );
         return new Grid { Children = { pages, side } };
@@ -62,7 +62,7 @@ internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) 
         return new ActionButton(id, ButtonLook.Quiet, Theme, content, press, label) { LightsUp = true, RestOpacity = rest };
     }
 
-    private Control Tab(string page, string name) {
+    private Control PageTab(string page, string name) {
         if (page != here) return Word(page, Text(name, 20), 0.6, () => Pages.Open(App, page), name);
         var heading = Heading(name, 20);
         (heading.Margin, heading.VerticalAlignment) = (new Thickness(10, 0), VerticalAlignment.Center);
