@@ -99,7 +99,7 @@ internal sealed class DeskPointer {
         e.Pointer.Capture(null);
         if (!_hasMoved) return;
         if (gesture is not Carrying) {
-            _desk.Save();
+            Drop(gesture);
             return;
         }
 
@@ -112,10 +112,15 @@ internal sealed class DeskPointer {
     // For example because another window came to the front.
     private void OnLost(object? sender, PointerCaptureLostEventArgs e) {
         if (_gesture is null || e.Source != _desk.Sheet) return;
-        var wasCarrying = _gesture is Carrying;
+        var gesture = _gesture;
         End();
-        if (wasCarrying) _desk.Home.Cancel();
-        else _desk.Save();
+        if (gesture is Carrying) _desk.Home.Cancel();
+        else Drop(gesture);
+    }
+
+    private void Drop(Gesture gesture) {
+        if (gesture is Moving moving) _desk.Drop(moving.Piece, moving.From);
+        else if (gesture is Resizing resizing) _desk.Drop(resizing.Piece, resizing.From);
     }
 
     private void End() {

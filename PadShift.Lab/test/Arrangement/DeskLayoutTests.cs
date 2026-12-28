@@ -42,6 +42,27 @@ public class DeskLayoutTests {
     }
 
     [Fact]
+    public void ARowFitsAndNothingInItTouches() {
+        for (var count = 1; count <= 6; count++) {
+            var sizes = Enumerable.Repeat(new Size(518, 186), count).ToArray();
+            var row = DeskLayout.Row(sizes).Select(p => new Rect(new Point(p.X, p.Y), new Size(518, 186) * p.Scale))
+                                .ToList();
+            Assert.All(row, r => Assert.True(new Rect(DeskLayout.Sheet).Contains(r)));
+            Assert.All(row, r => Assert.InRange(r.Top, DeskLayout.RowTop - 0.01, DeskLayout.RowBottom));
+            for (var i = 1; i < count; i++) Assert.True(row[i].Left > row[i - 1].Right);
+        }
+    }
+
+    [Fact]
+    public void SomethingDroppedOnAnotherGoesBesideIt() {
+        Rect[] taken = [new(400, 300, 200, 100)];
+        Assert.Equal(new Point(20, 20), DeskLayout.NearestFree(new Rect(20, 20, 100, 50), taken));
+        var free = DeskLayout.NearestFree(new Rect(560, 320, 100, 50), taken);
+        Assert.Equal(new Point(600, 320), free);
+        Assert.Null(DeskLayout.NearestFree(new Rect(0, 0, 100, 50), [new Rect(DeskLayout.Sheet)]));
+    }
+
+    [Fact]
     public void SomethingNewGoesWhereNothingIs() {
         var size = new Size(220, 50);
         var taken = new List<Rect>();

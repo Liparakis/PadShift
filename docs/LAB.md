@@ -65,6 +65,7 @@ Everything stays where it is until you choose **Settings**, **Move things around
 
 - **With a mouse, or the left stick and RT:** drag the controller or a card. It snaps to the others. Drag its bottom right corner to resize it.
 - **With the D-pad:** **A** picks up a widget and the D-pad moves it, **LB** and **RB** resize it, **Y** hides it, **X** puts it back, and **B** is done. Hidden widgets wait beside **Done**.
+- **Nothing can cover anything else.** What you drop on something goes to the nearest free place. On Modern, the widgets stand in a row at the bottom, and the controller gets smaller to make room.
 - **Reset** puts everything back. It is there while you arrange.
 
 The layout is the same for all controllers and profiles. **Undo** does not include it.

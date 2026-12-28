@@ -71,6 +71,61 @@ internal sealed class Desk {
         Pieces = layout.Build([.. Block.All, .. Buttons.Select(OwnButtonWidget.BlockOf)], b => b.Create(_app));
         Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
         _layout = new DeskLayout(_shelf.ChangesOf(layout));
+        Settle();
+    }
+
+    /// <summary>Whether widgets stand in a row below the controller, which is smaller then.</summary>
+    public bool HasRow => Shown.Any(IsInRow);
+
+    private bool IsInRow(Piece piece) {
+        return piece.Block is { HasFrame: true, Kind: BlockKind.Widget } && Pieces.Any(p => p.Block.IsFixed);
+    }
+
+    /// <summary>Makes sure that nothing covers anything else.</summary>
+    /// <param name="moved">What the user just put somewhere.</param>
+    /// <param name="from">Where it goes back to when there is no room.</param>
+    private void Settle(Piece? moved = null, Place from = default) {
+        if (Pieces.FirstOrDefault(p => p.Block.IsFixed) is not { } home) {
+            if (moved is not null) MakeRoom(moved, from, [.. Shown.Where(p => p != moved).Select(SolidOf)]);
+            return;
+        }
+
+        _layout.Reset(home);
+        var row = Shown.Where(IsInRow).OrderBy(p => _layout.BoundsOf(p).Center.X).ToList();
+        foreach (var (piece, place) in row.Zip(DeskLayout.Row([.. row.Select(p => p.Size)]))) _layout.Put(piece, place);
+
+        // What was just moved goes last, so the others stay where they are.
+        var others = Shown.Where(p => p.Block.Kind == BlockKind.Widget && !IsInRow(p)).OrderBy(p => p == moved).ToList();
+        List<Rect> taken = [
+            .. StageWidget.SolidParts(row.Count > 0), .. Shown.Except(others).Where(p => p != home).Select(SolidOf)
+        ];
+        foreach (var piece in others) {
+            MakeRoom(piece, piece == moved ? from : _layout.Of(piece), taken);
+            taken.Add(SolidOf(piece));
+        }
+    }
+
+    private void MakeRoom(Piece piece, Place from, IReadOnlyList<Rect> taken) {
+        var place = _layout.Of(piece);
+        _layout.Put(
+            piece, DeskLayout.NearestFree(SolidOf(piece), taken) is { } free
+                ? place with { X = place.X + free.X - SolidOf(piece).X, Y = place.Y + free.Y - SolidOf(piece).Y }
+                : from
+        );
+    }
+
+    // The controller has nothing between its shoulder buttons, where the way to the settings is.
+    private Rect SolidOf(Piece piece) {
+        return _layout.BoundsOf(piece).Deflate(
+            piece.Block.Kind == BlockKind.Home ? new Thickness(0, 40 * _layout.Of(piece).Scale, 0, 0) : default
+        );
+    }
+
+    /// <summary>Ends a move or a resize, and saves it.</summary>
+    public void Drop(Piece piece, Place from) {
+        Settle(piece, from);
+        foreach (var shown in Shown) Put(shown);
+        Save();
     }
 
     /// <summary>The pages with their names, and what makes, renames, and removes the user's own.</summary>
@@ -95,6 +150,8 @@ internal sealed class Desk {
             var place = _layout.Of(piece);
             _layout.Put(piece, place with { Y = place.Y + (old.Size.Height - piece.Size.Height) * place.Scale });
         }
+
+        Settle(piece, _layout.Of(piece));
 
         Save();
     }
@@ -133,7 +190,7 @@ internal sealed class Desk {
         _grips.Clear();
         _hides.Clear();
         // The bar takes the place of the tools while arranging.
-        foreach (var piece in Shown.Where(p => p.Block.CanHide || !IsArranging)) Add(piece);
+        foreach (var piece in Shown.Where(p => p.Block.Kind != BlockKind.Menu || !IsArranging)) Add(piece);
         if (IsArranging) Sheet.Children.Add(BuildBar());
     }
 
@@ -141,7 +198,7 @@ internal sealed class Desk {
     public void ShowCurrent(Screen current) {
         foreach (var (piece, root) in _roots) {
             var isCurrent = piece.Screen == current;
-            if (IsArranging) {
+            if (IsArranging && !piece.Block.IsFixed) {
                 // Only the widget in use shows what can be done with it.
                 _grips[piece].Opacity = isCurrent ? 0.8 : 0;
                 _hides[piece].IsVisible = isCurrent;
@@ -202,6 +259,11 @@ internal sealed class Desk {
         switch (command) {
             case AppCommand.Up or AppCommand.Down or AppCommand.Left or AppCommand.Right:
                 if (_held is not { } held) return false;
+                if (IsInRow(held.Piece)) {
+                    if (command >= AppCommand.Left) Swap(held.Piece, command == AppCommand.Right ? 1 : -1);
+                    return true;
+                }
+
                 var place = _layout.Of(held.Piece);
                 Move(
                     held.Piece, command switch {
@@ -223,12 +285,13 @@ internal sealed class Desk {
             case AppCommand.Back:
                 Finish();
                 return true;
-            case AppCommand.PreviousWidget or AppCommand.NextWidget when piece is not null:
+            case AppCommand.PreviousWidget or AppCommand.NextWidget when piece is not null && !IsInRow(piece):
                 Grow(piece, command == AppCommand.NextWidget ? DeskLayout.ScaleStep : -DeskLayout.ScaleStep);
                 return true;
             case AppCommand.Reset when piece is not null:
                 _held = null;
                 _layout.Reset(piece);
+                Settle();
                 Save();
                 _app.Draw();
                 return true;
@@ -245,7 +308,7 @@ internal sealed class Desk {
         var layers = new Panel {
             Children = { new Border { Padding = piece.Block.HasFrame ? new Thickness(20, 16) : default, Child = content } }
         };
-        if (IsArranging) layers.Children.AddRange([BuildCover(piece), BuildGrip(piece)]);
+        if (IsArranging && !piece.Block.IsFixed) layers.Children.AddRange([BuildCover(piece), BuildGrip(piece)]);
         var root = _roots[piece] = new Border {
             Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(_app.Skin.Style.Card),
             BorderThickness = new Thickness(piece.Block.HasFrame ? 1 : 0),
@@ -269,7 +332,7 @@ internal sealed class Desk {
             Width = 26, Height = 26, Margin = piece.Block.Inset, Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.BottomRightCorner),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-            Child = new IconView(Icons.Corner, 14, 3), Opacity = 0
+            Child = new IconView(Icons.Corner, 14, 3), Opacity = 0, IsVisible = !IsInRow(piece)
         };
     }
 
@@ -357,6 +420,7 @@ internal sealed class Desk {
     private void ToggleHeld(Piece piece) {
         if (_held is null) _held = (piece, _layout.Of(piece));
         else {
+            Settle(_held.Value.Piece, _held.Value.From);
             _held = null;
             Save();
         }
@@ -367,12 +431,14 @@ internal sealed class Desk {
     private void Hide(Piece piece) {
         _held = null;
         _layout.Put(piece, _layout.Of(piece) with { IsHidden = true });
+        Settle();
         Save();
         _app.Draw(ShowPrefix + piece.Id);
     }
 
     private void Show(Piece piece) {
         _layout.Put(piece, _layout.Of(piece) with { IsHidden = false });
+        Settle(piece, _layout.Of(piece));
         Save();
         _app.Draw(CoverPrefix + piece.Id);
     }
@@ -382,6 +448,17 @@ internal sealed class Desk {
         _layout.ResetAll();
         Save();
         _app.Draw(DoneId);
+    }
+
+    // Trades places with the one beside it.
+    private void Swap(Piece piece, int way) {
+        var row = Shown.Where(IsInRow).OrderBy(p => _layout.BoundsOf(p).Center.X).ToList();
+        var next = row.IndexOf(piece) + way;
+        if (next < 0 || next >= row.Count) return;
+        var (middle, place) = (_layout.BoundsOf(row[next]).Center.X + way, _layout.Of(piece));
+        _layout.Put(piece, place with { X = middle - piece.Size.Width * place.Scale / 2 });
+        Settle();
+        foreach (var shown in Shown) Put(shown);
     }
 
     // Around its middle, so it stays where it is.
@@ -395,11 +472,11 @@ internal sealed class Desk {
                 X = before.X - piece.Size.Width * change, Y = before.Y - piece.Size.Height * change
             }
         );
-        Save();
+        Drop(piece, before);
     }
 
     private void Finish() {
-        if (_held is not null) Save();
+        if (_held is { } held) Drop(held.Piece, held.From);
         _held = null;
         IsArranging = false;
         _app.Draw("settings");

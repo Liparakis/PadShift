@@ -20,15 +20,13 @@ namespace PadShift.Lab.Widgets;
 /// </summary>
 internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
     private const string ExtrasId = "extras";
-    private const double PadWidth = 1040;
-    private const double Scale = PadWidth / ControllerArt.SheetWidth;
 
     // Where the highest point of every controller is, below the tabs.
     private const double Top = 76;
-    private const double HeadlineTop = 582;
     private const double HintsTop = 672;
     private const double LabelSize = 15;
     private const double LabelHeight = 28;
+    private const double Highest = 62;
     private const double Dim = 0.62;
 
     // Between a word and the controller.
@@ -38,12 +36,14 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
     private const double LowStick = 240;
     public static readonly Size Size = DeskLayout.Sheet;
 
-    /// <summary>The room around the controller itself.</summary>
-    public static readonly Thickness Surroundings = new(180, 60, 180, 70);
+    // Smaller while widgets stand in a row below it. The words keep their size.
+    private bool IsSmall => App.Desk.HasRow;
+    private double PadWidth => IsSmall ? 620 : 1040;
+    private double Scale => PadWidth / ControllerArt.SheetWidth;
+    private double Left => (Size.Width - PadWidth) / 2;
+    private double HeadlineTop => IsSmall ? 394 : 582;
 
-    private static readonly double Left = (Size.Width - PadWidth) / 2;
-
-    private readonly Panel _headline = new() { Width = Size.Width, Height = 90 };
+    private readonly Panel _headline = new() { Width = Size.Width };
     private readonly Dictionary<PadControl, ActionButton> _labels = [];
     private EyesView? _eyes;
     private PadView? _pad;
@@ -91,6 +91,13 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             }
     }
 
+    /// <summary>What nothing else may cover: the controller with its words, the large words, and what the buttons do.</summary>
+    public static Rect[] SolidParts(bool isSmall) {
+        return isSmall
+            ? [new Rect(170, 60, 940, 334), new Rect(400, 394, 480, 78), new Rect(980, 668, 300, 52)]
+            : [new Rect(90, 60, 1100, 380), new Rect(210, 440, 860, 110), new Rect(400, 550, 480, 118), new Rect(980, 668, 300, 52)];
+    }
+
     /// <summary>Only the controller, without its words.</summary>
     public override Control BuildCard() {
         var sheet = NewSheet();
@@ -110,6 +117,7 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         Place(sheet, BuildSpots(allowed, isAwake), Left, PadTop + PadView.Headroom * Scale);
         AddLabels(sheet, allowed);
         (_headline.Parent as Panel)?.Children.Remove(_headline);
+        _headline.Height = IsSmall ? 78 : 90;
         Place(sheet, _headline, 0, HeadlineTop);
         Place(sheet, BuildHints(), 0, HintsTop);
         if (Type.Extras.Count > 0 && !IsCarrying) Place(sheet, BuildExtras(), DeskLayout.Margin - 10, HintsTop);
@@ -164,7 +172,10 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             else if (Label(stick) is { } below) Place(sheet, below, at.X - below.Width / 2, at.Y + 6);
         }
 
+        // Between the shoulder buttons is only room for two words while the controller is large.
+        if (IsSmall) sides.AddRange([PadControl.View, PadControl.Menu]);
         foreach (var isLeft in new[] { true, false }) AddSide(isLeft);
+        if (IsSmall) return;
         AddSmall(PadControl.View, true);
         AddSmall(PadControl.Menu, false);
         return;
@@ -255,7 +266,9 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             }
         }
 
-        return tops;
+        // A long list would reach the tabs.
+        var up = tops.Length > 0 ? Math.Max(0, Highest - tops[0]) : 0;
+        return [.. tops.Select(t => t + up)];
     }
 
     // The keys that do something here, on the controller in use.
@@ -324,7 +337,7 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
             : [];
         var isStick = part is PadControl.LeftStick or PadControl.RightStick;
         var symbol = BuildSymbol(part);
-        var name = Heading(Job(part, true), 44);
+        var name = Heading(Job(part, true), IsSmall ? 32 : 44);
         name.MaxWidth = 900;
         var more = Row(8);
         var nothing = App.Actions.NameOf(BuiltInActions.Nothing);
@@ -362,7 +375,7 @@ internal sealed class StageWidget(AppWindow app) : HomeScreen(app) {
         return new Point(Left + onSheet.X * Scale, PadTop + (onSheet.Y + PadView.Headroom) * Scale);
     }
 
-    private static double OnSheet(double pageX) {
+    private double OnSheet(double pageX) {
         return (pageX - Left) / Scale;
     }
 

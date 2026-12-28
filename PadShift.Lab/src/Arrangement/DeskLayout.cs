@@ -18,6 +18,10 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
     public const double Margin = 40;
     public const double Step = 20;
     public const double ScaleStep = 0.05;
+
+    /// <summary>Where a row of widgets begins and ends, above what the buttons do.</summary>
+    public const double RowTop = 478, RowBottom = 664;
+
     private const double Smallest = 0.5;
     private const double Largest = 1.6;
     private const double SnapReach = 7;
@@ -29,7 +33,7 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
     public IReadOnlyDictionary<string, Place> Changed => _changed;
 
     public Place Of(Piece piece) {
-        return _changed.TryGetValue(piece.Id, out var place) ? Fit(piece, place) : piece.Home;
+        return !piece.Block.IsFixed && _changed.TryGetValue(piece.Id, out var place) ? Fit(piece, place) : piece.Home;
     }
 
     public Rect BoundsOf(Piece piece) {
@@ -93,6 +97,40 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
         }
 
         return new Point((Sheet.Width - size.Width) / 2, (Sheet.Height - size.Height) / 2);
+    }
+
+    /// <summary>Places in a row at the bottom, in this order. They get smaller when there are too many.</summary>
+    public static Place[] Row(IReadOnlyList<Size> sizes) {
+        const double widest = 20;
+        var (room, total) = (Sheet.Width - 2 * Margin, sizes.Sum(s => s.Width));
+        var gap = sizes.Count < 2 ? 0 : Math.Clamp((room - total) / (sizes.Count - 1), widest / 2, widest);
+        var scale = Math.Min(1, (room - gap * (sizes.Count - 1)) / total);
+        var x = (Sheet.Width - total * scale - gap * (sizes.Count - 1)) / 2;
+        var row = new Place[sizes.Count];
+        for (var i = 0; i < row.Length; i++) {
+            row[i] = new Place(x, RowBottom - sizes[i].Height * scale, scale);
+            x += sizes[i].Width * scale + gap;
+        }
+
+        return row;
+    }
+
+    /// <summary>The place nearest to the wanted one that covers nothing, or null when there is none.</summary>
+    public static Point? NearestFree(Rect wanted, IReadOnlyList<Rect> taken) {
+        const double step = 10, edge = 10;
+        if (IsFree(wanted)) return wanted.Position;
+        (Point? best, var nearest) = (null, double.PositiveInfinity);
+        for (var y = edge; y <= Sheet.Height - edge - wanted.Height; y += step) {
+            for (var x = edge; x <= Sheet.Width - edge - wanted.Width; x += step) {
+                Vector way = new Point(x, y) - wanted.Position;
+                if (way.SquaredLength >= nearest || !IsFree(new Rect(new Point(x, y), wanted.Size))) continue;
+                (best, nearest) = (new Point(x, y), way.SquaredLength);
+            }
+        }
+
+        return best;
+
+        bool IsFree(Rect place) => !taken.Any(t => t.Deflate(1).Intersects(place));
     }
 
     private static (double Offset, double? Line) Nearest(double[] edges, double[] lines) {
