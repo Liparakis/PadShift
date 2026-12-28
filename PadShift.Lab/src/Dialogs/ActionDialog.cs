@@ -151,7 +151,8 @@ internal sealed class ActionDialog(
         }
 
         if (IsExtra) tools.Children.Add(Tool("remove", Texts.Of("button_screen.remove_this_button"), Remove));
-        if (PadControls.IsDirection(control)) {
+        // An empty page has no button to put it on.
+        if (PadControls.IsDirection(control) && !App.Layout.IsBlank) {
             tools.Children.Add(
                 Tool("whole", Texts.Of("button_screen.move_the_whole_d_pad"), () => App.PickUp(PadControl.DPad))
             );

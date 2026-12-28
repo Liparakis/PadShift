@@ -1,12 +1,14 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 using PadShift.Core.Actions;
 using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Platform.Windows.Actions;
 
-/// <summary>Carries out custom actions. Scripts and programs run on their own, with the same rights as PadShift.</summary>
+/// <summary>Carries out custom actions. Scripts and programs run on their own, with the same rights as
+/// PadShift.</summary>
 /// <param name="scripts">The folder with the script files.</param>
 /// <param name="report">Tells the user what went wrong. Called from any thread.</param>
 /// <remarks>
@@ -15,6 +17,8 @@ namespace PadShift.Platform.Windows.Actions;
 /// </remarks>
 public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<string> report) {
     private const int MostRunning = 8;
+    private const int LongestOutput = 500;
+    private static readonly TimeSpan LongestRead = TimeSpan.FromSeconds(30);
     private int _running;
 
     /// <summary>Returns at once. Input thread only, since keys must not mix with the session's own input.</summary>
@@ -27,6 +31,46 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     /// <summary>Runs a script in a window that stays open, so its output and errors can be read.</summary>
     public void Try(CustomAction action) {
         ThreadPool.QueueUserWorkItem(_ => Start(action, true));
+    }
+
+    /// <summary>Runs a script and returns the start of what it printed, or nothing when it failed. Waits for
+    /// it.</summary>
+    /// <remarks>Reports nothing, since it runs again and again. One that takes too long is ended.</remarks>
+    public string Read(CustomAction action) {
+        if (!action.IsScript || !File.Exists(Path.Combine(scripts, action.Target))) return "";
+        if (Interlocked.Increment(ref _running) > MostRunning) {
+            Interlocked.Decrement(ref _running);
+            return "";
+        }
+
+        try {
+            if (CommandFor(action) is not { } command) return "";
+            // Programs of the console otherwise print in the old character set of the country.
+            var info = new ProcessStartInfo("cmd.exe", $"/d /s /c \"chcp 65001>nul & {command}\"") {
+                WorkingDirectory = scripts, CreateNoWindow = true, RedirectStandardOutput = true,
+                StandardOutputEncoding = Encoding.UTF8
+            };
+            using var process = Process.Start(info)!;
+            using var limit = new Timer(_ => End(process), null, LongestRead, Timeout.InfiniteTimeSpan);
+            var output = new char[LongestOutput];
+            var length = process.StandardOutput.ReadBlock(output);
+            // Nobody reads the rest, so it would wait forever.
+            if (length == LongestOutput) End(process);
+            process.WaitForExit();
+            return new string(output, 0, length).Trim();
+        } catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException) {
+            return "";
+        } finally {
+            Interlocked.Decrement(ref _running);
+        }
+
+        static void End(Process process) {
+            try {
+                process.Kill(true);
+            } catch (Exception e) when (e is Win32Exception or InvalidOperationException or AggregateException) {
+                // It ended by itself.
+            }
+        }
     }
 
     /// <summary>Mutes the microphone, or turns it on again, and says which. Returns at once.</summary>
@@ -61,7 +105,8 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
         );
     }
 
-    /// <summary>Makes the app in front louder or quieter, or mutes it, and says how loud it is. Returns at once.</summary>
+    /// <summary>Makes the app in front louder or quieter, or mutes it, and says how loud it is. Returns at
+    /// once.</summary>
     /// <param name="by">How much louder, or 0 to mute it or turn it on again. The full volume is 1.</param>
     public void ChangeAppVolume(float by) {
         if (desktop.AppInFront is not { } app) return;

@@ -4,6 +4,7 @@ using PadShift.Lab.Arrangement;
 using PadShift.Lab.Sharing;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Studio;
 
 namespace PadShift.Lab.Dialogs;
 
@@ -24,14 +25,28 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
 
     public override Control Build() {
         var list = Scroll(Column(2, [.. Shelf.Layouts.Select(BuildPage)]), 300);
-        var steps = Column(2, MenuStep("new", Icons.Add, Texts.Of("page_menu.new"), Create));
+        var steps = Column(
+            2, MenuStep("new", Icons.Add, Texts.Of("page_menu.new"), Create),
+            MenuStep("empty", Icons.Rename, Texts.Of("page_menu.empty"), CreateEmpty)
+        );
+        if (App.Layout.IsBlank)
+            steps.Children.Add(
+                MenuStep(
+                    "draw",
+                    Icons.Tune,
+                    Texts.Of("design.draw_this_page"),
+                    () => StudioDialog.Open(App, App.Desk.PageDesign)
+                )
+            );
         if (App.Layout.IsOwn) {
             steps.Children.Add(MenuStep("rename", Icons.Rename, Texts.Of("common.rename"), Rename));
             steps.Children.Add(MenuStep("delete", Icons.Delete, Texts.Of("page_menu.delete"), Delete));
         }
 
         steps.Children.Add(MenuStep("share", Icons.Share, Texts.Of("look.share"), Share));
-        steps.Children.Add(MenuStep("add", Icons.Download, Texts.Of("look.add_from_a_file"), () => AddLookDialog.Choose(App)));
+        steps.Children.Add(
+            MenuStep("add", Icons.Download, Texts.Of("look.add_from_a_file"), () => AddLookDialog.Choose(App))
+        );
         return Column(8, list, Divider(), steps);
     }
 
@@ -48,22 +63,46 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
 
     // It starts as a copy, ready to be moved around. Its name can wait.
     private void Create() {
-        if (!Shelf.HasRoom) {
-            App.Toast(Texts.Of("page_menu.there_is_no_room"));
+        if (FreeName() is not { } name) return;
+        var (from, drawn) = (App.Layout, App.Desk.PageDesign);
+        var page = Shelf.Copy(from, name);
+        try {
+            if (from.IsBlank) App.Studio.Shelf.Copy(drawn, DesignShelf.PageId(page), name);
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            Shelf.Remove(page);
+            App.Toast(e.Message);
             return;
         }
 
-        var name = Texts.Of("page_menu.my_page");
-        for (var i = 2; Shelf.Layouts.Any(l => l.Name() == name); i++) name = $"{Texts.Of("page_menu.my_page")} {i}";
-        App.UseLayout(Shelf.Copy(App.Layout, name));
-        App.CloseDialog();
+        App.UseLayout(page);
+        App.CloseDialog(toFront: true);
         App.Arrange();
         App.Toast(Texts.Of("page_menu.made", name));
     }
 
+    // Nothing is on it, so it opens ready to be drawn on.
+    private void CreateEmpty() {
+        if (FreeName() is not { } name) return;
+        App.UseLayout(Shelf.Add(name, Layout.Blank.Id, new Dictionary<string, Place>()));
+        StudioDialog.Open(App, App.Desk.PageDesign);
+    }
+
+    private string? FreeName() {
+        if (!Shelf.HasRoom || !App.Studio.Shelf.HasRoom) {
+            App.Toast(Texts.Of("page_menu.there_is_no_room"));
+            return null;
+        }
+
+        var name = Texts.Of("page_menu.my_page");
+        for (var i = 2; Shelf.Layouts.Any(l => l.Name() == name); i++) name = $"{Texts.Of("page_menu.my_page")} {i}";
+        return name;
+    }
+
     private void Share() {
         try {
-            var look = new LookSharer(Shelf, App.Skins, App.Actions).Collect(App.Skin.Definition, out var staying);
+            var look = new LookSharer(Shelf, App.Skins, App.Actions, App.Studio.Shelf).Collect(
+                App.Skin.Definition, out var staying
+            );
             App.Open(new ShareLookDialog(App, look, staying));
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
             App.Toast(e.Message);
@@ -87,6 +126,13 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
         if (!_mayDelete) {
             _mayDelete = true;
             App.Toast(Texts.Of("page_menu.press_again"));
+            return;
+        }
+
+        try {
+            if (App.Layout.IsBlank) App.Studio.Shelf.Remove(App.Desk.PageDesign);
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            App.Toast(e.Message);
             return;
         }
 

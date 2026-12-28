@@ -74,7 +74,8 @@ internal sealed class LayoutShelf {
 
     public bool HasRoom => _layouts.Count < Layout.All.Count + MostOwn;
 
-    /// <summary>Makes a page like this one, with everything the user changed about it. The next save writes it.</summary>
+    /// <summary>Makes a page like this one, with everything the user changed about it. The next save writes
+    /// it.</summary>
     public Layout Copy(Layout from, string name) {
         return Add(name, OriginOf(from), ChangesOf(from));
     }
@@ -99,9 +100,10 @@ internal sealed class LayoutShelf {
         (_pages[layout.Id], _layouts[at]) = (page, layout with { Name = () => name });
     }
 
-    /// <summary>Forgets one of the user's own pages. The page it was made from takes its place.</summary>
+    /// <summary>Forgets one of the user's own pages. The page it was made from takes its place, or Modern for an empty
+    /// one.</summary>
     public void Remove(Layout layout) {
-        if (_used == layout.Id) _used = _pages[layout.Id].Base!;
+        if (_used == layout.Id) _used = layout.IsBlank ? Layout.Modern.Id : _pages[layout.Id].Base!;
         _layouts.RemoveAll(l => l.Id == layout.Id);
         _pages.Remove(layout.Id);
     }
@@ -119,7 +121,12 @@ internal sealed class LayoutShelf {
     /// <summary>Forgets a button and its place on every page. Written with the next <see cref="Save" />.</summary>
     public void Remove(OwnButton button) {
         _buttons.RemoveAll(b => b.Id == button.Id);
-        foreach (var page in _pages.Values) page.Pieces?.Remove(button.Id);
+        Forget(button.Id);
+    }
+
+    /// <summary>Forgets the place of a block on every page. Written with the next <see cref="Save" />.</summary>
+    public void Forget(string block) {
+        foreach (var page in _pages.Values) page.Pieces?.Remove(block);
     }
 
     /// <summary>The places that the user gave to blocks on a page, by the ID of the block.</summary>
@@ -152,7 +159,7 @@ internal sealed class LayoutShelf {
         if (page.Name is not { } name || !OwnButton.IsName(name))
             throw new JsonException($"The name of {id} is not valid.");
         // One that was made from a page of a newer version is kept, but cannot be shown.
-        if (Layout.All.FirstOrDefault(l => l.Id == page.Base) is { } origin)
+        if (Layout.Origin(page.Base) is { } origin)
             _layouts.Add(origin with { Id = id, Name = () => name });
     }
 

@@ -59,9 +59,30 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller, with every way of pressing the button you are on below it. A **+** means that nothing is there yet, and a click on one changes it. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
 
+**Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, and the controller, up to 200 pieces.
+
+- **By hand:** drag a piece, or drag its corner to resize it. With the controller, Cross picks it up, the D-pad moves it, and holding L1 or R1 resizes it. Triangle deletes it and L3 undoes the last change.
+- **Place, Look:** position, size, angle, color, outline, corners, font, opacity, and what is in front.
+- **Live:** what it does when pressed, which button also presses it, the stick it moves with, and what a bar shows. Text can hold `{time}`, `{date}`, `{battery}`, `{controller}`, `{profile}`, and `{script:<action ID>}` for the first line of what one of your scripts prints. A script runs again 10 seconds after it ended, and only while its text is on the screen.
+- **Selected, Pressed:** what is different then, and how long the change takes.
+
+### Design files
+
+Each page and block is a folder in `designs` with a `design.json` and its pictures. **Open its folder** opens it. PadShift shows a change as soon as you save the file. With a mistake in it, PadShift keeps the last version that worked and names the line. Put a `.ttf` or `.otf` file in the folder to use it as a font. What a file can hold is in `Element`, and `DesignFormat` checks it:
+
+```json
+{ "version": 1, "name": "My page", "isPage": true, "width": 1280, "height": 720, "elements": [
+  { "id": "clock", "kind": "text", "x": 60, "y": 130, "width": 700, "height": 170, "text": "{time}", "size": 140 },
+  { "id": "card", "kind": "box", "x": 60, "y": 420, "width": 260, "height": 150, "round": 34, "color": "#FF5C8A",
+    "action": "padshift:start_menu", "selected": { "scale": 106 }, "pressed": { "scale": 94 } }
+] }
+```
+
+A design holds only data. It names actions, and never contains anything that runs. Settings and the pause shortcut are outside of it, so a page that went wrong cannot lock you out.
+
 **Settings**, **Look** opens the skins: **Void**, **Light**, and your own. **New skin** copies the one in use and opens it to change: dark or light, the accent and background color, what is behind the window (nothing, your wallpaper, or a picture), how much of that shows through, and how round the corners are. The window shows every change at once. However you set it, text stays readable, so even 100 % is not fully clear.
 
-**Front page**, **Share this page** saves the page in use with its skin and its buttons as one `.padshift` file, and **Add from a file** adds one from someone else as a new page and a new skin. Nothing you have is changed, and what your controller does is not in the file. You first see a picture of it, and in full what its buttons do outside PadShift. Those only come along with **Add with them**. A file can hold PadShift's own actions, key combinations, website addresses, and sequences of those. Programs, files, and scripts never travel: they stay on your PC, and their button says that the action is missing until someone sets it up. The checks are in `SharedLookFormat`.
+**Front page**, **Share this page** saves the page in use with its skin, its buttons, and what you made on it as one `.padshift` file, and **Add from a file** adds one from someone else as a new page and a new skin. Nothing you have is changed, and what your controller does is not in the file. You first see a picture of it, and in full what its buttons do outside PadShift. Those only come along with **Add with them**. A file can hold PadShift's own actions, key combinations, website addresses, and sequences of those. Programs, files, scripts, and font files never travel: they stay on your PC, and their button says that the action is missing until someone sets it up. The checks are in `SharedLookFormat`.
 
 The name of the profile at the top right opens the same kind of list for profiles.
 
@@ -155,6 +176,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |
 | `skins/*.json` | Your own skins, one file each, with its picture beside it as a `.jpg` of the same name. Only data. A file that is damaged, or from a newer version, is reported and left as it is. `app.json` says which one is in use |
+| `designs\*\design.json` | Pages and blocks you made, one folder each, with their pictures and fonts |
 | `layout.json` | Which front page you use, and what you changed on each one: where a block is, its size, and whether it is hidden. Also your own front pages, with their names, and your own buttons. Blocks and pages from a newer version are kept |
 | `layout.v1.json` | The file from before there were several front pages, kept as a backup |
 | `actions.json`, `scripts` | Your own actions and their scripts |

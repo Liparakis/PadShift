@@ -7,6 +7,7 @@ using Avalonia.Media.Imaging;
 using PadShift.Lab.Arrangement;
 using PadShift.Lab.Sharing;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Studio;
 using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Dialogs;
@@ -17,7 +18,7 @@ internal static class LookPicture {
 
     public static Control Draw(AppWindow app, SharedLook look, double width) {
         var theme = Theme.Of(look.Skin);
-        var layout = Layout.All.First(l => l.Id == look.Origin);
+        var layout = Layout.Origin(look.Origin)!;
         theme = theme with { Style = layout.Style };
         var sheet = new Canvas { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height };
         TextElement.SetForeground(sheet, theme.Ink);
@@ -34,16 +35,25 @@ internal static class LookPicture {
         }
 
         var places = new DeskLayout(look.Places);
-        var pieces = layout.Build([.. Block.All, .. look.Buttons.Select(OwnButtonWidget.BlockOf)], b => b.Create(app))
+        var blocks = look.Designs.Select(d => d.Design).Where(d => !d.IsPage).ToList();
+        var pieces = layout.Build(
+            [.. Block.All, .. look.Buttons.Select(OwnButtonWidget.BlockOf), .. blocks.Select(DesignWidget.BlockOf)],
+            b => b.Create(app)
+        )
                            .Where(p => !places.Of(p).IsHidden).ToList();
         var hasRow = pieces.Any(p => p.Block.HasFrame);
         foreach (var piece in pieces.OrderBy(p => p.Block.Kind == BlockKind.Widget)) {
             var place = places.Of(piece);
             Control view = piece.Block switch {
+                { IsPaper: true } => look.Designs.FirstOrDefault(d => d.Design.IsPage) is { } drawn
+                    ? new DesignView(app, drawn.Design, false, theme)
+                    : new Panel(),
                 { IsFixed: true } => BuildController(app, theme, hasRow ? Smaller : Larger, piece.Size),
                 { Kind: BlockKind.Home } => BuildController(app, theme, piece.Size.Width * 0.6, piece.Size),
                 { Kind: BlockKind.Menu } => new Panel(),
                 { HasFrame: true } => BuildWidget(piece, theme),
+                { Id: var id } when blocks.Find(d =>
+                    d.Id == id) is { } design => new DesignView(app, design, false, theme),
                 _ => OwnButtonWidget.Draw(app, look.Buttons.First(b => b.Id == piece.Id), "", () => { }, theme)
             };
             Pages.Place(

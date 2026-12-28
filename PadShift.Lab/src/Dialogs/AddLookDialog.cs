@@ -7,12 +7,16 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>
-///     Shows a front page from someone else before it is added, and all that its buttons do outside PadShift. Those only
+///     Shows a front page from someone else before it is added, and all that its buttons do outside PadShift. Those
+///     only
 ///     come along when the user says so.
 /// </summary>
 internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app) {
     public const double PageWidth = 1200, PictureWidth = 600;
     private Control? _picture;
+
+    // Its pictures lie there while it is shown. Nothing of it is kept before the user says so.
+    private DirectoryInfo? _folder;
 
     public override string Title => Texts.Of("preview.add", look.Name);
     public override string FirstFocus => look.Actions.Count > 0 ? "without" : "add";
@@ -34,7 +38,10 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
                 var look = await Task.Run(() => {
                         var content = new MemoryStream();
                         var part = new byte[64 * 1024];
-                        for (int length; content.Length <= SharedLookFormat.LargestFile && (length = stream.Read(part)) > 0;)
+                        for (
+                            int length; content.Length <= SharedLookFormat.LargestFile &&
+                                (length = stream.Read(part)) > 0;
+                        )
                             content.Write(part, 0, length);
                         return SharedLookFormat.Read(content.GetBuffer().AsSpan(0, (int) content.Length));
                     }
@@ -50,20 +57,50 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
         Pages.OpenSettings(App, SettingsList.PageId);
     }
 
+    public override void Closed() {
+        try {
+            _folder?.Delete(true);
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            // Windows clears its folder for temporary files.
+        }
+
+        (_folder, _picture) = (null, null);
+    }
+
+    // The same page with its pictures where they can be read.
+    private SharedLook Unpack() {
+        if (look.Designs.All(d => d.Files.Count == 0)) return look;
+        try {
+            _folder ??= Directory.CreateTempSubdirectory("padshift-");
+            return look with {
+                Designs = [.. look.Designs.Select(
+                    (d, i) => d with { Design = d.Unpack(Path.Combine(_folder.FullName, i.ToString())) }
+                )]
+            };
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            App.Toast(e.Message);
+            return look;
+        }
+    }
+
     public override Control Build() {
         var column = Column(16, Column(3, Heading(Title, 34), Text(LookTexts.Summary(look), 16, Theme.Quiet)));
         if (look.UnknownBlocks > 0) column.Children.Add(Text(Texts.Of("look.parts_need_a_newer_padshift"), 16));
         var buttons = Row(12);
         if (look.Actions.Count > 0) {
             column.Children.Add(Text(Texts.Of("look.its_buttons_do_this_outside"), 17));
-            column.Children.Add(Scroll(Column(2, [.. LookTexts.Outside(look).Select((t, i) => ReadOnlyLine("line:" + i, t))]), 250));
-            buttons.Children.Add(Button("without", ButtonLook.Action, Texts.Of("approve.add_without_them"), () => Add(false)));
+            column.Children.Add(
+                Scroll(Column(2, [.. LookTexts.Outside(look).Select((t, i) => ReadOnlyLine("line:" + i, t))]), 250)
+            );
+            buttons.Children.Add(
+                Button("without", ButtonLook.Action, Texts.Of("approve.add_without_them"), () => Add(false))
+            );
             buttons.Children.Add(Button("with", ButtonLook.Action, Texts.Of("approve.add_with_them"), () => Add(true)));
         } else buttons.Children.Add(Button("add", ButtonLook.Action, Texts.Of("preview.add_2"), () => Add(false)));
 
         buttons.Children.Add(Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), Back));
         column.Children.Add(buttons);
-        return Beside(column, _picture ??= LookPicture.Draw(App, look, PictureWidth));
+        return Beside(column, _picture ??= LookPicture.Draw(App, Unpack(), PictureWidth));
     }
 
     public static Grid Beside(Control text, Control picture) {
@@ -77,7 +114,7 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
 
     private void Add(bool withActions) {
         try {
-            var (page, skin) = new LookSharer(App.Desk.Shelf, App.Skins, App.Actions).Add(look, withActions);
+            var (page, skin) = new LookSharer(App.Desk.Shelf, App.Skins, App.Actions, App.Studio.Shelf).Add(look, withActions);
             App.UseLayout(page);
             App.UseTheme(Theme.Of(skin));
             App.CloseDialog(toFront: true);

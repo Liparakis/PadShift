@@ -4,20 +4,26 @@ using PadShift.Core.Actions;
 using PadShift.Lab.Arrangement;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Studio;
 using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Sharing;
 
-/// <summary>Turns a front page with its skin and buttons into one file, and back.</summary>
+/// <summary>Turns a front page with its skin, buttons, and designs into one file, and back.</summary>
 /// <remarks>
-///     A file from outside is hostile until it was read here. It can hold what PadShift itself does, key combinations, and
-///     addresses of websites. There is no way to write a program or a script in it. Everything in it gets a new ID, so it
+///     A file from outside is hostile until it was read here. It can hold what PadShift itself does, key combinations,
+///     and
+///     addresses of websites. There is no way to write a program or a script in it. Everything in it gets a new ID, so
+///     it
 ///     can never mean something that the user already has, such as one of their scripts.
 /// </remarks>
 internal static class SharedLookFormat {
     public const int LargestFile = 12 * 1024 * 1024;
     private const string Format = "padshift-look";
-    private const int Version = 1;
+    private const int Version = 2;
+
+    // What it was before there were designs. Older versions still read a page without any.
+    private const int Plain = 1;
     private const int MostPlaces = 200;
     private const int MostActions = 200;
     private const int LongestAddress = 500;
@@ -32,8 +38,15 @@ internal static class SharedLookFormat {
     public static byte[] Write(SharedLook look) {
         return JsonSerializer.SerializeToUtf8Bytes(
             new LookFile(
-                Format, Version, look.Name, look.Origin, look.Places.ToDictionary(), SkinFile.Of(look.Skin), look.Picture,
-                [.. look.Buttons], [.. look.Actions.Select(a => new ActionEntry(a.Id, a.Name, a.Kind, a.Target))]
+                Format, look.Designs.Count > 0
+                    ? Version
+                    : Plain, look.Name, look.Origin, look.Places.ToDictionary(), SkinFile.Of(look.Skin), look.Picture,
+                [.. look.Buttons], [.. look.Actions.Select(a => new ActionEntry(a.Id, a.Name, a.Kind, a.Target))],
+                look.Designs.Count > 0
+                    ? [.. look.Designs.Select(
+                        d => new DesignEntry(d.Design.Id, DesignFormat.Write(d.Design), d.Files.ToDictionary())
+                    )]
+                    : null
             ), Options
         );
     }
@@ -48,7 +61,7 @@ internal static class SharedLookFormat {
             if (content.StartsWith("\uFEFF"u8)) content = content[3..];
             var file = JsonSerializer.Deserialize<LookFile>(content, Options);
             if (file?.Format != Format) throw new FormatException(Texts.Of("look.this_is_no_front_page"));
-            if (file.Version != Version || Layout.All.All(l => l.Id != file.Page))
+            if (file.Version is < Plain or > Version || Layout.Origin(file.Page) is null)
                 throw new FormatException(Texts.Of("look.this_needs_a_newer_padshift"));
             return Read(file);
         } catch (JsonException) {
@@ -70,7 +83,8 @@ internal static class SharedLookFormat {
         };
     }
 
-    /// <summary>The address of a website, written so that it cannot look like another one, or null for anything else.</summary>
+    /// <summary>The address of a website, written so that it cannot look like another one, or null for anything
+    /// else.</summary>
     private static string? AddressOf(string text) {
         if (text.Length > LongestAddress || !Uri.TryCreate(text, UriKind.Absolute, out var address) ||
             address.Scheme is not ("https" or "http") || address.UserInfo.Length > 0 || address.IdnHost.Length == 0)
@@ -81,8 +95,10 @@ internal static class SharedLookFormat {
 
     private static SharedLook Read(LookFile file) {
         if (file.Name is not { } name || !OwnButton.IsName(name) || file.Skin is null ||
-            file.Places is not { Count: <= MostPlaces } places || file.Buttons is not { Count: <= OwnButton.Most } buttons ||
-            file.Actions is not { Count: <= MostActions } actions || buttons.Any(b => b?.IsValid() != true) ||
+            file.Places is not { Count: <= MostPlaces } places ||
+                file.Buttons is not { Count: <= OwnButton.Most } buttons ||
+            file.Actions is not { Count: <= MostActions } actions ||
+                file.Designs is { Count: > SharedDesign.Most } || buttons.Any(b => b?.IsValid() != true) ||
             buttons.Any(b => !BuiltInActions.IsActionId(b.Action)) ||
             buttons.DistinctBy(b => b.Id).Count() < buttons.Count) throw new JsonException();
 
@@ -90,18 +106,20 @@ internal static class SharedLookFormat {
         var buttonIds = buttons.ToDictionary(b => b.Id, _ => OwnButton.NewId());
         // One that is not in the file gets an ID that nothing has, and not the one it came with.
         var ready = buttons.Select(b => b with {
-                Id = buttonIds[b.Id],
-                Action = !CustomAction.IsId(b.Action) ? b.Action : known.GetValueOrDefault(b.Action)?.Id ?? CustomAction.NewId()
+                Id = buttonIds[b.Id], Action = NewIdOf(b.Action)
             }
         ).ToList();
-        var used = ready.Select(b => b.Action).ToHashSet();
+        var designs = ReadDesigns(file, NewIdOf);
+        var used = ready.Select(b => b.Action).Concat(designs.Values.SelectMany(d => d.Actions)).ToHashSet();
         foreach (var sequence in known.Values.Where(a => a.Kind == ActionKind.Sequence && used.Contains(a.Id)).ToList())
             used.UnionWith(ActionSequence.Parse(sequence.Target)!.Steps.Select(s => s.Action));
 
         var here = new Dictionary<string, Place>();
         foreach (var (id, place) in places) {
-            if (!IsNear(place.X) || !IsNear(place.Y) || !IsNear(place.Scale) || id.Length > 64) throw new JsonException();
+            if (!IsNear(place.X) ||
+                !IsNear(place.Y) || !IsNear(place.Scale) || id.Length > 64) throw new JsonException();
             if (buttonIds.TryGetValue(id, out var button)) here[button] = place;
+            else if (designs.TryGetValue(id, out var design)) here[design.Design.Id] = place;
             else if (id.StartsWith(Block.Prefix, StringComparison.Ordinal)) here[id] = place;
         }
 
@@ -110,11 +128,28 @@ internal static class SharedLookFormat {
         if (skin.Backdrop == Backdrop.Picture && picture is null) skin = skin with { Backdrop = Backdrop.None };
         return new SharedLook(
             name, file.Page!, here, skin, ready, [.. known.Values.Where(a => used.Contains(a.Id))], picture
-        );
+        ) { Designs = [.. designs.Values] };
+
+        string NewIdOf(string action) {
+            return !CustomAction.IsId(action) ? action : known.GetValueOrDefault(action)?.Id ?? CustomAction.NewId();
+        }
 
         static bool IsNear(double value) {
             return Math.Abs(value) <= Farthest;
         }
+    }
+
+    // By the ID they came with. Only an empty page has a design for the page itself, and never more than one.
+    private static Dictionary<string, SharedDesign> ReadDesigns(LookFile file, Func<string, string> rename) {
+        var read = new Dictionary<string, SharedDesign>();
+        foreach (var entry in file.Designs ?? []) {
+            if (entry is not { Id: { } id, Design: { } text, Files: { } files }) throw new JsonException();
+            if (!read.TryAdd(id, SharedDesign.Read(text, files, rename))) throw new JsonException();
+        }
+
+        if (read.Values.Count(d =>
+            d.Design.IsPage) > (Layout.Origin(file.Page)!.IsBlank ? 1 : 0)) throw new JsonException();
+        return read;
     }
 
     // By the ID they came with, each with a new one.
@@ -157,6 +192,10 @@ internal static class SharedLookFormat {
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         byte[]? Picture,
         List<OwnButton>? Buttons,
-        List<ActionEntry>? Actions
+        List<ActionEntry>? Actions,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        List<DesignEntry>? Designs = null
     );
+
+    private sealed record DesignEntry(string? Id, string? Design, Dictionary<string, byte[]>? Files);
 }

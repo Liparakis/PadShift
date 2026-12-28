@@ -37,6 +37,19 @@ public sealed class PictureShrinkerTests : IDisposable {
         Assert.True(left is { Red: > 230, Blue: < 25 } && right is { Red: < 25, Blue: > 230 }, $"{left} {right}");
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(255, false)]
+    public void OnlyWhatCanBeSeenThroughStaysClear(byte alpha, bool isClear) {
+        using var picture = new SKBitmap(1500, 300);
+        picture.Erase(new SKColor(255, 0, 0, alpha));
+        var (source, target) = (Path.Combine(_root, "source"), Path.Combine(_root, "target"));
+        using (var file = File.Create(source)) picture.Encode(file, SKEncodedImageFormat.Png, 100);
+        Assert.Equal(isClear, PictureShrinker.Shrink(source, target, 1600, true));
+        using var small = SKBitmap.Decode(target);
+        Assert.Equal((isClear ? 1100 : 1500, alpha), (small.Width, small.GetPixel(50, 50).Alpha));
+    }
+
     [Fact]
     public void ALargePictureIsReadInStripsWithoutMixingThemUp() {
         using var tall = new SKBitmap(2400, 4200);

@@ -10,7 +10,8 @@ using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Dialogs;
 
-/// <summary>Makes a button for the front page, or changes one: what it does on the right, how it looks on the left.</summary>
+/// <summary>Makes a button for the front page, or changes one: what it does on the right, how it looks on the
+/// left.</summary>
 /// <param name="button">Null for a new one. It is on the page as soon as it has an action.</param>
 internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, string? start = null)
     : BindingBoard(app, FaceId, button is null) {
@@ -163,12 +164,12 @@ internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, s
             return;
         }
 
-        App.Remove(button!);
+        App.Change(d => d.Remove(button!));
         App.CloseDialog(HomeScreen.IdOf(Core.Input.PadControl.A));
     }
 
     private void Change(OwnButton changed, string focus) {
-        App.Keep(changed);
+        App.Change(d => d.Keep(changed));
         App.Open(new OwnButtonDialog(App, changed, focus));
     }
 }

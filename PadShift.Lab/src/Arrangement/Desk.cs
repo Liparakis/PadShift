@@ -11,7 +11,9 @@ using PadShift.Core.Session;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Studio;
 using PadShift.Lab.Widgets;
+using Design = PadShift.Lab.Studio.Design;
 
 namespace PadShift.Lab.Arrangement;
 
@@ -23,8 +25,6 @@ namespace PadShift.Lab.Arrangement;
 internal sealed class Desk {
     public const string CoverPrefix = "move:";
     private const string HidePrefix = "hide:";
-    private const string ShowPrefix = "show:";
-    private const string DoneId = "done";
     private readonly AppWindow _app;
     private readonly LayoutShelf _shelf;
     private readonly Dictionary<Piece, Control> _grips = [];
@@ -39,6 +39,10 @@ internal sealed class Desk {
     public Desk(AppWindow app, LayoutShelf shelf) {
         (_app, _shelf) = (app, shelf);
         Use(shelf.Current);
+        app.Studio.Shelf.Changed += () => {
+            app.Change(d => d.Use(d.Layout));
+            app.Draw();
+        };
     }
 
     public Layout Layout => _shelf.Current;
@@ -68,7 +72,10 @@ internal sealed class Desk {
             Save(() => _shelf.Save(_shelf.Current, _shelf.ChangesOf(layout)));
         }
 
-        Pieces = layout.Build([.. Block.All, .. Buttons.Select(OwnButtonWidget.BlockOf)], b => b.Create(_app));
+        Pieces = layout.Build(
+            [.. Block.All, .. Buttons.Select(OwnButtonWidget.BlockOf), .. Designs.Select(DesignWidget.BlockOf)],
+            b => b.Create(_app)
+        );
         Home = Pieces.Select(p => p.Screen).OfType<HomeScreen>().First();
         _layout = new DeskLayout(_shelf.ChangesOf(layout));
         Settle();
@@ -78,7 +85,9 @@ internal sealed class Desk {
     public bool HasRow => Shown.Any(IsInRow);
 
     private bool IsInRow(Piece piece) {
-        return piece.Block is { HasFrame: true, Kind: BlockKind.Widget } && Pieces.Any(p => p.Block.IsFixed);
+        return piece.Block is { HasFrame: true, Kind: BlockKind.Widget } && Pieces.Any(
+            p => p.Block is { IsFixed: true, IsPaper: false }
+        );
     }
 
     /// <summary>Makes sure that nothing covers anything else.</summary>
@@ -91,11 +100,13 @@ internal sealed class Desk {
         }
 
         _layout.Reset(home);
+        if (home.Block.IsPaper) return;
         var row = Shown.Where(IsInRow).OrderBy(p => _layout.BoundsOf(p).Center.X).ToList();
         foreach (var (piece, place) in row.Zip(DeskLayout.Row([.. row.Select(p => p.Size)]))) _layout.Put(piece, place);
 
         // What was just moved goes last, so the others stay where they are.
-        var others = Shown.Where(p => p.Block.Kind == BlockKind.Widget && !IsInRow(p)).OrderBy(p => p == moved).ToList();
+        var others = Shown.Where(p =>
+            p.Block.Kind == BlockKind.Widget && !IsInRow(p)).OrderBy(p => p == moved).ToList();
         List<Rect> taken = [
             .. StageWidget.SolidParts(row.Count > 0), .. Shown.Except(others).Where(p => p != home).Select(SolidOf)
         ];
@@ -134,30 +145,48 @@ internal sealed class Desk {
     /// <summary>The buttons the user made, also those that are not on this page.</summary>
     public IReadOnlyList<OwnButton> Buttons => _shelf.Buttons;
 
+    /// <summary>The blocks the user drew, also those that are not on this page.</summary>
+    public IEnumerable<Design> Designs => _app.Studio.Shelf.All.Where(d => !d.IsPage);
+
+    /// <summary>What the user drew on this page, when it is an empty one.</summary>
+    public Design PageDesign => _app.Studio.Shelf.OfPage(Layout);
+
     /// <summary>Adds a button where there is room, or changes the one with its ID.</summary>
     public void Keep(OwnButton button) {
-        var old = Pieces.FirstOrDefault(p => p.Id == button.Id);
+        var old = Pieces.FirstOrDefault(p => p.Id == button.Id)?.Size;
         _shelf.Keep(button);
+        Renew(button.Id, old);
+    }
+
+    /// <summary>Shows a block of the user again after it was changed, or puts a new one where there is room.</summary>
+    /// <param name="old">How large it was, or null when it is new.</param>
+    public void Renew(string id, Size? old) {
         Use(Layout);
-        var piece = Pieces.First(p => p.Id == button.Id);
-        if (old is null) {
+        var piece = Pieces.First(p => p.Id == id);
+        if (old is not { } size) {
             var at = DeskLayout.FreePlace(
                 piece.Size, [.. Shown.Where(p => p.Block.Kind != BlockKind.Home).Select(_layout.BoundsOf)]
             );
             _layout.Put(piece, new Place(at.X, at.Y));
-        } else if (old.Size != piece.Size) {
+        } else if (size != piece.Size) {
             // Another shape grows upwards, since most buttons stand at the bottom.
             var place = _layout.Of(piece);
-            _layout.Put(piece, place with { Y = place.Y + (old.Size.Height - piece.Size.Height) * place.Scale });
+            _layout.Put(piece, place with { Y = place.Y + (size.Height - piece.Size.Height) * place.Scale });
         }
 
-        Settle(piece, _layout.Of(piece));
-
+        if (!_layout.Of(piece).IsHidden) Settle(piece, _layout.Of(piece));
         Save();
     }
 
     public void Remove(OwnButton button) {
         _shelf.Remove(button);
+        Use(Layout);
+        Save();
+    }
+
+    /// <summary>Takes a block that is gone off every page.</summary>
+    public void Forget(string block) {
+        _shelf.Forget(block);
         Use(Layout);
         Save();
     }
@@ -191,7 +220,7 @@ internal sealed class Desk {
         _hides.Clear();
         // The bar takes the place of the tools while arranging.
         foreach (var piece in Shown.Where(p => p.Block.Kind != BlockKind.Menu || !IsArranging)) Add(piece);
-        if (IsArranging) Sheet.Children.Add(BuildBar());
+        if (IsArranging) Sheet.Children.Add(ArrangingBar.Build(_app, this));
     }
 
     /// <summary>The widget in use stands out, and lies above the others.</summary>
@@ -221,7 +250,7 @@ internal sealed class Desk {
         if (held is not null) _held = (held, _layout.Of(held));
         var first = held ?? Shown.FirstOrDefault(p => p.Screen == current && p.Block.CanHide) ??
             Shown.FirstOrDefault(p => p.Block.CanHide);
-        _app.Draw(first is null ? DoneId : CoverPrefix + first.Id);
+        _app.Draw(first is null ? ArrangingBar.DoneId : CoverPrefix + first.Id);
     }
 
     /// <summary>Shows a widget at another place without saving it yet.</summary>
@@ -306,7 +335,9 @@ internal sealed class Desk {
     private void Add(Piece piece) {
         var content = IsArranging ? piece.Screen.BuildCard() : piece.Screen.Build();
         var layers = new Panel {
-            Children = { new Border { Padding = piece.Block.HasFrame ? new Thickness(20, 16) : default, Child = content } }
+            Children = { new Border { Padding = piece.Block.HasFrame
+                ? new Thickness(20, 16)
+                : default, Child = content } }
         };
         if (IsArranging && !piece.Block.IsFixed) layers.Children.AddRange([BuildCover(piece), BuildGrip(piece)]);
         var root = _roots[piece] = new Border {
@@ -353,7 +384,9 @@ internal sealed class Desk {
         };
         var isLow = piece.Size.Height < 60;
         var tools = new StackPanel {
-            Orientation = Orientation.Horizontal, Spacing = 6, IsVisible = false, Margin = new Thickness(isLow ? 8 : 12),
+            Orientation = Orientation.Horizontal, Spacing = 6, IsVisible = false, Margin = new Thickness(isLow
+                ? 8
+                : 12),
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = isLow ? VerticalAlignment.Center : VerticalAlignment.Top
         };
@@ -361,6 +394,8 @@ internal sealed class Desk {
         // The controller finds the same under Settings.
         if (Buttons.FirstOrDefault(b => b.Id == piece.Id) is { } button)
             tools.Children.Add(Tool("change:", Icons.Tune, () => Edit(button), Texts.Of("own_button.change")));
+        if (Designs.FirstOrDefault(d => d.Id == piece.Id) is { } design)
+            tools.Children.Add(Tool("change:", Icons.Tune, () => Draw(design), Texts.Of("design.change")));
         tools.Children.Add(Tool(HidePrefix, Icons.Close, () => Hide(piece), Texts.Of("desk.hide_2")));
         return new Panel { Margin = piece.Block.Inset, Children = { cover, tools } };
 
@@ -375,46 +410,15 @@ internal sealed class Desk {
         }
     }
 
-    private void Edit(OwnButton? button) {
+    /// <summary>Leaves arranging to draw a block, or a new one for null.</summary>
+    public void Draw(Design? design) {
         Finish();
-        _app.Open(new OwnButtonDialog(_app, button));
+        StudioDialog.Open(_app, design);
     }
 
-    /// <summary>Hidden widgets to bring back, and the way out. Takes the place of the tools.</summary>
-    private Panel BuildBar() {
-        var row = new StackPanel
-            { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        row.Children.Add(
-            Press(
-                "new-button", WithPlus(Texts.Of("own_button.new")), () => Edit(null), Texts.Of("own_button.new")
-            )
-        );
-        foreach (var piece in Pieces.Where(p => _layout.Of(p).IsHidden)) {
-            row.Children.Add(
-                Press(
-                    ShowPrefix + piece.Id, WithPlus(piece.Screen.Title), () => Show(piece),
-                    Texts.Of("desk.show", piece.Screen.Title)
-                )
-            );
-        }
-
-        if (_layout.Changed.Count > 0)
-            row.Children.Add(Press("reset-layout", Texts.Of("common.reset"), Reset, Texts.Of("desk.reset_the_layout")));
-        row.Children.Add(Press(DoneId, Texts.Of("common.done"), Finish, Texts.Of("common.done")));
-        return new Panel {
-            Width = DeskLayout.Sheet.Width - DeskLayout.Margin, Margin = new Thickness(0, 14, 0, 0), Children = { row }
-        };
-
-        static StackPanel WithPlus(string name) {
-            return new StackPanel {
-                Orientation = Orientation.Horizontal, Spacing = 7,
-                Children = { new IconView(Icons.Add, 13, 2.6), new TextBlock { Text = name } }
-            };
-        }
-
-        ActionButton Press(string id, object content, Action press, string label) {
-            return new ActionButton(id, ButtonLook.Action, _app.Skin, content, press, label) { FontSize = 16 };
-        }
+    public void Edit(OwnButton? button) {
+        Finish();
+        _app.Open(new OwnButtonDialog(_app, button));
     }
 
     private void ToggleHeld(Piece piece) {
@@ -433,21 +437,24 @@ internal sealed class Desk {
         _layout.Put(piece, _layout.Of(piece) with { IsHidden = true });
         Settle();
         Save();
-        _app.Draw(ShowPrefix + piece.Id);
+        _app.Draw(ArrangingBar.ShowPrefix + piece.Id);
     }
 
-    private void Show(Piece piece) {
+    public IEnumerable<Piece> Hidden => Pieces.Where(p => _layout.Of(p).IsHidden);
+    public bool IsChanged => _layout.Changed.Count > 0;
+
+    public void Show(Piece piece) {
         _layout.Put(piece, _layout.Of(piece) with { IsHidden = false });
         Settle(piece, _layout.Of(piece));
         Save();
         _app.Draw(CoverPrefix + piece.Id);
     }
 
-    private void Reset() {
+    public void Reset() {
         _held = null;
         _layout.ResetAll();
         Save();
-        _app.Draw(DoneId);
+        _app.Draw(ArrangingBar.DoneId);
     }
 
     // Trades places with the one beside it.
@@ -475,7 +482,7 @@ internal sealed class Desk {
         Drop(piece, before);
     }
 
-    private void Finish() {
+    public void Finish() {
         if (_held is { } held) Drop(held.Piece, held.From);
         _held = null;
         IsArranging = false;

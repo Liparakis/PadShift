@@ -17,6 +17,7 @@ using PadShift.Lab.Arrangement;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Studio;
 using PadShift.Lab.Updates;
 
 namespace PadShift.Lab.Shell;
@@ -40,9 +41,7 @@ internal sealed class AppWindow : Window {
 
     private readonly LabFolder _folder;
     private readonly Action _openTools;
-    private readonly Desk _desk;
     private readonly WindowButtons _windowButtons;
-
     private readonly Panel _windowButtonLayer = new() {
         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
         Background = Brushes.Transparent, Margin = new Thickness(8) // Room for the outline.
@@ -66,6 +65,7 @@ internal sealed class AppWindow : Window {
     private readonly HabitKeeper _habits;
     public CalibrationHistory Calibrations { get; }
     public SkinShelf Skins { get; }
+    public StudioHost Studio { get; }
     private volatile Tuple<SessionState, Abilities>? _shownState;
 
     public AppWindow(
@@ -76,6 +76,7 @@ internal sealed class AppWindow : Window {
         PadMonitor monitor,
         UserActions actions,
         Action<CustomAction> tryAction,
+        Func<CustomAction, string> readAction,
         Action openTools
     ) {
         (Session, Library, _folder, Problems, Monitor, Actions, TryAction, _openTools) = (session, library, folder,
@@ -84,6 +85,7 @@ internal sealed class AppWindow : Window {
         Calibrations = new CalibrationHistory(folder.Root);
         Skins = new SkinShelf(folder, problems);
         Skin = Skins.Load();
+        Studio = new StudioHost(folder.Root, problems, actions, readAction);
         // The title still names the window in the taskbar, for switching windows, and for screen readers.
         Title = "PadShift";
         ExtendClientAreaToDecorationsHint = true;
@@ -92,15 +94,15 @@ internal sealed class AppWindow : Window {
         WindowDrawnDecorations.SetTitleBarDecorations(this, TitleBarDecorations.None);
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        _desk = new Desk(this, new LayoutShelf(folder.Root, problems));
-        _current = _desk.Home;
+        Desk = new Desk(this, new LayoutShelf(folder.Root, problems));
+        _current = Desk.Home;
         _focus = _current.FirstFocus;
         _windowButtons = new WindowButtons(this);
         _windowButtonLayer.PointerExited += (_, _) => LeaveWindowButtons();
-        _ = new DeskPointer(this, _desk);
+        _ = new DeskPointer(this, Desk);
         var sheet = new Panel {
             Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height,
-            Children = { _desk.Sheet, _desk.Drag, _stage, _toast }
+            Children = { Desk.Sheet, Desk.Drag, _stage, _toast }
         };
         _body.Children.AddRange(
             [
@@ -183,6 +185,7 @@ internal sealed class AppWindow : Window {
         // Nothing is seen now, so everything drawn can go. Reveal builds it again.
         Content = null;
         ControllerImages.Release();
+        Studio.Pictures.Clear();
         PutAwayInTray?.Invoke();
     }
 
@@ -206,19 +209,15 @@ internal sealed class AppWindow : Window {
 
     /// <summary>Lets the widgets be moved, resized, and hidden without a pointer.</summary>
     /// <param name="block">The ID of the one to pick up right away.</param>
-    public void Arrange(string? block = null) => _desk.StartArranging(_current, block);
+    public void Arrange(string? block = null) => Desk.StartArranging(_current, block);
 
     /// <summary>Where everything is on the front page.</summary>
-    public Desk Desk => _desk;
+    public Desk Desk { get; }
 
-    public void Keep(OwnButton button) {
-        _desk.Keep(button);
-        _current = _desk.Home;
-    }
-
-    public void Remove(OwnButton button) {
-        _desk.Remove(button);
-        _current = _desk.Home;
+    /// <summary>Changes what is on the front page. Its screens are made again.</summary>
+    public void Change(Action<Desk> change) {
+        change(Desk);
+        _current = Desk.Home;
     }
 
     public void Undo() {
@@ -231,14 +230,14 @@ internal sealed class AppWindow : Window {
         Draw();
     }
 
-    public Layout Layout => _desk.Layout;
+    public Layout Layout => Desk.Layout;
 
     /// <summary>The tab of the page that is open.</summary>
     public string Tab => _page?.Tab ?? Dialogs.Pages.Controller;
     public void UseLayout(Layout layout) {
-        _desk.Use(layout);
+        Desk.Use(layout);
         _page = null;
-        (_current, _focusBeforeDialog) = (_desk.Home, _desk.Home.FirstFocus);
+        (_current, _focusBeforeDialog) = (Desk.Home, Desk.Home.FirstFocus);
         UseTheme(Skin);
     }
 
@@ -262,7 +261,7 @@ internal sealed class AppWindow : Window {
     /// <summary>Picks up what a control does, to put it on another one.</summary>
     public void PickUp(PadControl control) {
         CloseDialog();
-        _desk.Home.PickUp(control);
+        Desk.Home.PickUp(control);
     }
 
     public void Toast(string text) => _toast.Show(text);
@@ -275,7 +274,7 @@ internal sealed class AppWindow : Window {
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         // Every menu is a page of its own. Only a drop-down has the front page behind it.
         var isFront = _dialog is null || (_dialog.IsDropDown && _page is null);
-        Skin = Skin with { Style = isFront ? _desk.Layout.Style : Style.Stage };
+        Skin = Skin with { Style = isFront ? Desk.Layout.Style : Style.Stage };
         TextElement.SetForeground(_body, Skin.Ink);
         FontFamily = new FontFamily(Skin.Style.Font);
         Tint.Use(_body, Skin);
@@ -285,14 +284,14 @@ internal sealed class AppWindow : Window {
 
         // Removing the focused control makes Avalonia focus another one that is about to go too.
         _isClearing = true;
-        if (isFront) _desk.Build();
+        if (isFront) Desk.Build();
         _stage.Show(_dialog, this, _light.BoxIn(_stage));
         _windowButtonLayer.Children.Clear();
         _isClearing = false;
         _windowButtonLayer.Children.Add(_windowButtons.Build());
-        _desk.Sheet.IsEnabled = _dialog is null;
+        Desk.Sheet.IsEnabled = _dialog is null;
         // Drawing it again behind a page with every step made the menus lag.
-        _desk.Sheet.IsVisible = isFront;
+        Desk.Sheet.IsVisible = isFront;
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();
@@ -310,28 +309,29 @@ internal sealed class AppWindow : Window {
         return true;
     }
 
-    /// <summary>Selects what was selected before the pointer went to a window button. Nobody should close the window by pressing A elsewhere.</summary>
+    /// <summary>Selects what was selected before the pointer went to a window button. Nobody should close the window
+    /// by pressing A elsewhere.</summary>
     public void LeaveWindowButtons() {
-        if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? _desk.Home).FirstFocus);
+        if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? Desk.Home).FirstFocus);
     }
 
     // The widget in use stands out, and the eyes look at it.
     private void ShowCurrent() {
-        _desk.ShowCurrent(_current);
-        if (_current == _desk.Home || _current == _windowButtons) return;
-        Vector way = _desk.BoundsOf(_current).Center - _desk.BoundsOf(_desk.Home).Center;
-        _desk.Home.LookAway(way / Math.Max(1, way.Length));
+        Desk.ShowCurrent(_current);
+        if (_current == Desk.Home || _current == _windowButtons) return;
+        Vector way = Desk.BoundsOf(_current).Center - Desk.BoundsOf(Desk.Home).Center;
+        Desk.Home.LookAway(way / Math.Max(1, way.Length));
     }
 
     private void Cycle(int direction) {
-        var order = _desk.Order;
+        var order = Desk.Order;
         var index = order.ToList().IndexOf(_current);
         Focus(order[(index + direction + order.Count) % order.Count].FirstFocus);
     }
 
     private void ShowLive() {
         var reading = Library.Shown == Library.Connected ? Monitor.Latest : default;
-        foreach (var piece in _desk.Shown) piece.Screen.Live(reading);
+        foreach (var piece in Desk.Shown) piece.Screen.Live(reading);
         _light.Follow(PrefersStillness);
         _stage.Live(reading);
         // Behind another window the buttons belong to that one.
@@ -341,8 +341,8 @@ internal sealed class AppWindow : Window {
 
     private void Execute(AppCommand command) {
         var screen = _dialog ?? _current;
-        if (_dialog is null && _desk.Handle(command, _focus) ||
-            !_desk.IsArranging && !WindowButtons.Owns(_focus) && screen.Handle(command, _focus)) return;
+        if (_dialog is null && Desk.Handle(command, _focus) ||
+            !Desk.IsArranging && !WindowButtons.Owns(_focus) && screen.Handle(command, _focus)) return;
         switch (command) {
             case AppCommand.Up:
                 Move(0, -1);
@@ -364,7 +364,7 @@ internal sealed class AppWindow : Window {
                 _dialog.Back();
                 break;
             case AppCommand.Back:
-                Focus(_desk.Home.FirstFocus);
+                Focus(Desk.Home.FirstFocus);
                 break;
             case AppCommand.PreviousWidget when _dialog is null:
                 Cycle(-1);
@@ -397,7 +397,7 @@ internal sealed class AppWindow : Window {
     }
 
     private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false) {
-        Visual layer = _dialog is null ? _desk.Sheet : _stage.Front;
+        Visual layer = _dialog is null ? Desk.Sheet : _stage.Front;
         var visuals = layer.GetVisualDescendants();
         if (withWindowButtons) visuals = visuals.Concat(_windowButtonLayer.GetVisualDescendants());
         return visuals.OfType<ActionButton>().Where(b => b.Focusable && b.IsEffectivelyEnabled);
@@ -416,13 +416,13 @@ internal sealed class AppWindow : Window {
 
         // The bar for arranging belongs to no widget.
         if (isWindowButton) _current = _windowButtons;
-        else if (_desk.PieceOf(button) is { } piece) _current = piece.Screen;
-        if (_desk.IsArranging) {
+        else if (Desk.PieceOf(button) is { } piece) _current = piece.Screen;
+        if (Desk.IsArranging) {
             ShowCurrent();
             return;
         }
 
-        if (_current != _desk.Home && _desk.Home.Drop()) {
+        if (_current != Desk.Home && Desk.Home.Drop()) {
             Draw(button.Id);
             return;
         }

@@ -9,7 +9,8 @@ namespace PadShift.Lab.Sharing;
 /// <param name="Places">Where blocks are, by ID. Also those that this version does not know.</param>
 /// <param name="Buttons">Those on the page.</param>
 /// <param name="Actions">
-///     What the buttons do that is not part of PadShift: only keys, websites, and sequences of those. Never a program or a
+///     What the buttons do that is not part of PadShift: only keys, websites, and sequences of those. Never a program
+///     or a
 ///     script, see <see cref="SharedLookFormat" />.
 /// </param>
 /// <param name="Picture">Behind the window, as a JPEG.</param>
@@ -22,6 +23,12 @@ internal sealed record SharedLook(
     IReadOnlyList<CustomAction> Actions,
     byte[]? Picture
 ) {
+    /// <summary>What the user drew on the page, and the page itself when it is an empty one.</summary>
+    public IReadOnlyList<SharedDesign> Designs { get; init; } = [];
+
+    /// <summary>How many things on it can be pressed.</summary>
+    public int ButtonCount => Buttons.Count + Designs.Sum(d => d.Actions.Count());
+
     public CustomAction? Find(string id) {
         return Actions.FirstOrDefault(a => a.Id == id);
     }

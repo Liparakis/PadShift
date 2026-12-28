@@ -8,12 +8,15 @@ namespace PadShift.Lab.Dialogs;
 internal static class LookTexts {
     /// <summary>What each button does outside PadShift, in full, so that nothing is agreed to unseen.</summary>
     public static IEnumerable<string> Outside(SharedLook look) {
-        return look.Buttons.Select(b => (Button: b, Action: look.Find(b.Action))).Where(b => b.Action is not null)
-                   .Select(b => $"{b.Button.Name ?? b.Action!.Name}: {Of(b.Action!, look)}");
+        var pieces = look.Designs.SelectMany(d => d.Design.Elements).Where(e => e.Action is not null)
+                         .Select(e => (Name: (string?) null, Action: look.Find(e.Action!)));
+        return look.Buttons.Select(b =>
+            (b.Name, Action: look.Find(b.Action))).Concat(pieces).Where(b => b.Action is not null)
+                   .Select(b => $"{b.Name ?? b.Action!.Name}: {Of(b.Action!, look)}").Distinct();
     }
 
     public static string Summary(SharedLook look) {
-        return look.Buttons.Count switch {
+        return look.ButtonCount switch {
             0 => Texts.Of("look.page_and_skin", look.Skin.Name),
             1 => Texts.Of("look.page_skin_and_one_button", look.Skin.Name),
             var count => Texts.Of("look.page_skin_and_buttons", look.Skin.Name, count)

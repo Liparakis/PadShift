@@ -3,7 +3,8 @@ using SkiaSharp;
 namespace PadShift.Lab.Storage;
 
 /// <summary>
-///     Makes a small copy of a picture from outside. It is read row by row, so a large one needs little memory, and only
+///     Makes a small copy of a picture from outside. It is read row by row, so a large one needs little memory, and
+///     only
 ///     its colors are kept.
 /// </summary>
 internal static class PictureShrinker {
@@ -12,12 +13,15 @@ internal static class PictureShrinker {
     // What is unpacked at once of formats that cannot be read row by row. 16 MB.
     private const int MostPixelsAtOnce = 4_000_000;
     private const int Quality = 90;
+    private const int WidestClear = 1100;
 
     /// <param name="width">The most it gets. A smaller picture keeps its size.</param>
+    /// <param name="staysClear">Whether what can be seen through stays that way. Otherwise it gets black.</param>
+    /// <returns>Whether it can be seen through somewhere. It is a WebP then, and otherwise a JPEG.</returns>
     /// <exception cref="FormatException">It is no picture, or too large.</exception>
     /// <exception cref="IOException">It could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">It could not be written.</exception>
-    public static void Shrink(string source, string target, int width) {
+    public static bool Shrink(string source, string target, int width, bool staysClear = false) {
         using var codec = SKCodec.Create(source) ?? throw new FormatException(Texts.Of("skin.this_is_not_a_picture"));
         var whole = codec.Info;
         if (whole.Width <= 0 || whole.Height <= 0) throw new FormatException(Texts.Of("skin.this_is_not_a_picture"));
@@ -30,10 +34,29 @@ internal static class PictureShrinker {
         var size = codec.GetScaledDimensions((float) part);
         if (size.Width < small.Width || size.Height < small.Height) size = whole.Size;
         Read(codec, Colors(size.Width, size.Height), small);
-        using var upright = Turn(small, codec.EncodedOrigin);
+        using var upright = Turn(small, codec.EncodedOrigin, staysClear ? SKColors.Transparent : SKColors.Black);
+        // A JPEG is unpacked in less memory, since it can be made smaller on the way.
+        var isClear = staysClear && CanBeSeenThrough(upright);
+        // Packing a WebP takes several times the memory of the picture itself.
+        using var less = isClear && upright.Width > WidestClear
+            ? upright.Resize(
+                Colors(WidestClear, Math.Max(1, upright.Height * WidestClear / upright.Width)),
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)
+            )
+            : null;
+        if (less is not null) upright.Reset();
         using var file = File.Create(target);
-        if (!upright.Encode(file, SKEncodedImageFormat.Jpeg, Quality))
+        if (!(less ?? upright).Encode(file, isClear ? SKEncodedImageFormat.Webp : SKEncodedImageFormat.Jpeg, Quality))
             throw new IOException(Texts.Of("skin.this_is_not_a_picture"));
+        return isClear;
+    }
+
+    private static bool CanBeSeenThrough(SKBitmap picture) {
+        var pixels = picture.GetPixelSpan();
+        for (var i = 3; i < pixels.Length; i += 4)
+            if (pixels[i] < 255)
+                return true;
+        return false;
     }
 
     private static SKImageInfo Colors(int width, int height) {
@@ -74,16 +97,17 @@ internal static class PictureShrinker {
     }
 
     // Phones store a picture as the sensor saw it, and beside it how it was held.
-    private static SKBitmap Turn(SKBitmap picture, SKEncodedOrigin origin) {
+    private static SKBitmap Turn(SKBitmap picture, SKEncodedOrigin origin, SKColor ground) {
         var degrees = origin switch {
-            SKEncodedOrigin.BottomRight => 180, SKEncodedOrigin.RightTop => 90, SKEncodedOrigin.LeftBottom => 270, _ => 0
+            SKEncodedOrigin.BottomRight =>
+                180, SKEncodedOrigin.RightTop => 90, SKEncodedOrigin.LeftBottom => 270, _ => 0
         };
         var isOnItsSide = degrees is 90 or 270;
         var turned = new SKBitmap(
             Colors(isOnItsSide ? picture.Height : picture.Width, isOnItsSide ? picture.Width : picture.Height)
         );
         using var canvas = new SKCanvas(turned);
-        canvas.Clear(SKColors.Black);
+        canvas.Clear(ground);
         canvas.Translate(turned.Width / 2f, turned.Height / 2f);
         canvas.RotateDegrees(degrees);
         canvas.DrawBitmap(picture, -picture.Width / 2f, -picture.Height / 2f);

@@ -42,7 +42,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
         var app = new AppWindow(
             host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try,
-            tools.Show
+            host.Runner.Read, tools.Show
         ) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
 
         app.Voice = host.Voice;

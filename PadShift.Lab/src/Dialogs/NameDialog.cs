@@ -14,6 +14,8 @@ namespace PadShift.Lab.Dialogs;
 /// <param name="problem">Explains why a name cannot be used, or returns null.</param>
 /// <param name="back">Goes back to the step before, if there is one.</param>
 /// <param name="detail">What the name is for.</param>
+/// <param name="longest">How many letters it can have.</param>
+/// <param name="more">Letters to choose from besides the usual ones.</param>
 /// <param name="save">
 ///     Uses the name and returns the ID of the control to focus next, or null when it opened another dialog
 ///     itself.
@@ -25,7 +27,9 @@ internal sealed class NameDialog(
     Func<string, string?> problem,
     Func<string, string?> save,
     Action? back = null,
-    string? detail = null
+    string? detail = null,
+    int longest = ProfileLibrary.LongestName,
+    string more = ""
 ) : Screen(app) {
     private const string Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890-_. ";
     private const int Columns = 10;
@@ -48,7 +52,7 @@ internal sealed class NameDialog(
 
     public override Control Build() {
         var keys = new UniformGrid { Columns = Columns, ColumnSpacing = 7, RowSpacing = 7 };
-        foreach (var letter in Letters) {
+        foreach (var letter in Letters + more) {
             var key = Button(
                 "key:" + letter, ButtonLook.Part, letter == ' ' ? "␣" : letter.ToString(), () => Add(letter),
                 letter == ' ' ? Texts.Of("name.space") : letter.ToString()
@@ -124,7 +128,7 @@ internal sealed class NameDialog(
     }
 
     private void Append(char letter) {
-        if (_name.Length >= ProfileLibrary.LongestName) return;
+        if (_name.Length >= longest) return;
         _name += letter;
         ShowName();
     }
@@ -136,7 +140,7 @@ internal sealed class NameDialog(
 
     private void ShowName() {
         _shown.Text = _name + "│";
-        _note.Text = Problem ?? $"{_name.Length} of {ProfileLibrary.LongestName}";
+        _note.Text = Problem ?? $"{_name.Length} of {longest}";
     }
 
     private void Save() {

@@ -1,0 +1,116 @@
+namespace PadShift.Lab.Studio;
+
+/// <summary>What a piece of a design is. Saved by name, so a name must never change.</summary>
+internal enum ElementKind {
+    Text,
+    Picture,
+    Box,
+    Circle,
+    Icon,
+
+    /// <summary>A box that is filled as far as <see cref="Element.Value" /> says.</summary>
+    Bar,
+
+    /// <summary>The controller in use, doing what the real one does.</summary>
+    Controller
+}
+
+internal enum Side {
+    Left,
+    Middle,
+    Right
+}
+
+/// <summary>How a piece looks while it is selected or pressed. What is null stays as it is otherwise.</summary>
+/// <param name="Color">See <see cref="Paint" />.</param>
+/// <param name="Scale">In percent.</param>
+/// <param name="Turn">In degrees, on top of how it is turned already.</param>
+/// <param name="Right">How far it moves to the right.</param>
+/// <param name="Down">How far it moves down.</param>
+internal sealed record Change(
+    string? Color = null,
+    string? LineColor = null,
+    int? Opacity = null,
+    int? Scale = null,
+    int? Turn = null,
+    int? Right = null,
+    int? Down = null
+) {
+    public static Change None { get; } = new();
+
+    public bool IsValid() {
+        return (Color is null || Paint.IsValid(Color)) && (LineColor is null || Paint.IsValid(LineColor)) &&
+               Opacity is null or >= 0 and <= 100 && Scale is null or >= 10 and <= 400 &&
+               Turn is null or >= -360 and <= 360 && Right is null or >= -2000 and <= 2000 &&
+               Down is null or >= -2000 and <= 2000;
+    }
+}
+
+/// <summary>One piece of a design. Only data: it names an action, and holds nothing that runs.</summary>
+/// <param name="Id">Unique in its design.</param>
+/// <param name="Color">Of the text, the icon, or the area. See <see cref="Paint" />.</param>
+/// <param name="LineColor">Around a box or a circle, and behind what a bar fills.</param>
+/// <param name="Round">The radius of the corners.</param>
+/// <param name="Text">Can hold live values, see <see cref="LiveText" />.</param>
+/// <param name="Font">The name of a font of this computer, or of a file beside the design. Null for the usual
+/// one.</param>
+/// <param name="File">The name of a picture beside the design.</param>
+/// <param name="Icon">The ID of the action whose icon it shows.</param>
+/// <param name="Value">What a bar shows, see <see cref="LiveValue" />.</param>
+/// <param name="Follows">The stick it moves with: <c>LeftStick</c> or <c>RightStick</c>.</param>
+/// <param name="Reach">How far it moves with the stick.</param>
+/// <param name="PressedBy">The button of the controller that also makes it look pressed.</param>
+/// <param name="Action">The ID of what it does. Null for something that is only looked at.</param>
+/// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
+internal sealed record Element(
+    string Id,
+    ElementKind Kind,
+    double X,
+    double Y,
+    double Width,
+    double Height,
+    int Turn = 0,
+    int Opacity = 100,
+    string Color = Paint.Ink,
+    string LineColor = Paint.None,
+    int Line = 0,
+    int Round = 0,
+    string? Text = null,
+    int Size = 24,
+    bool IsBold = false,
+    Side Align = Side.Left,
+    string? Font = null,
+    string? File = null,
+    string? Icon = null,
+    string? Value = null,
+    string? Follows = null,
+    int Reach = 0,
+    string? PressedBy = null,
+    string? Action = null,
+    Change? Selected = null,
+    Change? Pressed = null,
+    int Pace = 120
+) {
+    public const int LongestText = 500;
+    private const int LongestName = 100;
+    private const double Farthest = 4000;
+
+    /// <summary>Whether it can be used as it was read from a file.</summary>
+    public bool IsValid() {
+        return Id is { Length: > 0 and <= 40 } && Id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') &&
+               Enum.IsDefined(Kind) && Enum.IsDefined(Align) &&
+               IsNear(X) && IsNear(Y) && Width is >= 1 and <= Farthest && Height is >= 1 and <= Farthest &&
+               Turn is >= -360 and <= 360 && Opacity is >= 0 and <= 100 && Paint.IsValid(Color) &&
+               Paint.IsValid(LineColor) && Line is >= 0 and <= 100 && Round is >= 0 and <= 2000 &&
+               Text is null or { Length: <= LongestText } && Size is >= 4 and <= 400 && IsName(Font) && IsName(Icon) &&
+               (File is null || Design.IsFileName(File)) && (Value is null || LiveValue.IsKnown(Value)) &&
+               Follows is null or "LeftStick" or "RightStick" && Reach is >= -500 and <= 500 &&
+               (PressedBy is null || LiveValue.IsButton(PressedBy)) && IsName(Action) &&
+               Selected?.IsValid() != false && Pressed?.IsValid() != false && Pace is >= 0 and <= 5000;
+
+        static bool IsNear(double value) => Math.Abs(value) <= Farthest;
+        static bool IsName(string? name) => name is null || (
+            name.Length is > 0 and <= LongestName && !name.Any(char.IsControl)
+        );
+    }
+}

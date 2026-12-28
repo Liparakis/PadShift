@@ -4,12 +4,12 @@ using Avalonia.Controls.Documents;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
-using PadShift.Core.Actions;
 using PadShift.Core.Session;
 using PadShift.Lab.Arrangement;
 using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Studio;
 
 namespace PadShift.Lab.Widgets;
 
@@ -37,7 +37,7 @@ internal sealed class OwnButtonWidget(AppWindow app, OwnButton button) : Screen(
     }
 
     public override Control Build() {
-        return Draw(App, button, button.Id, Run);
+        return Draw(App, button, button.Id, () => WindowActions.Run(App, button.Action));
     }
 
     public override Control BuildCard() {
@@ -98,20 +98,5 @@ internal sealed class OwnButtonWidget(AppWindow app, OwnButton button) : Screen(
         static byte Raise(byte part) {
             return (byte) (part + (255 - part) * 0.4);
         }
-    }
-
-    private void Run() {
-        var own = App.Actions.Find(button.Action);
-        var builtIn = BuiltInActions.Find(button.Action);
-        var state = App.Session.View.State;
-        if (own is null && builtIn is null) App.Toast(Texts.Of("lab_host.this_action_is_not_on"));
-        else if (state == SessionState.Stopped) App.Toast(Texts.Of("own_button.padshift_is_paused"));
-        else if (state == SessionState.NoController &&
-                 (own?.Kind == ActionKind.Sequence || WindowRequests.NeedsController(button.Action)))
-            App.Toast(Texts.Of("own_button.needs_a_controller"));
-        else
-            App.Session.FromWindow.Ask(
-                button.Action, own?.Kind == ActionKind.Keys || (builtIn is not null && WindowRequests.IsForApp(builtIn))
-            );
     }
 }

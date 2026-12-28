@@ -6,6 +6,7 @@ using PadShift.Lab.Arrangement;
 using PadShift.Lab.Sharing;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
+using PadShift.Lab.Studio;
 using SkiaSharp;
 
 namespace PadShift.Lab.Tests.Sharing;
@@ -22,7 +23,8 @@ public sealed class SharedLookTests : IDisposable {
         var root = _root.CreateSubdirectory(name).FullName;
         var folder = new LabFolder(root);
         return new Home(
-            root, new LayoutShelf(root, _problems), new SkinShelf(folder, _problems), new UserActions(folder, _problems)
+            root, new LayoutShelf(root, _problems), new SkinShelf(folder, _problems), new UserActions(folder, _problems),
+            new DesignShelf(root, _problems)
         );
     }
 
@@ -69,6 +71,85 @@ public sealed class SharedLookTests : IDisposable {
         var again = theirs.Sharer.Add(Send(look), true);
         Assert.Equal(("Couch 2", "Night 2", 3), (again.Page.Name(), again.Skin.Name, theirs.Actions.All.Count));
         Assert.Empty(_problems);
+    }
+
+    // An empty page that was drawn on, with a block, a picture, and actions of all kinds.
+    private static SharedLook CollectDrawn(Home home, out IReadOnlyList<string> staying) {
+        var save = home.Actions.Add("Save", ActionKind.Keys, "ctrl+s")!;
+        var run = home.Actions.Add("Run", ActionKind.Cmd, "")!;
+        var block = home.Drawn.New("Block", 200, 100) with {
+            Elements = [new Element("a", ElementKind.Box, 0, 0, 50, 50, Action: save.Id)]
+        };
+        home.Drawn.Keep(block);
+        var page = home.Pages.Add("Mine", Layout.Blank.Id, new Dictionary<string, Place> { [block.Id] = new(30, 40) });
+        home.Pages.Use(page);
+        var paper = home.Drawn.OfPage(page);
+        using var picture = new MemoryStream(Picture());
+        var file = DesignShelf.AddPicture(paper, picture);
+        home.Drawn.Keep(
+            paper with {
+                Elements = [
+                    new Element("p", ElementKind.Picture, 0, 0, 50, 50, File: file, Action: run.Id),
+                    new Element("t", ElementKind.Text, 0, 0, 50, 50, Text: $"{{time}} {{script:{run.Id}}}!", Font: "Mine.ttf")
+                ]
+            }
+        );
+        return home.Sharer.Collect(home.Skins.All[0], out staying);
+    }
+
+    private static byte[] Picture() {
+        using var bitmap = new SKBitmap(8, 4);
+        bitmap.Erase(SKColors.Transparent);
+        bitmap.SetPixel(1, 1, SKColors.Red);
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    [Fact]
+    public void WhatWasDrawnArrivesWithoutItsScripts() {
+        var (mine, theirs) = (Open("mine"), Open("theirs"));
+        var look = CollectDrawn(mine, out var staying);
+        Assert.Equal(["Run"], staying);
+
+        var (page, _) = theirs.Sharer.Add(Send(look), true);
+        theirs.Pages.Use(page);
+        Assert.True(page.IsBlank);
+        var paper = theirs.Drawn.OfPage(page);
+        Assert.NotNull(paper.PathOf(paper.Elements[0].File));
+        Assert.True(theirs.Actions.Find(paper.Elements[0].Action) is null);
+        Assert.Equal(("{time} !", null), (paper.Elements[1].Text, paper.Elements[1].Font));
+        using var picture = SKBitmap.Decode(paper.PathOf(paper.Elements[0].File));
+        Assert.Equal(0, picture.GetPixel(7, 3).Alpha);
+        var block = theirs.Drawn.All.Single(d => !d.IsPage);
+        Assert.Equal(new Place(30, 40), theirs.Pages.ChangesOf(page)[block.Id]);
+        Assert.Equal("ctrl+s", theirs.Actions.Find(block.Elements[0].Action)!.Target);
+        Assert.DoesNotContain(mine.Drawn.All, d => d.Id == block.Id);
+        Assert.Empty(_problems);
+    }
+
+    [Theory]
+    [InlineData("\"action\": \"user:action/", "\"action\": \"cmd /c ")]
+    [InlineData("\"isPage\": false", "\"isPage\": true")]
+    [InlineData("\"width\": 200", "\"width\": 99999")]
+    public void ADrawingThatWasTamperedWithIsRefused(string before, string after) {
+        var node = JsonNode.Parse(SharedLookFormat.Write(CollectDrawn(Open("mine"), out _)))!;
+        foreach (var entry in node["designs"]!.AsArray()) entry!["design"] = ((string) entry["design"]!).Replace(before, after);
+        Assert.Throws<FormatException>(() => SharedLookFormat.Read(Encoding.UTF8.GetBytes(node.ToJsonString())));
+    }
+
+    [Fact]
+    public void APictureThatIsNoneIsRefused() {
+        var look = CollectDrawn(Open("mine"), out _);
+        look = look with {
+            Designs = [.. look.Designs.Select(d => d with { Files = d.Files.ToDictionary(f => f.Key, _ => "MZ program"u8.ToArray()) })]
+        };
+        Assert.Throws<FormatException>(() => Send(look));
+    }
+
+    [Fact]
+    public void APageWithoutDrawingsStillOpensInOlderVersions() {
+        var node = JsonNode.Parse(SharedLookFormat.Write(Collect(Open("mine"), out _, "padshift:copy")))!;
+        Assert.Equal((1, false), ((int) node["version"]!, node.AsObject().ContainsKey("designs")));
     }
 
     [Fact]
@@ -149,7 +230,7 @@ public sealed class SharedLookTests : IDisposable {
 
     [Theory]
     [InlineData("format", "\"something\"")]
-    [InlineData("version", "2")]
+    [InlineData("version", "3")]
     [InlineData("page", "\"padshift:layout/later\"")]
     [InlineData("page", "\"user:layout/a\"")]
     [InlineData("name", "\"\"")]
@@ -235,7 +316,7 @@ public sealed class SharedLookTests : IDisposable {
         )!;
     }
 
-    private sealed record Home(string Root, LayoutShelf Pages, SkinShelf Skins, UserActions Actions) {
-        public LookSharer Sharer => new(Pages, Skins, Actions);
+    private sealed record Home(string Root, LayoutShelf Pages, SkinShelf Skins, UserActions Actions, DesignShelf Drawn) {
+        public LookSharer Sharer => new(Pages, Skins, Actions, Drawn);
     }
 }
