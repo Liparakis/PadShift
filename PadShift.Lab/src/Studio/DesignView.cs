@@ -25,16 +25,20 @@ internal sealed class DesignView : Canvas {
     private readonly List<Piece> _pieces = [];
     private readonly Theme _theme;
     private PadControl? _chosen;
+    private readonly bool _showsAll;
     private long _nextTexts;
     private PadSpots? _spots;
 
     /// <param name="grip">What changes its sliders with the controller. Without one it is only a picture.</param>
     /// <param name="skin">The one it is shown in, when that is not the one in use.</param>
     /// <param name="allowed">The buttons of its controller that can be selected now, or null for all.</param>
+    /// <param name="showsAll">Also the pieces that are only there while something is so, as the editor needs.</param>
     public DesignView(
-        AppWindow app, Design design, ValueGrip? grip, Theme? skin = null, IReadOnlySet<PadControl>? allowed = null
+        AppWindow app, Design design, ValueGrip? grip, Theme? skin = null, IReadOnlySet<PadControl>? allowed = null,
+        bool showsAll = false
     ) {
         (_app, _grip, _theme) = (app, grip, skin ?? app.Skin);
+        _showsAll = showsAll;
         (Width, Height, ClipToBounds) = (design.Width, design.Height, false);
         var pad = design.UsedPad;
         _hasUsedPad = pad is not null;
@@ -51,6 +55,7 @@ internal sealed class DesignView : Canvas {
                     new RotateTransform(element.Turn), RelativePoint.Center
                 );
             _pieces.Add(new Piece(view, element, text?.IsLive == true ? text : null, part));
+            part.IsVisible = IsThere(element);
             SetLeft(part, element.X);
             SetTop(part, element.Y);
             Children.Add(part);
@@ -97,6 +102,10 @@ internal sealed class DesignView : Canvas {
         _spots?.Look(direction);
     }
 
+    private bool IsThere(Element element) {
+        return _showsAll || element.Shown is null || LiveValue.IsSo(element.Shown, _app);
+    }
+
     private void ShowSelected() {
         foreach (var (view, element, _, part) in _pieces)
             view.Select(
@@ -109,7 +118,7 @@ internal sealed class DesignView : Canvas {
     private void ShowTexts(bool all) {
         _nextTexts = Environment.TickCount64 + TextPause;
         foreach (var (view, element, text, part) in _pieces) {
-            if (text is null || !(all || text.HasClock)) continue;
+            if (text is null || !IsThere(element) || !(all || text.HasClock)) continue;
             var isChosen = element.Button == LiveValue.Chosen;
             var button = isChosen ? _chosen : LiveValue.ButtonOf(element.Button);
             var isEmpty = true;

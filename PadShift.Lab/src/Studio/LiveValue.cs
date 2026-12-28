@@ -30,8 +30,17 @@ internal static class LiveValue {
     /// <summary>What can be so or not, for a look that a piece only has meanwhile.</summary>
     public static IReadOnlyList<string> States { get; } = ["Magnet", "Slowdown", "Jumps", "Connected", "Paused"];
 
-    /// <param name="state">One of <see cref="States" />.</param>
+    /// <summary>Before a state, for when it is not so.</summary>
+    public const char Not = '!';
+
+    /// <summary>Whether this is one of <see cref="States" />, or the opposite of one.</summary>
+    public static bool IsState(string state) {
+        return States.Contains(state.StartsWith(Not) ? state[1..] : state);
+    }
+
+    /// <param name="state">See <see cref="IsState" />.</param>
     public static bool IsSo(string? state, AppWindow app) {
+        if (state?.StartsWith(Not) == true) return !IsSo(state[1..], app);
         return state switch {
             "Magnet" => app.Library.Current.Abilities.HasFlag(Abilities.Magnet),
             "Slowdown" => app.Library.Current.Abilities.HasFlag(Abilities.Slowdown),

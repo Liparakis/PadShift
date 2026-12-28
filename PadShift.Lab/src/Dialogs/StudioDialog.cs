@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using PadShift.Core.Input;
@@ -21,18 +22,17 @@ namespace PadShift.Lab.Dialogs;
 /// </summary>
 /// <remarks>The design is read from the shelf every time, since its file can be changed while it is open.</remarks>
 internal sealed class StudioDialog : RowScreen {
-    private const int MostUndo = 100;
     private const double BoardLeft = 40, BoardTop = 92, PanelLeft = 884, PanelWidth = 356;
     private const double Step = 10;
     private static readonly Size BoardRoom = new(816, 462);
     private readonly Design _start;
     private readonly PieceRows _rows;
-    private readonly Stack<Design> _undo = [];
+    private readonly DesignHistory _history = new();
     private DrawingBoard? _board;
-    private string? _chosen;
+    private IReadOnlyList<string> _chosen = [];
     private string _focused = "";
 
-    // A piece that the D-pad moves, as the whole design was before that.
+    // While the D-pad moves pieces, as the whole design was before that.
     private Design? _held;
     private bool _isPicking;
     private bool _mayDelete;
@@ -44,11 +44,16 @@ internal sealed class StudioDialog : RowScreen {
     public override string Title => Design.Name;
     public override bool IsPage => true;
     public override string Tab => Pages.Controller;
-    public override string FirstFocus => _chosen is null ? "add:Text" : DrawingBoard.IdOf(_chosen);
+    public override string FirstFocus => _chosen is [.., var last] ? DrawingBoard.IdOf(last) : "add:Text";
     protected override double ControlWidth => 216;
 
     public Design Design => App.Studio.Shelf.Find(_start.Id) ?? _start;
-    public Element? Piece => Design.Elements.FirstOrDefault(e => e.Id == _chosen);
+
+    /// <summary>The chosen piece, when it is only one.</summary>
+    public Element? Piece => Pieces is [var piece] ? piece : null;
+
+    /// <summary>All chosen pieces, from the back to the front.</summary>
+    public IReadOnlyList<Element> Pieces => [.. Design.Elements.Where(e => _chosen.Contains(e.Id))];
 
     /// <param name="design">Null for a new block, which is on the page at once.</param>
     public static void Open(AppWindow app, Design? design) {
@@ -90,8 +95,8 @@ internal sealed class StudioDialog : RowScreen {
             _held = null;
             Keep(before);
             App.Draw();
-        } else if (_chosen is not null && DrawingBoard.PieceOf(_focused) is null) App.Draw(DrawingBoard.IdOf(_chosen));
-        else if (_chosen is not null) Choose(null);
+        } else if (_chosen.Count > 0 && DrawingBoard.PieceOf(_focused) is null) App.Draw(FirstFocus);
+        else if (_chosen.Count > 0) Choose([]);
         else App.CloseDialog(toFront: true);
     }
 
@@ -112,7 +117,14 @@ internal sealed class StudioDialog : RowScreen {
 
         if (_held is not null) return MoveHeld(command);
         if (command == AppCommand.New) {
-            if (_chosen is not null) DeletePiece();
+            if (_chosen.Count > 0) DeletePieces();
+            return true;
+        }
+
+        if (command == AppCommand.Reset && DrawingBoard.PieceOf(focus) is { } other) {
+            var group = Arranging.GroupOf(Design, other);
+            _chosen = _chosen.Contains(other) ? [.. _chosen.Except(group)] : [.. _chosen, .. group];
+            App.Draw(focus);
             return true;
         }
 
@@ -125,23 +137,26 @@ internal sealed class StudioDialog : RowScreen {
         if (_rows.IsRow(focus)) return base.Handle(command, focus);
         // From a piece straight to what can be set about it, wherever the piece is.
         if (command != AppCommand.Right ||
-            DrawingBoard.PieceOf(focus) is not { } piece || piece != _chosen) return false;
+            DrawingBoard.PieceOf(focus) is not { } piece || !_chosen.Contains(piece)) return false;
         App.Draw(_rows.First);
         return true;
     }
 
     public override Control Build() {
         // Its file can lose a piece while it is chosen.
-        if (Piece is null) _chosen = null;
+        _chosen = [.. _chosen.Where(id => Design.Elements.Any(e => e.Id == id))];
         List<Hint> hints = [
             new(PadControl.A, Texts.Of(_held is null ? "design.choose_or_move" : "design.put_down"))
         ];
-        if (_chosen is not null && _held is null) hints.Add(
-            new Hint(PadControl.Y, Texts.Of("page_menu.delete"), DeletePiece)
+        if (_chosen.Count > 0 && _held is null) hints.AddRange(
+            [
+                new Hint(PadControl.X, Texts.Of("design.select_more")),
+                new Hint(PadControl.Y, Texts.Of("page_menu.delete"), DeletePieces)
+            ]
         );
         hints.Add(new Hint(PadControl.B, Texts.Of("stage.back"), Back));
         var page = Pages.Build(App, Tab, hints);
-        _board = new DrawingBoard(App, Design, _chosen, _held is not null, BoardRoom, Choose, Press, e => Change(e));
+        _board = new DrawingBoard(App, Design, _chosen, _held is not null, BoardRoom, Choose, Press, Put);
         Pages.Place(
             page, new Panel {
                 Width = BoardRoom.Width, Height = BoardRoom.Height,
@@ -154,8 +169,12 @@ internal sealed class StudioDialog : RowScreen {
             }, BoardLeft, BoardTop
         );
         Pages.Place(page, BuildTools(), BoardLeft - 10, BoardTop + BoardRoom.Height + 18);
-        var side = Column(12, Heading(_chosen is null ? Title : PieceRows.NameOf(Piece!), 26));
-        if (_chosen is not null) side.Children.Add(_rows.BuildTabs());
+        var side = Column(12, Heading(
+                Piece is { } one ? PieceRows.NameOf(one)
+                : _chosen.Count > 0 ? Texts.Of("design.several", _chosen.Count) : Title, 26
+            )
+        );
+        if (Piece is not null) side.Children.Add(_rows.BuildTabs());
         side.Children.Add(BuildRows());
         if (_rows.Note is { } note) side.Children.Add(Text(note, 14, Theme.Quiet));
         side.Width = PanelWidth;
@@ -172,8 +191,12 @@ internal sealed class StudioDialog : RowScreen {
         add.Children[0].Margin = new Thickness(10, 0, 8, 0);
         foreach (var kind in Enum.GetValues<ElementKind>())
             add.Children.Add(Tool("add:" + kind, PieceRows.NameOf(kind), () => Add(kind)));
-        var more = Row(2, Tool("undo", Texts.Of("common.undo"), Undo, _undo.Count > 0));
-        if (_chosen is not null) {
+        var more = Row(2, Tool("undo", Texts.Of("common.undo"), Undo, _history.CanUndo),
+            Tool("redo", Texts.Of("design.redo"), Redo, _history.CanRedo)
+        );
+        if (_chosen.Count > 0) more.Children.Add(Tool("copy", Texts.Of("design.copy"), Copy));
+        if (!App.Studio.Clipboard.IsEmpty) more.Children.Add(Tool("paste", Texts.Of("design.paste"), Paste));
+        if (_chosen.Count > 0) {
             more.Children.Add(Tool("double", Texts.Of("design.double"), Double));
             more.Children.Add(Tool("back", Texts.Of("design.to_the_back"), () => Reorder(-1)));
             more.Children.Add(Tool("front", Texts.Of("design.to_the_front"), () => Reorder(1)));
@@ -218,9 +241,28 @@ internal sealed class StudioDialog : RowScreen {
         if (focus is not null) App.Draw(focus);
     }
 
+    /// <summary>Puts changed pieces in the place of those with their IDs.</summary>
+    public void Put(IReadOnlyList<Element> pieces) {
+        Change(Design.With(pieces));
+    }
+
+    public override bool KeyPressed(Key key, KeyModifiers modifiers) {
+        if (_held is not null) return false;
+        Action? use = (key, modifiers) switch {
+            (Key.C, KeyModifiers.Control) => Copy, (Key.V, KeyModifiers.Control) => Paste,
+            (Key.D, KeyModifiers.Control) => Double, (Key.Y, KeyModifiers.Control) => Redo,
+            (Key.Z, KeyModifiers.Control | KeyModifiers.Shift) => Redo,
+            (Key.G, KeyModifiers.Control) when _chosen.Count > 1 => _rows.Group,
+            (Key.A, KeyModifiers.Control) => () => Choose([.. Design.Elements.Select(e => e.Id)]),
+            (Key.Delete, KeyModifiers.None) when _chosen.Count > 0 => DeletePieces, _ => null
+        };
+        use?.Invoke();
+        return use is not null;
+    }
+
     /// <summary>Changes the chosen piece.</summary>
     public void Set(Func<Element, Element> change) {
-        if (Piece is { } piece) Change(change(piece));
+        if (Piece is { } piece) Put([change(piece)]);
     }
 
     public void Rename(string name) {
@@ -278,28 +320,16 @@ internal sealed class StudioDialog : RowScreen {
         var shape = Design.PathOf(file) is { } path && App.Studio.Pictures.Of(path, 64) is { } small
             ? small.PixelSize.Height / (double) small.PixelSize.Width
             : piece.Height / piece.Width;
-        Change(piece with { File = file, Height = Math.Clamp(Math.Round(piece.Width * shape), 1, 4000) });
+        Put([piece with { File = file, Height = Math.Clamp(Math.Round(piece.Width * shape), 1, 4000) }]);
     }
 
     // ---- Changing ----
 
-    private void Change(Element element) {
-        Change(Design.With(element));
-    }
-
     private void Change(Design design) {
         var before = Design;
         if (!Keep(design)) return;
-        Remember(before);
+        _history.Remember(before);
         App.Draw();
-    }
-
-    private void Remember(Design before) {
-        _undo.Push(before);
-        if (_undo.Count <= MostUndo) return;
-        var kept = _undo.Take(MostUndo / 2).Reverse().ToList();
-        _undo.Clear();
-        kept.ForEach(_undo.Push);
     }
 
     private bool Keep(Design design) {
@@ -319,46 +349,47 @@ internal sealed class StudioDialog : RowScreen {
             return;
         }
 
-        if (!_undo.TryPop(out var before)) return;
+        if (_history.Undo(Design) is not { } before) return;
         Keep(before);
         App.Draw();
     }
 
-    private void Choose(string? id) {
-        (_chosen, _held) = (id, null);
-        App.Draw(id is null ? "add:Text" : DrawingBoard.IdOf(id));
+    private void Redo() {
+        if (_history.Redo(Design) is not { } next) return;
+        Keep(next);
+        App.Draw();
     }
 
-    // The first press chooses a piece, and the next takes hold of it.
+    private void Choose(IReadOnlyList<string> ids) {
+        (_chosen, _held) = (ids, null);
+        App.Draw(FirstFocus);
+    }
+
+    // The first press chooses a piece with its group, and the next takes hold of all that is chosen.
     private void Press(string id) {
         if (_held is { } before) {
             _held = null;
-            if (before != Design) Remember(before);
-        } else if (_chosen == id) _held = Design;
-        else _chosen = id;
+            if (before != Design) _history.Remember(before);
+        } else if (_chosen.Contains(id)) _held = Design;
+        else _chosen = Arranging.GroupOf(Design, id);
         App.Draw(DrawingBoard.IdOf(id));
     }
 
     private bool MoveHeld(AppCommand command) {
-        if (Piece is not { } piece || command is AppCommand.Accept or AppCommand.Back) return false;
+        if (Pieces is not { Count: > 0 } pieces || command is AppCommand.Accept or AppCommand.Back) return false;
+        var middle = Arranging.BoxOf(pieces).Center;
         var moved = command switch {
-            AppCommand.Up => piece with { Y = piece.Y - Step }, AppCommand.Down => piece with { Y = piece.Y + Step },
-            AppCommand.Left => piece with { X = piece.X - Step }, AppCommand.Right => piece with { X = piece.X + Step },
-            AppCommand.NextWidget => Grown(piece, 1.05), AppCommand.PreviousWidget => Grown(piece, 1 / 1.05), _ => piece
+            AppCommand.Up => Arranging.Move(pieces, 0, -Step), AppCommand.Down => Arranging.Move(pieces, 0, Step),
+            AppCommand.Left => Arranging.Move(pieces, -Step, 0), AppCommand.Right => Arranging.Move(pieces, Step, 0),
+            AppCommand.NextWidget => Grown(1.05), AppCommand.PreviousWidget => Grown(1 / 1.05), _ => pieces
         };
-        if (moved != piece && Keep(Design.With(moved))) App.Draw();
+        if (moved != pieces && Keep(Design.With(moved))) App.Draw();
         return true;
 
-        static Element Grown(Element piece, double by) {
-            var (width, height) = (
-                Math.Max(4, Math.Round(piece.Width * by)), Math.Max(1, Math.Round(piece.Height * by))
-            );
-            return piece with {
-                X = Math.Round(piece.X - (width - piece.Width) / 2), Y = Math.Round(
-                    piece.Y - (height - piece.Height) / 2
-                ),
-                Width = width, Height = height
-            };
+        // The letters of a single text keep their size, so its box can be made to fit them.
+        IReadOnlyList<Element> Grown(double by) {
+            var grown = Arranging.Scale(pieces, middle, by);
+            return pieces.Count > 1 ? grown : [grown[0] with { Size = pieces[0].Size, Round = pieces[0].Round }];
         }
     }
 
@@ -369,36 +400,52 @@ internal sealed class StudioDialog : RowScreen {
         }
 
         var piece = NewElements.Of(kind, Design);
-        _chosen = piece.Id;
+        _chosen = [piece.Id];
         _rows.Start();
         Change(Design with { Elements = [.. Design.Elements, piece] });
         App.Draw(DrawingBoard.IdOf(piece.Id));
         if (kind == ElementKind.Picture) PickPicture();
     }
 
-    private void Double() {
-        if (Piece is not { } piece || Design.Elements.Count >= Design.MostElements) return;
-        var copy = piece with { Id = Design.FreeId(piece.Kind), X = piece.X + 2 * Step, Y = piece.Y + 2 * Step };
-        _chosen = copy.Id;
-        Change(Design with { Elements = [.. Design.Elements, copy] });
-        App.Draw(DrawingBoard.IdOf(copy.Id));
+    private void Copy() {
+        if (_chosen.Count == 0) return;
+        App.Studio.Clipboard.Copy(Design, Pieces);
+        App.Draw();
     }
 
-    private void DeletePiece() {
+    private void Paste() {
+        try {
+            AddAll(App.Studio.Clipboard.PasteInto(Design));
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            App.Toast(e.Message);
+        }
+    }
+
+    private void Double() {
+        AddAll([.. Arranging.Copies(Design, Pieces, 2 * Step).Select(p => p with { IsUsed = false })]);
+    }
+
+    private void AddAll(IReadOnlyList<Element> pieces) {
+        if (pieces.Count == 0) return;
+        if (Design.Elements.Count + pieces.Count > Design.MostElements) {
+            App.Toast(Texts.Of("design.there_is_room_for", Design.MostElements));
+            return;
+        }
+
+        _chosen = [.. pieces.Select(p => p.Id)];
+        Change(Design with { Elements = [.. Design.Elements, .. pieces] });
+        App.Draw(FirstFocus);
+    }
+
+    private void DeletePieces() {
         var gone = _chosen;
-        _chosen = null;
-        Change(Design with { Elements = [.. Design.Elements.Where(e => e.Id != gone)] });
+        _chosen = [];
+        Change(Design with { Elements = [.. Design.Elements.Where(e => !gone.Contains(e.Id))] });
         App.Draw(FirstFocus);
     }
 
     private void Reorder(int way) {
-        if (Piece is not { } piece) return;
-        var order = Design.Elements.ToList();
-        var to = order.IndexOf(piece) + way;
-        if (to < 0 || to >= order.Count) return;
-        order.Remove(piece);
-        order.Insert(to, piece);
-        Change(Design with { Elements = order });
+        Change(Arranging.Reorder(Design, _chosen, way));
     }
 
     private void OpenFolder() {

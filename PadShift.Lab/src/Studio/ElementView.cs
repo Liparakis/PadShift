@@ -60,7 +60,7 @@ internal sealed class ElementView : Panel {
             ElementKind.Picture => BuildPicture(design, app.Studio, scale),
             ElementKind.Slider => Slider = BuildSlider(settings),
             ElementKind.Curve => _curve = new ResponsePlot(settings) { Width = element.Width, Height = element.Height },
-            _ => _shape = new Shape(element)
+            _ => _shape = new Shape(element, ShadowOf(element, theme))
         };
         _font = app.Studio.Fonts.Of(element.Font, design);
         if (content is not null) Children.Add(content);
@@ -169,7 +169,12 @@ internal sealed class ElementView : Panel {
             ? new MovingPicture(path)
             : new Image { Source = studio.Pictures.Of(path, (int) Math.Ceiling(_element.Width * scale)) };
         picture.Stretch = Stretch.UniformToFill;
-        return new Border { CornerRadius = new CornerRadius(_element.Round), ClipToBounds = true, Child = picture };
+        var shown = new Border {
+            CornerRadius = new CornerRadius(_element.Round), ClipToBounds = true, Child = picture
+        };
+        return _element.Shadow is null
+            ? shown
+            : new Border { CornerRadius = shown.CornerRadius, BoxShadow = ShadowOf(_element, _theme), Child = shown };
     }
 
     private void Show() {
@@ -185,12 +190,18 @@ internal sealed class ElementView : Panel {
             Matrix.CreateScale(scale, scale) * Matrix.CreateRotation(turn) * Matrix.CreateTranslation(x, y)
         );
         var color = Mix(_on.Color ?? _element.Color, selected.Color, pressed.Color);
-        TextElement.SetForeground(this, color);
+        IBrush brush = new ImmutableSolidColorBrush(color);
+        if (_element.Blend is { } blend) brush = Blended(
+            color, Mix(_on.Color ?? blend, selected.Color, pressed.Color), _element.BlendTurn
+        );
+        TextElement.SetForeground(this, brush);
         var line = Mix(_on.LineColor ?? _element.LineColor, selected.LineColor, pressed.LineColor);
         // Without a color of its own, a symbol has that of the text.
-        foreach (var symbol in _symbols) TextElement.SetForeground(symbol, line.Color.A == 0 ? color : line);
+        foreach (var symbol in _symbols) TextElement.SetForeground(
+            symbol, line.A == 0 ? brush : new ImmutableSolidColorBrush(line)
+        );
         if (_shape is null) return;
-        (_shape.Color, _shape.LineColor) = (color, line);
+        (_shape.Color, _shape.LineColor) = (brush, new ImmutableSolidColorBrush(line));
         _shape.InvalidateVisual();
     }
 
@@ -199,11 +210,35 @@ internal sealed class ElementView : Panel {
         return double.Lerp(value, pressed ?? value, _pressed.Value);
     }
 
-    private ImmutableSolidColorBrush Mix(string usual, string? selected, string? pressed) {
+    private static BoxShadows ShadowOf(Element element, Theme theme) {
+        return element.Shadow is not { } color
+            ? default
+            : new BoxShadows(
+                new BoxShadow {
+                    Color = Paint.Of(color, theme), Blur = element.ShadowSize, OffsetY = element.ShadowDown
+                }
+            );
+    }
+
+    private static ImmutableLinearGradientBrush Blended(Color from, Color to, int turn) {
+        // One that cannot be seen has no color of its own, or it would pass through gray.
+        if (from.A == 0) from = Color.FromArgb(0, to.R, to.G, to.B);
+        if (to.A == 0) to = Color.FromArgb(0, from.R, from.G, from.B);
+        var way = new Vector(Math.Cos(turn * Math.PI / 180), Math.Sin(turn * Math.PI / 180)) / 2;
+        // To the edge also at an angle, where the way to a corner is longer.
+        way /= Math.Max(Math.Abs(way.X), Math.Abs(way.Y)) * 2;
+        return new ImmutableLinearGradientBrush(
+            [new ImmutableGradientStop(0, from), new ImmutableGradientStop(1, to)],
+            startPoint: new RelativePoint(0.5 - way.X, 0.5 - way.Y, RelativeUnit.Relative),
+            endPoint: new RelativePoint(0.5 + way.X, 0.5 + way.Y, RelativeUnit.Relative)
+        );
+    }
+
+    private Color Mix(string usual, string? selected, string? pressed) {
         var color = Paint.Of(usual, _theme);
         if (selected is not null) color = Blend(color, Paint.Of(selected, _theme), _selected.Value);
         if (pressed is not null) color = Blend(color, Paint.Of(pressed, _theme), _pressed.Value);
-        return new ImmutableSolidColorBrush(color);
+        return color;
     }
 
     private static Color Blend(Color from, Color to, double part) {
@@ -217,7 +252,7 @@ internal sealed class ElementView : Panel {
     }
 
     /// <summary>A box, a circle, or a bar.</summary>
-    private sealed class Shape(Element element) : Control {
+    private sealed class Shape(Element element, BoxShadows shadow) : Control {
         public IBrush? Color { get; set; }
         public IBrush? LineColor { get; set; }
 
@@ -235,17 +270,20 @@ internal sealed class ElementView : Panel {
             var pen = element.Line > 0 && element.Kind != ElementKind.Bar ? new Pen(LineColor, element.Line) : null;
             var box = whole.Deflate(pen is null ? 0 : element.Line / 2.0);
             if (element.Kind == ElementKind.Circle) {
+                if (shadow.Count > 0) context.DrawRectangle(
+                    Brushes.Transparent, null, new RoundedRect(whole, whole.Width / 2, whole.Height / 2), shadow
+                );
                 context.DrawEllipse(Color, pen, box.Center, box.Width / 2, box.Height / 2);
                 return;
             }
 
             var round = Math.Min(element.Round, Math.Min(box.Width, box.Height) / 2);
             if (element.Kind != ElementKind.Bar) {
-                context.DrawRectangle(Color, pen, new RoundedRect(box, round));
+                context.DrawRectangle(Color, pen, new RoundedRect(box, round), shadow);
                 return;
             }
 
-            context.DrawRectangle(LineColor, null, new RoundedRect(whole, round));
+            context.DrawRectangle(LineColor, null, new RoundedRect(whole, round), shadow);
             // Along its longer side, a tall one from the bottom.
             var part = whole.Width >= whole.Height
                 ? whole.WithWidth(whole.Width * Fill)

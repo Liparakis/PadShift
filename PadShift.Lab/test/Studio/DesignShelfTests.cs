@@ -30,7 +30,8 @@ public sealed class DesignShelfTests : IDisposable {
                 Text(), new Element(
                     "box-1", ElementKind.Box, 5, 6, 70, 80, 30, 50, Paint.Accent, "#80FF0000", 3, 12,
                     Follows: "LeftStick", Reach: -20, Button: "A", Action: "padshift:click",
-                    Selected: new Change("#00FF00", Scale: 110), Pressed: new Change(Opacity: 0, Down: 4), Pace: 0
+                    Selected: new Change("#00FF00", Scale: 110), Pressed: new Change(Opacity: 0, Down: 4), Pace: 0, Shown: "!Paused", Group: "g",
+                    Blend: "none", BlendTurn: 45, Shadow: "accent", ShadowSize: 0, ShadowDown: 5
                 )
             ]
         };
@@ -57,6 +58,10 @@ public sealed class DesignShelfTests : IDisposable {
     [InlineData("\"file\": \"nul.png\"")]
     [InlineData("\"value\": \"Password\"")]
     [InlineData("\"button\": \"3\"")]
+    [InlineData("\"shown\": \"!!Magnet\"")]
+    [InlineData("\"shown\": \"!\"")]
+    [InlineData("\"blend\": \"redd\"")]
+    [InlineData("\"shadowSize\": 5000")]
     [InlineData("\"opens\": \"Calculator\"")]
     [InlineData("\"setting\": \"pointer.nothing\"")]
     [InlineData("\"while\": \"Raining\"")]

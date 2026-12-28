@@ -64,8 +64,8 @@ internal sealed record Design(
         }
     }
 
-    /// <summary>The same with another piece in the place of the one with its ID.</summary>
-    public Design With(Element element) {
-        return this with { Elements = [.. Elements.Select(e => e.Id == element.Id ? element : e)] };
+    /// <summary>The same with other pieces in the place of those with their IDs.</summary>
+    public Design With(IReadOnlyList<Element> pieces) {
+        return this with { Elements = [.. Elements.Select(e => pieces.FirstOrDefault(p => p.Id == e.Id) ?? e)] };
     }
 }

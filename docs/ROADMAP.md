@@ -16,6 +16,8 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built. Trigger resistance, the touchpad and tilt aiming are tried, the rest is not |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner, and so was updating to beta 5 across the new package name. Missing: hours of real use, signing |
 
+Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). Step 1 of 6 is built, not tried.
+
 ## By area
 
 | Area | Has | Missing |

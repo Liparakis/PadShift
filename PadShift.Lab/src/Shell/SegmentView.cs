@@ -13,6 +13,7 @@ internal sealed class SegmentView : Decorator {
     private readonly StackPanel _cells = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(Edge) };
     private readonly Glide _place;
     private double _roundness = 1;
+    private bool _isOff;
 
     static SegmentView() {
         AffectsRender<SegmentView>(Tint.AccentProperty, TextElement.ForegroundProperty);
@@ -20,7 +21,7 @@ internal sealed class SegmentView : Decorator {
 
     /// <param name="use">Called with the index of a choice that is clicked.</param>
     public SegmentView(IReadOnlyList<string> names, int used, Action<int> use) {
-        _place = new Glide(this, used, InvalidateVisual);
+        _place = new Glide(this, Math.Max(0, used), InvalidateVisual);
         for (var i = 0; i < names.Count; i++) {
             var at = i;
             var cell = new Border {
@@ -37,8 +38,11 @@ internal sealed class SegmentView : Decorator {
         Child = _cells;
     }
 
+    /// <param name="used">-1 when none of them is in use.</param>
     public void Show(int used, Theme theme, bool isStill) {
-        _place.To(used, isStill);
+        _isOff = used < 0;
+        if (!_isOff) _place.To(used, isStill);
+        InvalidateVisual();
         _roundness = theme.Definition.Roundness / 100.0;
         for (var i = 0; i < _cells.Children.Count; i++)
             ((TextBlock) ((Border) _cells.Children[i]).Child!).Foreground = i == used ? theme.OnAccent : theme.Ink;
@@ -47,10 +51,13 @@ internal sealed class SegmentView : Decorator {
     public override void Render(DrawingContext context) {
         using (context.PushOpacity(0.12)) {
             context.DrawRectangle(
-                TextElement.GetForeground(this), null, new RoundedRect(new Rect(Bounds.Size), Bounds.Height / 2 * _roundness)
+                TextElement.GetForeground(this), null, new RoundedRect(
+                    new Rect(Bounds.Size), Bounds.Height / 2 * _roundness
+                )
             );
         }
 
+        if (_isOff) return;
         var (from, to) = (BoxOf((int) Math.Floor(_place.Value)), BoxOf((int) Math.Ceiling(_place.Value)));
         var part = _place.Value - Math.Floor(_place.Value);
         var box = new Rect(

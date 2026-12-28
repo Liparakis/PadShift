@@ -71,12 +71,8 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
 
     // How it looks while something is so, such as the magnet being on.
     public List<RowScreen.Line> BuildOn(Element piece) {
-        var row = rows.Cycle(
-            "while", Texts.Of("design.while"), [null, .. LiveValue.States], piece.While, state => state switch {
-                "Magnet" => Texts.Of("design.the_magnet_is_on"), "Slowdown" => Texts.Of("design.slowing_is_on"),
-                "Jumps" => Texts.Of("design.jumping_is_on"), "Connected" => Texts.Of("design.it_is_connected"),
-                "Paused" => Texts.Of("design.padshift_is_paused"), _ => Texts.Of("design.never")
-            }, v => studio.Set(p => p with { While = v })
+        var row = StateRow(
+            "while", Texts.Of("design.while"), Texts.Of("design.never"), piece.While, v => studio.Set(p => p with { While = v })
         );
         return piece.While is null
             ? [row]
@@ -85,6 +81,22 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
                     l.Id != "pace"
                 )
             ];
+    }
+
+    /// <summary>A row for something that has to be so.</summary>
+    /// <param name="without">What none is called.</param>
+    public RowScreen.Line StateRow(string id, string name, string without, string? state, Action<string?> use) {
+        return rows.Cycle(
+            id, name, [null, .. LiveValue.States, .. LiveValue.States.Select(s => LiveValue.Not + s)], state,
+            s => s switch {
+                "Magnet" => Texts.Of("design.the_magnet_is_on"), "Slowdown" => Texts.Of("design.slowing_is_on"),
+                "Jumps" => Texts.Of("design.jumping_is_on"), "Connected" => Texts.Of("design.it_is_connected"),
+                "Paused" => Texts.Of("design.padshift_is_paused"), "!Magnet" => Texts.Of("design.the_magnet_is_off"),
+                "!Slowdown" => Texts.Of("design.slowing_is_off"), "!Jumps" => Texts.Of("design.jumping_is_off"),
+                "!Connected" => Texts.Of("design.it_is_not_connected"),
+                "!Paused" => Texts.Of("design.padshift_is_not_paused"), _ => without
+            }, use
+        );
     }
 
     private void ChooseSetting() {

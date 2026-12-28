@@ -63,9 +63,12 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, the controller, sliders for the settings, and the curve of the pointer, up to 200 pieces.
 
-- **By hand:** drag a piece, or drag its corner to resize it. With the controller, Cross picks it up, the D-pad moves it, and holding L1 or R1 resizes it. Triangle deletes it and L3 undoes the last change.
+- **By hand:** drag a piece, or drag its corner to resize it. With the controller, Cross picks it up, the D-pad moves it, and holding L1 or R1 resizes it. Triangle deletes it and L3 undoes the last change. Lines show when a piece lines up with another.
+- **Several at once:** Square adds a piece to those that are selected. With the mouse, drag a box around them, or hold Shift and click. Shift also starts a box on top of a piece that covers the page. They can be lined up, given the same gaps, and grouped, so that they are selected together from then on. A second click on a group selects one piece in it.
+- **Copy, Paste:** also from one page or block to another. The keyboard has Ctrl with C, V, D, A, G, Z, and Y, and Delete.
 - **Place, Look:** position, size, angle, color, outline, corners, font, opacity, and what is in front.
 - **Live:** what it does or opens when pressed, which button of the controller it belongs to, the stick it moves with, and what a bar or a slider is for. A piece looks pressed or selected together with its button. **The selected button** stands for whichever is selected on the page. Text can hold `{time}`, `{date}`, `{battery}`, `{controller}`, `{profile}`, `{status}`, `{extras}`, about its button `{symbol}`, `{button}`, `{does}`, `{click}`, `{hold}`, `{double}`, `{combo}`, and `{script:<action ID>}` for the first line of what one of your scripts prints. A script runs again 10 seconds after it ended, and only while its text is on the screen.
+- **Effects:** a second color that the first fades to, and its direction. A shadow or glow around a box, circle, bar, or picture. **Visible** makes a piece only appear while something is so, such as the controller being connected. The editor shows it faintly meanwhile.
 - **On:** how it looks while something is so, such as the magnet being on.
 - **Selected, Pressed:** what is different then, and how long the change takes.
 

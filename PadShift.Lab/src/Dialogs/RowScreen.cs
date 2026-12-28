@@ -42,7 +42,7 @@ internal abstract class RowScreen(AppWindow app) : Screen(app) {
             id, name, view, way => {
                 var next = way == 0 ? 0 : used + way;
                 if (next >= 0 && next < choices.Length && next != used) use(next);
-            }, () => use((used + 1) % choices.Length), $"{name}: {choices[used]}"
+            }, () => use((used + 1) % choices.Length), used < 0 ? name : $"{name}: {choices[used]}"
         ) { Use = use };
     }
 

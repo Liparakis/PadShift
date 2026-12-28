@@ -12,23 +12,25 @@ namespace PadShift.Lab.Dialogs;
 /// chosen.</summary>
 internal sealed class PieceRows {
     private const string Letters = "{}:.,!?%/#+()'";
-    private const int Place = 0, Look = 1, Live = 2, On = 3, Selected = 4, Pressed = 5;
+    private const int Place = 0, Look = 1, Effects = 2, Live = 3, On = 4, Selected = 5, Pressed = 6;
 
     // The usual one, and the colors by name. See Paint.
     private static readonly string[] Weights = [Texts.Of("design.normal"), Texts.Of("design.bold")];
     private static readonly string[] Icons = [.. BuiltInActions.All.Select(a => a.Id).DistinctBy(ActionIcons.PathOf)];
     private readonly LiveRows _live;
+    private readonly SeveralRows _several;
     private readonly StudioDialog _studio;
     private int _tab;
 
     public PieceRows(StudioDialog studio) {
-        (_studio, _live) = (studio, new LiveRows(studio, this));
+        (_studio, _live, _several) = (studio, new LiveRows(studio, this), new SeveralRows(studio));
     }
 
     /// <summary>The first row of the tab that is open.</summary>
     public string First => Build()[0].Id;
 
-    public string? Note => _studio.Piece is not { } piece ? Texts.Of("design.add_or_choose_a_piece")
+    public string? Note => _studio.Piece is not { } piece
+            ? _studio.Pieces.Count > 0 ? null : Texts.Of("design.add_or_choose_a_piece")
         : _tab == Live && piece.Kind == ElementKind.Text ? Texts.Of("design.live_values_stand_in_the_text")
         : _tab == Selected && piece is { CanBePressed: false, Button: null } ? Texts.Of("design.needs_an_action")
         : null;
@@ -56,6 +58,11 @@ internal sealed class PieceRows {
         _tab = Math.Clamp(_tab + way, Place, Pressed);
     }
 
+    /// <summary>See <see cref="SeveralRows.Group" />.</summary>
+    public void Group() {
+        _several.Group();
+    }
+
     public bool IsRow(string id) {
         return Build().Any(r => r.Id == id);
     }
@@ -63,9 +70,8 @@ internal sealed class PieceRows {
     public StackPanel BuildTabs() {
         var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
         string[] names = [
-            Texts.Of("design.place"), Texts.Of("design.look"), Texts.Of("design.live"), Texts.Of("design.on"),
-            Texts.Of("design.selected"),
-            Texts.Of("design.pressed")
+            Texts.Of("design.place"), Texts.Of("design.look"), Texts.Of("design.effects"), Texts.Of("design.live"),
+            Texts.Of("design.on"), Texts.Of("design.selected"), Texts.Of("design.pressed")
         ];
         for (var i = 0; i < names.Length; i++) {
             var at = i;
@@ -75,7 +81,7 @@ internal sealed class PieceRows {
                 new ActionButton("tab:" + i, ButtonLook.Quiet, _studio.Window.Skin, name, () => Open(at), names[i]) {
                     LightsUp = true,
                     RestOpacity = isOpen ? 1 : 0.55,
-                    Padding = new Avalonia.Thickness(8, 6),
+                    Padding = new Avalonia.Thickness(7, 6),
                     FontWeight = isOpen ? FontWeight.SemiBold : FontWeight.Normal
                 }
             );
@@ -90,9 +96,12 @@ internal sealed class PieceRows {
     }
 
     public List<RowScreen.Line> Build() {
+        if (_studio.Pieces.Count > 1) return _several.Build(_studio.Pieces);
         if (_studio.Piece is not { } piece) return BuildDesign();
         return _tab switch {
-            Place => BuildPlace(piece), Look => [.. BuildLook(piece)], Live => [.. _live.Build(piece)],
+            Place =>
+                BuildPlace(piece), Look =>
+                    [.. BuildLook(piece)], Effects => [.. BuildEffects(piece)], Live => [.. _live.Build(piece)],
             On => _live.BuildOn(piece),
             Selected => BuildChange(piece.Selected ?? Change.None, c => _studio.Set(p => p with { Selected = c })),
             _ => BuildChange(piece.Pressed ?? Change.None, c => _studio.Set(p => p with { Pressed = c }))
@@ -227,10 +236,54 @@ internal sealed class PieceRows {
         );
     }
 
+    private IEnumerable<RowScreen.Line> BuildEffects(Element piece) {
+        var off = Texts.Of("design.off");
+        var hasColor = piece.Kind is not (ElementKind.Picture or ElementKind.Controller or ElementKind.Curve
+            or ElementKind.Slider);
+        if (hasColor) {
+            foreach (
+                var row in BuildColor(
+                    "blend", Texts.Of("design.second_color"), piece.Blend, c =>
+                        _studio.Set(p => p with { Blend = c }), off
+                )
+            )
+                yield return row;
+            if (piece.Blend is not null)
+                yield return Slide(
+                    "blend-turn", Texts.Of("design.direction"), 0, 345, 15, 90, piece.BlendTurn,
+                    (p, v) => p with { BlendTurn = v }, "°"
+                );
+        }
+
+        if (piece.Kind is ElementKind.Box or ElementKind.Circle or ElementKind.Bar or ElementKind.Picture) {
+            foreach (
+                var row in BuildColor(
+                    "shadow", Texts.Of("design.shadow"), piece.Shadow, c => _studio.Set(p => p with { Shadow = c }), off
+                )
+            )
+                yield return row;
+            if (piece.Shadow is not null) {
+                yield return Slide(
+                    "shadow-size", Texts.Of("design.softness"), 0, 100, 2, 24, piece.ShadowSize,
+                    (p, v) => p with { ShadowSize = v }
+                );
+                yield return Slide(
+                    "shadow-down", Texts.Of("design.down"), -50, 50, 1, 0, piece.ShadowDown,
+                    (p, v) => p with { ShadowDown = v }
+                );
+            }
+        }
+
+        yield return _live.StateRow(
+            "shown", Texts.Of("design.shown"), Texts.Of("design.always"), piece.Shown, v => _studio.Set(p => p with { Shown = v })
+        );
+    }
+
     public List<RowScreen.Line> BuildChange(Change change, Action<Change> use) {
         return [
             .. BuildColor(
-                "change-color", Texts.Of("settings.color"), change.Color, c => use(change with { Color = c }), true
+                "change-color", Texts.Of("settings.color"), change.Color, c => use(change with { Color = c }),
+                Texts.Of("design.usual")
             ),
             Part(
                 "change-scale",
@@ -300,17 +353,17 @@ internal sealed class PieceRows {
         }
     }
 
-    /// <param name="value">Null for the usual one of the piece.</param>
+    /// <param name="without">What null is called, when the color can be left out.</param>
     private IEnumerable<RowScreen.Line> BuildColor(
-        string id, string name, string? value, Action<string?> use, bool canBeUsual = false
+        string id, string name, string? value, Action<string?> use, string? without = null
     ) {
-        string?[] names = canBeUsual ? [null, .. Paint.Names] : [.. Paint.Names];
+        string?[] names = without is not null ? [null, .. Paint.Names] : [.. Paint.Names];
         var row = Cycle(
             id,
             name,
             names,
             value,
-            c => c is null ? Texts.Of("design.usual") : c[0] == '#' ? c : Texts.Of("paint." + c.Replace('-', '_')),
+            c => c is null ? without! : c[0] == '#' ? c : Texts.Of("paint." + c.Replace('-', '_')),
             use
         );
         yield return row with {
@@ -320,6 +373,8 @@ internal sealed class PieceRows {
                 use, id
             )
         };
+        // Off, so there is nothing to color.
+        if (value is null && id is ("blend" or "shadow")) yield break;
         yield return _studio.HueRow(
             id + "-hue", Texts.Of("design.own_color"), Paint.HueOf(value ?? Paint.Ink), hue =>
                 use(Paint.OfHue(hue)), AccentColor.Neutral

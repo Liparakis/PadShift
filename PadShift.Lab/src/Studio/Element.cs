@@ -76,6 +76,13 @@ internal sealed record Change(
 /// <param name="While">What has to be so for the look in <paramref name="On" />, see <see cref="LiveValue.IsSo"
 /// />.</param>
 /// <param name="Action">The ID of what it does. Null for something that is only looked at.</param>
+/// <param name="Shown">What has to be so for it to be there at all, see <see cref="LiveValue.IsSo" />.</param>
+/// <param name="Group">The same for all pieces that are selected together in the editor.</param>
+/// <param name="Blend">A second color that the first one turns into, or null for one color.</param>
+/// <param name="BlendTurn">Where to, in degrees: 0 is to the right, and 90 is down.</param>
+/// <param name="Shadow">The color of the shadow or glow around a box, a circle, a bar, or a picture.</param>
+/// <param name="ShadowSize">How far the shadow fades out.</param>
+/// <param name="ShadowDown">How far below the piece the shadow lies.</param>
 /// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
 internal sealed record Element(
     string Id,
@@ -109,7 +116,14 @@ internal sealed record Element(
     Change? On = null,
     Change? Selected = null,
     Change? Pressed = null,
-    int Pace = 120
+    int Pace = 120,
+    string? Shown = null,
+    string? Group = null,
+    string? Blend = null,
+    int BlendTurn = 90,
+    string? Shadow = null,
+    int ShadowSize = 24,
+    int ShadowDown = 0
 ) {
     public const int LongestText = 500;
 
@@ -132,7 +146,11 @@ internal sealed record Element(
                (Button is null or LiveValue.Chosen || LiveValue.ButtonOf(Button) is not null) && IsName(Action) &&
                (Opens is null || WindowPages.Names.Contains(Opens)) &&
                (Setting is null || Core.Settings.ParameterCatalog.Find(Setting) is not null) &&
-               (While is null || LiveValue.States.Contains(While)) && On?.IsValid() != false &&
+               (While is null || LiveValue.IsState(While)) && (Shown is null || LiveValue.IsState(Shown)) &&
+                   IsName(Group) &&
+               (Blend is null || Paint.IsValid(Blend)) && BlendTurn is >= -360 and <= 360 &&
+               (Shadow is null || Paint.IsValid(Shadow)) && ShadowSize is >= 0 and <= 100 &&
+               ShadowDown is >= -200 and <= 200 && On?.IsValid() != false &&
                Selected?.IsValid() != false && Pressed?.IsValid() != false && Pace is >= 0 and <= 5000;
 
         static bool IsNear(double value) => Math.Abs(value) <= Farthest;

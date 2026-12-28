@@ -10,6 +10,7 @@ internal sealed class StudioHost(
 ) {
     public DesignShelf Shelf { get; } = new(root, problems);
     public DesignPictures Pictures { get; } = new();
+    public PieceClipboard Clipboard { get; } = new();
     public DesignFonts Fonts { get; } = new();
     public ScriptOutput Scripts { get; } = new(actions.Find, read);
 }
