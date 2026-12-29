@@ -32,15 +32,12 @@ internal sealed class SettingsList(AppWindow app) {
 
     public IReadOnlyList<Setting> All => [
         new(
-            "glass", Texts.Of("settings.glass"), _offOn, Skin.IsGlass ? 1 : 0,
-            i => app.UseTheme(
-                Theme.Of(
-                    Skin.Definition with {
-                        Backdrop = i == 0 ? Backdrop.None :
-                        Skin.Definition.Picture is null ? Backdrop.Wallpaper : Backdrop.Picture
-                    }
-                )
-            )
+            LookId, Texts.Of("settings.look"), [.. app.Skins.BuiltIn.Select(s => s.Name)],
+            app.Skins.BuiltIn.TakeWhile(s =>
+                s.Id != Skin.Definition.Id).Count() is var at && at < app.Skins.BuiltIn.Count
+                ? at
+                : Setting.Another,
+            i => app.UseTheme(Theme.Of(app.Skins.BuiltIn[i] with { Accent = Skin.Definition.Accent }))
         ),
         new(
             VibrationId, Texts.Of("settings.vibration"), [.. Vibration.Levels.Select(l => l.Name)],
@@ -66,7 +63,6 @@ internal sealed class SettingsList(AppWindow app) {
     public string AboutOf(string id) {
         return id switch {
             VibrationId => Texts.Of("settings.press_to_choose_what_it"),
-            "glass" => Texts.Of("settings.your_wallpaper_shines_through"),
             "games" => Rests
                 ? Texts.Of("settings.the_game_gets_the_controller")
                 : Texts.Of("settings.padshift_keeps_clicking_inside_the"),
@@ -82,7 +78,8 @@ internal sealed class SettingsList(AppWindow app) {
         };
     }
 
-    /// <summary>How the controller shows what a setting does: whether it is awake, and the buttons that light up.</summary>
+    /// <summary>How the controller shows what a setting does: whether it is awake, and the buttons that light
+    /// up.</summary>
     public (bool IsAwake, PadControl[] Lit) PreviewOf(string id) {
         var controls = Settings.Controls;
         return (!(IsPaused || (id == "games" && Rests)),
@@ -121,5 +118,9 @@ internal sealed class SettingsList(AppWindow app) {
     }
 }
 
+/// <param name="Used">The choice in use, or <see cref="Another" />.</param>
 /// <param name="Use">Puts the choice with this index in use.</param>
-internal sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use);
+internal sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use) {
+    /// <summary>What is in use is none of the choices.</summary>
+    public const int Another = -1;
+}

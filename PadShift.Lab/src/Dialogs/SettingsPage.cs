@@ -18,7 +18,8 @@ namespace PadShift.Lab.Dialogs;
 ///     pointer have a slider below, and the controller beside them shows what was chosen.
 /// </summary>
 /// <remarks>
-///     A slider is taken hold of before it moves, since left and right go between the columns. A pointer that passes over
+///     A slider is taken hold of before it moves, since left and right go between the columns. A pointer that passes
+///     over
 ///     a setting does not choose it, or it could never reach what is below.
 /// </remarks>
 /// <param name="start">The setting that is focused first.</param>
@@ -126,12 +127,10 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         };
         return [
             Link(
-                SettingsList.PageId, Texts.Of("settings.front_page"), App.Layout.Name(), () => App.Open(new PageMenu(App))
+                SettingsList.PageId, Texts.Of("settings.front_page"), App.Layout.Name(), () =>
+                    App.Open(new PageMenu(App))
             ),
-            Link(
-                SettingsList.LookId, Texts.Of("settings.look"), Theme.Definition.Name, () => App.Open(new SkinMenu(App))
-            ),
-            accent, Choice("glass"), Choice("animations"),
+            Choice(SettingsList.LookId), accent, Choice("animations"),
             Link(
                 SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), $"{App.Desk.Buttons.Count}",
                 () => App.Open(new OwnButtonsDialog(App))
@@ -149,7 +148,8 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         return [
             Choice(SettingsList.VibrationId),
             new Entry(
-                SettingsList.VibrateForId, Texts.Of("vibration.vibrate_for"), "", null, () => App.Open(new VibrationDialog(App))
+                SettingsList.VibrateForId, Texts.Of("vibration.vibrate_for"), "", null, () =>
+                    App.Open(new VibrationDialog(App))
             ) { About = Texts.Of("vibration.warnings_and_pausing_padshift_always") },
             Choice("learn"), .. AbilityTexts.All.Select(BuildAbility)
         ];
@@ -206,7 +206,8 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private Entry Choice(string id) {
         var setting = _list.All.Single(s => s.Id == id);
         return new Entry(
-            id, setting.Name, setting.Choices[setting.Used], null,
+            id, setting.Name,
+            setting.Used == Setting.Another ? Texts.Of("settings.from_the_page") : setting.Choices[setting.Used], null,
             () => setting.Use((setting.Used + 1) % setting.Choices.Length)
         ) { About = _list.AboutOf(id) };
     }
@@ -265,8 +266,8 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         Control value = entry.Id == SettingsList.AccentId
             ? new Ellipse { Width = 13, Height = 13, Fill = Theme.Accent, VerticalAlignment = VerticalAlignment.Center }
             : Text(entry.Value, 15, Theme.Quiet);
-        // These open a list.
-        if (entry.Id is SettingsList.PageId or SettingsList.LookId) value = Row(7, value, new IconView(Icons.Open, 11, 2.4));
+        // It opens a list.
+        if (entry.Id == SettingsList.PageId) value = Row(7, value, new IconView(Icons.Open, 11, 2.4));
         TextElement.SetForeground(value, Theme.Ink);
         Grid.SetColumn(value, 1);
         return new ActionButton(

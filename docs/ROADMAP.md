@@ -37,6 +37,8 @@ Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). S
 
 Voice is built, see [VOICE.md](VOICE.md): typing by voice and voice commands, in English. Still to do: try it with a real button and microphone, and download it from a published version.
 
+**Custom voice commands**, after the steps in THEMES.md: people say a phrase of their own and it runs any action, from PadShift itself or one they made, such as a key combination, an app, a website, a sequence, or a C#, CMD, or Bash script. What is heard only picks a command that is there. It is never run as text.
+
 ## Not now
 
 Linux and macOS adapters, publishing on Steam, Workshop.

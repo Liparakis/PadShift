@@ -95,7 +95,7 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
         Layout? page = null;
         try {
             foreach (var shared in look.Designs.Where(d => !d.Design.IsPage)) Keep(shared, shared.Design.Id);
-            page = pages.Add(Free(look.Name, pages.Layouts.Select(l => l.Name())), look.Origin, look.Places);
+            page = pages.Add(Free(look.Name, pages.Layouts.Select(l => l.Name())), look.Origin, look.Places, skin.Id);
             foreach (var shared in look.Designs.Where(d => d.Design.IsPage)) Keep(shared, DesignShelf.PageId(page));
         } catch {
             if (page is not null) pages.Remove(page);

@@ -4,8 +4,9 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Storage;
 
 /// <summary>
-///     The skins to choose from: the two that come with PadShift, and the user's own. Each of those is a file in the skins
-///     folder, with its picture beside it.
+///     The three skins that come with PadShift, and those that came with a page from someone else. Each of those is a
+///     file
+///     in the skins folder, with its picture beside it.
 /// </summary>
 /// <remarks>
 ///     UI thread only. A file that cannot be used is reported and stays as it is. The picture is a copy that was drawn
@@ -14,7 +15,6 @@ namespace PadShift.Lab.Storage;
 internal sealed class SkinShelf {
     private const int Most = 60;
     private const int LargestFile = 16 * 1024;
-    private const int LargestPicture = 40 * 1024 * 1024;
 
     // Enough for a window that fills most displays, and about 6 MB of memory.
     private const int PictureWidth = 1600;
@@ -39,7 +39,16 @@ internal sealed class SkinShelf {
         }
     }
 
-    public IReadOnlyList<SkinDefinition> All => [BuiltIn(true), BuiltIn(false), .. _own];
+    public IReadOnlyList<SkinDefinition> All => [.. BuiltIn, .. _own];
+
+    /// <summary>Glass, Void, and Light, with the color of the user.</summary>
+    public IReadOnlyList<SkinDefinition> BuiltIn => [
+        SkinDefinition.BuiltIn(true, _usual.Accent, true), SkinDefinition.BuiltIn(true, _usual.Accent, false),
+        SkinDefinition.BuiltIn(false, _usual.Accent, false)
+    ];
+
+    // The one that was in use before one that came with a page.
+    private SkinDefinition Usual => SkinDefinition.BuiltIn(_usual.IsDark, _usual.Accent, _usual.IsGlass);
     public bool HasRoom => _own.Count < Most;
 
     /// <summary>The skin that was in use last.</summary>
@@ -47,7 +56,14 @@ internal sealed class SkinShelf {
         var id = _folder.LoadSkin(_problems);
         if (id is not null && _own.All(s => s.Id != id))
             _problems.Add("The skin in use is missing, so the usual one is used.");
-        return Theme.Of(_own.FirstOrDefault(s => s.Id == id) ?? BuiltIn(_usual.IsDark));
+        return Theme.Of(_own.FirstOrDefault(s => s.Id == id) ?? Usual);
+    }
+
+    /// <summary>What a page looks like: as it came, or as the user has it everywhere.</summary>
+    /// <param name="id">The skin that came with the page, if one did.</param>
+    /// <param name="now">The skin in use.</param>
+    public SkinDefinition For(string? id, SkinDefinition now) {
+        return _own.FirstOrDefault(s => s.Id == id) ?? (now.IsOwn ? Usual : now);
     }
 
     /// <summary>Remembers which skin is in use and how it looks now, or says why that did not work.</summary>
@@ -71,18 +87,6 @@ internal sealed class SkinShelf {
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
             _problems.Add(Texts.Of("app_window.the_theme_was_not_saved", e.Message));
         }
-    }
-
-    /// <summary>A new skin that looks like this one. It is written once it is in use.</summary>
-    /// <exception cref="IOException">Its picture could not be copied.</exception>
-    /// <exception cref="UnauthorizedAccessException">Its picture could not be copied.</exception>
-    public SkinDefinition Copy(SkinDefinition original, string name) {
-        var skin = original with {
-            Id = SkinDefinition.OwnPrefix + Guid.NewGuid().ToString("N")[..12], Name = name, Picture = null
-        };
-        if (original.Picture is not { } picture) return skin;
-        File.Copy(picture, PictureOf(skin.Id));
-        return skin with { Picture = PictureOf(skin.Id) };
     }
 
     /// <summary>Adds a skin from someone else, and writes it.</summary>
@@ -122,7 +126,7 @@ internal sealed class SkinShelf {
         }
     }
 
-    /// <summary>Deletes one of the user's own.</summary>
+    /// <summary>Deletes one that came with a page.</summary>
     /// <exception cref="IOException">It could not be deleted.</exception>
     /// <exception cref="UnauthorizedAccessException">It could not be deleted.</exception>
     public void Remove(SkinDefinition skin) {
@@ -131,37 +135,6 @@ internal sealed class SkinShelf {
         File.Delete(PictureOf(skin.Id));
     }
 
-    /// <summary>Gives one of the user's own a picture. Can run on any thread.</summary>
-    /// <exception cref="FormatException">It is no picture, or too large.</exception>
-    /// <exception cref="IOException">It could not be read or written.</exception>
-    /// <exception cref="UnauthorizedAccessException">It could not be written.</exception>
-    public SkinDefinition AddPicture(SkinDefinition skin, Stream source) {
-        Directory.CreateDirectory(_root);
-        var path = PictureOf(skin.Id);
-        var (whole, small) = (path + ".whole.tmp", path + ".tmp");
-        try {
-            CopyLimited(source, whole);
-            PictureShrinker.Shrink(whole, small, PictureWidth);
-            File.Move(small, path, true);
-        } finally {
-            File.Delete(whole);
-            File.Delete(small);
-        }
-
-        return skin with { Picture = path, Backdrop = Backdrop.Picture };
-    }
-
-    private static void CopyLimited(Stream source, string path) {
-        using var file = File.Create(path);
-        var part = new byte[64 * 1024];
-        for (int length; (length = source.Read(part)) > 0;) {
-            if (file.Length + length > LargestPicture)
-                throw new FormatException(Texts.Of("skin.the_picture_is_too_large"));
-            file.Write(part, 0, length);
-        }
-    }
-
-    private SkinDefinition BuiltIn(bool isDark) => SkinDefinition.BuiltIn(isDark, _usual.Accent, _usual.IsGlass);
     private string FileOf(string id) => Path.Combine(_root, id[SkinDefinition.OwnPrefix.Length..] + ".json");
     private string PictureOf(string id) => Path.Combine(_root, id[SkinDefinition.OwnPrefix.Length..] + ".jpg");
 

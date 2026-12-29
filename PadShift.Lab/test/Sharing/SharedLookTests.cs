@@ -39,7 +39,7 @@ public sealed class SharedLookTests : IDisposable {
 
         var page = home.Pages.Add("Couch", Layout.Modern.Id, places);
         home.Pages.Use(page);
-        var skin = home.Skins.Copy(home.Skins.All[0], "Night") with { Tint = 240, Roundness = 20 };
+        var skin = home.Skins.All[0] with { Id = "user:skin/night", Name = "Night", Tint = 240, Roundness = 20 };
         return home.Sharer.Collect(skin, out staying);
     }
 
@@ -66,6 +66,9 @@ public sealed class SharedLookTests : IDisposable {
         Assert.Equal("ctrl+s", theirs.Actions.Find(steps[0].Action)!.Target);
         Assert.Equal(("padshift:copy", 500), (steps[1].Action, steps[2].WaitMs));
         Assert.Equal(site.Target, theirs.Actions.Find(steps[2].Action)!.Target);
+
+        Assert.Equal(skin.Id, theirs.Pages.SkinOf(page));
+        Assert.Equal(skin.Id, theirs.Pages.SkinOf(theirs.Pages.Copy(page, "Copy")));
 
         // Again, it only adds what is not there yet.
         var again = theirs.Sharer.Add(Send(look), true);
@@ -401,7 +404,7 @@ public sealed class SharedLookTests : IDisposable {
         Assert.ThrowsAny<IOException>(() => theirs.Sharer.Add(Send(look), true));
         Assert.Empty(theirs.Actions.All);
         Assert.Empty(theirs.Pages.Buttons);
-        Assert.Equal((2, 2), (theirs.Pages.Layouts.Count, theirs.Skins.All.Count));
+        Assert.Equal((2, 3), (theirs.Pages.Layouts.Count, theirs.Skins.All.Count));
     }
 
     private static SharedLook Read(JsonNode file) {

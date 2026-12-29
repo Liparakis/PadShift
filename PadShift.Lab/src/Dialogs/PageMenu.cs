@@ -53,7 +53,13 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
     }
 
     private ActionButton BuildPage(Layout layout) {
-        return Choice(Prefix + layout.Id, layout.Name(), layout.Id == App.Layout.Id, () => Use(layout), layout.Name());
+        return Choice(Prefix + layout.Id, layout.Name(), layout.Id == App.Layout.Id, () => Pick(layout), layout.Name());
+    }
+
+    // It comes with its own look, if it has one.
+    private void Pick(Layout layout) {
+        App.UseTheme(Theme.Of(App.Skins.For(Shelf.SkinOf(layout), Theme.Definition)));
+        Use(layout);
     }
 
     private void Use(Layout layout) {
@@ -93,7 +99,7 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
     private void TakeApart() {
         if (FreeName() is not { } name) return;
         var (pieces, places) = PageParts.Of(App.Desk);
-        var page = Shelf.Add(name, Layout.Blank.Id, places);
+        var page = Shelf.Add(name, Layout.Blank.Id, places, Shelf.SkinOf(App.Layout));
         try {
             var paper = App.Studio.Shelf.New(name, DeskLayout.Sheet.Width, DeskLayout.Sheet.Height);
             App.Studio.Shelf.Keep(paper with {
@@ -161,7 +167,14 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
             return;
         }
 
+        var skin = Shelf.SkinOf(App.Layout);
         Shelf.Remove(App.Layout);
-        Use(App.Layout);
+        Pick(Shelf.Current);
+        if (skin is null || Shelf.Layouts.Any(l => Shelf.SkinOf(l) == skin)) return;
+        try {
+            if (App.Skins.All.FirstOrDefault(s => s.Id == skin) is { } unused) App.Skins.Remove(unused);
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            App.Toast(e.Message);
+        }
     }
 }

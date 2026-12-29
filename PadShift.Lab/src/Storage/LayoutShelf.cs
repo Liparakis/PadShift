@@ -83,7 +83,7 @@ internal sealed class LayoutShelf {
     /// <summary>Makes a page like this one, with everything the user changed about it. The next save writes
     /// it.</summary>
     public Layout Copy(Layout from, string name) {
-        return Add(name, OriginOf(from), ChangesOf(from));
+        return Add(name, OriginOf(from), ChangesOf(from), SkinOf(from));
     }
 
     /// <summary>The ID of the page of PadShift that this one is or was made from.</summary>
@@ -91,12 +91,16 @@ internal sealed class LayoutShelf {
         return _pages.GetValueOrDefault(layout.Id)?.Base ?? layout.Id;
     }
 
+    /// <summary>The ID of the skin that came with a page, if one did.</summary>
+    public string? SkinOf(Layout layout) => _pages.GetValueOrDefault(layout.Id)?.Skin;
+
     /// <summary>Adds a page of the user's own. The next save writes it.</summary>
     /// <param name="origin">The ID of a page of PadShift.</param>
-    public Layout Add(string name, string origin, IReadOnlyDictionary<string, Place> places) {
+    /// <param name="skin">The ID of the skin that came with it, if one did.</param>
+    public Layout Add(string name, string origin, IReadOnlyDictionary<string, Place> places, string? skin = null) {
         Read(
             Layout.OwnPrefix + Guid.NewGuid().ToString("N")[..12],
-            new PageEntry(new Dictionary<string, Place>(places), name, origin)
+            new PageEntry(new Dictionary<string, Place>(places), name, origin, Skin: skin)
         );
         return _layouts[^1];
     }
@@ -184,6 +188,7 @@ internal sealed class LayoutShelf {
     /// <param name="Pieces">Where a block is, by its ID. Only those that the user changed.</param>
     /// <param name="Name">Only for the user's own pages.</param>
     /// <param name="Base">The page of PadShift that one of the user's own was made from.</param>
+    /// <param name="Skin">The skin that came with it, if one did.</param>
     /// <param name="Edition">The last one that was saved to a file, if any.</param>
     private sealed record PageEntry(
         Dictionary<string, Place>? Pieces,
@@ -192,7 +197,9 @@ internal sealed class LayoutShelf {
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         string? Base = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        int? Edition = null
+        int? Edition = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Skin = null
     );
 
     /// <param name="Pieces">Only in version 1.</param>

@@ -32,7 +32,7 @@ internal sealed record Theme(
     private static readonly Color Dark = Color.Parse("#101014");
 
     public static IReadOnlyList<Theme> All { get; } =
-        [Of("Void", AccentColor.Default, true), Of("Light", AccentColor.Default, true)];
+        [Of("Void", AccentColor.Default, true), Of("Light", AccentColor.Default, false)];
 
     public IBrush Paper { get; } = new ImmutableSolidColorBrush(Background);
     public IBrush Ink { get; } = new ImmutableSolidColorBrush(Foreground);
@@ -74,7 +74,8 @@ internal sealed record Theme(
         return new CornerRadius(radius * Definition.Roundness / 100);
     }
 
-    /// <summary>An opaque shade between the background (0) and the foreground (1), slightly warmed by the accent.</summary>
+    /// <summary>An opaque shade between the background (0) and the foreground (1), slightly warmed by the
+    /// accent.</summary>
     public Color Mix(double amount) {
         return Lerp(Lerp(Background, Foreground, amount), Highlight, amount > 0 ? 0.03 : 0);
     }

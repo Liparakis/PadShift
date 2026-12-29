@@ -25,20 +25,35 @@ public sealed class SkinShelfTests : IDisposable {
     }
 
     [Fact]
-    public void AnOwnSkinIsRememberedAndLeavesTheUsualOnesAlone() {
+    public void ThereAreThreeToChooseFrom() {
         var shelf = Open();
-        shelf.Keep(Theme.Of("Void", 276, false));
-        var mine = shelf.Copy(shelf.All[0], "Mine") with { IsDark = false, Tint = 40, Roundness = 25, Glass = 10 };
-        shelf.Keep(Theme.Of(mine));
+        Assert.Equal(["Glass", "Void", "Light"], shelf.All.Select(s => s.Name));
+        Assert.Equal([true, false, false], shelf.All.Select(s => Theme.Of(s).IsGlass));
+        foreach (var skin in shelf.All) {
+            shelf.Keep(Theme.Of(skin with { Accent = 30 }));
+            Assert.Equal(skin with { Accent = 30 }, Open().Load().Definition);
+        }
+
+        Assert.Empty(_problems);
+    }
+
+    [Fact]
+    public void ASkinThatCameWithAPageBelongsToItAndLeavesTheOthersAlone() {
+        var shelf = Open();
+        var usual = shelf.All[1] with { Accent = 276 };
+        shelf.Keep(Theme.Of(usual));
+        var theirs = shelf.Add(usual with { Name = "Theirs", IsDark = false, Tint = 40, Roundness = 25 }, null);
+        shelf.Keep(Theme.Of(theirs));
 
         shelf = Open();
-        Assert.Equal(mine, shelf.Load().Definition);
-        Assert.Equal((276, Backdrop.None), (shelf.All[0].Accent, shelf.All[0].Backdrop));
+        Assert.Equal(theirs, shelf.Load().Definition);
+        Assert.Equal(theirs, shelf.For(theirs.Id, usual));
+        Assert.Equal(usual, shelf.For(null, theirs));
+        Assert.Equal(shelf.All[2], shelf.For(null, shelf.All[2]));
+        Assert.Equal(usual, shelf.For("user:skin/gone", theirs));
         Assert.Empty(_problems);
 
-        shelf.Remove(mine);
-        shelf.Keep(Theme.Of(shelf.All[1]));
-        Assert.Equal("padshift:skin/light", Open().Load().Definition.Id);
+        shelf.Remove(theirs);
         Assert.Empty(Directory.GetFiles(Path.Combine(_root, "skins")));
     }
 
@@ -46,7 +61,7 @@ public sealed class SkinShelfTests : IDisposable {
     public void AMissingSkinIsReportedAndTheUsualOneIsUsed() {
         Put("mine.json", Good);
         var shelf = Open();
-        shelf.Keep(Theme.Of(shelf.All[2]));
+        shelf.Keep(Theme.Of(shelf.All[3]));
         File.Delete(Path.Combine(_root, "skins", "mine.json"));
         Assert.False(Open().Load().Definition.IsOwn);
         Assert.Single(_problems);
@@ -69,15 +84,6 @@ public sealed class SkinShelfTests : IDisposable {
         Assert.Equal(["user:skin/good"], Open().All.Where(s => s.IsOwn).Select(s => s.Id));
         Assert.Contains("bad.json", Assert.Single(_problems));
         Assert.Equal(text, File.ReadAllText(Path.Combine(_root, "skins", "bad.json")));
-    }
-
-    [Fact]
-    public void WhatIsNoPictureIsRefused() {
-        var shelf = Open();
-        var mine = shelf.Copy(shelf.All[0], "Mine");
-        Assert.Throws<FormatException>(() => shelf.AddPicture(mine, new MemoryStream([1, 2, 3])));
-        Assert.Throws<FormatException>(() => shelf.AddPicture(mine, new MemoryStream()));
-        Assert.Empty(Directory.GetFiles(Path.Combine(_root, "skins")));
     }
 
     [Fact]

@@ -11,7 +11,8 @@ internal enum Backdrop {
 /// <param name="Id">Saved, so it must never change.</param>
 /// <param name="Accent">See <see cref="AccentColor" />.</param>
 /// <param name="Tint">The hue of the background, or <see cref="AccentColor.Neutral" /> for black or white.</param>
-/// <param name="Glass">How much of the backdrop shows through, from 0 to 100. Text stays readable at all of them.</param>
+/// <param name="Glass">How much of the backdrop shows through, from 0 to 100. Text stays readable at all of
+/// them.</param>
 /// <param name="IsSoft">Whether the picture is blurred. The wallpaper always is.</param>
 /// <param name="Roundness">In percent. 0 makes every corner sharp.</param>
 internal sealed record SkinDefinition(
@@ -37,12 +38,13 @@ internal sealed record SkinDefinition(
     public bool IsValid => AccentColor.IsValid(Accent) && AccentColor.IsValid(Tint) && Glass is >= 0 and <= 100 &&
                            Roundness is >= 0 and <= 100;
 
-    /// <summary>One of the two that come with PadShift.</summary>
+    /// <summary>One of the three that come with PadShift: Glass, Void, and Light. Only a dark one can be
+    /// glass.</summary>
     public static SkinDefinition BuiltIn(bool isDark, int accent, bool isGlass) {
-        var name = isDark ? "void" : "light";
+        var name = !isDark ? "light" : isGlass ? "glass" : "void";
         return new SkinDefinition(
             "padshift:skin/" + name, Texts.Of("theme." + name), isDark, accent,
-            Backdrop: isGlass ? Backdrop.Wallpaper : Backdrop.None
+            Backdrop: isDark && isGlass ? Backdrop.Wallpaper : Backdrop.None
         );
     }
 }
