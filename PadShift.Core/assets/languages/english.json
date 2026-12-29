@@ -576,6 +576,8 @@
     "keys.waiting_for_your_keyboard": "Waiting for your keyboard",
     "lab_application.could_not_write_to": "Could not write to {0}: {1}",
     "lab_application.moment_marked": "Moment marked",
+    "lab_application.padshift_crashed": "PadShift crashed and started again. {0} in its folder says where.",
+    "lab_application.padshift_is_back": "PadShift crashed and is back",
     "lab_application.the_controller_stopped_working": "The controller stopped working: {0}",
     "lab_application.the_original_controls_are_back": "The original controls are back",
     "lab_configuration.the_action_of_is_not": "The action of '{0}' is not valid.",

@@ -21,6 +21,8 @@ dotnet run --project PadShift.Lab -c Release
 
 The mouse and keyboard always keep working. Stopping, quitting, unplugging the controller, or a crash releases a held click.
 
+If PadShift crashes after it ran for at least a minute, it starts again by itself, in the tray, and says so. `crash.txt` in its folder then holds where in the code it crashed, without messages, texts, or window titles. Nothing is sent. Quitting it, or ending it in the Task Manager, never starts it again.
+
 **If you run Steam:** Steam can also turn the controller into a mouse on the desktop. If things happen twice, turn that off in Steam's controller settings.
 
 ## Suggested session

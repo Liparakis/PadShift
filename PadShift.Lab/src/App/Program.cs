@@ -19,9 +19,14 @@ internal static class Program {
         }
 
         if (isQuit) return 0;
-        HeldButtonGuard.Start();
+        var (folder, isUsual) = arguments is ["--data", var other]
+            ? (Path.GetFullPath(other), false)
+            : (Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PadShift Lab"), true);
+        CrashRecord.Keep(folder);
+        HeldButtonGuard.Start(isUsual);
+        var isBack = arguments is [HeldButtonGuard.AfterCrashArgument];
         return AppBuilder.Configure(() => new LabApplication(
-                                 DataFolder(arguments), instance, arguments is [StartupEntry.HiddenArgument], file
+                                 folder, instance, isBack || arguments is [StartupEntry.HiddenArgument], file, isBack
                              )
                          )
                          .UseWin32()
@@ -31,11 +36,5 @@ internal static class Program {
                          .UseSkia()
                          .UseHarfBuzz()
                          .StartWithClassicDesktopLifetime([]);
-    }
-
-    private static string DataFolder(string[] arguments) {
-        return arguments is ["--data", var folder]
-            ? Path.GetFullPath(folder)
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "PadShift Lab");
     }
 }

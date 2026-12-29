@@ -6,18 +6,29 @@ using PadShift.Platform.Windows.Native;
 namespace PadShift.Platform.Windows.Desktop;
 
 /// <summary>
-///     Releases the mouse button if PadShift dies while holding it. This runs in a second copy of the
-///     program that only waits for the first to end, so it does not depend on the code that crashed.
+///     Releases the mouse button if PadShift dies while holding it, and starts PadShift again after a crash, since the
+///     controller may be all the user has at hand. This runs in a second copy of the program that only waits for the
+///     first to end, so it does not depend on the code that crashed.
 /// </summary>
 public static class HeldButtonGuard {
-    private const string Argument = "--release-guard";
+    /// <summary>PadShift is started with this after a crash.</summary>
+    public const string AfterCrashArgument = "--after-crash";
 
-    public static void Start() {
+    private const string Argument = "--release-guard", RestartArgument = "--restart";
+
+    // One that crashes right after its start would do so again without end.
+    private static readonly TimeSpan ShortestRun = TimeSpan.FromMinutes(1);
+
+    /// <param name="startsAgain">Whether PadShift comes back after a crash.</param>
+    public static void Start(bool startsAgain) {
         CreateFlag().Reset();
         if (Environment.ProcessPath is not { } path) return;
         using var guard = Process.Start(
             new ProcessStartInfo(path) {
-                ArgumentList = { Argument, Environment.ProcessId.ToString(CultureInfo.InvariantCulture) },
+                ArgumentList = {
+                    Argument, Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
+                    startsAgain ? RestartArgument : ""
+                },
                 UseShellExecute = false,
                 CreateNoWindow = true
             }
@@ -26,18 +37,35 @@ public static class HeldButtonGuard {
 
     /// <summary>Runs the guard if this process was started as one. Returns true when it was.</summary>
     public static bool RunIfRequested(string[] arguments) {
-        if (arguments is not [Argument, var id] ||
+        if (arguments is not [Argument, var id, var restart] ||
             !int.TryParse(id, CultureInfo.InvariantCulture, out var process)) return false;
         using var held = new EventWaitHandle(false, EventResetMode.ManualReset, FlagName(process));
+        var startsAgain = false;
         try {
             using var parent = Process.GetProcessById(process);
+            // Without a handle from before the end, Windows forgets how it ended.
+            _ = parent.SafeHandle;
             parent.WaitForExit();
+            startsAgain = restart == RestartArgument && HasCrashed(parent.ExitCode, parent.ExitTime - parent.StartTime);
         } catch (ArgumentException) {
             // Already gone. The flag still says whether something was held.
         }
 
         if (held.WaitOne(0)) ReleasePrimary();
+        if (startsAgain && Environment.ProcessPath is { } path)
+            using (Process.Start(new ProcessStartInfo(path, [AfterCrashArgument]) { UseShellExecute = false })) { }
+
         return true;
+    }
+
+    /// <summary>Whether PadShift crashed after it had worked for a while.</summary>
+    /// <remarks>
+    ///     A crash ends with an error of Windows, which has the highest bit set. Quitting gives 0, the Task Manager 1,
+    ///     tools such as Stop-Process -1, and signing out 0x40010004.
+    ///     https://learn.microsoft.com/openspecs/windows_protocols/ms-erref
+    /// </remarks>
+    internal static bool HasCrashed(int exitCode, TimeSpan run) {
+        return exitCode is < 0 and not -1 && run >= ShortestRun;
     }
 
     internal static EventWaitHandle CreateFlag() {

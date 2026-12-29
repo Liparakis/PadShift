@@ -24,11 +24,13 @@ namespace PadShift.Lab.App;
 ///     tray, where PadShift is ended.
 /// </summary>
 /// <param name="file">A shared front page that Windows started PadShift with, or null.</param>
+/// <param name="isBackFromCrash">Whether it was started again after a crash.</param>
 internal sealed class LabApplication(
     string dataFolder,
     SingleInstance instance,
     bool startsHidden,
-    string? file
+    string? file,
+    bool isBackFromCrash
 ) : Application {
     public override void Initialize() {
         Styles.Add(new FluentTheme());
@@ -113,12 +115,21 @@ internal sealed class LabApplication(
             tray?.Dispose();
             host.Dispose();
         };
+        if (isBackFromCrash) SayThatItIsBack(host);
         base.OnFrameworkInitializationCompleted();
 
         // Reads the device again, since several changes can arrive before the first one is handled.
         void Connect() {
             if (host.Input.Monitor.Device is { } device) library.Connect(library.Controllers.Of(device));
         }
+    }
+
+    private static void SayThatItIsBack(LabHost host) {
+        host.Problems.Add(Texts.Of("lab_application.padshift_crashed", CrashRecord.FileName));
+        // After the message that the controller works again, which goes first.
+        DispatcherTimer.RunOnce(
+            () => host.Session.Announce(Texts.Of("lab_application.padshift_is_back")), TimeSpan.FromSeconds(4)
+        );
     }
 
     private static void Execute(
