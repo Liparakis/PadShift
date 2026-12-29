@@ -12,7 +12,9 @@ namespace PadShift.Lab.Widgets;
 /// <summary>The line at the top: the pages on the left, the controller and its profile on the right.</summary>
 /// <param name="here">The page it is on.</param>
 internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) : Screen(app) {
+    /// <summary>On a sheet of the usual size. It is as wide as the window lets it.</summary>
     public static readonly Size Size = new(DeskLayout.Sheet.Width - 2 * 30, 44);
+
     private Battery? _battery;
     private TextBlock? _controller;
 
@@ -41,7 +43,7 @@ internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) 
                 () => App.Open(new ProfileMenu(App)), $"{Texts.Of("profiles.profiles")}: {profile}"
             )
         );
-        return new Grid { Children = { pages, side } };
+        return new EndsRow(pages, side);
     }
 
     public override bool Handle(AppCommand command, string focus) {
@@ -63,7 +65,9 @@ internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) 
     }
 
     private ActionButton Word(string id, Control content, double rest, Action press, string label) {
-        return new ActionButton(id, ButtonLook.Quiet, Theme, content, press, label) { LightsUp = true, RestOpacity = rest };
+        return new ActionButton(id, ButtonLook.Quiet, Theme, content, press, label) {
+            LightsUp = true, RestOpacity = rest
+        };
     }
 
     private Control PageTab(string page, string name) {

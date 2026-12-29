@@ -39,12 +39,15 @@ internal sealed class DesignView : Canvas {
     /// <param name="allowed">The buttons of its controller that can be selected now, or null for all.</param>
     /// <param name="showsAll">Also the pieces that are only there while something is so, as the editor needs.</param>
     /// <param name="panel">What lies over it. Only that can be used then.</param>
+    /// <param name="room">What it is laid out in, if it adapts. Without that it has its own size.</param>
+    /// <param name="view">How large its text is, when that is not what the user has now.</param>
     public DesignView(
         AppWindow app, Design design, ValueGrip? grip, Theme? skin = null, IReadOnlySet<PadControl>? allowed = null,
-        bool showsAll = false, Design? panel = null
+        bool showsAll = false, Design? panel = null, Size? room = null, ViewSize? view = null
     ) {
         (_app, _grip, _theme) = (app, grip, skin ?? app.Skin);
-        (design, panel) = (Fitting.Of(app, design), panel is null ? null : Fitting.Of(app, panel));
+        design = Laid(design);
+        panel = panel is null ? null : Laid(panel);
         (_showsAll, _design) = (showsAll, design);
         (Width, Height, ClipToBounds) = (design.Width, design.Height, false);
         _hasUsedPad = (panel ?? design).UsedPad is not null;
@@ -68,6 +71,11 @@ internal sealed class DesignView : Canvas {
         ShowSelected();
         _player = new MotionPlayer(app, this);
         if (grip is not null) Move(design.Id);
+        return;
+
+        Design Laid(Design page) => room is { } given && page.Adapts
+            ? Fitting.Of(app, Adapting.Of(page, given, view ?? app.Room.View), true)
+            : Fitting.Of(app, page);
     }
 
     // Also what happened while the page was built again, such as the magnet being turned on.
@@ -108,7 +116,7 @@ internal sealed class DesignView : Canvas {
     private void Add(Design design, ValueGrip? grip, IReadOnlySet<PadControl>? allowed) {
         var pad = design.UsedPad;
         // The window scales its sheet, so a picture needs more pixels than the sheet has.
-        var scale = Math.Clamp(_app.Bounds.Width / 1280 * _app.RenderScaling, 1, 2.5);
+        var scale = Math.Clamp(_app.Room.Scale * _app.RenderScaling, 1, 2.5);
         foreach (var element in design.Elements) {
             var view = new ElementView(_app, element, design, _theme, scale, allowed);
             var text = element is { Kind: ElementKind.Text, Text: { } written } ? new LiveText(written) : null;
@@ -138,17 +146,11 @@ internal sealed class DesignView : Canvas {
     // The sheet keeps its shape in the middle below the title bar, so the window reaches further on all sides.
     private void Fill() {
         if (_filling.Count + _staying.Count == 0) return;
-        var (whole, bar) = (new Rect(0, 0, Width, Height), 0.0);
-        if (_grip is not null && _app.ClientSize is { Width: > 0, Height: > AppWindow.TitleBarHeight } window) {
-            var height = window.Height - AppWindow.TitleBarHeight;
-            var scale = Math.Min(window.Width / Width, height / Height);
-            bar = AppWindow.TitleBarHeight / scale;
-            whole = new Rect(
-                (Width - window.Width / scale) / 2,
-                (Height - height / scale) / 2 - bar, window.Width / scale,
-                window.Height / scale
-            );
-        }
+        var size = new Size(Width, Height);
+        // The title bar stays free.
+        var (whole, bar) = _grip is null ? (new Rect(size), 0) : (
+            _app.Room.WindowAround(size), _app.Room.BarOver(size)
+        );
 
         foreach (var part in _filling) {
             (part.Width, part.Height) = (whole.Width, whole.Height);
@@ -162,7 +164,6 @@ internal sealed class DesignView : Canvas {
                 part, element.X + (edge is Edge.Left or Edge.TopLeft or Edge.BottomLeft ? whole.X
                     : edge is Edge.Right or Edge.TopRight or Edge.BottomRight ? whole.Right - Width : 0)
             );
-            // The title bar stays free.
             SetTop(
                 part, element.Y + (edge is Edge.Top or Edge.TopLeft or Edge.TopRight ? whole.Y + bar
                     : edge is Edge.Bottom or Edge.BottomLeft or Edge.BottomRight ? whole.Bottom - Height : 0)

@@ -90,6 +90,9 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         };
     }
 
+    /// <summary>Whether it lays itself out in the room there is, instead of having a fixed size.</summary>
+    public virtual bool Adapts => false;
+
     /// <summary>Lets the eyes look at another block.</summary>
     public abstract void LookAway(Vector direction);
 
@@ -174,7 +177,7 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     protected ActionButton BuildWay(PadControl part, RoleTexts.Way way, Theme? theme = null) {
         theme ??= Theme;
         var (button, isLit) = (PadControls.ClickOf(part), theme.Style.IsLit);
-        var size = isLit ? 15 : 16;
+        const double size = 16;
         var when = Text(way.What is null ? $"+ {way.When}" : way.When, size, Theme.Quiet);
         var content = Row(7, when);
         if (way.What is { } name) {
@@ -190,7 +193,7 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         ) {
             // The controller opens all of them by pressing the button itself.
             Focusable = false, StandsFor = IdOf(part), LightsUp = isLit,
-            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = theme.Round(19), Height = isLit ? 26 : 38
+            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = theme.Round(19), MinHeight = isLit ? 28 : 38
         };
 
         void Open() => App.Open(

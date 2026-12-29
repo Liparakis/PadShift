@@ -9,12 +9,14 @@ using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Widgets;
 
-/// <summary>A value on a line, with a mark at its default. The knob stays under the pointer, and a double click resets it.</summary>
+/// <summary>A value on a line, with a mark at its default. The knob stays under the pointer, and a double click resets
+/// it.</summary>
 /// <remarks>Kept between builds, so it slides to a new value instead of jumping there.</remarks>
 internal sealed class ValueSlider : Control {
     // Room for the knob at both ends of the line, and for the number after it.
     private const double Inset = 9;
-    private const double RoomForNumber = 72;
+    private const double RoomForNumber = 76;
+    private const double NumberSize = 15;
 
     private const double Thickness = 10;
 
@@ -32,7 +34,7 @@ internal sealed class ValueSlider : Control {
     private double _value;
 
     static ValueSlider() {
-        AffectsRender<ValueSlider>(TextElement.ForegroundProperty, Tint.AccentProperty);
+        AffectsRender<ValueSlider>(TextElement.ForegroundProperty, Tint.AccentProperty, TextScale.FactorProperty);
     }
 
     /// <param name="isPercent">Shows a factor such as 0.35 as 35 %.</param>
@@ -58,7 +60,7 @@ internal sealed class ValueSlider : Control {
     public Func<double, string>? Words { get; init; }
 
     // Without words there is nothing to leave room for.
-    private double NumberWidth => Words?.Invoke(_parameter.Maximum) == "" ? 0 : RoomForNumber;
+    private double NumberWidth => Words?.Invoke(_parameter.Maximum) == "" ? 0 : RoomForNumber * TextScale.Of(this);
 
     public string Reading => Words is not null
         ? Words(_value)
@@ -102,7 +104,8 @@ internal sealed class ValueSlider : Control {
 
         var typeface = new Typeface(TextElement.GetFontFamily(this), weight: FontWeight.SemiBold);
         var number = new FormattedText(
-            Reading, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 14.5, ink
+            Reading, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface,
+            NumberSize * TextScale.Of(this), ink
         );
         context.DrawText(number, new Point(Bounds.Width - number.Width, middle - number.Height / 2));
     }

@@ -25,8 +25,8 @@ internal sealed class SegmentView : Decorator {
         for (var i = 0; i < names.Count; i++) {
             var at = i;
             var cell = new Border {
-                Height = 30, Padding = new Thickness(14, 1, 14, 0), Background = Brushes.Transparent,
-                Child = new TextBlock { Text = names[i], FontSize = 17, VerticalAlignment = VerticalAlignment.Center }
+                MinHeight = 30, Padding = new Thickness(14, 1, 14, 0), Background = Brushes.Transparent,
+                Child = new SizedText(names[i], 17) { VerticalAlignment = VerticalAlignment.Center }
             };
             cell.PointerPressed += (_, e) => {
                 e.Handled = true;

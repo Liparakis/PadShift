@@ -31,6 +31,9 @@ internal abstract class Screen(AppWindow app) {
     /// it.</summary>
     public virtual double Width => MenuWidth;
 
+    /// <summary>Whether its parts have fixed places. It is enlarged as a whole then, instead of adapting.</summary>
+    public virtual bool IsFixed => Width > MenuWidth;
+
     /// <summary>Whether it is one of the main pages, which build all of the window themselves.</summary>
     public virtual bool IsPage => false;
 
@@ -86,8 +89,9 @@ internal abstract class Screen(AppWindow app) {
     }
 
     protected ActionButton Button(string id, ButtonLook look, object content, Action press, string? label = null) {
+        if (content is string name) (content, label) = (new SizedText(name, 17), label ?? name);
         return new ActionButton(id, look, Theme, content, press, label)
-            { FontSize = 17, LightsUp = Theme.Style.IsLit && look == ButtonLook.Action };
+            { LightsUp = Theme.Style.IsLit && look == ButtonLook.Action };
     }
 
     /// <summary>A line of a drop-down that does something, below what can be chosen.</summary>
@@ -141,6 +145,8 @@ internal abstract class Screen(AppWindow app) {
         var (bar, room) = IsDropDown ? (8, 12) : (20, 20);
         var place = _scroll.Offset;
         content.Margin = new Thickness(0, 0, room, 0);
+        // A menu has more above and below its list, and that has to fit too.
+        if (!IsFixed && !IsPage) height = Math.Min(height, Math.Max(120, App.Room.Room.Height - 260));
         (_scroll.Content, _scroll.MaxHeight, _scroll.Margin) = (content, height, new Thickness(0, 0, -bar, 0));
         _scroll.AllowAutoHide = true; // The room is there already, so nothing moves when the bar comes.
         // New content starts at the top, and how long it is shows only after the layout.
@@ -182,7 +188,7 @@ internal abstract class Screen(AppWindow app) {
         var row = new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
-            IsFilled = true, LightsUp = Theme.Style.IsLit, Height = 39, Padding = Theme.Style.IsLit
+            IsFilled = true, LightsUp = Theme.Style.IsLit, MinHeight = 39, Padding = Theme.Style.IsLit
                 ? default
                 : new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
@@ -209,9 +215,7 @@ internal abstract class Screen(AppWindow app) {
     }
 
     protected static TextBlock Text(string text, double size, double opacity = 1) {
-        return new TextBlock {
-            Text = text,
-            FontSize = size,
+        return new SizedText(text, size) {
             Opacity = opacity,
             TextWrapping = TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Center
@@ -219,9 +223,7 @@ internal abstract class Screen(AppWindow app) {
     }
 
     protected static TextBlock Heading(string text, double size) {
-        return new TextBlock {
-            Text = text,
-            FontSize = size,
+        return new SizedText(text, size) {
             FontWeight = FontWeight.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis
         };

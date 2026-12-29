@@ -18,9 +18,9 @@ internal abstract class RowScreen(AppWindow app) : Screen(app) {
 
     public override bool Handle(AppCommand command, string focus) {
         if (command is not (AppCommand.Left or AppCommand.Right or AppCommand.Reset)) return false;
-        // One list, so left and right never leave a row.
-        if (Rows().FirstOrDefault(r => r.Id == focus) is { } row)
-            row.Step(command == AppCommand.Reset ? 0 : command == AppCommand.Right ? 1 : -1);
+        // Left and right never leave a row, but the tabs above them are beside each other.
+        if (Rows().FirstOrDefault(r => r.Id == focus) is not { } row) return false;
+        row.Step(command == AppCommand.Reset ? 0 : command == AppCommand.Right ? 1 : -1);
         return true;
     }
 

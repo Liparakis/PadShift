@@ -108,7 +108,7 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
         try {
             var paper = App.Studio.Shelf.New(name, DeskLayout.Sheet.Width, DeskLayout.Sheet.Height);
             App.Studio.Shelf.Keep(paper with {
-                    Id = DesignShelf.PageId(page), IsPage = true, Elements = pieces,
+                    Id = DesignShelf.PageId(page), IsPage = true, Elements = pieces, Adapts = App.Desk.Adapts,
                     Folder = App.Studio.Shelf.FolderOf(DesignShelf.PageId(page))
                 }
             );

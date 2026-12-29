@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PadShift.Lab.Studio;
 
 /// <summary>What a piece of a design is. Saved by name, so a name must never change.</summary>
@@ -38,6 +40,14 @@ internal enum Edge {
     TopRight,
     BottomLeft,
     BottomRight
+}
+
+/// <summary>In which direction a piece takes the room that a larger window has, on a page that adapts.</summary>
+internal enum Growth {
+    None,
+    Wide,
+    High,
+    Both
 }
 
 internal enum Side {
@@ -116,6 +126,7 @@ internal sealed record Change(
 /// <param name="ReactsTo">What it reacts to, see <see cref="LiveValue.IsEvent" />.</param>
 /// <param name="Reacts">What it does then.</param>
 /// <param name="Sound">What can be heard then, see <see cref="DesignSounds" />.</param>
+/// <param name="Grows">Whether it gets wider or higher with the window, see <see cref="Adapting" />.</param>
 /// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
 internal sealed record Element(
     string Id,
@@ -167,7 +178,8 @@ internal sealed record Element(
     int MovesTime = 4000,
     string? ReactsTo = null,
     Reaction Reacts = Reaction.None,
-    string? Sound = null
+    string? Sound = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] Growth Grows = Growth.None
 ) {
     public const int LongestText = 500;
 
@@ -185,7 +197,7 @@ internal sealed record Element(
     /// <summary>Whether it can be used as it was read from a file.</summary>
     public bool IsValid() {
         return IsId(Id) && (Sheet is null || IsId(Sheet)) &&
-               Enum.IsDefined(Kind) && Enum.IsDefined(Align) && Enum.IsDefined(Edge) &&
+               Enum.IsDefined(Kind) && Enum.IsDefined(Align) && Enum.IsDefined(Edge) && Enum.IsDefined(Grows) &&
                IsNear(X) && IsNear(Y) && Width is >= 1 and <= Farthest && Height is >= 1 and <= Farthest &&
                Turn is >= -360 and <= 360 && Opacity is >= 0 and <= 100 && Paint.IsValid(Color) &&
                Paint.IsValid(LineColor) && Line is >= 0 and <= 100 && Round is >= 0 and <= 2000 &&

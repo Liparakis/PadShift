@@ -12,6 +12,7 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SettingsList(AppWindow app) {
     public const string PageId = "page";
     public const string LookId = "look";
+    public const string SizeId = "size";
     public const string PauseId = "pause";
     public const string UpdatesId = "updates";
     public const string LanguageId = "language";
@@ -54,14 +55,16 @@ internal sealed class SettingsList(AppWindow app) {
                 Texts.Of("settings.animations"),
                 s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs }
             )
-        ),
+        ) { IsSwitch = true },
         new(
             "sounds", Texts.Of("settings.sounds"),
             [Texts.Of("design.off"), Texts.Of("settings.quiet"), Texts.Of("settings.normal")],
             app.Studio.Sounds.Volume switch { 0 => 0, < 100 => 1, _ => 2 }, UseSounds
         ),
-        new("learn", Texts.Of("settings.learn_how_i_move"), _offOn, app.Session.Habits.IsOn ? 1 : 0, Learn),
+        new("learn", Texts.Of("settings.learn_how_i_move"), _offOn, app.Session.Habits.IsOn ? 1 : 0, Learn)
+            { IsSwitch = true },
         new("startup", Texts.Of("settings.start_with_windows"), _offOn, StartupEntry.IsOn ? 1 : 0, Start)
+            { IsSwitch = true }
     ];
 
     /// <summary>One line, and only where the name of a setting leaves a question open.</summary>
@@ -71,6 +74,7 @@ internal sealed class SettingsList(AppWindow app) {
             "games" => Rests
                 ? Texts.Of("settings.the_game_gets_the_controller")
                 : Texts.Of("settings.padshift_keeps_clicking_inside_the"),
+            "animations" when SystemMotion.IsReduced => Texts.Of("settings.windows_has_them_off"),
             "learn" => Texts.Of("settings.what_you_click_often_gets"),
             "sounds" => Texts.Of("settings.of_pages_that_have_some"),
             "startup" => Texts.Of("settings.it_waits_next_to_the"),
@@ -135,4 +139,7 @@ internal sealed class SettingsList(AppWindow app) {
 internal sealed record Setting(string Id, string Name, string[] Choices, int Used, Action<int> Use) {
     /// <summary>What is in use is none of the choices.</summary>
     public const int Another = -1;
+
+    /// <summary>Whether it is only on or off.</summary>
+    public bool IsSwitch { get; init; }
 }

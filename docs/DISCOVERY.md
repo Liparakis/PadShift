@@ -280,3 +280,19 @@ While an app is changing, the 6 targets nearest to the pointer are located again
 ## Hover bars
 
 Some apps report buttons all the time but show them only while the pointer is over a list row, such as Discord's message actions. Nothing in UI Automation tells that they are hidden. They stick out above their row, which no other row button in Discord did (21 of 21 against 0 of 43). A button like that is a target only while the pointer is over its row or on the button. A hover bar that lies fully inside its row is not recognised.
+
+## The window at other sizes
+
+Measured on 2026-12-29 on the same computer: Modern in a real window outside every display, release builds, beta 19 and the version with adjustable sizes in turns. Two runs each in the ordinary window, one or two in the others. The time is what one page takes to build and lay out, median of 20.
+
+| Window, size | Version | Memory open | Highest | CPU of one core at rest | Stick moving | Quick menu | Settings | Front page |
+|---|---|---|---|---|---|---|---|---|
+| 1280 x 752 | Beta 19 | 71 to 73 MB | 84 to 86 MB | 0 to 0.4 % | 33 to 37 % | 15 to 16 ms | 9 ms | 17 ms |
+| 1280 x 752 | New | 72 MB | 87 to 89 MB | 0.2 to 0.6 % | 36 to 37 % | 17 to 18 ms | 12 ms | 19 to 22 ms |
+| 1280 x 752, 200 % | New | 69 MB | 83 MB | 0.4 % | 36 % | 17 ms | 13 ms | 22 ms |
+| 3840 x 2192 | Beta 19 | 115 to 116 MB | 149 MB | 0 % | 70 to 76 % | 19 ms | 12 ms | 17 ms |
+| 3840 x 2192 | New | 115 MB | 153 MB | 0.2 % | 69 % | 22 ms | 15 ms | 19 ms |
+
+Adjustable sizes cost 2 to 5 ms when a page opens, and nothing at rest or while a stick moves. One of three runs at 3840 x 2192 with 200 % showed 29 % at rest, and the two repeats 0.2 and 0.6 %. What caused it is not known.
+
+A window that fills a 4K display goes over 100 MB, before and after, because each picture of it takes 33 MB. That is not solved.

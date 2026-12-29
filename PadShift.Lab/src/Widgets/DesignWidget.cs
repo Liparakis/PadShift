@@ -73,6 +73,8 @@ internal class PaperWidget(AppWindow app) : HomeScreen(app) {
     /// <summary>What can be used now: the open panel, or else the page.</summary>
     private Design Now => Open.Panel ?? Open.Page;
 
+    public override bool Adapts => Open.Page.Adapts;
+
     public override void LookAway(Vector direction) {
         _view?.Look(direction);
     }
@@ -107,7 +109,7 @@ internal class PaperWidget(AppWindow app) : HomeScreen(app) {
         _shown = panel ?? page;
         return _view = new DesignView(
             App, page, _grip, null, Carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null,
-            panel: panel
+            panel: panel, room: App.Desk.Adapts ? App.Room.Room : null
         );
     }
 

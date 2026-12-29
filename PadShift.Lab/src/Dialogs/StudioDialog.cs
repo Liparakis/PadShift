@@ -25,6 +25,7 @@ internal sealed class StudioDialog : RowScreen {
     private const double Step = 10;
     private static readonly Size BoardRoom = new(802, 451);
     private readonly Design _start;
+    private readonly StudioRooms _rooms;
     private readonly PieceRows _rows;
     private readonly SheetRows _sheets;
     private readonly DesignHistory _history = new();
@@ -37,13 +38,14 @@ internal sealed class StudioDialog : RowScreen {
     private bool _mayDelete;
 
     private StudioDialog(AppWindow app, Design design) : base(app) {
-        (_start, _rows) = (design, new PieceRows(this));
+        (_start, _rows, _rooms) = (design, new PieceRows(this), new StudioRooms(app));
         _sheets = new SheetRows(this, _rows);
         Pictures = new StudioPictures(this);
     }
 
     public override string Title => Design.Name;
     public override bool IsPage => true;
+    public override bool IsFixed => true;
     public override string Tab => Pages.Controller;
     public override string FirstFocus => _chosen is [.., var last] ? DrawingBoard.IdOf(last) : "add:Text";
     protected override double ControlWidth => 216;
@@ -132,6 +134,7 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     public override void Back() {
+        if (_rooms.Close()) return;
         if (_held is not null) {
             var before = _held;
             _held = null;
@@ -199,20 +202,20 @@ internal sealed class StudioDialog : RowScreen {
             ]
         );
         hints.Add(new Hint(PadControl.B, Texts.Of("stage.back"), Back));
-        var page = Pages.Build(App, Tab, hints);
+        var page = Pages.BuildFixed(App, Tab, hints);
         _board = new DrawingBoard(App, Drawn, _chosen, _held is not null, BoardRoom, Choose, Press, Put);
         Pages.Place(
             page, new Panel {
                 Width = BoardRoom.Width, Height = BoardRoom.Height,
                 Children = {
-                    new Border {
+                    _rooms.IsOpen ? _rooms.Build(Drawn, BoardRoom) : new Border {
                         Child = _board, HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center
                     }
                 }
             }, BoardLeft, BoardTop
         );
-        if (Design.IsPage) Pages.Place(page, _sheets.BuildBar(SheetTool), BoardLeft - 10, BoardTop - 40);
+        if (Design.IsPage) Pages.Place(page, _sheets.BuildBar(), BoardLeft - 10, BoardTop - 40);
         Pages.Place(page, BuildTools(), BoardLeft - 10, BoardTop + BoardRoom.Height + 14);
         var side = Column(12, Heading(
                 Piece is { } one ? PieceRows.NameOf(one)
@@ -248,6 +251,7 @@ internal sealed class StudioDialog : RowScreen {
         }
 
         if (_chosen.Count == 0) more.Children.Add(Tool("folder", Texts.Of("design.open_its_folder"), OpenFolder));
+        if (Design.IsPage) more.Children.Add(Tool("rooms", _rooms.Name, _rooms.Next));
         more.Children.Add(Tool("try", Texts.Of("design.try_it"), Try, Design.Elements.Count > 0));
         return Column(8, add, more);
     }
@@ -255,13 +259,6 @@ internal sealed class StudioDialog : RowScreen {
     private ActionButton Tool(string id, string name, Action press, bool isOn = true) {
         return new ActionButton(id, ButtonLook.Quiet, Theme, Text(name, 16), press, name)
             { LightsUp = true, RestOpacity = 0.85, IsEnabled = isOn };
-    }
-
-    private ActionButton SheetTool(string id, string name, Action press, bool isOpen) {
-        return new ActionButton(id, ButtonLook.Quiet, Theme, Text(name, 16), press, name) {
-            LightsUp = true, RestOpacity = isOpen ? 1 : 0.55,
-            FontWeight = isOpen ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal
-        };
     }
 
     /// <summary>What can be set about the open page.</summary>

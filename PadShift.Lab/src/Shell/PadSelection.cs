@@ -9,7 +9,8 @@ using Vector = Avalonia.Vector;
 
 namespace PadShift.Lab.Shell;
 
-/// <summary>Lights up one button of the controller in the accent. Lies over a <see cref="PadView" />, on its sheet.</summary>
+/// <summary>Lights up one button of the controller in the accent. Lies over a <see cref="PadView" />, on its
+/// sheet.</summary>
 /// <remarks>UI thread only.</remarks>
 internal sealed class PadSelection : Control {
     // How far the glow reaches beyond the button.
@@ -72,7 +73,7 @@ internal sealed class PadSelection : Control {
         );
         if (_isDown && !isWide)
             context.DrawGeometry(new ImmutableSolidColorBrush(Colors.White, 0.35), null, shape);
-        if (!isWide) PadView.DrawSymbol(context, control, _type, _art, Colors.White, _theme.Style.IsLit);
+        if (!isWide) PadView.DrawSymbol(context, control, _type, _art, Shell.Theme.On(accent), _theme.Style.IsLit);
     }
 
     private RadialGradientBrush Glow() {

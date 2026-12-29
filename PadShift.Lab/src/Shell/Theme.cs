@@ -39,7 +39,7 @@ internal sealed record Theme(
     public IBrush Accent { get; } = new ImmutableSolidColorBrush(Highlight);
 
     /// <summary>Text and symbols on the accent.</summary>
-    public IBrush OnAccent => IsDark ? new ImmutableSolidColorBrush(Dark) : Paper;
+    public IBrush OnAccent { get; } = new ImmutableSolidColorBrush(On(Highlight));
 
     // Layers, so nothing that can be pressed is as black as the window: screens, buttons, and the button under the
     // outline.
@@ -68,6 +68,12 @@ internal sealed record Theme(
     public IBrush Veil => new ImmutableSolidColorBrush(
         Background, IsDark ? 0.95 - 0.35 * Definition.Glass / 100 : 0.98 - 0.25 * Definition.Glass / 100
     );
+
+    /// <summary>What can be read best on a color: nearly black, or white.</summary>
+    public static Color On(Color color) {
+        return AccentColor.Contrast(Dark, color) >= AccentColor.Contrast(Colors.White, color)
+            ? Dark : Colors.White;
+    }
 
     /// <summary>Corners of this radius, as round as the skin wants them.</summary>
     public CornerRadius Round(double radius) {

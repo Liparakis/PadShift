@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using PadShift.Lab.Actions;
+using PadShift.Lab.Shell;
 using PadShift.Lab.Studio;
 
 namespace PadShift.Lab.Dialogs;
@@ -10,16 +12,23 @@ internal sealed class SheetRows(StudioDialog studio, PieceRows rows) {
     private bool _mayDelete;
 
     /// <summary>The names of the pages to go to, and what adds one.</summary>
-    public StackPanel BuildBar(Func<string, string, Action, bool, Control> tool) {
+    public StackPanel BuildBar() {
         var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
         foreach (var sheet in studio.Design.Sheets)
             bar.Children.Add(
-                tool("sheet:" + sheet.Id, sheet.Name, () => studio.Show(sheet.Id), sheet.Id == studio.Sheet)
+                Tool("sheet:" + sheet.Id, sheet.Name, () => studio.Show(sheet.Id), sheet.Id == studio.Sheet)
             );
         if (studio.Design.Sheets.Count >= Sheet.Most) return bar;
-        bar.Children.Add(tool("add-page", "+ " + Texts.Of("design.page"), () => Add(false), false));
-        bar.Children.Add(tool("add-panel", "+ " + Texts.Of("design.panel"), () => Add(true), false));
+        bar.Children.Add(Tool("add-page", "+ " + Texts.Of("design.page"), () => Add(false), false));
+        bar.Children.Add(Tool("add-panel", "+ " + Texts.Of("design.panel"), () => Add(true), false));
         return bar;
+    }
+
+    private ActionButton Tool(string id, string name, Action press, bool isOpen) {
+        return new ActionButton(
+            id, ButtonLook.Quiet, studio.Window.Skin,
+            new SizedText(name, 16) { FontWeight = isOpen ? FontWeight.SemiBold : FontWeight.Normal }, press, name
+        ) { LightsUp = true, RestOpacity = isOpen ? 1 : 0.6 };
     }
 
     public void Forget() {
@@ -28,6 +37,12 @@ internal sealed class SheetRows(StudioDialog studio, PieceRows rows) {
 
     public IEnumerable<RowScreen.Line> Build() {
         var design = studio.Design;
+        if (design.IsPage)
+            yield return studio.PickRow(
+                "adapts", Texts.Of("design.in_other_windows"),
+                [Texts.Of("design.enlarge_it"), Texts.Of("design.adapt_it")], design.Adapts ? 1 : 0,
+                i => studio.Change(studio.Design with { Adapts = i == 1 })
+            );
         if (design.Sheets.FirstOrDefault(s => s.Id == studio.Sheet) is not { } sheet) yield break;
         yield return studio.WordRow(
             "sheet-name", Texts.Of("design.name"), sheet.Name, () => rows.Ask(

@@ -97,6 +97,8 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
         return state switch {
             "Magnet" => Texts.Of("design.the_magnet_is_on"), "Slowdown" => Texts.Of("design.slowing_is_on"),
             "Jumps" => Texts.Of("design.jumping_is_on"), "Connected" => Texts.Of("design.it_is_connected"),
+            "Narrow" => Texts.Of("design.the_window_is_narrow"),
+            "Short" => Texts.Of("design.the_window_is_low"),
             "Carrying" => Texts.Of("design.an_action_is_moved"),
             "!Carrying" => Texts.Of("design.no_action_is_moved"),
             "Paused" => Texts.Of("design.padshift_is_paused"), "!Magnet" => Texts.Of("design.the_magnet_is_off"),

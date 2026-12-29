@@ -92,7 +92,7 @@ internal sealed class PieceRows {
         for (var i = 0; i < names.Length; i++) {
             var at = i;
             var isOpen = (hasPiece ? _tab : _designTab) == i;
-            var name = new TextBlock { Text = names[i], FontSize = 15 };
+            var name = new SizedText(names[i], 15);
             row.Children.Add(
                 new ActionButton("tab:" + i, ButtonLook.Quiet, _studio.Window.Skin, name, () => Open(at), names[i]) {
                     LightsUp = true,

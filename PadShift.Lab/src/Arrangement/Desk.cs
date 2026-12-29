@@ -54,8 +54,12 @@ internal sealed class Desk {
     /// <summary>The block that shows the controller.</summary>
     public HomeScreen Home { get; private set; }
 
-    public Canvas Sheet { get; } = new()
-        { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height, Background = Brushes.Transparent };
+    public Canvas Sheet { get; } = new() { Background = Brushes.Transparent };
+
+    /// <summary>Whether the page lays itself out in the window. One with something the user put at a place does
+    /// not.</summary>
+    public bool Adapts => !IsArranging && Home.Adapts &&
+                          Shown.All(p => p.Block.IsFixed || p.Block.Kind == BlockKind.Menu);
 
     public DragLayer Drag { get; } = new();
     public bool IsArranging { get; private set; }
@@ -219,6 +223,7 @@ internal sealed class Desk {
 
     public void Build() {
         Sheet.Children.Clear();
+        (Sheet.Width, Sheet.Height) = Adapts ? _app.Room.Room : DeskLayout.Sheet;
         _roots.Clear();
         _grips.Clear();
         _hides.Clear();
@@ -343,9 +348,15 @@ internal sealed class Desk {
                 ? new Thickness(20, 16)
                 : default, Child = content } }
         };
-        if (IsArranging && !piece.Block.IsFixed) layers.Children.AddRange([BuildCover(piece), BuildGrip(piece)]);
+        if (IsArranging && !piece.Block.IsFixed) layers.Children.AddRange(
+            [BuildCover(piece), _grips[piece] = ArrangingBar.BuildGrip(piece, !IsInRow(piece))]
+        );
+        // The tabs keep their distance to both sides.
+        var wider = Adapts ? Sheet.Width - DeskLayout.Sheet.Width : 0;
         var root = _roots[piece] = new Border {
-            Width = piece.Size.Width, Height = piece.Size.Height, CornerRadius = new CornerRadius(_app.Skin.Style.Card),
+            Width = piece.Size.Width + wider, Height = Adapts && piece.Block.IsFixed
+                ? Sheet.Height
+                : piece.Size.Height, CornerRadius = new CornerRadius(_app.Skin.Style.Card),
             BorderThickness = new Thickness(piece.Block.HasFrame ? 1 : 0),
             // The tabs leave most of their row free, so what the user put there has to get its clicks.
             Background = piece.Block.Kind == BlockKind.Menu ? null : Brushes.Transparent,
@@ -362,15 +373,6 @@ internal sealed class Desk {
         root.RenderTransform = new ScaleTransform(place.Scale, place.Scale);
         Canvas.SetLeft(root, place.X);
         Canvas.SetTop(root, place.Y);
-    }
-
-    private Control BuildGrip(Piece piece) {
-        return _grips[piece] = new Border {
-            Width = 26, Height = 26, Margin = piece.Block.Inset, Background = Brushes.Transparent,
-            Cursor = new Cursor(StandardCursorType.BottomRightCorner),
-            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-            Child = new IconView(Icons.Corner, 14, 3), Opacity = 0, IsVisible = !IsInRow(piece)
-        };
     }
 
     // Shows nothing itself, except a ring while focused.

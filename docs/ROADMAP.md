@@ -16,6 +16,8 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built. Trigger resistance, the touchpad and tilt aiming are tried, the rest is not |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner, and so was updating to beta 5 across the new package name. Missing: hours of real use, signing |
 
+Everything in the window can be made larger or smaller, and Modern adapts to every window and text size: built on 2026-12-29. Looked at in pictures from 800 x 900 to 4K, from 75 to 250 percent, with long translated texts, and with the D-pad reaching everything. Not tried: a real television, two displays with different scaling, a real controller.
+
 Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). All 6 steps are built, and so are opening a file with a double-click, credit for the first maker, and updating an added page. Not tried.
 
 ## By area
@@ -32,7 +34,7 @@ Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). A
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Tilt aiming is tried (2026-12-27): it feels nice, the owner prefers the stick, so it stays an option that is off. Not tried: battery, vibration in the clicking trigger | None |
 | Adapting | Calibration in one minute, habit learning in small steps, both can be undone or turned off, going back to an earlier calibration | None |
-| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | The developer view goes slightly over 100 MB. Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
+| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | The developer view goes slightly over 100 MB, and a window that fills a 4K display takes 115 MB. Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
 | Reliability | Releases on unplugging, locking and crashes, one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, and an administrator window. Two controllers were only tried with virtual ones |
 
 Voice is built, see [VOICE.md](VOICE.md): typing by voice and voice commands, in English. Still to do: try it with a real button and microphone, and download it from a published version.

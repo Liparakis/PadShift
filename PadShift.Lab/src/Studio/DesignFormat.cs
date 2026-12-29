@@ -22,7 +22,7 @@ internal static class DesignFormat {
             new DesignFile(
                 Version, design.Name, design.IsPage, design.Width, design.Height, design.Elements,
                 design.Sheets.Count == 0 ? null : design.Sheets,
-                design.Colors.SequenceEqual(Design.UsualColors) ? null : design.Colors
+                design.Colors.SequenceEqual(Design.UsualColors) ? null : design.Colors, design.Adapts ? true : null
             ), Options
         );
     }
@@ -46,7 +46,8 @@ internal static class DesignFormat {
         var file = JsonSerializer.Deserialize<DesignFile>(text, Options)!;
         var elements = file.Elements ?? [];
         var design = new Design(id, file.Name!, file.Width, file.Height, elements, folder) {
-            IsPage = file.IsPage, Sheets = file.Sheets ?? [], Colors = file.Colors ?? Design.UsualColors
+            IsPage = file.IsPage, Sheets = file.Sheets ?? [], Colors = file.Colors ?? Design.UsualColors,
+            Adapts = file.Adapts == true
         };
         if (design.IsValid()) return design;
         var wrong = elements.FirstOrDefault(e => e?.IsValid() != true) ??
@@ -60,6 +61,6 @@ internal static class DesignFormat {
 
     private sealed record DesignFile(
         int Version, string? Name, bool IsPage, double Width, double Height, IReadOnlyList<Element>? Elements,
-        IReadOnlyList<Sheet>? Sheets = null, IReadOnlyList<string>? Colors = null
+        IReadOnlyList<Sheet>? Sheets = null, IReadOnlyList<string>? Colors = null, bool? Adapts = null
     );
 }

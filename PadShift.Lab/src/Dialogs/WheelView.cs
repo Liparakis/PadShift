@@ -11,7 +11,15 @@ namespace PadShift.Lab.Dialogs;
 
 /// <summary>The quick menu drawn by the same code as while it is open, with a button on each slice.</summary>
 internal sealed class WheelView : Canvas {
+    private const double Largest = 400, Smallest = 250, Words = 90;
     private readonly Face _face;
+
+    /// <summary>How large it can be on a page, with a few words below it.</summary>
+    public static double SideIn(AppWindow app) {
+        var room = Pages.BodyOf(app).Height;
+        // In a low window the words are further down.
+        return room - Words < Smallest ? Math.Clamp(room - 6, 180, Smallest) : Math.Min(room - Words, Largest);
+    }
 
     /// <param name="open">The place the rest of the screen is about.</param>
     /// <param name="build">Makes the button of a place, given the outline of its slice.</param>

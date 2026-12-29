@@ -13,7 +13,8 @@ internal sealed record Piece(Block Block, Screen Screen, Place Home) {
     public Size Size => Block.Size;
 }
 
-/// <summary>The places of all widgets. Only holds what the user changed, so a better default still reaches everyone else.</summary>
+/// <summary>The places of all widgets. Only holds what the user changed, so a better default still reaches everyone
+/// else.</summary>
 internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
     public const double Margin = 40;
     public const double Step = 20;
@@ -25,7 +26,7 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
     private const double Smallest = 0.5;
     private const double Largest = 1.6;
     private const double SnapReach = 7;
-    public static readonly Size Sheet = new(1280, 720);
+    public static readonly Size Sheet = ViewSize.Sheet;
 
     // Also keeps places of widgets that this version does not know.
     private readonly Dictionary<string, Place> _changed = new(saved);
@@ -56,7 +57,8 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
         return new Rect(new Point(place.X, place.Y), piece.Size * place.Scale);
     }
 
-    /// <summary>Keeps the middle of the widget on the sheet, so it can always be found and taken hold of again.</summary>
+    /// <summary>Keeps the middle of the widget on the sheet, so it can always be found and taken hold of
+    /// again.</summary>
     private static Place Fit(Piece piece, Place place) {
         var scale = Math.Clamp(place.Scale, Smallest, Largest);
         var half = piece.Size * scale / 2;
@@ -84,7 +86,8 @@ internal sealed class DeskLayout(IReadOnlyDictionary<string, Place> saved) {
         return (moving.TopLeft + new Vector(right, down), vertical, horizontal);
     }
 
-    /// <summary>Where something new fits without covering anything: along the bottom beside the middle, then above that.</summary>
+    /// <summary>Where something new fits without covering anything: along the bottom beside the middle, then above
+    /// that.</summary>
     /// <param name="taken">What is on the page, without the controller.</param>
     public static Point FreePlace(Size size, IReadOnlyList<Rect> taken) {
         const double gap = 10, lowest = 652, highest = 450;

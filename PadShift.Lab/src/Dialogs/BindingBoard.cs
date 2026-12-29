@@ -12,9 +12,11 @@ using PadShift.Lab.Shell;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>
-///     What can be set on the left, and every action on the right. The right side is always about one target on the left,
+///     What can be set on the left, and every action on the right. The right side is always about one target on the
+///     left,
 ///     which
-///     stays softly filled. A direction moves it along with the focus. A pointer has to click, since it only passes over
+///     stays softly filled. A direction moves it along with the focus. A pointer has to click, since it only passes
+///     over
 ///     most of them.
 /// </summary>
 /// <param name="target">The ID of the target to start with.</param>
@@ -24,6 +26,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     // Only for finding faults, so nobody has to wonder about them. They can still be used where they already are.
     private static readonly string[] Uncommon = [BuiltInActions.DeveloperView, BuiltInActions.MarkMoment];
+    private double _mostText = double.PositiveInfinity;
     private string _focused = target;
 
     // The direction that is moving the focus right now, or null.
@@ -42,6 +45,14 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     protected abstract bool IsTarget(string id);
     protected abstract ActionSlot SlotOf(string target);
     protected abstract Control BuildTargets();
+
+    /// <summary>How wide the left side is.</summary>
+    protected virtual double TargetsWidth => Math.Min(420, Pages.BodyOf(App).Width);
+
+    /// <summary>Whether an action is in use beside the chosen target, which gets a dot.</summary>
+    protected virtual bool IsUsedBeside(string action) {
+        return false;
+    }
 
     /// <summary>Leaves the board.</summary>
     protected abstract void Leave();
@@ -111,15 +122,31 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         if (slot.CanClear) hints.Add(new Hint(PadControl.Y, Texts.Of("common.clear"), () => Clear(Target)));
         hints.Add(new Hint(PadControl.B, Texts.Of("stage.back"), Leave));
         var page = Pages.Build(App, Tab, hints);
-        Pages.Place(page, BuildTargets(), Pages.Left, 88);
         var create = Word(
             "new", Icons.Add, Texts.Of("binding_board.make_your_own"), () => App.Open(new NewActionDialog(App, slot))
         );
+        var (body, view) = (Pages.BodyOf(App), App.Room.View);
+        var columns = ActionList.ColumnsIn(body.Width - TargetsWidth - ActionList.Gap, view);
+        // Without room for a column beside them, the actions go below.
+        var isBelow = columns == 0;
+        var room = isBelow ? body.Width - 20 : body.Width - TargetsWidth - ActionList.Gap;
+        if (isBelow) columns = Math.Max(1, ActionList.ColumnsIn(room, view));
+        // What is beside the text in its row.
+        _mostText = ActionList.WidthOf(columns, room, view) - 60 * view.TextFactor;
         var list = ActionList.Build(
-            id => id != slot.Hidden && (id == slot.Current || !Uncommon.Contains(id)), id => BuildWord(slot, id),
+            columns, room, view, id =>
+                id != slot.Hidden && (id == slot.Current || !Uncommon.Contains(id)), id => BuildWord(slot, id),
             OwnIds(slot).Select(id => BuildWord(slot, id)).Append(create)
         );
-        Pages.Place(page, Scroll(list, ActionList.Height), ActionList.Left, 84);
+        _mostText = double.PositiveInfinity;
+        var left = isBelow ? body.X : body.X + TargetsWidth + ActionList.Gap;
+        if (isBelow) Pages.Place(page, Scroll(Column(28, BuildTargets(), list), body.Height), body.X, body.Y);
+        else {
+            Pages.Place(
+                page, new ScrollViewer { MaxHeight = body.Height, Content = BuildTargets() }, body.X, body.Y
+            );
+            Pages.Place(page, Scroll(list, body.Height), left, body.Y);
+        }
 
         // About the chosen target, below everything that can be put there.
         var tools = Row(22);
@@ -130,26 +157,42 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
                     () => App.Open(new EditActionDialog(App, slot, own.Id))
                 )
             );
-        if (slot.Note is { } note) tools.Children.Add(Text(note, 14, Theme.Quiet));
-        Pages.Place(page, tools, ActionList.Left, 670);
+        if (slot.Note is { } note) {
+            var text = Text(note, 15, Theme.Quiet);
+            text.MaxWidth = Math.Max(120, body.Right - left - 330 * view.TextFactor);
+            tools.Children.Add(text);
+        }
+
+        Pages.PlaceNote(App, page, tools, left);
         return page;
     }
 
     private ActionButton BuildWord(ActionSlot slot, string id) {
         return Word(
             ActionPrefix + id, ActionIcons.PathOf(id), App.Actions.NameOf(id),
-            () => slot.Put(id == slot.UsualAction ? null : id), id == Shown(slot)
+            () => slot.Put(id == slot.UsualAction ? null : id), id == Shown(slot), IsUsedBeside(id)
         );
     }
 
     /// <summary>A plain word that lights up, for a page.</summary>
-    protected ActionButton Word(string id, string? icon, string name, Action press, bool isChosen = false) {
+    /// <param name="isMarked">Whether it gets a dot, for one that is in use somewhere else.</param>
+    protected ActionButton Word(
+        string id, string? icon, string name, Action press, bool isChosen = false, bool isMarked = false
+    ) {
         var text = Text(name, 15);
-        text.TextWrapping = TextWrapping.NoWrap;
+        (text.TextWrapping, text.TextTrimming, text.MaxWidth) =
+            (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, _mostText);
+        var word = Row(10, text);
+        if (icon is not null) word.Children.Insert(0, new IconView(icon, 17));
+        if (isMarked && !isChosen) word.Children.Add(
+            new Border { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Theme.Accent }
+        );
         return new ActionButton(
-            id, ButtonLook.Quiet, Theme, icon is null ? text : Row(10, new IconView(icon, 17), text), press, name
+            id, ButtonLook.Quiet, Theme, word, press,
+            isMarked && !isChosen ? Texts.Of("binding_board.in_use", name) : name
         ) {
-            LightsUp = true, RestOpacity = 0.78, IsChosen = isChosen, Height = ActionList.RowHeight,
+            LightsUp = true, RestOpacity = isMarked ? 1 : 0.74, IsChosen = isChosen,
+            Height = App.Room.View.Row(ActionList.RowHeight),
             Padding = new Thickness(8, 0), CornerRadius = Theme.Round(6),
             HorizontalContentAlignment = HorizontalAlignment.Left
         };

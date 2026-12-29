@@ -37,6 +37,12 @@ public class FocusNavigatorTests {
     }
 
     [Fact]
+    public void ATabLeadsToTheOneFarBesideItAndNotToTheRowBelow() {
+        Rect[] boxes = [new(40, 50, 100, 30), new(700, 50, 100, 30), new(40, 90, 400, 30)];
+        Assert.Equal(1, FocusNavigator.Next(boxes, 0, 1, 0));
+    }
+
+    [Fact]
     public void StaysInTheRowAndStopsAtTheEdge() {
         Rect[] boxes = [new(0, 0, 100, 40), new(180, 0, 100, 40), new(110, 60, 100, 40)];
         Assert.Equal(1, FocusNavigator.Next(boxes, 0, 1, 0));

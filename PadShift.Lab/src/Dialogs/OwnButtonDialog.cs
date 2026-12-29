@@ -65,7 +65,7 @@ internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, s
 
     protected override Control BuildTargets() {
         var side = Column(16, Heading(Title, 34));
-        side.Width = Side;
+        side.Width = TargetsWidth;
         if (button is null) {
             side.Children.Add(Text(Texts.Of("own_button.choose_what_it_does"), 16, Theme.Quiet));
             // Something has to stand for the button that does not exist yet.
@@ -105,7 +105,8 @@ internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, s
         Grid.SetColumn(value, 1);
         return new ActionButton(
             id, ButtonLook.Quiet, Theme,
-            new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 16), value } }, press,
+            new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 16), value } },
+            press,
             name
         ) {
             LightsUp = true, Height = 42, Padding = new Thickness(8, 0),

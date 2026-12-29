@@ -12,7 +12,7 @@ internal sealed class IconView : Control {
     private const double DrawnSize = 24;
     private readonly Geometry _shape;
     private readonly Geometry? _solid;
-    private readonly double _weight;
+    private readonly double _weight, _size;
 
     static IconView() {
         AffectsRender<IconView>(TextElement.ForegroundProperty);
@@ -20,8 +20,16 @@ internal sealed class IconView : Control {
 
     /// <param name="solid">The part that is filled, if any.</param>
     public IconView(string path, double size, double weight = 1.55, string? solid = null) {
-        (_shape, _solid, _weight) = (Geometry.Parse(path), solid is null ? null : Geometry.Parse(solid), weight);
+        (_shape, _solid, _weight, _size) = (
+            Geometry.Parse(path), solid is null ? null : Geometry.Parse(solid), weight, size
+        );
         Width = Height = size;
+    }
+
+    // It stands beside text, and grows with it.
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+        base.OnPropertyChanged(change);
+        if (change.Property == TextScale.FactorProperty) Width = Height = _size * TextScale.Of(this);
     }
 
     public override void Render(DrawingContext context) {
@@ -38,15 +46,24 @@ internal sealed class IconView : Control {
 internal sealed class GlyphView : Control {
     private readonly PadControl _control;
     private readonly ButtonSymbols _symbols;
+    private readonly double _height;
 
     static GlyphView() {
         AffectsRender<GlyphView>(TextElement.ForegroundProperty);
     }
 
     public GlyphView(PadControl control, ButtonSymbols symbols, double height) {
-        (_control, _symbols) = (control, symbols);
+        (_control, _symbols, _height) = (control, symbols, height);
         Height = height;
         Width = ButtonGlyphs.Width(control, height);
+    }
+
+    // It stands beside text, and grows with it.
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+        base.OnPropertyChanged(change);
+        if (change.Property != TextScale.FactorProperty) return;
+        Height = _height * TextScale.Of(this);
+        Width = ButtonGlyphs.Width(_control, Height);
     }
 
     public override void Render(DrawingContext context) {
@@ -91,6 +108,12 @@ internal static class Icons {
     public const string Arrange = "M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15";
     public const string Close = "M5 5L19 19M19 5L5 19";
     public const string Corner = "M21 8L8 21M21 16L16 21";
+    /// <summary>Leads to more.</summary>
+    public const string Onward = "M9 4L17 12L9 20";
+
+    /// <summary>Goes on to the next of a few choices.</summary>
+    public const string Turn = "M6 9.5L12 3.5L18 9.5M6 14.5L12 20.5L18 14.5";
+
     public const string Open = "M4 8.5L12 16.5L20 8.5";
     public const string Light = "M18 12A6 6 0 1 1 6 12A6 6 0 1 1 18 12";
 }

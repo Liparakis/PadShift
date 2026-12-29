@@ -93,7 +93,7 @@ internal sealed class VoiceCommandsDialog(AppWindow app, VoiceFeature voice, int
             );
         }
 
-        side.Width = Side;
+        side.Width = TargetsWidth;
         return side;
     }
 

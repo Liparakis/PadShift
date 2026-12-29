@@ -19,6 +19,7 @@ using PadShift.Lab.Profiles;
 using PadShift.Lab.Storage;
 using PadShift.Lab.Studio;
 using PadShift.Lab.Updates;
+using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Shell;
 
@@ -27,8 +28,7 @@ namespace PadShift.Lab.Shell;
 /// this one screen, and works with the controller, the keyboard, or the mouse alone.
 /// </summary>
 /// <remarks>
-/// UI thread only, except <see cref="RequestCommand"/>. The screen is laid out on a 1280 by 720 sheet that
-/// is scaled to the window, so it is as readable from a couch as it is on a desk.
+/// UI thread only, except <see cref="RequestCommand"/>. Sizes and room are up to <see cref="Room"/>.
 /// </remarks>
 internal sealed class AppWindow : Window {
     public const double TitleBarHeight = 32;
@@ -89,7 +89,7 @@ internal sealed class AppWindow : Window {
         // The title still names the window in the taskbar, for switching windows, and for screen readers.
         Title = "PadShift";
         ExtendClientAreaToDecorationsHint = true;
-        // Any height makes Windows paint a solid strip there. The handles below move and resize the window instead.
+        // Any height makes Windows paint a solid strip there. The handles below do its work.
         ExtendClientAreaTitleBarHeightHint = 0;
         WindowDrawnDecorations.SetTitleBarDecorations(this, TitleBarDecorations.None);
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
@@ -100,15 +100,11 @@ internal sealed class AppWindow : Window {
         _windowButtons = new WindowButtons(this);
         _windowButtonLayer.PointerExited += (_, _) => LeaveWindowButtons();
         _ = new DeskPointer(this, Desk);
-        var sheet = new Panel {
-            Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height,
-            Children = { Desk.Sheet, Desk.Drag, _stage, _toast }
-        };
+        Room = new WindowSheet(this, Desk, new ViewShelf(folder.Root, problems), Draw, _stage, _toast);
         _body.Children.AddRange(
             [
                 new WallpaperView(this), new Mist(problems), .. WindowLook.Handles(TitleBarHeight),
-                new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0), ClipToBounds = false },
-                _windowButtonLayer, _light
+                Room, _windowButtonLayer, _light
             ]
         );
         Content = _body;
@@ -144,6 +140,9 @@ internal sealed class AppWindow : Window {
         Draw();
     }
 
+    /// <summary>How large everything is, and how much room a page has.</summary>
+    public WindowSheet Room { get; }
+
     public LabSession Session { get; }
     public ProfileLibrary Library { get; }
     public List<string> Problems { get; }
@@ -157,8 +156,8 @@ internal sealed class AppWindow : Window {
     /// <summary>Runs a script in a window that shows its output.</summary>
     public Action<CustomAction> TryAction { get; }
 
-    /// <summary>True when the user turned movement in the overlay off. The window then keeps still too.</summary>
-    public bool PrefersStillness => Session.Settings.HighlightAnimationMs <= 0;
+    /// <summary>True when the user turned movement off, here or in Windows. The window then keeps still too.</summary>
+    public bool PrefersStillness => Session.Settings.HighlightAnimationMs <= 0 || SystemMotion.IsReduced;
 
     /// <summary>Safe from any thread.</summary>
     public void RequestCommand(AppCommand command) => Dispatcher.UIThread.Post(() => Execute(command));
@@ -286,6 +285,7 @@ internal sealed class AppWindow : Window {
         // Removing the focused control makes Avalonia focus another one that is about to go too.
         _isClearing = true;
         if (isFront) Desk.Build();
+        Room.ShowFront(Desk.Adapts, isFront);
         _stage.Show(_dialog, this, _light.BoxIn(_stage));
         _windowButtonLayer.Children.Clear();
         _isClearing = false;
@@ -392,8 +392,7 @@ internal sealed class AppWindow : Window {
 
         if (FocusNavigator.Next(buttons, this, from, right, down) is not { } next) return;
         Focus(next.Id);
-        // In a long list the one after it shows too.
-        next.BringIntoView(new Rect(next.Bounds.Size).Inflate(new Thickness(0, 26)));
+        FocusNavigator.Reveal(next);
     }
 
     private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false) {

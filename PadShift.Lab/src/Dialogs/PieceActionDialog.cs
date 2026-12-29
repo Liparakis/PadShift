@@ -43,7 +43,7 @@ internal sealed class PieceActionDialog(AppWindow app, Element element, Action<s
             16, Heading(Title, 34), Text(Texts.Of("design.choose_an_action"), 16, Theme.Quiet),
             Word(PieceId, null, now, () => Choose(PieceId))
         );
-        side.Width = 420;
+        side.Width = TargetsWidth;
         return side;
     }
 }

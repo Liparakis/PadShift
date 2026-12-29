@@ -27,6 +27,9 @@ internal sealed record Design(
     /// <summary>Whether it is what lies on an empty page, and no block to add to others.</summary>
     public bool IsPage { get; init; }
 
+    /// <summary>Whether it is laid out in every window anew. If not, it is enlarged as a whole.</summary>
+    public bool Adapts { get; init; }
+
     /// <summary>Its pages and panels, the first page at the start. Empty while there is only one page.</summary>
     public IReadOnlyList<Sheet> Sheets { get; init; } = [];
 

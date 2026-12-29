@@ -17,7 +17,7 @@ internal sealed class ToastView : Border {
 
     private readonly TranslateTransform _offset = new();
     private readonly Glide _shown;
-    private readonly TextBlock _text = new() { FontSize = 18, VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _text = new SizedText("", 18) { VerticalAlignment = VerticalAlignment.Center };
 
     private readonly DispatcherTimer _timer = new() { Interval = ShownFor };
     private bool _isStill;

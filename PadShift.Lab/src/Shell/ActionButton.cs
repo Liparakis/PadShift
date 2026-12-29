@@ -34,13 +34,18 @@ internal enum ButtonLook {
 
 /// <summary>Everything that can be focused and pressed in PadShift's own window.</summary>
 /// <remarks>
-///     Named by <see cref="Id" />, so focus can return to it after a page was built again. The outline around the focused
+///     Named by <see cref="Id" />, so focus can return to it after a page was built again. The outline around the
+///     focused
 ///     one is
 ///     <see cref="FocusLight" />; the button itself only gets a little lighter.
 /// </remarks>
 internal sealed class ActionButton : Button {
     // Capitals of this font sit above the middle of their line.
     private const double FontRise = 1.5;
+
+    // How clear it is while it cannot be used, and while it is held down.
+    private const double Off = 0.34, Down = 0.7;
+
     private static readonly TimeSpan Fade = TimeSpan.FromMilliseconds(90);
 
     private readonly Border _face = new()
@@ -79,14 +84,16 @@ internal sealed class ActionButton : Button {
 
     public string Id { get; }
 
-    /// <summary>The shape of a button on the controller drawing. It is what can be clicked, and what the outline follows.</summary>
+    /// <summary>The shape of a button on the controller drawing. It is what can be clicked, and what the outline
+    /// follows.</summary>
     public ButtonOutline? Outline { get; init; }
 
     /// <summary>Something else shows that it is focused, so it draws no outline.</summary>
     public bool HasOwnLight { get; init; }
 
     /// <summary>
-    ///     A plain word that takes the accent when it is focused, without an outline around it. A pill is filled with the
+    ///     A plain word that takes the accent when it is focused, without an outline around it. A pill is filled with
+    ///     the
     ///     accent.
     /// </summary>
     public bool LightsUp {
@@ -119,7 +126,8 @@ internal sealed class ActionButton : Button {
         }
     }
 
-    /// <summary>What the rest of the screen is about, while something else is focused. Stands out from the filled ones.</summary>
+    /// <summary>What the rest of the screen is about, while something else is focused. Stands out from the filled
+    /// ones.</summary>
     public bool IsOpen {
         get;
         init {
@@ -153,7 +161,8 @@ internal sealed class ActionButton : Button {
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
         base.OnPropertyChanged(change);
-        if (change.Property == IsFocusedProperty || change.Property == IsPointerOverProperty) ShowState();
+        if (change.Property == IsFocusedProperty || change.Property == IsPointerOverProperty ||
+            change.Property == IsPressedProperty || change.Property == IsEnabledProperty) ShowState();
     }
 
     private Panel BuildFace() {
@@ -186,7 +195,7 @@ internal sealed class ActionButton : Button {
         if (_theme is null) return;
         var isUsed = IsFocused || (!Focusable && IsPointerOver);
         var isPill = LightsUp && _look == ButtonLook.Action;
-        _face.Opacity = isUsed || IsChosen ? 1 : RestOpacity;
+        _face.Opacity = !IsEnabled ? Off : (isUsed || IsChosen ? 1 : RestOpacity) * (IsPressed ? Down : 1);
         _face.Background = IsLit
             ? _theme.Accent
             : isPill ? isUsed ? _theme.Accent : _theme.Raised

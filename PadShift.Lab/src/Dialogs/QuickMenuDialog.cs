@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Settings;
@@ -32,6 +33,12 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
     }
 
     public override string Tab => Pages.Menu;
+
+    protected override double TargetsWidth => WheelView.SideIn(App);
+
+    protected override bool IsUsedBeside(string action) {
+        return Menu.Actions.Contains(action);
+    }
 
     protected override bool IsTarget(string id) {
         return id.StartsWith(Prefix, StringComparison.Ordinal);
@@ -68,9 +75,11 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
                 return new ActionButton(
                     Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at), $"{WayOf(at)}: {name}"
                 ) { Outline = outline };
-            }, 430
+            }, TargetsWidth
         );
-        return Column(20, wheel, BuildWords());
+        var targets = Column(18, wheel, BuildWords());
+        targets.Width = TargetsWidth;
+        return targets;
     }
 
     // How it opens, and what is about the whole wheel.
@@ -84,7 +93,10 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
         if (!Menu.Equals(Usual)) words.Children.Add(Word("reset", null, Texts.Of("quick_menu.reset_the_wheel"), Reset));
         var hint = BuildHint();
         foreach (var line in new[] { hint, words }) line.HorizontalAlignment = HorizontalAlignment.Center;
-        return Column(14, hint, words);
+        return Column(14, isSecond ? hint : Fitted(hint), Fitted(words));
+
+        // Long words get smaller instead of going over the actions beside the wheel.
+        static Viewbox Fitted(Control line) => new() { Child = line, StretchDirection = StretchDirection.DownOnly };
     }
 
     private void OpenPlace() {

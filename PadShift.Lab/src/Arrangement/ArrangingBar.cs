@@ -1,6 +1,8 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Arrangement;
@@ -9,6 +11,16 @@ namespace PadShift.Lab.Arrangement;
 internal static class ArrangingBar {
     public const string DoneId = "done";
     public const string ShowPrefix = "show:";
+
+    /// <summary>The corner that a block is resized with.</summary>
+    public static Border BuildGrip(Piece piece, bool isThere) {
+        return new Border {
+            Width = 26, Height = 26, Margin = piece.Block.Inset, Background = Brushes.Transparent,
+            Cursor = new Cursor(StandardCursorType.BottomRightCorner),
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+            Child = new IconView(Icons.Corner, 14, 3), Opacity = 0, IsVisible = isThere
+        };
+    }
 
     public static Panel Build(AppWindow app, Desk desk) {
         var row = new StackPanel

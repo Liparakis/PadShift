@@ -45,6 +45,8 @@ internal sealed class OwnWheelDialog(AppWindow app, ActionSlot slot, string id, 
         }
     }
 
+    protected override double TargetsWidth => WheelView.SideIn(App);
+
     protected override Control BuildTargets() {
         var wheel = new WheelView(
             Wheel, App.Actions.NameOf, App.Library.Shown.Symbols, App.Library.Current.Settings.Controls,
@@ -54,7 +56,7 @@ internal sealed class OwnWheelDialog(AppWindow app, ActionSlot slot, string id, 
                     Prefix + at, ButtonLook.Spot, Theme, "", () => Choose(Prefix + at),
                     $"{QuickMenuDialog.WayOf(at)}: {name}"
                 ) { Outline = outline };
-            }, 430
+            }, TargetsWidth
         );
         var name = Heading(Title, 26);
         var hint = Text(Texts.Of("own_wheel.opens_from_where_you_put"), 16, Theme.Quiet);

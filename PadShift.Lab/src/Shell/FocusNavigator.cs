@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.VisualTree;
 
 namespace PadShift.Lab.Shell;
@@ -9,6 +10,9 @@ internal static class FocusNavigator {
 
     // Leaving the current row or column costs more than going further along it.
     private const double GapWeight = 2.7;
+
+    // How far apart the middles of two on the same line can be, and more than any window is wide.
+    private const double SameLine = 3, OffLine = 100_000;
 
     // A line of a list is at least this many times as wide as it is high. No button of a controller is.
     private const double RowShape = 6;
@@ -21,6 +25,19 @@ internal static class FocusNavigator {
         int right,
         int down
     ) {
+        // Up and down stay in a list as long as it goes on. The rows that are scrolled away lie behind something else.
+        var lists = down == 0 ? [] : buttons[from].GetVisualAncestors().OfType<ScrollViewer>();
+        foreach (var list in lists) {
+            var inside = buttons.Where(b => list.IsVisualAncestorOf(b)).ToList();
+            if (Nearest(inside, window, inside.IndexOf(buttons[from]), right, down) is { } near) return near;
+        }
+
+        return Nearest(buttons, window, from, right, down);
+    }
+
+    private static ActionButton? Nearest(
+        IReadOnlyList<ActionButton> buttons, Visual window, int from, int right, int down
+    ) {
         var boxes = buttons.Select(b =>
                                b.TransformToVisual(window) is { } place
                                    ? new Rect(b.Bounds.Size).TransformToAABB(place)
@@ -28,6 +45,13 @@ internal static class FocusNavigator {
                            )
                            .ToList();
         return Next(boxes, from, right, down) is { } next ? buttons[next] : null;
+    }
+
+    /// <summary>Scrolls to a button. In a long list the one after it shows too, and above the first one its title.</summary>
+    public static void Reveal(ActionButton button) {
+        if (button.FindAncestorOfType<ScrollViewer>() is { } list &&
+            list.GetVisualDescendants().OfType<ActionButton>().FirstOrDefault() == button) list.ScrollToHome();
+        else button.BringIntoView(new Rect(button.Bounds.Size).Inflate(new Thickness(0, 26)));
     }
 
     /// <summary>The button at a point of the window, from the layout. A hit test still sees the last frame.</summary>
@@ -53,6 +77,8 @@ internal static class FocusNavigator {
                 ? Math.Max(0, Math.Max(start.Top - box.Bottom, box.Top - start.Bottom))
                 : Math.Max(0, Math.Max(start.Left - box.Right, box.Left - start.Right));
             var cost = along + across * AcrossWeight + gap * GapWeight;
+            // To the side, what is on the same line always comes before anything above or below it.
+            if (right != 0 && (across > SameLine || box.Height > start.Height * 1.5)) cost += OffLine;
             if (cost >= lowest) continue;
             (best, lowest) = (i, cost);
         }

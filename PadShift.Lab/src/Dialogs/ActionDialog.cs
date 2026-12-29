@@ -167,7 +167,11 @@ internal sealed class ActionDialog(
         var side = Column(14, Heading(Title, 34));
         // An extra button is not on the picture.
         if (ControllerArt.SpotsOf(Type).Contains(control))
-            side.Children.Add(new PadCloseUp(control, Type, Theme, new Size(Side, 160)));
+            side.Children.Add(
+                new PadCloseUp(
+                    control, Type, Theme, new Size(TargetsWidth, Math.Clamp(Pages.BodyOf(App).Height * 0.27, 90, 160))
+                )
+            );
         if ((_stiffness ??= BuildStiffness()) is { } stiffness) {
             side.Children.Add(
                 Column(6, Text(Texts.Of("button_screen.how_hard_to_pull"), 16, Theme.Quiet), stiffness.Build())
@@ -236,7 +240,7 @@ internal sealed class ActionDialog(
 
         side.Children.AddRange([new ScrollViewer { MaxHeight = 210, Content = cards }, tools]);
         if (IsExtra) side.Children.Add(BuildRoles());
-        side.Width = Side;
+        side.Width = TargetsWidth;
         return side;
     }
 
@@ -401,7 +405,7 @@ internal sealed class ActionDialog(
             new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { way, does } },
             () => Choose(id), $"{when}: {slot.Now}"
         ) {
-            LightsUp = true, IsChosen = id == Target, Height = 38, Padding = new Thickness(8, 0),
+            LightsUp = true, IsChosen = id == Target, Height = App.Room.View.Row(38), Padding = new Thickness(8, 0),
             CornerRadius = Theme.Round(8), HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch
         };

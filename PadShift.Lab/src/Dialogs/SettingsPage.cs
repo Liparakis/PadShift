@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
-using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -14,8 +13,10 @@ using PadShift.Lab.Widgets;
 namespace PadShift.Lab.Dialogs;
 
 /// <summary>
-///     Every setting at once, as a name and what it is set to. Pressing one changes it. Color and the values of the
-///     pointer have a slider below, and the controller beside them shows what was chosen.
+///     Every setting at once, as a name and what it is set to. Each one is changed where it stands: a switch flips, a
+///     choice goes on to the next one, a slider is taken hold of, and an arrow leads to more. The controller beside
+///     them
+///     shows what was chosen.
 /// </summary>
 /// <remarks>
 ///     A slider is taken hold of before it moves, since left and right go between the columns. A pointer that passes
@@ -24,12 +25,14 @@ namespace PadShift.Lab.Dialogs;
 /// </remarks>
 /// <param name="start">The setting that is focused first.</param>
 internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
-    private const double Left = Pages.Left, ColumnWidth = 290, ColumnGap = 44, Top = 88;
-    private const double RowHeight = 26, DetailTop = 548, DetailScale = 1.35;
+    private const double ColumnWidth = 324, ColumnGap = 48, RowHeight = 32, GroupGap = 26;
 
-    private readonly StackPanel _detail = new() { Spacing = 14 };
+    // At the right end of every row, so that all values end at the same place.
+    private const double SignWidth = 13, SliderWidth = 190;
+
+    private readonly StackPanel _about = new() { Orientation = Orientation.Horizontal, Spacing = 14 };
     private readonly SettingsList _list = new(app);
-    private readonly PadPreview _preview = new() { Width = Pages.PadWidth, ClipToBounds = false, IsHitTestVisible = false };
+    private readonly PadPreview _preview = new() { ClipToBounds = false, IsHitTestVisible = false };
     private readonly Dictionary<string, ValueSlider> _sliders = [];
     private AccentBar? _accent;
     private Dictionary<string, Entry> _entries = [];
@@ -70,12 +73,12 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         if (_isHeld) {
             // Only a pointer gets here. The slider stays, and the controller lets go of it.
             _isHeld = false;
-            ShowDetail();
+            ShowAbout();
         }
 
         if (way is null) return;
         _shown = id;
-        ShowDetail();
+        ShowAbout();
     }
 
     public override void Live(in PadState reading) {
@@ -83,7 +86,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     }
 
     public override Control Build() {
-        foreach (var kept in new Control[] { _preview, _detail }) (kept.Parent as Panel)?.Children.Remove(kept);
+        (_about.Parent as Panel)?.Children.Remove(_about);
         _list.Shaken -= _preview.Shake;
         _list.Shaken += _preview.Shake;
         var page = Pages.Build(
@@ -98,24 +101,30 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                     new Hint(PadControl.B, Texts.Of("stage.back"), Back)
                 ]
         );
-        page.Children.Insert(0, _preview);
-        Canvas.SetLeft(_preview, Pages.PadLeft);
-        Canvas.SetTop(_preview, Pages.PadTop);
-
         var (look, feel, pointer, system) = (BuildLook(), BuildFeel(), BuildPointer(), BuildSystem());
         _entries = look.Concat(feel).Concat(pointer).Concat(system).ToDictionary(e => e.Id);
         if (!_entries.ContainsKey(_shown)) _shown = SettingsList.LookId;
-        Pages.Place(
-            page,
-            Column(18, Group(Texts.Of("settings.look"), look), Group(Texts.Of("feel.pointer"), pointer)), Left, Top
-        );
-        Pages.Place(
-            page,
-            Column(18, Group(Texts.Of("settings.feel"), feel), Group(Texts.Of("settings.system"), system)),
-            Left + ColumnWidth + ColumnGap, Top
-        );
-        Pages.Place(page, _detail, Left, DetailTop);
-        ShowDetail();
+
+        var (body, view) = (Pages.BodyOf(App), App.Room.View);
+        var width = Math.Min(body.Width, ColumnWidth * (1 + (view.TextFactor - 1) * 0.8));
+        var hasTwo = body.Width >= 2 * width + ColumnGap;
+        StackPanel[] groups = [
+            Group(Texts.Of("settings.appearance"), look), Group(Texts.Of("feel.pointer"), pointer),
+            Group(Texts.Of("settings.feel"), feel), Group(Texts.Of("settings.system"), system)
+        ];
+        var gap = GroupGap * view.Spacing;
+        Control list = hasTwo
+            ? new StackPanel {
+                Orientation = Orientation.Horizontal, Spacing = ColumnGap,
+                Children = { Column(gap, groups[..2]), Column(gap, groups[2..]) }
+            }
+            : Column(gap, groups);
+        foreach (var group in groups) group.Width = width;
+        Pages.PlacePad(App, page, _preview, body.X + (hasTwo ? 2 * width + ColumnGap : width) + 40);
+        Pages.Place(page, Scroll(list, body.Height), body.X, body.Y);
+        _about.MaxWidth = body.Width - 220 * view.TextFactor;
+        Pages.PlaceNote(App, page, _about, body.X);
+        ShowAbout();
         return page;
     }
 
@@ -135,8 +144,12 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                 SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), $"{App.Desk.Buttons.Count}",
                 () => App.Open(new OwnButtonsDialog(App))
             ),
-            new Entry(
-                "arrange", Texts.Of("settings.rearrange_the_front_page"), "", null, () => {
+            Link(
+                SettingsList.SizeId, Texts.Of("size.title"), ViewDialog.NameOf(App.Room.View), () =>
+                    App.Open(new ViewDialog(App))
+            ),
+            Link(
+                "arrange", Texts.Of("settings.rearrange_the_front_page"), "", () => {
                     App.CloseDialog();
                     App.Arrange();
                 }
@@ -147,10 +160,10 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private Entry[] BuildFeel() {
         return [
             Choice(SettingsList.VibrationId),
-            new Entry(
-                SettingsList.VibrateForId, Texts.Of("vibration.vibrate_for"), "", null, () =>
-                    App.Open(new VibrationDialog(App))
-            ) { About = Texts.Of("vibration.warnings_and_pausing_padshift_always") },
+            Link(
+                SettingsList.VibrateForId, Texts.Of("settings.when_to_vibrate"), "", () =>
+                    App.Open(new VibrationDialog(App)), Texts.Of("vibration.warnings_and_pausing_padshift_always")
+            ),
             Choice("learn"), .. AbilityTexts.All.Select(BuildAbility)
         ];
     }
@@ -158,8 +171,10 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private Entry[] BuildPointer() {
         return [
             .. FeelWidget.Values.Select(BuildValue),
-            new Entry("tune", Texts.Of("movement.make_it_yours"), "", null, () => App.Open(new TuneDialog(App)))
-                { About = Texts.Of("movement.calibrate_it_or_let_it") }
+            Link(
+                "tune", Texts.Of("settings.calibrate"), "", () => App.Open(new TuneDialog(App)),
+                Texts.Of("movement.calibrate_it_or_let_it")
+            )
         ];
     }
 
@@ -168,7 +183,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
             Choice("games"), Choice("startup"),
             new(
                 SettingsList.PauseId, Texts.Of("settings.pause"),
-                Texts.Of(_list.IsPaused ? "settings.go_on" : "settings.pause_now"), BuildPauseWays,
+                Texts.Of(_list.IsPaused ? "settings.go_on" : "settings.pause_now"), null,
                 App.Session.ToggleStopped
             ) { About = _list.AboutOf(SettingsList.PauseId) }
         ];
@@ -199,23 +214,31 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         return all;
     }
 
-    private Entry Link(string id, string name, string value, Action open) {
-        return new Entry(id, name, value, null, open) { About = _list.AboutOf(id) };
+    private Entry Link(string id, string name, string value, Action open, string? about = null) {
+        return new Entry(id, name, value, null, open) { About = about ?? _list.AboutOf(id), Sign = Icons.Onward };
     }
 
     private Entry Choice(string id) {
         var setting = _list.All.Single(s => s.Id == id);
+        if (setting.IsSwitch) {
+            return new Entry(
+                id, setting.Name, setting.Choices[setting.Used], () => Small(id, setting.Used == 1),
+                () => setting.Use(1 - setting.Used)
+            ) { About = _list.AboutOf(id) };
+        }
+
         return new Entry(
             id, setting.Name,
             setting.Used == Setting.Another ? Texts.Of("settings.from_the_page") : setting.Choices[setting.Used], null,
             () => setting.Use((setting.Used + 1) % setting.Choices.Length)
-        ) { About = _list.AboutOf(id) };
+        ) { About = _list.AboutOf(id), Sign = Icons.Turn };
     }
 
     private Entry BuildAbility(Abilities ability) {
         var (name, isOn) = (AbilityTexts.NameOf(ability), App.Library.Current.Abilities.HasFlag(ability));
         return new Entry(
-            "ability:" + ability, name, Texts.Of(isOn ? "common.on" : "common.off"), null,
+            "ability:" + ability, name, Texts.Of(isOn ? "common.on" : "common.off"),
+            () => Small("ability:" + ability, isOn),
             () => App.Library.Change(name, p => p with { Abilities = p.Abilities ^ ability })
         ) { About = AbilityTexts.Describe(ability) };
     }
@@ -225,10 +248,11 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         var current = parameter.Get(Settings);
         if (!_sliders.TryGetValue(value.Id, out var slider)) {
             _sliders[value.Id] = slider = new ValueSlider(parameter, current, value.IsPercent)
-                { Width = 440, Height = 32 };
+                { Height = 28 };
             slider.Moved += next => Set(parameter, next);
         }
 
+        slider.Width = SliderWidth * App.Room.View.TextFactor;
         slider.Set(current, _isHeld && _shown == value.Id, App.PrefersStillness);
         return new Entry(value.Id, value.Label, slider.Reading, () => slider) {
             Step = way => Set(parameter, Math.Round(parameter.Get(Settings) + way * parameter.Step, 6))
@@ -244,7 +268,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     }
 
     private AccentBar BuildAccent() {
-        _accent ??= new AccentBar(Theme, _list.UseAccent) { Width = 440 };
+        _accent ??= new AccentBar(Theme, _list.UseAccent) { Width = SliderWidth };
         _accent.Show(Theme, App.PrefersStillness);
         return _accent;
     }
@@ -256,27 +280,40 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         );
     }
 
+    // A switch as high as the text beside it.
+    private Viewbox Small(string id, bool isOn) {
+        return new Viewbox {
+            Height = 21 * App.Room.View.TextFactor, Child = new Panel { Children = { Knob(id, isOn) } }
+        };
+    }
+
     private StackPanel Group(string name, IReadOnlyCollection<Entry> entries) {
-        var heading = Heading(name, 18);
+        var heading = Heading(name, 20);
         heading.Margin = new Thickness(0, 0, 0, 6);
         return Column(0, [heading, .. entries.Select(BuildRow)]);
     }
 
     private ActionButton BuildRow(Entry entry) {
-        Control value = entry.Id == SettingsList.AccentId
-            ? new Ellipse { Width = 13, Height = 13, Fill = Theme.Accent, VerticalAlignment = VerticalAlignment.Center }
-            : Text(entry.Value, 15, Theme.Quiet);
-        // It opens a list.
-        if (entry.Id == SettingsList.PageId) value = Row(7, value, new IconView(Icons.Open, 11, 2.4));
+        var value = entry.Control?.Invoke();
+        if (value?.Parent is Panel last) last.Children.Remove(value);
+        if (value is null) {
+            value = Row(9, Text(entry.Value, 16, Theme.Quiet));
+            if (entry.Sign is { } sign)
+                ((Panel) value).Children.Add(new IconView(sign, SignWidth, 2.4) { Opacity = 0.5 });
+        }
+
         TextElement.SetForeground(value, Theme.Ink);
+        value.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(value, 1);
+        var name = Text(entry.Name, 16);
+        (name.TextWrapping, name.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
         return new ActionButton(
             entry.Id, ButtonLook.Quiet, Theme, new Grid {
-                ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(entry.Name, 15), value }
+                ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { name, value }
             }, () => Press(entry), entry.Label ?? $"{entry.Name}: {entry.Value}".TrimEnd(' ', ':')
         ) {
-            LightsUp = true, Width = ColumnWidth, Height = RowHeight, Padding = default,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch
+            LightsUp = true, Height = App.Room.View.Row(RowHeight), Padding = default,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
 
@@ -285,7 +322,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         if (entry.Press is { } press) press();
         else Hold(true);
         // What it did may not have changed anything that is built again.
-        if (_entries.ContainsKey(_shown)) ShowDetail();
+        if (_entries.ContainsKey(_shown)) ShowAbout();
     }
 
     private void Hold(bool isHeld) {
@@ -293,44 +330,31 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         App.Draw(_shown);
     }
 
-    private void ShowDetail() {
+    private void ShowAbout() {
         var entry = _entries[_shown];
-        _detail.Children.Clear();
-        // Everything else changes in its row, so there is nothing to show large.
-        if (entry.Step is not null) {
-            var name = Heading(entry.Name, 32);
-            name.Foreground = Theme.Ink;
-            _detail.Children.Add(name);
-        }
-
-        var row = Row(18);
-        if (entry.Control?.Invoke() is { } control) {
-            (control.Parent as Decorator)?.Child = null;
-            row.Children.Add(
-                new LayoutTransformControl {
-                    LayoutTransform = new ScaleTransform(DetailScale, DetailScale), Child = control
-                }
-            );
-        }
-
+        _about.Children.Clear();
+        if (entry.Id == SettingsList.PauseId) _about.Children.Add(BuildPauseWays());
         if (entry.About is { Length: > 0 } about) {
             var text = Text(about, 15, Theme.Quiet);
-            text.MaxWidth = row.Children.Count > 0 ? 330 : 600;
-            row.Children.Add(text);
+            text.MaxWidth = Math.Max(120, _about.MaxWidth - (_about.Children.Count > 0 ? 180 : 0));
+            _about.Children.Add(text);
         }
 
-        _detail.Children.Add(row);
         var (isAwake, lit) = _list.PreviewOf(_shown);
         _preview.Show(App.Library.Shown, Theme, isAwake, lit);
     }
 
     /// <summary>One line of the page.</summary>
-    /// <param name="Control">Makes what changes it, if it can be changed here.</param>
+    /// <param name="Control">Makes what shows and changes it at the end of its row. Null shows its value in
+    /// words.</param>
     /// <param name="Press">What pressing it does. Null takes hold of it.</param>
     private sealed record Entry(
         string Id, string Name, string Value, Func<Control>? Control, Action? Press = null
     ) {
         public string? About { get; init; }
+
+        /// <summary>The icon after the value, which says what pressing it does.</summary>
+        public string? Sign { get; init; }
 
         /// <summary>What a screen reader says, when that is not the name and the value.</summary>
         public string? Label { get; init; }

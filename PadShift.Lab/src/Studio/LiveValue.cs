@@ -29,7 +29,7 @@ internal static class LiveValue {
 
     /// <summary>What can be so or not, for a look that a piece only has meanwhile.</summary>
     public static IReadOnlyList<string> States { get; } = [
-        "Magnet", "Slowdown", "Jumps", "Connected", "Paused", "Carrying"
+        "Magnet", "Slowdown", "Jumps", "Connected", "Paused", "Carrying", "Narrow", "Short"
     ];
 
     /// <summary>Before a state, for when it is not so.</summary>
@@ -63,7 +63,7 @@ internal static class LiveValue {
                            app.Session.View.State != SessionState.NoController,
             "Paused" => app.Session.View.State == SessionState.Stopped,
             "Carrying" => app.Desk.Home.IsCarrying,
-            _ => false
+            _ => Adapting.IsSo(state, app.Room.Room) == true
         };
     }
 

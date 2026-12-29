@@ -64,7 +64,22 @@ internal sealed class PlaceRows(StudioDialog studio, PieceRows all) {
                     v => studio.Set(p => p with { Edge = Enum.Parse<Edge>(v ?? nameof(Edge.None)) })
                 )
             );
+        if (studio.Design is { IsPage: true, Adapts: true })
+            rows.Add(
+                all.Cycle(
+                    "grows", Texts.Of("design.grows_with"), [.. Enum.GetNames<Growth>()],
+                    piece.Grows.ToString(), GrowthOf,
+                    v => studio.Set(p => p with { Grows = Enum.Parse<Growth>(v ?? nameof(Growth.None)) })
+                )
+            );
         return rows;
+    }
+
+    private static string GrowthOf(string? growth) {
+        return growth switch {
+            nameof(Growth.Wide) => Texts.Of("design.grows_wide"), nameof(Growth.High) => Texts.Of("design.grows_high"),
+            nameof(Growth.Both) => Texts.Of("design.grows_both"), _ => Texts.Of("design.grows_not")
+        };
     }
 
     // Only a page has buttons to go by.

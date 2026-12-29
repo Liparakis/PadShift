@@ -53,13 +53,6 @@ def split(layers, boxes):
     layers["body"].alpha_composite(Image.fromarray(fixed)); layers["parts"] = Image.fromarray(rest)
 
 
-def edge(alpha, width, strength, gain=2):
-    """An even line just inside the edge of a shape."""
-    solid = Image.fromarray(alpha)
-    near = np.array(solid.filter(ImageFilter.GaussianBlur(width)), float) / 255
-    return np.clip((1 - near) * gain, 0, 1) ** 1.3 * (alpha > 0) * strength
-
-
 def lit(image, light):
     pixels = np.array(image).astype(float)
     pixels[..., :3] += (255 - pixels[..., :3]) * light[..., None]
@@ -83,18 +76,52 @@ def light_bar(layers):
     return Image.fromarray(np.dstack([np.full((*alpha.shape, 3), 255, np.uint8), (alpha * 255).astype(np.uint8)]))
 
 
+def soft(alpha, radius):
+    return np.array(Image.fromarray((np.clip(alpha, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius)), float) / 255
+
+
+def rim(alpha, width, reach=1.0):
+    """The light on the edge of a shape: bright where it faces the lamp above it, and nearly gone below."""
+    solid = alpha / 255
+    near = soft(solid, width)
+    # An edge drawn from a smoother shape, or every step of the picture would show in it.
+    down, right = np.gradient(soft(solid, width * 3))
+    length = np.hypot(down, right) + 1e-6
+    facing = np.clip((down * .92 + right * .12) / length, -1, 1)
+    line = np.clip((1 - near) * 2.6, 0, 1) ** 1.4 * solid
+    return line * (.3 + .7 * np.clip(facing * 1.15 + .1, 0, 1)) * reach
+
+
+def tone(image, gain, lift, fall):
+    """More of the shape of a dark material: its lights get brighter, and its shadows stay black."""
+    pixels = np.array(image).astype(float)
+    value = pixels[..., :3] / 255
+    height = np.linspace(1, fall, len(pixels))[:, None, None]
+    pixels[..., :3] = np.clip(value * gain * height + lift * height * np.clip(value * 6, 0, 1), 0, 1) * 255
+    return Image.fromarray(pixels.round().astype(np.uint8))
+
+
 def pack_lit(job):
     renders, app, id = job
     from outline import IDS as NAMES, boxes_of
     boxes = next(boxes_of()[name] for name in NAMES if NAMES[name] == id)
     layers = {n: Image.open(f"{renders}/{id}-lit-{n}.png").convert("RGBA") for n in ("triggers", "bumpers", "body", "parts")}
     if id in LIGHT_BARS: light_bar(layers).save(f"{app}/{id}-lit-glow.webp", quality=90, method=6)
-    # The outer edge of the whole controller is bright. Each button and shoulder only gets a faint one.
     whole = np.max([np.array(i)[..., 3] for i in layers.values()], 0)
+    # Buttons are a little lighter than what they sit in, and throw a shadow on it, so each one can be told apart.
+    layers["body"] = tone(layers["body"], 1.3, .012, .72)
+    for n in ("triggers", "bumpers"): layers[n] = tone(layers[n], 1.25, .02, .9)
+    layers["parts"] = tone(layers["parts"], 1.45, .045, .92)
+    k = whole.shape[1] / 1240
+    solid = np.array(layers["parts"])[..., 3] / 255
+    shadow = np.maximum(soft(solid, 9 * k) * .75, np.roll(soft(solid, 5 * k), round(5 * k), 0)) * .62
+    body = np.array(layers["body"]).astype(float)
+    body[..., :3] *= (1 - shadow)[..., None]
+    layers["body"] = Image.fromarray(body.round().astype(np.uint8))
     for n, image in layers.items():
         own = np.array(image)[..., 3]
-        light = edge(whole, 1.8, 1, 2.9) * np.linspace(1, .7, len(whole))[:, None]
-        if n != "body": light = np.maximum(light, edge(own, 1.2, .3))
+        light = rim(whole, 1.7 * k, .95)
+        if n != "body": light = np.maximum(light, rim(own, 1.3 * k, .55))
         layers[n] = lit(image, light)
     split(layers, dict(zip(ORDER, list(boxes.values())[1:])))
     for n, image in layers.items(): image.save(f"{app}/{id}-lit-{n}.webp", quality=90, method=6)

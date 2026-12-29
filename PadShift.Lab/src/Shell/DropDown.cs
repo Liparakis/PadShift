@@ -14,20 +14,22 @@ internal sealed class DropDown : Canvas {
     private readonly TranslateTransform _shift = new();
 
     /// <param name="opener">The button, on the sheet.</param>
-    public DropDown(Screen screen, Theme theme, Rect opener, Size sheet) {
+    /// <param name="scale">How large its text is.</param>
+    public DropDown(Screen screen, Theme theme, Rect opener, Size sheet, double scale) {
         // Everything around it catches the pointer, so nothing behind it can be pressed by accident.
         Background = Brushes.Transparent;
         PointerPressed += (_, e) => {
             if (ReferenceEquals(e.Source, this)) screen.Back();
         };
         _card = new Border {
-            Width = screen.Width, Padding = new Thickness(8), CornerRadius = theme.Round(16), Child = screen.Build(),
+            Width = screen.Width * Math.Max(1, scale), Padding = new Thickness(8), CornerRadius = theme.Round(16),
+            Child = screen.Build(),
             Background = new ImmutableSolidColorBrush(theme.Mix(theme.IsDark ? 0.1 : 0)), BorderBrush = theme.Line,
             BorderThickness = new Thickness(1), RenderTransform = _shift,
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 30, OffsetY = 10, Color = Color.FromArgb(140, 0, 0, 0) })
         };
         AutomationProperties.SetName(_card, screen.Title);
-        SetLeft(_card, Math.Clamp(opener.X - Edge, Edge, Math.Max(Edge, sheet.Width - screen.Width - Edge)));
+        SetLeft(_card, Math.Clamp(opener.X - Edge, Edge, Math.Max(Edge, sheet.Width - _card.Width - Edge)));
         SetTop(_card, opener.Bottom + Gap);
         // How tall it is shows only once it is laid out. That is still before it is drawn.
         _card.SizeChanged += (_, e) => SetTop(

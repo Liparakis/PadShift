@@ -101,7 +101,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
 
         if (_steps.Count > 0)
             side.Children.Add(Row(0, Button("save", ButtonLook.Action, Texts.Of("common.save"), Save)));
-        side.Width = Side;
+        side.Width = TargetsWidth;
         return side;
     }
 

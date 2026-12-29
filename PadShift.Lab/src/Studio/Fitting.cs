@@ -25,16 +25,45 @@ internal static class Fitting {
     // On a smaller controller there is no room for words between the shoulder buttons.
     private const double Large = 800;
 
+    // What a word keeps from the edge of the window.
+    private const double Margin = 16;
+
+    // The controller matters more than its words once it would be smaller than this part of its place.
+    private const double LeastPart = 0.55;
+
+    // The width of a controller for its height, with the room above it for the triggers.
+    private static readonly double PadShape =
+        ControllerArt.SheetWidth / (ControllerArt.SheetHeight + PadView.Headroom);
+
     /// <summary>The same number of pieces in the same order.</summary>
-    public static Design Of(AppWindow app, Design design) {
+    /// <param name="shrinks">
+    ///     Whether the controller gets smaller until its words fit beside it. Where it would get too small, the words
+    ///     go
+    ///     instead, since the selected one is said below it anyway.
+    /// </param>
+    public static Design Of(AppWindow app, Design design, bool shrinks = false) {
         if (!design.Elements.Any(e => e.Fits)) return design;
         var type = app.Library.Shown;
-        design = design with {
-            Elements = [
-                .. design.Elements.Select(e => e is { Fits: true, Kind: ElementKind.Controller } ? Raised(e, type) : e)
-            ]
-        };
-        var places = design.UsedPad is { } pad ? new Words(app, design, pad).Places() : [];
+        Dictionary<string, Rect> places = [];
+        if (shrinks && design.UsedPad is { Fits: true } place) {
+            var largest = Within(place, place.Width);
+            Dictionary<string, double> widths = [];
+            var lowest = BottomFor(design);
+            for (var width = largest.Width;; width *= 0.95) {
+                if (width < largest.Width * LeastPart) return WithoutWords(WithPad(design, Raised(largest, type)));
+                var pad = Raised(Within(place, width), type);
+                places = new Words(app, design, pad, widths).Places();
+                if (!places.Values.All(p => p.X >= Margin && p.Right <= design.Width - Margin && p.Bottom <= lowest))
+                    continue;
+                design = WithPad(design, pad);
+                break;
+            }
+        } else {
+            foreach (var drawn in design.Elements.Where(e => e is { Fits: true, Kind: ElementKind.Controller }))
+                design = WithPad(design, Raised(drawn, type));
+            if (design.UsedPad is { } pad) places = new Words(app, design, pad, []).Places();
+        }
+
         return design with {
             Elements = [
                 .. design.Elements.Select(e => !e.Fits ? e
@@ -43,6 +72,35 @@ internal static class Fitting {
                     } : e with { Fits = false }
                 )
             ]
+        };
+    }
+
+    // What is about the selected button stands below the controller.
+    private static double BottomFor(Design design) {
+        return design.Elements.Where(e => e.Button == LiveValue.Chosen).Select(e => e.Y).Append(design.Height).Min();
+    }
+
+    private static Design WithPad(Design design, Element pad) {
+        return design with { Elements = [.. design.Elements.Select(e => e.Id == pad.Id ? pad : e)] };
+    }
+
+    private static Design WithoutWords(Design design) {
+        return design with {
+            Elements = [
+                .. design.Elements.Where(e =>
+                        !(e is { Fits: true, Kind: ElementKind.Text } && LiveValue.ButtonOf(e.Button) is not null))
+                    .Select(e => e with { Fits = false })
+            ]
+        };
+    }
+
+    // As large as it can be in its place, in the middle of that.
+    private static Element Within(Element place, double width) {
+        width = Math.Min(width, Math.Min(place.Width, place.Height * PadShape));
+        var height = width / PadShape;
+        return place with {
+            X = place.X + (place.Width - width) / 2, Y = place.Y + (place.Height - height) / 2, Width = width,
+            Height = height
         };
     }
 
@@ -58,44 +116,48 @@ internal static class Fitting {
     }
 
     /// <summary>Finds the places of the words around one controller.</summary>
-    private sealed class Words(AppWindow app, Design design, Element pad) {
+    /// <param name="widths">Those of its words that were measured already, since that takes the most time.</param>
+    private sealed class Words(AppWindow app, Design design, Element pad, Dictionary<string, double> widths) {
         private readonly ControllerArt _art = ControllerArt.Of(app.Library.Shown);
         private readonly ButtonOutline _body = ButtonOutline.OfBody(app.Library.Shown);
         private readonly Dictionary<string, Rect> _places = [];
         private readonly double _scale = pad.Width / ControllerArt.SheetWidth;
 
-        // What is about the selected button stands below the controller.
-        private readonly double _bottom = design.Elements.Where(e => e.Button == LiveValue.Chosen).Select(e => e.Y)
-                                                .Append(design.Height).Min();
-
-        private bool IsLarge => pad.Width >= Large;
+        private readonly double _bottom = BottomFor(design);
 
         public Dictionary<string, Rect> Places() {
+            PlaceAll(pad.Width >= Large);
+            // Two long words above the controller can meet in the middle. Then they go beside it like the others.
+            if (_places.Values.Any(a => _places.Values.Any(b => a != b && a.Intersects(b)))) PlaceAll(false);
+            return _places;
+        }
+
+        private void PlaceAll(bool canBeAbove) {
+            _places.Clear();
             List<Word> sides = [];
             foreach (var element in design.Elements) {
                 if (element is not { Fits: true, Kind: ElementKind.Text, Text: { } text } ||
                     LiveValue.ButtonOf(element.Button) is not { } button || PadControls.IsTouchpadHalf(button) ||
                     DesignView.Fill(app, new LiveText(text), button, false, out var isEmpty) is var filled &&
                     isEmpty) continue;
-                var view = new ElementView(
-                    app, element with { Width = design.Width }, design, app.Skin, 1, null
-                ) { SymbolOf = button, Text = filled };
-                var word = new Word(
-                    element, button, _art.BoxOf(button), Math.Ceiling(view.WidthOfText()) + Padding
-                );
+                if (!widths.TryGetValue(element.Id, out var width))
+                    widths[element.Id] = width = Math.Ceiling(
+                        new ElementView(app, element with { Width = design.Width }, design, app.Skin, 1, null)
+                            { SymbolOf = button, Text = filled }.WidthOfText()
+                    ) + Padding;
+                var word = new Word(element, button, _art.BoxOf(button), width);
                 if (button is PadControl.LeftStick or PadControl.RightStick) {
                     var x = word.Box.Center.X;
                     var at = OnPage(x, _body.BottomAt(x));
                     if (word.Box.Center.Y >= LowStick && at.Y + element.Height <= _bottom)
                         Put(word, at.X - word.Width / 2, at.Y + 6);
                     else sides.Add(word);
-                } else if (IsLarge && button is (PadControl.View or PadControl.Menu)) PutAbove(word);
+                } else if (canBeAbove && button is (PadControl.View or PadControl.Menu)) PutAbove(word);
                 else sides.Add(word);
             }
 
             PutBeside(sides, true);
             PutBeside(sides, false);
-            return _places;
         }
 
         // In the order of the buttons, along the edge of the controller.

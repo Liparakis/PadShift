@@ -109,6 +109,8 @@ If you share a page you got from someone else, the file also says who made it fi
 
 A `.padshift` file is a zip with `manifest.json` (name, author, version, who made it first), `theme.json` (the page, its skin, buttons, and actions), a folder in `designs` for each thing you drew, `background.jpg`, and `preview.jpg`, which is only there to look at. Files from beta 13 still open. Beta 13 and older cannot open the new ones.
 
+**Pages in other windows.** A page is drawn for 1280 by 720. **In other windows** says what happens in any other: **Enlarge** shows it as a whole, as large as it fits. **Adapt** lays it out again. Then each piece keeps its distance to the edge you chose for it, or to the middle, and **Grows with the window** lets a piece take what is left. In the file that is `"adapts": true` on the page and `"grows": "wide"`, `"high"` or `"both"` on a piece. Text also follows the text size of whoever uses the page, and headlines get smaller in a low window. A piece can be there only while the window is narrow (below 960 steps) or low (below 560), or only while it is not: that way a page can have two layouts. **See it in other windows** goes through seven shapes and sizes without changing anything. Modern is made with exactly this.
+
 The name of the profile at the top right opens the same kind of list for profiles.
 
 Everything stays where it is until you choose **Settings**, **Move things around**. While you arrange, each widget is a plain card with its name, and the controller shows no labels.
@@ -119,6 +121,10 @@ Everything stays where it is until you choose **Settings**, **Move things around
 - **Reset** puts everything back. It is there while you arrange.
 
 The layout is the same for all controllers and profiles. **Undo** does not include it.
+
+**How large everything is** is up to you: **Settings**, **Size**. **Everything** goes from 75 to 250 percent, **Text** from 80 to 200 percent on top of that, and **Spacing** has three steps. Compact, Comfortable and Couch are only starting points. Each change shows at once. **Back to normal** undoes all of it. At 100 percent PadShift follows the scaling of Windows and the size of its window. Larger never cuts anything off: there are fewer columns, lists scroll, and the controller gets smaller or goes away. In a small window the labels around the controller go first, since what the selected button does is always below it. Classic and pages that do not adapt are enlarged as a whole, and scroll. The wheel, the keyboard and the notices on the desktop have sizes of their own.
+
+PadShift keeps still when **Animations** is off here, or when **Animation effects** is off in the settings of Windows.
 
 While this window is in front and the pointer is on it, the controller moves its focus instead of jumping between targets. The left stick still moves the pointer. Move the pointer off the window to use the desktop and other apps.
 
@@ -199,6 +205,7 @@ Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
 | `last-used.json` | The general profile of each controller type |
 | `apps.json` | Which app uses which profile |
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
+| `view.json` | How large you want everything. Apart from pages and looks, so no page from someone else can change it |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |
 | `skins/*.json` | The looks that came with pages from others, one file each, with its picture beside it as a `.jpg` of the same name. Only data. A file that is damaged, or from a newer version, is reported and left as it is. `app.json` says which one is in use |
 | `designs\*\design.json` | Pages and blocks you made, one folder each, with their pictures and fonts |
