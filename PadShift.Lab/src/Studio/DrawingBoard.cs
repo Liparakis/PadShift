@@ -39,6 +39,8 @@ internal sealed class DrawingBoard : Panel {
         AppWindow app, Design design, IReadOnlyCollection<string> chosen, bool isHeld, Size room,
         Action<IReadOnlyList<string>> choose, Action<string> press, Action<IReadOnlyList<Element>> put
     ) {
+        // Where they are seen. What is dragged from there stays where it is put.
+        design = Fitting.Of(app, design);
         (_design, _choose, _put) = (design, choose, put);
         _chosen = [.. design.Elements.Where(e => chosen.Contains(e.Id))];
         var scale = Math.Min(2.5, Math.Min(room.Width / design.Width, room.Height / design.Height));

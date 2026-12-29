@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using PadShift.Core.Actions;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Dialogs;
@@ -169,8 +171,9 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     /// <summary>
     ///     One way of pressing a button. An empty one offers to be filled, so it is plain that a button can do more.
     /// </summary>
-    protected ActionButton BuildWay(PadControl part, RoleTexts.Way way) {
-        var (button, isLit) = (PadControls.ClickOf(part), Theme.Style.IsLit);
+    protected ActionButton BuildWay(PadControl part, RoleTexts.Way way, Theme? theme = null) {
+        theme ??= Theme;
+        var (button, isLit) = (PadControls.ClickOf(part), theme.Style.IsLit);
         var size = isLit ? 15 : 16;
         var when = Text(way.What is null ? $"+ {way.When}" : way.When, size, Theme.Quiet);
         var content = Row(7, when);
@@ -182,17 +185,51 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
         }
 
         return new ActionButton(
-            way.Target, ButtonLook.Quiet, Theme, content, Open,
+            way.Target, ButtonLook.Quiet, theme, content, Open,
             $"{way.When}: {way.What ?? Texts.Of("controller.nothing_yet")}"
         ) {
             // The controller opens all of them by pressing the button itself.
             Focusable = false, StandsFor = IdOf(part), LightsUp = isLit,
-            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = Theme.Round(19), Height = isLit ? 26 : 38
+            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = theme.Round(19), Height = isLit ? 26 : 38
         };
 
         void Open() => App.Open(
             way.Target == RoleTexts.NewCombo ? new ComboDialog(App, button) : new ActionDialog(App, button, way.Target)
         );
+    }
+
+    /// <summary>Every way of pressing a button besides the first, or nothing while an action is carried.</summary>
+    public Panel BuildWays(PadControl? part, Theme theme) {
+        var row = Row(0);
+        row.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center;
+        if (part is not { } control || IsCarrying ||
+            PadControls.ClickOf(control) is var button && !ControlMap.CanRun(button)) return row;
+        var nothing = App.Actions.NameOf(BuiltInActions.Nothing);
+        // A stick is named by what moving it does, so its click is one of the other ways.
+        var isStick = control is PadControl.LeftStick or PadControl.RightStick;
+        foreach (
+            var way in RoleTexts.Ways(button, App.Library.Current, App.Library.Shown, App.Actions.NameOf).Skip(isStick
+                ? 0
+                : 1)
+        )
+            row.Children.Add(BuildWay(control, way.What == nothing ? way with { What = null } : way, theme));
+        return row;
+    }
+
+    /// <summary>What the buttons do on this page now, at the right.</summary>
+    public Panel BuildHints(double width) {
+        var hints = IsCarrying
+            ? Pages.BuildHints(
+                App, new Hint(PadControl.A, Texts.Of("stage.put_here")),
+                new Hint(PadControl.B, Texts.Of("common.cancel"), Cancel)
+            )
+            : Pages.BuildHints(App, new Hint(PadControl.A, Texts.Of("stage.change"), ChangeSelected));
+        hints.Width = width;
+        return hints;
+    }
+
+    private void ChangeSelected() {
+        if (Selected is { } selected) Press(selected);
     }
 
     // The D-pad as a whole goes away with its label once nothing is carried.

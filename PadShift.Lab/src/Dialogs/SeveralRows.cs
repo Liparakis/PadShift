@@ -27,11 +27,11 @@ internal sealed class SeveralRows(StudioDialog studio) {
                 [
                     studio.WordRow(
                         "spread-across", Texts.Of("design.same_gaps_across"), "", () =>
-                            studio.Put(Arranging.Spread(studio.Pieces, true))
+                            studio.Put(Arranging.Spread(studio.Placed, true))
                     ),
                     studio.WordRow(
                         "spread-down", Texts.Of("design.same_gaps_down"), "", () =>
-                            studio.Put(Arranging.Spread(studio.Pieces, false))
+                            studio.Put(Arranging.Spread(studio.Placed, false))
                     )
                 ]
             );
@@ -43,8 +43,8 @@ internal sealed class SeveralRows(StudioDialog studio) {
         RowScreen.Line LineUp(string id, string name, bool isAcross, string[] sides) {
             var row = studio.PickRow(
                 "line-up-" + id, name, sides,
-                Arranging.LinedUp(pieces, isAcross) is { } side ? (int) side : -1,
-                i => studio.Put(Arranging.LineUp(studio.Pieces, isAcross, (Side) i))
+                Arranging.LinedUp(studio.Placed, isAcross) is { } side ? (int) side : -1,
+                i => studio.Put(Arranging.LineUp(studio.Placed, isAcross, (Side) i))
             );
             // There is no usual value to go back to.
             return row with {

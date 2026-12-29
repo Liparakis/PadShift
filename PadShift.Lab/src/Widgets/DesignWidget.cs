@@ -55,7 +55,7 @@ internal sealed class DesignWidget(AppWindow app, Design design) : Screen(app) {
 }
 
 /// <summary>An empty page that the user draws on. There is nothing on it that the user did not put there.</summary>
-internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
+internal class PaperWidget(AppWindow app) : HomeScreen(app) {
     private readonly ValueGrip _grip = new(app);
     private Design? _shown; // Asked for with every reading of the controller, so it is kept.
     private DesignView? _view;
@@ -67,10 +67,11 @@ internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
     /// <summary>Nothing, unless there is a controller on it to select a button of.</summary>
     public override PadControl? Selected => (_shown ??= Now).UsedPad is null ? null : base.Selected;
 
-    private Design Design => App.Desk.PageDesign;
+    /// <summary>The page that is open, and the panel over it.</summary>
+    protected virtual (Design Page, Design? Panel) Open => App.Studio.Way.Of(App.Desk.PageDesign);
 
     /// <summary>What can be used now: the open panel, or else the page.</summary>
-    private Design Now => App.Studio.Way.Of(Design) is var (page, panel) ? panel ?? page : Design;
+    private Design Now => Open.Panel ?? Open.Page;
 
     public override void LookAway(Vector direction) {
         _view?.Look(direction);
@@ -85,11 +86,7 @@ internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
 
     public override bool Handle(AppCommand command, string focus) {
         if (_view?.Handle(command, focus) == true) return true;
-        if (!IsCarrying && command == AppCommand.Back) {
-            if (App.Studio.Way.Back(Design)) App.Draw(FirstFocus);
-            else if (!StudioDialog.Resume(App)) return false;
-            return true;
-        }
+        if (!IsCarrying && command == AppCommand.Back) return GoBack();
 
         if (!IsCarrying) return Pages.Handle(App, command, Pages.Controller);
         // There is no button to put it on without a controller.
@@ -98,8 +95,15 @@ internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
         return true;
     }
 
+    /// <summary>Goes back to the page before, or to the editor. Returns false when there is neither.</summary>
+    protected virtual bool GoBack() {
+        if (App.Studio.Way.Back(App.Desk.PageDesign)) App.Draw(FirstFocus);
+        else if (!StudioDialog.Resume(App)) return false;
+        return true;
+    }
+
     public override Control Build() {
-        var (page, panel) = App.Studio.Way.Of(Design);
+        var (page, panel) = Open;
         _shown = panel ?? page;
         return _view = new DesignView(
             App, page, _grip, null, Carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null,
@@ -108,7 +112,7 @@ internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
     }
 
     public override Control BuildCard() {
-        return new DesignView(App, Design.At(null), null) { IsHitTestVisible = false };
+        return new DesignView(App, App.Desk.PageDesign.At(null), null) { IsHitTestVisible = false };
     }
 
     public override void Live(in PadState reading) {

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "name": "Modern",
+  "isPage": true,
+  "width": 1280,
+  "height": 720,
+  "sheets": [
+    { "id": "large", "name": "Large" },
+    { "id": "small", "name": "Small" }
+  ],
+  "elements": [
+    {"id": "controller", "kind": "controller", "sheet": "large", "fits": true, "isUsed": true, "x": 120, "y": 76, "width": 1040, "height": 600},
+    {"id": "controller-small", "kind": "controller", "sheet": "small", "fits": true, "isUsed": true, "x": 330, "y": 76, "width": 620, "height": 358},
+    {"id": "label-LeftTrigger", "kind": "text", "fits": true, "button": "LeftTrigger", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 80, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-LeftBumper", "kind": "text", "fits": true, "button": "LeftBumper", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 114, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-View", "kind": "text", "fits": true, "button": "View", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 148, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-DPadUp", "kind": "text", "fits": true, "button": "DPadUp", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 182, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-DPadLeft", "kind": "text", "fits": true, "button": "DPadLeft", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 216, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-DPadDown", "kind": "text", "fits": true, "button": "DPadDown", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 250, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-DPadRight", "kind": "text", "fits": true, "button": "DPadRight", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 284, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-LeftStick", "kind": "text", "fits": true, "button": "LeftStick", "text": "{does} {symbol}", "size": 15, "opacity": 62, "x": 40, "y": 318, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-RightTrigger", "kind": "text", "fits": true, "button": "RightTrigger", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 80, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-RightBumper", "kind": "text", "fits": true, "button": "RightBumper", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 114, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-Menu", "kind": "text", "fits": true, "button": "Menu", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 148, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-Y", "kind": "text", "fits": true, "button": "Y", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 182, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-B", "kind": "text", "fits": true, "button": "B", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 216, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-X", "kind": "text", "fits": true, "button": "X", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 250, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-A", "kind": "text", "fits": true, "button": "A", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 284, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "label-RightStick", "kind": "text", "fits": true, "button": "RightStick", "text": "{symbol} {does}", "size": 15, "opacity": 62, "x": 1040, "y": 318, "width": 200, "height": 28, "opens": "Button", "selected": {"opacity": 100}, "pressed": {"opacity": 100}},
+    {"id": "selected", "kind": "text", "sheet": "large", "button": "Selected", "text": "{symbol} {does}", "size": 44, "isBold": true, "align": "middle", "lineColor": "accent", "x": 190, "y": 582, "width": 900, "height": 59.4, "opens": "Button", "shown": "!Carrying"},
+    {"id": "moved", "kind": "text", "sheet": "large", "button": "Selected", "text": "{does}", "size": 22, "align": "middle", "x": 190, "y": 582, "width": 900, "height": 90, "shown": "Carrying"},
+    {"id": "ways", "kind": "ways", "sheet": "large", "button": "Selected", "x": 140, "y": 643.4, "width": 1000, "height": 26},
+    {"id": "selected-small", "kind": "text", "sheet": "small", "button": "Selected", "text": "{symbol} {does}", "size": 32, "isBold": true, "align": "middle", "lineColor": "accent", "x": 190, "y": 394, "width": 900, "height": 43.2, "opens": "Button", "shown": "!Carrying"},
+    {"id": "moved-small", "kind": "text", "sheet": "small", "button": "Selected", "text": "{does}", "size": 22, "align": "middle", "x": 190, "y": 394, "width": 900, "height": 78, "shown": "Carrying"},
+    {"id": "ways-small", "kind": "ways", "sheet": "small", "button": "Selected", "x": 140, "y": 439.2, "width": 1000, "height": 26},
+    {"id": "extras", "kind": "text", "text": "{extras}", "size": 15, "opacity": 62, "x": 40, "y": 672, "width": 300, "height": 28, "opens": "Extras", "selected": {"opacity": 100}},
+    {"id": "hints", "kind": "hints", "x": 840, "y": 671, "width": 400, "height": 27}
+  ]
+}

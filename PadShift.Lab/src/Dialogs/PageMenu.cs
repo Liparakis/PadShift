@@ -95,7 +95,7 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
         StudioDialog.Open(App, App.Desk.PageDesign);
     }
 
-    // A copy, since the pieces fit only the controller that is shown now, and the page itself fits every one.
+    // A copy, so the page itself stays as it is.
     private void TakeApart() {
         if (FreeName() is not { } name) return;
         var (pieces, places) = PageParts.Of(App.Desk);

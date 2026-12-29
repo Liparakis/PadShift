@@ -12,6 +12,7 @@ internal static class NewElements {
                 (264, 30), ElementKind.Curve =>
                     (160, 160), ElementKind.Circle =>
                         (120, 120), ElementKind.Icon => (64, 64), ElementKind.Bar => (260, 14),
+            ElementKind.Ways => (800, 26), ElementKind.Hints => (400, 34),
             // As its drawing is, see PadView.
             _ => (
                 480, 480 * (Shell.ControllerArt.SheetHeight + Shell.PadView.Headroom) / Shell.ControllerArt.SheetWidth
@@ -32,6 +33,7 @@ internal static class NewElements {
                 element with { Color = Paint.Accent, LineColor = "raised", Round = 7, Value = "Battery" },
             ElementKind.Slider => element with { Setting = "pointer.speed", Round = 10 },
             ElementKind.Controller => element with { IsUsed = design.IsPage && design.UsedPad is null },
+            ElementKind.Ways => element with { Button = LiveValue.Chosen },
             _ => element
         };
 

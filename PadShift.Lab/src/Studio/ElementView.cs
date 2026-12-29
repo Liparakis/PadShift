@@ -11,23 +11,28 @@ using PadShift.Core.Settings;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
 using PadShift.Lab.Widgets;
+using Path = Avalonia.Controls.Shapes.Path;
 using Vector = Avalonia.Vector;
 
 namespace PadShift.Lab.Studio;
 
 /// <summary>Draws one piece of a design, and changes its look while it is selected or pressed.</summary>
 internal sealed class ElementView : Panel {
+    // From this size on.
+    private const int Heading = 30;
+
     private readonly Element _element;
     private readonly PadView? _pad;
     private readonly Glide _pressed;
     private readonly Glide _selected;
     private readonly Shape? _shape;
     private readonly List<GlyphView> _symbols = [];
+    private readonly List<Path> _bareSymbols = [];
     private readonly Change _on;
     private readonly ResponsePlot? _curve;
     private readonly Theme _theme;
     private readonly PadControl? _button;
-    private readonly FontFamily? _font;
+    private readonly FontFamily _font;
     private readonly ButtonSymbols _shapes;
     private bool _isDown, _isSelected;
     private string? _written;
@@ -61,9 +66,11 @@ internal sealed class ElementView : Panel {
             ElementKind.Picture => BuildPicture(design, app.Studio, scale),
             ElementKind.Slider => Slider = BuildSlider(settings),
             ElementKind.Curve => _curve = new ResponsePlot(settings) { Width = element.Width, Height = element.Height },
+            // Filled from outside, since their content can be pressed.
+            ElementKind.Ways or ElementKind.Hints => new Panel(),
             _ => _shape = new Shape(element, ShadowOf(element, theme))
         };
-        _font = app.Studio.Fonts.Of(element.Font, design);
+        _font = app.Studio.Fonts.Of(element.Font, design) ?? app.FontFamily;
         if (content is not null) Children.Add(content);
         else Text = element.Text ?? "";
         Show();
@@ -91,11 +98,25 @@ internal sealed class ElementView : Panel {
             _written = value;
             Children.Clear();
             _symbols.Clear();
+            _bareSymbols.Clear();
             Children.Add(
                 value.Contains(ButtonTexts.Symbol) ? BuildLine(value.Split(ButtonTexts.Symbol)) : Write(value)
             );
             Show();
         }
+    }
+
+    /// <summary>How wide its text is, also before it is on a page.</summary>
+    public double WidthOfText() {
+        Children[0].Measure(Size.Infinity);
+        return Children[0].DesiredSize.Width;
+    }
+
+    /// <summary>Shows something that can be pressed by itself.</summary>
+    public void Fill(Control content) {
+        Children.Clear();
+        Children.Add(content);
+        IsHitTestVisible = true;
     }
 
     /// <summary>The button that a symbol in the text stands for.</summary>
@@ -113,8 +134,7 @@ internal sealed class ElementView : Panel {
         };
         for (var i = 0; i < parts.Length; i++) {
             if (i > 0 && SymbolOf is { } button) {
-                _symbols.Add(new GlyphView(button, _shapes, height));
-                line.Children.Add(_symbols[^1]);
+                line.Children.Add(BuildSymbol(button, height));
             }
 
             if (parts[i].Trim() is not { Length: > 0 } words) continue;
@@ -128,6 +148,22 @@ internal sealed class ElementView : Panel {
         return line;
     }
 
+    // In a heading the bare shape of a button that has one, and otherwise what is written on it.
+    private Control BuildSymbol(PadControl button, double height) {
+        if (_element.Size >= Heading && ButtonGlyphs.Shape(button, _shapes) is { } shape) {
+            var bare = new Path {
+                Data = shape, StrokeThickness = 4, Height = height, Stretch = Stretch.Uniform,
+                StrokeJoin = PenLineJoin.Round, StrokeLineCap = PenLineCap.Round
+            };
+            _bareSymbols.Add(bare);
+            return bare;
+        }
+
+        var glyph = new GlyphView(button, _shapes, height);
+        _symbols.Add(glyph);
+        return glyph;
+    }
+
     private TextBlock Write(string words) {
         var text = new TextBlock {
             Text = words, FontSize = _element.Size, TextWrapping = TextWrapping.Wrap,
@@ -136,7 +172,7 @@ internal sealed class ElementView : Panel {
                 Side.Middle => TextAlignment.Center, Side.Right => TextAlignment.Right, _ => TextAlignment.Left
             }
         };
-        if (_font is not null) text.FontFamily = _font;
+        text.FontFamily = _font;
         return text;
     }
 
@@ -198,9 +234,9 @@ internal sealed class ElementView : Panel {
         TextElement.SetForeground(this, brush);
         var line = Mix(_on.LineColor ?? _element.LineColor, selected.LineColor, pressed.LineColor);
         // Without a color of its own, a symbol has that of the text.
-        foreach (var symbol in _symbols) TextElement.SetForeground(
-            symbol, line.A == 0 ? brush : new ImmutableSolidColorBrush(line)
-        );
+        var symbolBrush = line.A == 0 ? brush : new ImmutableSolidColorBrush(line);
+        foreach (var symbol in _symbols) TextElement.SetForeground(symbol, symbolBrush);
+        foreach (var bare in _bareSymbols) bare.Stroke = symbolBrush;
         if (_shape is null) return;
         (_shape.Color, _shape.LineColor) = (brush, new ImmutableSolidColorBrush(line));
         _shape.InvalidateVisual();

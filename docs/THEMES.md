@@ -8,8 +8,8 @@ How people make whole interfaces for PadShift, what works today, and what comes 
 
 | Wish | Today | Missing |
 |---|---|---|
-| Our own pages made with our own editor | Modern and Classic can be taken apart into pieces that look almost the same | They are still written in code, because they adapt to each controller and pieces do not |
-| Editor | Empty page or a copy of ours, dragging, resizing, turning, order, undo, blocks to use again, several pieces at once, groups, guides, copy and paste, several pages and panels | Sticking to an edge |
+| Our own pages made with our own editor | Modern is a `.padshift` file made of the same pieces anyone can use, and fits every controller. Both pages can be taken apart | Classic is written in code on purpose, as the way back. A copy of it fits the controller it was made with |
+| Editor | Empty page or a copy of ours, dragging, resizing, turning, order, undo, blocks to use again, several pieces at once, groups, guides, copy and paste, several pages and panels, staying at an edge of the window, words that go beside their button on every controller | Nothing known |
 | Look | Colors, see-through, fonts, pictures, GIFs, corners, a look for selected, pressed and "on", gradients, shadows, shared colors | Motion, sounds, text styles to share |
 | Function | Every action of PadShift, live texts, sliders for every setting, switches that show what is on, hiding a piece, going to another page | Pages for one app, own wheels |
 | `.padshift` file | One packed file with page, skin, buttons, pictures, safe actions, author, version and a picture of it. Checked strictly | Sounds, credit for the page it was made from, updating one that was added |
@@ -19,8 +19,10 @@ How people make whole interfaces for PadShift, what works today, and what comes 
 
 - **One engine.** `DesignView` draws every piece, in the editor, on a page, in a preview and in a block. Nothing is drawn in a second way.
 - **A theme is data.** It names actions, settings and live values from fixed lists. There is no formula language and no script in it. When something cannot be made, the list gets longer.
+- **Modern is a theme.** `PadShift.Lab/themes/modern` holds readable files, and building PadShift packs them to `modern.padshift`. It is read like a file from outside. To change Modern, change those files.
+- **Fitting.** A piece with `fits` gets its place from the drawing of the controller that is shown, see `Fitting`. A piece with `edge` stays at an edge of the window when that has another shape than the page.
 - **Four things stay apart.** A theme (how it looks and what is on it), a skin (colors and background), a controller profile (what the buttons do) and the user's actions. A shared theme brings the first two, and asks before it adds actions. It never touches a profile.
-- **What a theme can never replace:** Settings, the editor, and Create + Options to pause. They are written in code and work without any theme. If a theme cannot be read, Classic is shown.
+- **What a theme can never replace:** Settings, the editor, and Create + Options to pause. They are written in code and work without any theme. A page that someone made and that cannot be read is not shown, and the tests read Modern with every build. Classic needs no file at all.
 - **Cost.** A piece is only drawn again when what it shows changes. Hidden windows draw nothing. A page with 200 pieces has to stay below 100 MB of RAM.
 
 ## Steps
@@ -32,7 +34,7 @@ The format of drawn pages has not been published yet, so it can still change fre
 | 1 | An editor that feels right | Several pieces at once, groups, lining up, guides, copy and paste, redo, gradients, shadows, showing a piece only while something is so | Built, not tried |
 | 2 | Whole interfaces | Several pages and panels, going between them, trying it and going on where you were, colors shared by the theme, backgrounds that fill the window | Built, not tried |
 | 3 | The packed `.padshift` file | A zip with a manifest: name, author, version, a picture. Files from beta 13 still open | Built, not tried |
-| 4 | Our own pages as themes | Sticking to edges, labels that adapt to each controller. Modern ships as a `.padshift` file. Classic stays in code as the way back | Next |
+| 4 | Our own pages as themes | Sticking to edges, labels that adapt to each controller. Modern ships as a `.padshift` file. Classic stays in code as the way back | Built, not tried |
 | 5 | Motion and sound | Appearing, reacting to events, short sounds | |
 | 6 | Beyond the front page | Own wheels, pages for one app | |
 

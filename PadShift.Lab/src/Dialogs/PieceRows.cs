@@ -17,6 +17,7 @@ internal sealed class PieceRows {
     // The usual one, and the colors by name. See Paint.
     private static readonly string[] Weights = [Texts.Of("design.normal"), Texts.Of("design.bold")];
     private static readonly string[] Icons = [.. BuiltInActions.All.Select(a => a.Id).DistinctBy(ActionIcons.PathOf)];
+    private readonly PlaceRows _place;
     private readonly LiveRows _live;
     private readonly SeveralRows _several;
     private readonly StudioDialog _studio;
@@ -26,7 +27,9 @@ internal sealed class PieceRows {
     private int _designTab;
 
     public PieceRows(StudioDialog studio) {
-        (_studio, _live, _several) = (studio, new LiveRows(studio, this), new SeveralRows(studio));
+        (_studio, _live, _several, _place) = (
+            studio, new LiveRows(studio, this), new SeveralRows(studio), new PlaceRows(studio, this)
+        );
     }
 
     /// <summary>The first row of the tab that is open.</summary>
@@ -44,6 +47,7 @@ internal sealed class PieceRows {
             ElementKind.Box => Texts.Of("design.box"), ElementKind.Circle => Texts.Of("design.circle"),
             ElementKind.Icon => Texts.Of("design.icon"), ElementKind.Bar => Texts.Of("design.bar"),
             ElementKind.Slider => Texts.Of("design.slider"), ElementKind.Curve => Texts.Of("design.curve"),
+            ElementKind.Ways => Texts.Of("design.ways"), ElementKind.Hints => Texts.Of("design.hints"),
             _ => Texts.Of("controller.controller")
         };
     }
@@ -106,7 +110,7 @@ internal sealed class PieceRows {
         if (_studio.Piece is not { } piece) return BuildDesign();
         return _tab switch {
             Place =>
-                BuildPlace(piece), Look =>
+                _place.Build(piece), Look =>
                     [.. BuildLook(piece)], Effects => [.. BuildEffects(piece)], Live => [.. _live.Build(piece)],
             On => _live.BuildOn(piece),
             Selected => BuildChange(piece.Selected ?? Change.None, c => _studio.Set(p => p with { Selected = c })),
@@ -141,42 +145,6 @@ internal sealed class PieceRows {
                 ),
                 _studio.WordRow("delete-design", Texts.Of("design.delete"), "", _studio.DeleteDesign)
             ];
-    }
-
-    private List<RowScreen.Line> BuildPlace(Element piece) {
-        var (width, height) = ((int) _studio.Design.Width, (int) _studio.Design.Height);
-        List<RowScreen.Line> rows = [];
-        if (_studio.Design.IsPage && piece.Kind is (ElementKind.Box or ElementKind.Picture))
-            rows.Add(
-                _studio.PickRow(
-                    "fills", Texts.Of("design.fills"), [Texts.Of("design.its_place"), Texts.Of("design.the_window")],
-                    piece.Fills ? 1 : 0, i => _studio.Fill(i == 1)
-                )
-            );
-        if (_studio.Design.Sheets.Any(s => s.Id == _studio.Sheet && !s.IsPanel))
-            rows.Add(
-                _studio.PickRow(
-                    "sheet", Texts.Of("design.seen_on"), [Texts.Of("design.this_page"), Texts.Of("design.all_pages")],
-                    piece.Sheet is null ? 1 : 0, i => _studio.Set(p => p with { Sheet = i == 1 ? null : _studio.Sheet })
-                )
-            );
-        if (piece.Fills) return rows;
-        rows.AddRange(
-            [
-                Slide("x", Texts.Of("design.from_the_left"), -200, width, 1, 0, piece.X, (p, v) => p with { X = v }),
-                Slide("y", Texts.Of("design.from_the_top"), -200, height, 1, 0, piece.Y, (p, v) => p with { Y = v }),
-                Slide(
-                    "width", Texts.Of("design.width"), 1, width + 400, 1, 100, piece.Width,
-                    (p, v) => p with { Width = v }
-                ),
-                Slide(
-                    "height", Texts.Of("design.height"), 1, height + 400, 1, 100, piece.Height,
-                    (p, v) => p with { Height = v }
-                ),
-                Slide("turn", Texts.Of("design.turn"), -180, 180, 5, 0, piece.Turn, (p, v) => p with { Turn = v }, "°")
-            ]
-        );
-        return rows;
     }
 
     private IEnumerable<RowScreen.Line> BuildLook(Element piece) {
@@ -223,7 +191,8 @@ internal sealed class PieceRows {
         }
 
         // The controller and a picture have colors of their own.
-        if (piece.Kind is not (ElementKind.Picture or ElementKind.Controller or ElementKind.Curve)) {
+        if (piece.Kind is not (ElementKind.Picture or ElementKind.Controller or ElementKind.Curve or ElementKind.Ways
+            or ElementKind.Hints)) {
             foreach (
                 var row in BuildColor(
                     "color",
@@ -265,7 +234,7 @@ internal sealed class PieceRows {
     private IEnumerable<RowScreen.Line> BuildEffects(Element piece) {
         var off = Texts.Of("design.off");
         var hasColor = piece.Kind is not (ElementKind.Picture or ElementKind.Controller or ElementKind.Curve
-            or ElementKind.Slider);
+            or ElementKind.Slider or ElementKind.Ways or ElementKind.Hints);
         if (hasColor) {
             foreach (
                 var row in BuildColor(

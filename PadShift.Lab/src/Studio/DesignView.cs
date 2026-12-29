@@ -25,6 +25,7 @@ internal sealed class DesignView : Canvas {
     private readonly bool _hasUsedPad;
     private readonly List<Control> _filling = [];
     private readonly List<Piece> _pieces = [];
+    private readonly List<(Control Part, Element Element)> _staying = [];
     private readonly Theme _theme;
     private PadControl? _chosen;
     private readonly bool _showsAll;
@@ -41,6 +42,7 @@ internal sealed class DesignView : Canvas {
         bool showsAll = false, Design? panel = null
     ) {
         (_app, _grip, _theme) = (app, grip, skin ?? app.Skin);
+        (design, panel) = (Fitting.Of(app, design), panel is null ? null : Fitting.Of(app, panel));
         _showsAll = showsAll;
         (Width, Height, ClipToBounds) = (design.Width, design.Height, false);
         _hasUsedPad = (panel ?? design).UsedPad is not null;
@@ -79,24 +81,32 @@ internal sealed class DesignView : Canvas {
                     new RotateTransform(element.Turn), RelativePoint.Center
                 );
             _pieces.Add(new Piece(view, element, text?.IsLive == true ? text : null, part));
+            if (element.Kind == ElementKind.Hints) view.Fill(_app.Desk.Home.BuildHints(element.Width));
+            // What is carried cannot go there.
+            if (allowed is not null && element.Action is null && WindowPages.IsAboutButton(element.Opens) &&
+                LiveValue.ButtonOf(element.Button) is { } button && !allowed.Contains(button) &&
+                !(allowed.Contains(PadControl.DPad) && ControlMap.SameKind(PadControl.DPadUp).Contains(button)))
+                (part.Opacity, part.IsHitTestVisible) = (0.25, false);
             part.IsVisible = IsThere(element);
             SetLeft(part, element.X);
             SetTop(part, element.Y);
             if (element.Fills) _filling.Add(part);
+            else if (element.Edge != Edge.None) _staying.Add((part, element));
             Children.Add(part);
         }
     }
 
     // The sheet keeps its shape in the middle below the title bar, so the window reaches further on all sides.
     private void Fill() {
-        if (_filling.Count == 0) return;
-        var whole = new Rect(0, 0, Width, Height);
+        if (_filling.Count + _staying.Count == 0) return;
+        var (whole, bar) = (new Rect(0, 0, Width, Height), 0.0);
         if (_grip is not null && _app.ClientSize is { Width: > 0, Height: > AppWindow.TitleBarHeight } window) {
             var height = window.Height - AppWindow.TitleBarHeight;
             var scale = Math.Min(window.Width / Width, height / Height);
+            bar = AppWindow.TitleBarHeight / scale;
             whole = new Rect(
                 (Width - window.Width / scale) / 2,
-                (Height - height / scale) / 2 - AppWindow.TitleBarHeight / scale, window.Width / scale,
+                (Height - height / scale) / 2 - bar, window.Width / scale,
                 window.Height / scale
             );
         }
@@ -105,6 +115,19 @@ internal sealed class DesignView : Canvas {
             (part.Width, part.Height) = (whole.Width, whole.Height);
             SetLeft(part, whole.X);
             SetTop(part, whole.Y);
+        }
+
+        foreach (var (part, element) in _staying) {
+            var edge = element.Edge;
+            SetLeft(
+                part, element.X + (edge is Edge.Left or Edge.TopLeft or Edge.BottomLeft ? whole.X
+                    : edge is Edge.Right or Edge.TopRight or Edge.BottomRight ? whole.Right - Width : 0)
+            );
+            // The title bar stays free.
+            SetTop(
+                part, element.Y + (edge is Edge.Top or Edge.TopLeft or Edge.TopRight ? whole.Y + bar
+                    : edge is Edge.Bottom or Edge.BottomLeft or Edge.BottomRight ? whole.Bottom - Height : 0)
+            );
         }
     }
 
@@ -172,19 +195,13 @@ internal sealed class DesignView : Canvas {
     /// <param name="all">Also what only changes together with something else.</param>
     private void ShowTexts(bool all) {
         _nextTexts = Environment.TickCount64 + TextPause;
+        if (all) ShowWays();
         foreach (var (view, element, text, part) in _pieces) {
             if (text is null || !IsThere(element) || !(all || text.HasClock)) continue;
             var isChosen = element.Button == LiveValue.Chosen;
             var button = isChosen ? _chosen : LiveValue.ButtonOf(element.Button);
-            var isEmpty = true;
             view.SymbolOf = button;
-            var filled = text.Fill(name => {
-                    var value = ValueOf(name, button, isChosen);
-                    // A symbol alone says nothing about a button that does nothing.
-                    isEmpty &= value.Length == 0 || (name == "symbol" && text.HasMore);
-                    return value;
-                }
-            );
+            var filled = Fill(_app, text, button, isChosen, out var isEmpty);
             // The same symbol can stand for another button now.
             if (isChosen && filled.Contains(ButtonTexts.Symbol)) view.Text = "";
             view.Text = filled;
@@ -196,21 +213,41 @@ internal sealed class DesignView : Canvas {
         }
     }
 
-    private string ValueOf(string name, PadControl? button, bool isChosen) {
-        var type = _app.Library.Shown;
+    private void ShowWays() {
+        foreach (var (view, element, _, _) in _pieces)
+            if (element.Kind == ElementKind.Ways) view.Fill(_app.Desk.Home.BuildWays(_chosen, _theme));
+    }
+
+    /// <summary>A text with what its live values are now.</summary>
+    /// <param name="isEmpty">Whether none of them has anything to say.</param>
+    public static string Fill(AppWindow app, LiveText text, PadControl? button, bool isChosen, out bool isEmpty) {
+        var hasNothing = true;
+        var filled = text.Fill(name => {
+                var value = ValueOf(app, name, button, isChosen);
+                // A symbol alone says nothing about a button that does nothing.
+                hasNothing &= value.Length == 0 || (name == "symbol" && text.HasMore);
+                return value;
+            }
+        );
+        isEmpty = hasNothing;
+        return filled;
+    }
+
+    private static string ValueOf(AppWindow app, string name, PadControl? button, bool isChosen) {
+        var type = app.Library.Shown;
         return name switch {
             "time" => DateTime.Now.ToString("t", CultureInfo.CurrentCulture),
             "date" => DateTime.Now.ToString("D", CultureInfo.CurrentCulture),
-            "battery" => _app.Monitor.Battery is { } battery ? $"{battery.Percent} %" : "–",
+            "battery" => app.Monitor.Battery is { } battery ? $"{battery.Percent} %" : "–",
             "controller" => type.Name,
-            "profile" => _app.Library.Current.Name,
-            "status" => HomeScreen.StateOf(_app, type),
+            "profile" => app.Library.Current.Name,
+            "status" => HomeScreen.StateOf(app, type),
             "extras" => type.Extras.Count switch {
                 0 => "", 1 => Texts.Of("controller.one_extra_button"),
                 var count => Texts.Of("controller.extra_buttons", count)
             },
-            _ when LiveText.OfButton.Contains(name) => ButtonTexts.Of(_app, name, button, isChosen),
-            _ => _app.Studio.Scripts.Of(name[LiveText.Script.Length..])
+            _ when LiveText.OfButton.Contains(name) => ButtonTexts.Of(app, name, button, isChosen),
+            _ => app.Studio.Scripts.Of(name[LiveText.Script.Length..])
         };
     }
 

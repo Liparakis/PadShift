@@ -59,7 +59,7 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller, with every way of pressing the button you are on below it. A **+** means that nothing is there yet, and a click on one changes it. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
 
-**Take this page apart** makes a copy of Modern or Classic in which every label, line, switch, and slider is a piece of its own, to move, change, or delete as described below. The original stays, since it fits every controller, and a copy only fits the one that is shown while you make it. The description and the small animation of the Movement block are left out, and Profiles stays one block.
+**Take this page apart** makes a copy of Modern or Classic in which every label, line, switch, and slider is a piece of its own, to move, change, or delete as described below. The original stays as it is. A copy of Modern fits every controller, and a copy of Classic only the one that is shown while you make it. The description and the small animation of the Movement block are left out, and Profiles stays one block.
 
 **Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, the controller, sliders for the settings, and the curve of the pointer, up to 200 pieces that are seen at once.
 
@@ -71,6 +71,9 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 - **Try it** shows the page for real. **Keep drawing** or Circle goes back to the editor as it was.
 - **Copy, Paste:** also from one page or block to another. The keyboard has Ctrl with C, V, D, A, G, Z, and Y, and Delete.
 - **Place, Look:** position, size, angle, color, outline, corners, font, opacity, and what is in front.
+- **Beside its button:** under **Place**, a text that belongs to a button goes beside that button on every controller. Drag it, and it stays where you put it. **Fit every controller** does the same for the height of the controller.
+- **Stays at the edge:** under **Place**, keeps a piece at a side or corner of the window when the window is wider or higher than the page.
+- **Ways to press, Button hints:** two pieces from Modern. One lists the other ways of pressing the selected button, and the other says what the buttons do on the page.
 - **Live:** what it does or opens when pressed, which button of the controller it belongs to, the stick it moves with, and what a bar or a slider is for. A piece looks pressed or selected together with its button. **The selected button** stands for whichever is selected on the page. Text can hold `{time}`, `{date}`, `{battery}`, `{controller}`, `{profile}`, `{status}`, `{extras}`, about its button `{symbol}`, `{button}`, `{does}`, `{click}`, `{hold}`, `{double}`, `{combo}`, and `{script:<action ID>}` for the first line of what one of your scripts prints. A script runs again 10 seconds after it ended, and only while its text is on the screen.
 - **Effects:** a second color that the first fades to, and its direction. A shadow or glow around a box, circle, bar, or picture. **Visible** makes a piece only appear while something is so, such as the controller being connected. The editor shows it faintly meanwhile.
 - **On:** how it looks while something is so, such as the magnet being on.

@@ -28,6 +28,15 @@
         <AvaloniaResource Include="assets/**" Exclude="assets/controllers/outlines.txt"/>
         <EmbeddedResource Include="assets/controllers/outlines.txt" LogicalName="outlines.txt"/>
     </ItemGroup>
+    <!-- The pages that come with PadShift are packed to the same kind of file that anyone can make and share. -->
+    <Target Name="PackThemes" BeforeTargets="AssignTargetPaths">
+        <MakeDir Directories="$(IntermediateOutputPath)"/>
+        <ZipDirectory SourceDirectory="$(MSBuildProjectDirectory)/themes/modern"
+                      DestinationFile="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)modern.padshift" Overwrite="true"/>
+        <ItemGroup>
+            <EmbeddedResource Include="$(IntermediateOutputPath)modern.padshift" LogicalName="modern.padshift"/>
+        </ItemGroup>
+    </Target>
     <ItemGroup>
         <InternalsVisibleTo Include="PadShift.Lab.Tests"/>
     </ItemGroup>

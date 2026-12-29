@@ -1,0 +1,11 @@
+{
+  "page": "padshift:layout/blank",
+  "places": {},
+  "skin": {
+    "version": 1, "name": "Void", "look": "dark", "accent": 215, "tint": 215, "backdrop": "none", "glass": 0,
+    "soft": false, "roundness": 100
+  },
+  "buttons": [],
+  "actions": [],
+  "designs": ["user:design/modern"]
+}

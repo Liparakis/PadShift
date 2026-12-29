@@ -28,7 +28,9 @@ internal static class LiveValue {
     public const string Chosen = "Selected";
 
     /// <summary>What can be so or not, for a look that a piece only has meanwhile.</summary>
-    public static IReadOnlyList<string> States { get; } = ["Magnet", "Slowdown", "Jumps", "Connected", "Paused"];
+    public static IReadOnlyList<string> States { get; } = [
+        "Magnet", "Slowdown", "Jumps", "Connected", "Paused", "Carrying"
+    ];
 
     /// <summary>Before a state, for when it is not so.</summary>
     public const char Not = '!';
@@ -48,6 +50,7 @@ internal static class LiveValue {
             "Connected" => app.Library.Shown == app.Library.Connected &&
                            app.Session.View.State != SessionState.NoController,
             "Paused" => app.Session.View.State == SessionState.Stopped,
+            "Carrying" => app.Desk.Home.IsCarrying,
             _ => false
         };
     }

@@ -18,7 +18,26 @@ internal enum ElementKind {
     Slider,
 
     /// <summary>How fast the pointer gets for every tilt of the stick.</summary>
-    Curve
+    Curve,
+
+    /// <summary>The other ways of pressing the selected button. Each leads to its page.</summary>
+    Ways,
+
+    /// <summary>What the buttons of the controller do on this page.</summary>
+    Hints
+}
+
+/// <summary>The edge of the window that a piece stays at when the window has another shape than the page.</summary>
+internal enum Edge {
+    None,
+    Left,
+    Right,
+    Top,
+    Bottom,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight
 }
 
 internal enum Side {
@@ -85,6 +104,11 @@ internal sealed record Change(
 /// <param name="ShadowDown">How far below the piece the shadow lies.</param>
 /// <param name="Sheet">The ID of the page it is on, or null for all of them, see <see cref="Design.Sheets" />.</param>
 /// <param name="Fills">Whether a box or a picture lies behind everything in the whole window.</param>
+/// <param name="Fits">
+///     Whether it goes where it belongs on every controller, see <see cref="Fitting" />: the text of a button beside
+///     that button, and a controller with its highest button at the top of its place.
+/// </param>
+/// <param name="Edge">Where it stays in a window that is wider or higher than the page.</param>
 /// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
 internal sealed record Element(
     string Id,
@@ -127,7 +151,9 @@ internal sealed record Element(
     int ShadowSize = 24,
     int ShadowDown = 0,
     string? Sheet = null,
-    bool Fills = false
+    bool Fills = false,
+    bool Fits = false,
+    Edge Edge = Edge.None
 ) {
     public const int LongestText = 500;
 
@@ -145,7 +171,7 @@ internal sealed record Element(
     /// <summary>Whether it can be used as it was read from a file.</summary>
     public bool IsValid() {
         return IsId(Id) && (Sheet is null || IsId(Sheet)) &&
-               Enum.IsDefined(Kind) && Enum.IsDefined(Align) &&
+               Enum.IsDefined(Kind) && Enum.IsDefined(Align) && Enum.IsDefined(Edge) &&
                IsNear(X) && IsNear(Y) && Width is >= 1 and <= Farthest && Height is >= 1 and <= Farthest &&
                Turn is >= -360 and <= 360 && Opacity is >= 0 and <= 100 && Paint.IsValid(Color) &&
                Paint.IsValid(LineColor) && Line is >= 0 and <= 100 && Round is >= 0 and <= 2000 &&

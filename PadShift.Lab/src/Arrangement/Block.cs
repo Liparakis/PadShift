@@ -61,7 +61,7 @@ internal sealed record Block(
         new(Pointer, a => new FeelWidget(a), new Size(518, 186)),
         new(Profiles, a => new ProfilesWidget(a), new Size(322, 186)),
         new(Tools, a => new ToolsWidget(a), new Size(330, 44), false, BlockKind.Menu),
-        new(Stage, a => new StageWidget(a), StageWidget.Size, false, BlockKind.Home, IsFixed: true),
+        new(Stage, a => new StageWidget(a), DeskLayout.Sheet, false, BlockKind.Home, IsFixed: true),
         new(Tabs, a => new TabsWidget(a), TabsWidget.Size, false, BlockKind.Menu),
         new(Paper, a => new PaperWidget(a), DeskLayout.Sheet, false, BlockKind.Home, IsFixed: true)
     ];

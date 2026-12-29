@@ -60,7 +60,9 @@ internal sealed class StudioDialog : RowScreen {
     public Element? Piece => Pieces is [var piece] ? piece : null;
 
     /// <summary>All chosen pieces, from the back to the front.</summary>
-    public IReadOnlyList<Element> Pieces => [.. Drawn.Elements.Where(e => _chosen.Contains(e.Id))];
+    public IReadOnlyList<Element> Placed => PiecesOf(Fitting.Of(App, Drawn));
+    public IReadOnlyList<Element> Pieces => PiecesOf(Drawn);
+    private List<Element> PiecesOf(Design from) => [.. from.Elements.Where(e => _chosen.Contains(e.Id))];
 
     /// <param name="design">Null for a new block, which is on the page at once.</param>
     public static void Open(AppWindow app, Design? design) {
@@ -410,7 +412,7 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     private bool MoveHeld(AppCommand command) {
-        if (Pieces is not { Count: > 0 } pieces || command is AppCommand.Accept or AppCommand.Back) return false;
+        if (Placed is not { Count: > 0 } pieces || command is AppCommand.Accept or AppCommand.Back) return false;
         var middle = Arranging.BoxOf(pieces).Center;
         var moved = command switch {
             AppCommand.Up => Arranging.Move(pieces, 0, -Step), AppCommand.Down => Arranging.Move(pieces, 0, Step),
