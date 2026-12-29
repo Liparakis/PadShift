@@ -132,9 +132,10 @@ public sealed class SharedLookTests : IDisposable {
     [InlineData("\"isPage\": false", "\"isPage\": true")]
     [InlineData("\"width\": 200", "\"width\": 99999")]
     public void ADrawingThatWasTamperedWithIsRefused(string before, string after) {
-        var node = JsonNode.Parse(SharedLookFormat.Write(CollectDrawn(Open("mine"), out _)))!;
-        foreach (var entry in node["designs"]!.AsArray()) entry!["design"] = ((string) entry["design"]!).Replace(before, after);
-        Assert.Throws<FormatException>(() => SharedLookFormat.Read(Encoding.UTF8.GetBytes(node.ToJsonString())));
+        var files = Package.Unpack(SharedLookFormat.Write(CollectDrawn(Open("mine"), out _)));
+        foreach (var name in files.Keys.Where(n => n.EndsWith("design.json", StringComparison.Ordinal)).ToList())
+            files[name] = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(files[name]).Replace(before, after));
+        Assert.Throws<FormatException>(() => Repack(files));
     }
 
     [Fact]
@@ -146,10 +147,111 @@ public sealed class SharedLookTests : IDisposable {
         Assert.Throws<FormatException>(() => Send(look));
     }
 
+    private static SharedLook Repack(Dictionary<string, byte[]> files) {
+        return SharedLookFormat.Read(Package.Pack(files.Select(f => (f.Key, f.Value))));
+    }
+
     [Fact]
-    public void APageWithoutDrawingsStillOpensInOlderVersions() {
-        var node = JsonNode.Parse(SharedLookFormat.Write(Collect(Open("mine"), out _, "padshift:copy")))!;
-        Assert.Equal((1, false), ((int) node["version"]!, node.AsObject().ContainsKey("designs")));
+    public void AFileFromBeta13StillOpens() {
+        var look = Read(Valid());
+        Assert.Equal(("Couch", "Night", null, 1), (look.Name, look.Skin.Name, look.Author, look.Edition));
+    }
+
+    [Fact]
+    public void TheNameAndTheEditionGoAlong() {
+        var mine = Open("mine");
+        Assert.Equal((null, 1), (Collect(mine, out _).Author, Collect(mine, out _).Edition));
+        mine.Pages.Author = "Ada";
+        mine.Pages.CountEdition(mine.Pages.Current);
+        mine.Pages.CountEdition(mine.Pages.Current);
+        mine.Pages.Save(mine.Pages.Current, new Dictionary<string, Place>());
+
+        var later = Open("mine");
+        var look = Send(later.Sharer.Collect(later.Skins.All[0], out _));
+        Assert.Equal(("Ada", 3), (look.Author, look.Edition));
+        Assert.Empty(_problems);
+    }
+
+    [Fact]
+    public void ThePackageCanBeLookedInto() {
+        var files = Package.Unpack(SharedLookFormat.Write(CollectDrawn(Open("mine"), out _), [1, 2, 3]));
+        Assert.Equal([1, 2, 3], files["preview.jpg"]);
+        Assert.Equal("Mine", (string) JsonNode.Parse(files["manifest.json"])!["name"]!);
+        Assert.Equal(2, files.Keys.Count(n => n.EndsWith("/design.json", StringComparison.Ordinal)));
+        Assert.Single(files.Keys, n => n.EndsWith(".webp", StringComparison.Ordinal));
+        // What a later version adds is left alone.
+        files["sounds/click.ogg"] = [1];
+        Assert.Equal("Mine", Repack(files).Name);
+    }
+
+    [Theory]
+    [InlineData("format", "\"something\"")]
+    [InlineData("version", "2")]
+    [InlineData("name", "null")]
+    [InlineData("author", "\"\"")]
+    [InlineData("author", "\"a very long name that does not fit\"")]
+    [InlineData("author", "\"two\\nlines\"")]
+    [InlineData("edition", "0")]
+    [InlineData("edition", "10000")]
+    [InlineData("edition", "\"new\"")]
+    public void ADamagedManifestIsRefused(string part, string value) {
+        var files = Package.Unpack(SharedLookFormat.Write(Collect(Open("mine"), out _)));
+        var manifest = JsonNode.Parse(files["manifest.json"])!;
+        manifest[part] = JsonNode.Parse(value);
+        files["manifest.json"] = Encoding.UTF8.GetBytes(manifest.ToJsonString());
+        Assert.Throws<FormatException>(() => Repack(files));
+    }
+
+    [Theory]
+    [InlineData("manifest.json")]
+    [InlineData("theme.json")]
+    [InlineData("designs/1/design.json")]
+    public void APackageWithSomethingMissingIsRefused(string name) {
+        var files = Package.Unpack(SharedLookFormat.Write(CollectDrawn(Open("mine"), out _)));
+        Assert.True(files.Remove(name));
+        Assert.Throws<FormatException>(() => Repack(files));
+    }
+
+    [Theory]
+    [InlineData("designs/1/../../evil.webp")]
+    [InlineData("designs/1/C:\\evil.webp")]
+    [InlineData("designs/1/sub/evil.webp")]
+    public void ANameThatLeadsElsewhereIsRefused(string name) {
+        var files = Package.Unpack(SharedLookFormat.Write(CollectDrawn(Open("mine"), out _)));
+        files[name] = Picture();
+        Assert.Throws<FormatException>(() => Repack(files));
+    }
+
+    [Fact]
+    public void APackageThatUnpacksToTooMuchIsRefused() {
+        var files = Package.Unpack(SharedLookFormat.Write(Collect(Open("mine"), out _)));
+        // Packed it is far below the limit.
+        files["zeros.json"] = new byte[41 * 1024 * 1024];
+        var packed = Package.Pack(files.Select(f => (f.Key, f.Value)));
+        Assert.InRange(packed.Length, 1, 1024 * 1024);
+        Assert.Throws<FormatException>(() => SharedLookFormat.Read(packed));
+
+        var many = Enumerable.Range(0, 1001).Select(n => (n.ToString(), Array.Empty<byte>()));
+        Assert.Throws<FormatException>(() => SharedLookFormat.Read(Package.Pack(many)));
+        var twice = files.Where(f => f.Key != "zeros.json").Select(f => (f.Key, f.Value)).ToList();
+        Assert.Throws<FormatException>(() => SharedLookFormat.Read(Package.Pack([.. twice, twice[0]])));
+    }
+
+    // Whatever is broken in it, the user is told, and nothing else happens.
+    [Fact]
+    public void ABrokenPackageIsRefusedAndNeverCrashes() {
+        var whole = SharedLookFormat.Write(CollectDrawn(Open("mine"), out _), [1, 2, 3]);
+        var chance = new Random(7);
+        for (var i = 0; i < 400; i++) {
+            var broken = i % 4 == 0 ? whole[..chance.Next(whole.Length)] : [.. whole];
+            for (var n = 0; n < 1 + i % 8 && broken.Length > 0; n++)
+                broken[chance.Next(broken.Length)] = (byte) chance.Next(256);
+            try {
+                SharedLookFormat.Read(broken);
+            } catch (FormatException) {
+                // As it should.
+            }
+        }
     }
 
     [Fact]
@@ -162,7 +264,9 @@ public sealed class SharedLookTests : IDisposable {
         var look = Collect(mine, out var staying, app.Id, script.Id, both.Id, steam.Id);
         Assert.Equal(["App", "Script", "Both", "Steam"], staying);
         Assert.Empty(look.Actions);
-        var text = Encoding.UTF8.GetString(SharedLookFormat.Write(look));
+        var text = string.Concat(
+            Package.Unpack(SharedLookFormat.Write(look)).Values.Select(Encoding.UTF8.GetString)
+        );
         Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
         Assert.DoesNotContain(".cmd", text, StringComparison.Ordinal);
         Assert.Equal("App", Send(look).Buttons[0].Name);

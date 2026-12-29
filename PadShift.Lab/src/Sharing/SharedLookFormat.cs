@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PadShift.Core.Actions;
@@ -11,19 +12,20 @@ namespace PadShift.Lab.Sharing;
 
 /// <summary>Turns a front page with its skin, buttons, and designs into one file, and back.</summary>
 /// <remarks>
+///     The file is a zip: <c>manifest.json</c> says what it is, <c>theme.json</c> holds the page, each design has a
+///     folder, and <c>preview.jpg</c> is only for looking at it elsewhere. Up to beta 13 it was one JSON without
+///     designs, which can still be read.
 ///     A file from outside is hostile until it was read here. It can hold what PadShift itself does, key combinations,
-///     and
-///     addresses of websites. There is no way to write a program or a script in it. Everything in it gets a new ID, so
-///     it
-///     can never mean something that the user already has, such as one of their scripts.
+///     and addresses of websites. There is no way to write a program or a script in it. Everything in it gets a new ID,
+///     so it can never mean something that the user already has, such as one of their scripts.
 /// </remarks>
 internal static class SharedLookFormat {
     public const int LargestFile = 12 * 1024 * 1024;
-    private const string Format = "padshift-look";
-    private const int Version = 2;
-
-    // What it was before there were designs. Older versions still read a page without any.
-    private const int Plain = 1;
+    private const string Format = "padshift-theme";
+    private const int Version = 1;
+    private const string OldFormat = "padshift-look";
+    private const int OldVersion = 1;
+    private const string ManifestName = "manifest.json", ThemeName = "theme.json", BackgroundName = "background.jpg";
     private const int MostPlaces = 200;
     private const int MostActions = 200;
     private const int LongestAddress = 500;
@@ -35,38 +37,92 @@ internal static class SharedLookFormat {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, false) }
     };
 
-    public static byte[] Write(SharedLook look) {
-        return JsonSerializer.SerializeToUtf8Bytes(
-            new LookFile(
-                Format, look.Designs.Count > 0
-                    ? Version
-                    : Plain, look.Name, look.Origin, look.Places.ToDictionary(), SkinFile.Of(look.Skin), look.Picture,
-                [.. look.Buttons], [.. look.Actions.Select(a => new ActionEntry(a.Id, a.Name, a.Kind, a.Target))],
-                look.Designs.Count > 0
-                    ? [.. look.Designs.Select(
-                        d => new DesignEntry(d.Design.Id, DesignFormat.Write(d.Design), d.Files.ToDictionary())
-                    )]
-                    : null
-            ), Options
-        );
+    /// <param name="preview">How it looks, as a JPEG.</param>
+    /// <exception cref="IOException">It is larger than a file can be.</exception>
+    public static byte[] Write(SharedLook look, byte[]? preview = null) {
+        var files = new List<(string, byte[])> {
+            (ManifestName, Json(new Manifest(Format, Version, look.Name, look.Author, look.Edition))), (ThemeName, Json(
+                new ThemeFile(
+                    look.Origin, look.Places.ToDictionary(), SkinFile.Of(look.Skin), [.. look.Buttons],
+                    [.. look.Actions.Select(a => new ActionEntry(a.Id, a.Name, a.Kind, a.Target))],
+                    [.. look.Designs.Select(d => d.Design.Id)]
+                )
+            ))
+        };
+        if (preview is not null) files.Add(("preview.jpg", preview));
+        if (look.Picture is { } picture) files.Add((BackgroundName, picture));
+        foreach (var (at, design) in look.Designs.Index()) {
+            files.Add((FolderOf(at) + DesignShelf.FileName, Encoding.UTF8.GetBytes(DesignFormat.Write(design.Design))));
+            files.AddRange(design.Files.Select(f => (FolderOf(at) + f.Key, f.Value)));
+        }
+
+        var content = Package.Pack(files);
+        return content.Length <= LargestFile
+            ? content
+            : throw new IOException(Texts.Of("look.its_pictures_are_too_large"));
+
+        static byte[] Json<T>(T part) {
+            return JsonSerializer.SerializeToUtf8Bytes(part, Options);
+        }
     }
 
-    /// <summary>Reads a file from outside. Its picture is made again, so nothing else in it is kept.</summary>
+    private static string FolderOf(int design) => $"designs/{design + 1}/";
+
+    /// <summary>Reads a file from outside. Its pictures are made again, so nothing else in them is kept.</summary>
     /// <exception cref="FormatException">It is no such file, it is damaged, or it needs a newer PadShift.</exception>
     /// <exception cref="IOException">There was no room for its picture.</exception>
     /// <exception cref="UnauthorizedAccessException">There was no room for its picture.</exception>
     public static SharedLook Read(ReadOnlySpan<byte> content) {
         if (content.Length > LargestFile) throw new FormatException(Texts.Of("share.the_file_is_too_large"));
         try {
-            if (content.StartsWith("\uFEFF"u8)) content = content[3..];
-            var file = JsonSerializer.Deserialize<LookFile>(content, Options);
-            if (file?.Format != Format) throw new FormatException(Texts.Of("look.this_is_no_front_page"));
-            if (file.Version is < Plain or > Version || Layout.Origin(file.Page) is null)
-                throw new FormatException(Texts.Of("look.this_needs_a_newer_padshift"));
-            return Read(file);
+            return Package.IsOne(content) ? ReadPackage(Package.Unpack(content)) : ReadOld(content);
         } catch (JsonException) {
             throw new FormatException(Texts.Of("look.this_file_is_damaged"));
         }
+    }
+
+    private static SharedLook ReadOld(ReadOnlySpan<byte> content) {
+        if (content.StartsWith("\uFEFF"u8)) content = content[3..];
+        var file = JsonSerializer.Deserialize<LookFile>(content, Options);
+        Check(file?.Format == OldFormat, file?.Version == OldVersion, file?.Page);
+        return Read(file!);
+    }
+
+    private static SharedLook ReadPackage(Dictionary<string, byte[]> files) {
+        var manifest = files.TryGetValue(ManifestName, out var first)
+            ? JsonSerializer.Deserialize<Manifest>(first, Options)
+            : null;
+        Check(manifest?.Format == Format, manifest?.Version == Version, Layout.Blank.Id);
+        if (!files.TryGetValue(ThemeName, out var second) ||
+            JsonSerializer.Deserialize<ThemeFile>(second, Options) is not { } theme) throw new JsonException();
+        Check(true, true, theme.Page);
+        if (manifest is not { Edition: >= 1 and <= SharedLook.MostEditions } ||
+            (manifest.Author is { } author && !OwnButton.IsName(author)) ||
+            theme.Designs is { Count: > SharedDesign.Most }) throw new JsonException();
+        return Read(
+            new LookFile(
+                Format, Version, manifest.Name, theme.Page, theme.Places, theme.Skin,
+                files.GetValueOrDefault(BackgroundName), theme.Buttons, theme.Actions
+            ) { Designs = [.. (theme.Designs ?? []).Select(ReadDesign)] }
+        ) with { Author = manifest.Author, Edition = manifest.Edition };
+
+        DesignEntry ReadDesign(string? id, int at) {
+            var folder = FolderOf(at);
+            return new DesignEntry(
+                id, files.TryGetValue(folder + DesignShelf.FileName, out var text)
+                    ? Encoding.UTF8.GetString(text)
+                    : null,
+                files.Where(f => f.Key.StartsWith(folder, StringComparison.Ordinal))
+                     .Select(f => (Name: f.Key[folder.Length..], f.Value)).Where(f => f.Name != DesignShelf.FileName)
+                     .ToDictionary(f => f.Name, f => f.Value)
+            );
+        }
+    }
+
+    private static void Check(bool isOne, bool isKnown, string? page) {
+        if (!isOne) throw new FormatException(Texts.Of("look.this_is_no_front_page"));
+        if (!isKnown || Layout.Origin(page) is null)
+            throw new FormatException(Texts.Of("look.this_needs_a_newer_padshift"));
     }
 
     /// <summary>Whether an action can be in a shared file.</summary>
@@ -182,6 +238,7 @@ internal static class SharedLookFormat {
 
     private sealed record ActionEntry(string? Id, string? Name, ActionKind Kind, string? Target);
 
+    /// <summary>What was in one JSON before there were packages. A package is put together to one of these.</summary>
     private sealed record LookFile(
         string? Format,
         int Version,
@@ -189,12 +246,33 @@ internal static class SharedLookFormat {
         string? Page,
         Dictionary<string, Place>? Places,
         SkinFile? Skin,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         byte[]? Picture,
         List<OwnButton>? Buttons,
-        List<ActionEntry>? Actions,
+        List<ActionEntry>? Actions
+    ) {
+        [JsonIgnore]
+        public List<DesignEntry>? Designs { get; init; }
+    }
+
+    /// <param name="Author">What the one who made it wants to be called, if anything.</param>
+    /// <param name="Edition">Counts up each time the page is saved to a file.</param>
+    private sealed record Manifest(
+        string? Format,
+        int Version,
+        string? Name,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        List<DesignEntry>? Designs = null
+        string? Author,
+        int Edition
+    );
+
+    /// <param name="Designs">The IDs of its designs, in the order of their folders.</param>
+    private sealed record ThemeFile(
+        string? Page,
+        Dictionary<string, Place>? Places,
+        SkinFile? Skin,
+        List<OwnButton>? Buttons,
+        List<ActionEntry>? Actions,
+        List<string?>? Designs
     );
 
     private sealed record DesignEntry(string? Id, string? Design, Dictionary<string, byte[]>? Files);

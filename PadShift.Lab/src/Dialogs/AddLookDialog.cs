@@ -84,7 +84,11 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
     }
 
     public override Control Build() {
-        var column = Column(16, Column(3, Heading(Title, 34), Text(LookTexts.Summary(look), 16, Theme.Quiet)));
+        var column = Column(
+            16, Column(
+                3, Heading(Title, 34), Text(LookTexts.Credit(look), 17), Text(LookTexts.Summary(look), 16, Theme.Quiet)
+            )
+        );
         if (look.UnknownBlocks > 0) column.Children.Add(Text(Texts.Of("look.parts_need_a_newer_padshift"), 16));
         var buttons = Row(12);
         if (look.Actions.Count > 0) {

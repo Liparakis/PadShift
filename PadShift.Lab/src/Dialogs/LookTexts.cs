@@ -23,6 +23,13 @@ internal static class LookTexts {
         };
     }
 
+    /// <summary>Who made it, and which edition it is.</summary>
+    public static string Credit(SharedLook look) {
+        return look.Author is { } author
+            ? Texts.Of("look.by_and_version", author, look.Edition)
+            : Texts.Of("look.version", look.Edition);
+    }
+
     private static string Of(CustomAction action, SharedLook look) {
         return action.Kind switch {
             ActionKind.Keys => Texts.Of("look.presses", KeyText.Show(action.Target)),

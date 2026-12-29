@@ -12,7 +12,7 @@ How people make whole interfaces for PadShift, what works today, and what comes 
 | Editor | Empty page or a copy of ours, dragging, resizing, turning, order, undo, blocks to use again, several pieces at once, groups, guides, copy and paste, several pages and panels | Sticking to an edge |
 | Look | Colors, see-through, fonts, pictures, GIFs, corners, a look for selected, pressed and "on", gradients, shadows, shared colors | Motion, sounds, text styles to share |
 | Function | Every action of PadShift, live texts, sliders for every setting, switches that show what is on, hiding a piece, going to another page | Pages for one app, own wheels |
-| `.padshift` file | One file with page, skin, buttons, pictures and safe actions. Checked strictly | A packed format, author, version, a picture of it, sounds |
+| `.padshift` file | One packed file with page, skin, buttons, pictures, safe actions, author, version and a picture of it. Checked strictly | Sounds, credit for the page it was made from, updating one that was added |
 | Safety | No scripts or programs in a file, new IDs for everything, limits for size and number, a broken file keeps the last good version | Nothing known |
 
 ## How it is built
@@ -31,8 +31,8 @@ The format of drawn pages has not been published yet, so it can still change fre
 |---|---|---|---|
 | 1 | An editor that feels right | Several pieces at once, groups, lining up, guides, copy and paste, redo, gradients, shadows, showing a piece only while something is so | Built, not tried |
 | 2 | Whole interfaces | Several pages and panels, going between them, trying it and going on where you were, colors shared by the theme, backgrounds that fill the window | Built, not tried |
-| 3 | The packed `.padshift` file | A zip with a manifest: name, author, version, what it needs, a picture. Files from beta 13 still open | Next |
-| 4 | Our own pages as themes | Sticking to edges, labels that adapt to each controller. Modern ships as a `.padshift` file. Classic stays in code as the way back | |
+| 3 | The packed `.padshift` file | A zip with a manifest: name, author, version, a picture. Files from beta 13 still open | Built, not tried |
+| 4 | Our own pages as themes | Sticking to edges, labels that adapt to each controller. Modern ships as a `.padshift` file. Classic stays in code as the way back | Next |
 | 5 | Motion and sound | Appearing, reacting to events, short sounds | |
 | 6 | Beyond the front page | Own wheels, pages for one app | |
 

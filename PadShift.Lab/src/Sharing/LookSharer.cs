@@ -11,8 +11,8 @@ namespace PadShift.Lab.Sharing;
 /// <remarks>UI thread only. Adding changes nothing that the user already has.</remarks>
 /// <param name="drawn">What the user drew.</param>
 internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions actions, DesignShelf drawn) {
-    // Written as text they get a third larger, and the file has to stay below its limit with the skin.
-    private const long MostPictures = 7 * 1024 * 1024;
+    // The file has to stay below its limit with the skin.
+    private const long MostPictures = 10 * 1024 * 1024;
 
     /// <summary>The page in use, with what is on it.</summary>
     /// <param name="staying">What its buttons do that is not taken along, since it runs or opens something on this
@@ -62,7 +62,7 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
             ).ToDictionary(), skin with { Name = skin.IsOwn ? skin.Name : name }, [.. buttons],
             [.. going.Concat(steps).Distinct().Select(a => a with { Name = UserActions.Shorten(a.Name) })],
             skin is { Backdrop: Backdrop.Picture, Picture: { } path } ? File.ReadAllBytes(path) : null
-        ) { Designs = sent };
+        ) { Designs = sent, Author = pages.Author, Edition = pages.NextEditionOf(page) };
     }
 
     /// <summary>Adds a page with its skin, buttons, and designs. All of it or nothing.</summary>

@@ -23,6 +23,14 @@ internal sealed record SharedLook(
     IReadOnlyList<CustomAction> Actions,
     byte[]? Picture
 ) {
+    public const int MostEditions = 9999;
+
+    /// <summary>What the one who made it wants to be called, if they said so.</summary>
+    public string? Author { get; init; }
+
+    /// <summary>Counts up each time the page is saved to a file.</summary>
+    public int Edition { get; init; } = 1;
+
     /// <summary>What the user drew on the page, and the page itself when it is an empty one.</summary>
     public IReadOnlyList<SharedDesign> Designs { get; init; } = [];
 

@@ -96,6 +96,10 @@ A design holds only data. It names actions, and never contains anything that run
 
 **Front page**, **Share this page** saves the page in use with its skin, its buttons, and what you made on it as one `.padshift` file, and **Add from a file** adds one from someone else as a new page and a new skin. Nothing you have is changed, and what your controller does is not in the file. You first see a picture of it, and in full what its buttons do outside PadShift. Those only come along with **Add with them**. A file can hold PadShift's own actions, key combinations, website addresses, and sequences of those. Programs, files, scripts, and font files never travel: they stay on your PC, and their button says that the action is missing until someone sets it up. The checks are in `SharedLookFormat`.
 
+**Add your name** puts a name of your choice in the file. Without it, the file says nothing about who made it. The version counts up by itself each time you save the page to a file.
+
+A `.padshift` file is a zip with `manifest.json` (name, author, version), `theme.json` (the page, its skin, buttons, and actions), a folder in `designs` for each thing you drew, `background.jpg`, and `preview.jpg`, which is only there to look at. Files from beta 13 still open. Beta 13 and older cannot open the new ones.
+
 The name of the profile at the top right opens the same kind of list for profiles.
 
 Everything stays where it is until you choose **Settings**, **Move things around**. While you arrange, each widget is a plain card with its name, and the controller shows no labels.

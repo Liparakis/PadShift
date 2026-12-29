@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PadShift.Lab.Arrangement;
+using PadShift.Lab.Sharing;
 
 namespace PadShift.Lab.Storage;
 
@@ -44,6 +45,7 @@ internal sealed class LayoutShelf {
                     foreach (var (id, page) in layouts)
                         Read(id, page ?? throw new JsonException($"The layout {id} is empty."));
                     _used = file.Used ?? _used;
+                    Author = file.Author is { } author && OwnButton.IsName(author) ? author : null;
                     if (file.Buttons is { } buttons) {
                         if (buttons.Count > OwnButton.Most || buttons.Any(b => b?.IsValid() != true) ||
                             buttons.DistinctBy(b => b.Id).Count() < buttons.Count)
@@ -65,6 +67,10 @@ internal sealed class LayoutShelf {
         if (_layouts.All(l => l.Id != _used))
             problems.Add(Texts.Of("layout.not_in_this_version", _used));
     }
+
+    /// <summary>What the user wants to be called in pages they share. Written with the next <see cref="Save"
+    /// />.</summary>
+    public string? Author { get; set; }
 
     /// <summary>The page in use. Classic when this version does not have the one that was chosen.</summary>
     public Layout Current => _layouts.FirstOrDefault(l => l.Id == _used) ?? Layout.Classic;
@@ -108,6 +114,18 @@ internal sealed class LayoutShelf {
         _pages.Remove(layout.Id);
     }
 
+    /// <summary>Which edition of a page the next shared file has.</summary>
+    public int NextEditionOf(Layout layout) {
+        return Math.Clamp((_pages.GetValueOrDefault(layout.Id)?.Edition ?? 0) + 1, 1, SharedLook.MostEditions);
+    }
+
+    /// <summary>Remembers that a page was saved to a file. Written with the next <see cref="Save" />.</summary>
+    public void CountEdition(Layout layout) {
+        _pages[layout.Id] = (_pages.GetValueOrDefault(layout.Id) ?? new PageEntry([])) with {
+            Edition = NextEditionOf(layout)
+        };
+    }
+
     /// <summary>The buttons the user made. Every page can show them.</summary>
     public IReadOnlyList<OwnButton> Buttons => _buttons;
 
@@ -149,7 +167,7 @@ internal sealed class LayoutShelf {
         if (_isOld) File.Copy(_path, Path.ChangeExtension(_path, ".v1.json"), true);
         _isOld = false;
         LabFolder.WriteSafely(
-            _path, JsonSerializer.Serialize(new LayoutsFile(Version, _used, _pages, _buttons), Readable)
+            _path, JsonSerializer.Serialize(new LayoutsFile(Version, _used, _pages, _buttons, Author: Author), Readable)
         );
     }
 
@@ -166,12 +184,15 @@ internal sealed class LayoutShelf {
     /// <param name="Pieces">Where a block is, by its ID. Only those that the user changed.</param>
     /// <param name="Name">Only for the user's own pages.</param>
     /// <param name="Base">The page of PadShift that one of the user's own was made from.</param>
+    /// <param name="Edition">The last one that was saved to a file, if any.</param>
     private sealed record PageEntry(
         Dictionary<string, Place>? Pieces,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         string? Name = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        string? Base = null
+        string? Base = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        int? Edition = null
     );
 
     /// <param name="Pieces">Only in version 1.</param>
@@ -181,6 +202,8 @@ internal sealed class LayoutShelf {
         Dictionary<string, PageEntry>? Layouts = null,
         List<OwnButton>? Buttons = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        Dictionary<string, Place>? Pieces = null
+        Dictionary<string, Place>? Pieces = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Author = null
     );
 }
