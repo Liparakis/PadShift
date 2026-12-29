@@ -8,13 +8,13 @@ namespace PadShift.Core.Session;
 /// <param name="Chosen">The place that is chosen, clockwise from the top, or null.</param>
 /// <param name="StaysOpen">True when no button is held for it, so choosing needs a press.</param>
 /// <param name="WillClose">True when letting go now closes it, since something was chosen and left again.</param>
-/// <param name="Names">Names for what is no action, such as open windows, or null.</param>
+/// <param name="Windows">The open windows on the wheel, by the ID that stands for them there, or null.</param>
 public sealed record QuickMenuView(
     QuickMenuLayout Layout,
     int? Chosen,
     bool StaysOpen,
     bool WillClose = false,
-    IReadOnlyDictionary<string, string>? Names = null
+    IReadOnlyDictionary<string, OpenWindow>? Windows = null
 ) {
     /// <summary>True for the wheel of View instead of the user's own.</summary>
     public bool IsMovement => ReferenceEquals(Layout, LabCommands.Movement);
@@ -27,14 +27,17 @@ public sealed record QuickMenuView(
 public readonly record struct QuickMenuStep(string? Run, bool HasMoved, PadControl? Tapped, bool IsOver);
 
 /// <summary>
-///     The two wheels: hold Menu for the quick menu, or View for the movement of the pointer. Let go while pointing to run
+///     The two wheels: hold Menu for the quick menu, or View for the movement of the pointer. Let go while pointing to
+///     run
 ///     it. Let
-///     go without pointing and the wheel stays open, so nobody has to hold a button and point with the same thumb. Then A
+///     go without pointing and the wheel stays open, so nobody has to hold a button and point with the same thumb.
+///     Then A
 ///     or RT
 ///     runs the choice, and B, View, or Menu closes it. Either stick points, and so does the D-pad.
 /// </summary>
 /// <remarks>
-///     Pointing counts from the first moment, before the menu is drawn, so a practiced flick never waits for it. A stick
+///     Pointing counts from the first moment, before the menu is drawn, so a practiced flick never waits for it. A
+///     stick
 ///     that
 ///     was already in use keeps moving the pointer until it returns to the middle.
 /// </remarks>
@@ -56,7 +59,7 @@ public sealed class QuickMenu {
     private QuickMenuLayout _layout = QuickMenuLayout.Default;
 
     private Mode _mode;
-    private IReadOnlyDictionary<string, string>? _names;
+    private IReadOnlyDictionary<string, OpenWindow>? _windows;
     private double _nextRepeat;
     private PadButtons _opener;
     private double _since;
@@ -72,15 +75,16 @@ public sealed class QuickMenu {
     public QuickMenuView? View { get; private set; }
 
     /// <summary>Opens it to stay.</summary>
-    /// <param name="names">See <see cref="QuickMenuView.Names" />.</param>
-    public void Open(QuickMenuLayout layout, double now, IReadOnlyDictionary<string, string>? names = null) {
+    /// <param name="windows">See <see cref="QuickMenuView.Windows" />. The first place is then chosen already.</param>
+    public void Open(QuickMenuLayout layout, double now, IReadOnlyDictionary<string, OpenWindow>? windows = null) {
         if (_mode != Mode.Closed) return;
         Begin(Mode.StaysOpen, PadButtons.None, layout, now, _lastTilt < RestTilt);
 
         // A stick that is still tilted, as after the flick that opened it, moves nothing and chooses nothing until it
         // was let go.
         OwnsSticks = true;
-        _names = names;
+        _windows = windows;
+        if (windows is not null) _chosen = 0;
     }
 
     public void Close() {
@@ -145,7 +149,7 @@ public sealed class QuickMenu {
     }
 
     private void Begin(Mode mode, PadButtons opener, QuickMenuLayout layout, double now, bool isStickFree) {
-        (_opener, _layout, _names) = (opener, layout, null);
+        (_opener, _layout, _windows) = (opener, layout, null);
         (_mode, _since, _chosen, _wasUsed, _view) = (mode, now, null, false, null);
         OwnsSticks = _isStickFree = isStickFree;
     }
@@ -207,7 +211,7 @@ public sealed class QuickMenu {
         if (_mode == Mode.Held && now - _since < holdSeconds) return;
         var (staysOpen, willClose) = (_mode == Mode.StaysOpen, _mode == Mode.Held && _wasUsed && _chosen is null);
         if (_view is null || _view.Chosen != _chosen || _view.StaysOpen != staysOpen || _view.WillClose != willClose)
-            _view = new QuickMenuView(_layout, _chosen, staysOpen, willClose, _names);
+            _view = new QuickMenuView(_layout, _chosen, staysOpen, willClose, _windows);
         View = _view;
     }
 

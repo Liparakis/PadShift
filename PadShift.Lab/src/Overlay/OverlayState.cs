@@ -4,6 +4,7 @@ using PadShift.Core.Input;
 using PadShift.Core.Scene;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
+using PadShift.Platform.Windows.Desktop;
 using PadShift.Platform.Windows.Native;
 
 namespace PadShift.Lab.Overlay;
@@ -49,6 +50,8 @@ internal sealed class OverlayState(
     /// <summary>The name of an action, by its ID.</summary>
     public Func<string, string> NameOf => nameOf;
 
+    public AppFaces Faces { get; } = new(AppFace.Of);
+
     /// <summary>Where the pointer was when the wheel opened.</summary>
     public Vector2 MenuPointer { get; private set; }
 
@@ -59,7 +62,8 @@ internal sealed class OverlayState(
 
     public double GuideAge => MonotonicClock.Now - _guideFrom;
 
-    /// <summary>Stays for as long as it is true, such as that the microphone is on. It goes before every message.</summary>
+    /// <summary>Stays for as long as it is true, such as that the microphone is on. It goes before every
+    /// message.</summary>
     public string? Standing { get; set; }
 
     /// <summary>One message at a time. Losing or regaining the controller matters more than a notice.</summary>
@@ -68,7 +72,8 @@ internal sealed class OverlayState(
             var now = MonotonicClock.Now;
             var isAwake = View.State == SessionState.Running;
             // The keyboard shows it itself.
-            if (Standing is { } standing && View.Keyboard is not { Option: null }) return new OverlayMessage(standing, false, isAwake);
+            if (Standing is { } standing &&
+                View.Keyboard is not { Option: null }) return new OverlayMessage(standing, false, isAwake);
             if (now < _stateUntil && StateText is { } text) return new OverlayMessage(text, false, isAwake);
             return now < _noticeUntil && View.Notice is { } notice
                 ? new OverlayMessage(notice.Text, notice.Kind == NoticeKind.Warning, isAwake)

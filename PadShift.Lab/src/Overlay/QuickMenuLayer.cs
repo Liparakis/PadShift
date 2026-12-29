@@ -49,12 +49,13 @@ internal static class QuickMenuLayer {
         Func<string, string> nameOf,
         ButtonSymbols symbols,
         ControlMap map,
-        Abilities abilities
+        Abilities abilities,
+        AppFaces? faces = null
     ) {
         using var _ = context.PushTransform(
             Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X, middle.Y)
         );
-        DrawWheel(context, view, nameOf, symbols, map, abilities, false);
+        DrawWheel(context, view, nameOf, symbols, map, abilities, false, faces);
 
         // How to get out without doing anything.
         if (view.StaysOpen) DrawIsland(context, Texts.Of("common.close"), map.ControlFor(PadControl.B), symbols);
@@ -96,7 +97,8 @@ internal static class QuickMenuLayer {
     }
 
     /// <summary>
-    ///     Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks like
+    ///     Only the wheel, around the origin. The editor in PadShift's window shows it too, so what is edited looks
+    ///     like
     ///     what opens.
     /// </summary>
     public static void DrawWheel(
@@ -106,10 +108,11 @@ internal static class QuickMenuLayer {
         ButtonSymbols symbols,
         ControlMap map,
         Abilities abilities,
-        bool isEditing
+        bool isEditing,
+        AppFaces? faces = null
     ) {
         for (var place = 0; place < QuickMenuLayout.Places; place++)
-            DrawSlice(context, view, place, nameOf, abilities, isEditing);
+            DrawSlice(context, view, place, nameOf, abilities, isEditing, faces);
         context.DrawEllipse(isEditing ? EditedMiddle : OverlayPalette.Shade, Edge, default, Inner - Gap, Inner - Gap);
         var choice = view.Chosen is { } chosen ? view.Layout.Actions[chosen] : null;
         if (isEditing) {
@@ -126,11 +129,12 @@ internal static class QuickMenuLayer {
             }
         } else if (choice is not null) {
             var ability = LabCommands.AbilityOf(choice);
-            var verb = view.Names is not null ? "go_there" :
+            OpenWindow? window = view.Windows is { } windows && windows.TryGetValue(choice, out var open) ? open : null;
+            var verb = window is not null ? "go_there" :
                 ability == Abilities.None ? "run" :
                 abilities.HasFlag(ability) ? "turn_off" : "turn_on";
             DrawChoice(
-                context, nameOf(choice), Texts.Of("wheel." + verb),
+                context, window?.Name ?? nameOf(choice), Texts.Of("wheel." + verb),
                 view.StaysOpen ? null :
                 BuiltInActions.Find(choice)?.Repeats == true ? Texts.Of("quick_menu.hold_for_more") :
                 Texts.Of("wheel.let_go." + verb), symbols, map
@@ -158,7 +162,8 @@ internal static class QuickMenuLayer {
         int place,
         Func<string, string> nameOf,
         Abilities abilities,
-        bool isEditing
+        bool isEditing,
+        AppFaces? faces
     ) {
         var angle = place * 2 * Math.PI / QuickMenuLayout.Places;
         var way = new Vector(Math.Sin(angle), -Math.Cos(angle));
@@ -183,15 +188,19 @@ internal static class QuickMenuLayer {
             isChosen ? OverlayPalette.Outline(0) : Edge, Slices[place]
         );
         var ink = isChosen ? OverlayPalette.Ink : OverlayPalette.Light;
+        OpenWindow? window = view.Windows is { } windows && windows.TryGetValue(action, out var open) ? open : null;
+        var face = window is { } known ? faces?.Of(known) : null;
         var text = OverlayPalette.Centered(
-            nameOf(action), TextSize, isChosen ? OverlayPalette.InkFill : OverlayPalette.Text, 138
+            window is { } named ? LabelOf(view, named, face) : nameOf(action), TextSize,
+            isChosen ? OverlayPalette.InkFill : OverlayPalette.Text, 138
         );
         var middle = (Point) (way * ((Outer + Inner) / 2 + 4));
         var ability = LabCommands.AbilityOf(action);
         var hasSwitch = ability != Abilities.None && !isEditing;
         var top = middle.Y - (IconSize + 6 + text.Height + (hasSwitch ? SwitchHeight + 8 : 0)) / 2;
         const double scale = IconSize / 24;
-        using (context.PushTransform(
+        if (face is not null) context.DrawImage(face.Icon, new Rect(middle.X - IconSize / 2, top, IconSize, IconSize));
+        else using (context.PushTransform(
                    Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(middle.X - IconSize / 2, top)
                )) {
             context.DrawGeometry(null, OverlayPalette.Line(ink, 1.5), ActionIcons.Shape(action));
@@ -204,6 +213,11 @@ internal static class QuickMenuLayer {
                 abilities.HasFlag(ability), ink
             );
         }
+    }
+
+    // The app is enough, unless it has another window here.
+    private static string LabelOf(QuickMenuView view, OpenWindow window, AppFaces.Face? face) {
+        return face is not null && view.Windows!.Values.Count(w => w.App == window.App) == 1 ? face.Name : window.Name;
     }
 
     // The knob shows the state by its place too, not only by brightness.

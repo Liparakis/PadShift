@@ -1,5 +1,6 @@
 using System.Numerics;
 using PadShift.Core.Actions;
+using PadShift.Core.Geometry;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -27,7 +28,7 @@ public class WheelsTests {
         Assert.True(_wheels.Do(BuiltInActions.OpenWindows, LabSettings.Default, 0));
         Show();
         var view = _menu.View!;
-        Assert.Equal(["Mail", "Music"], view.Layout.Actions.OfType<string>().Select(a => view.Names![a]));
+        Assert.Equal(["Mail", "Music"], view.Layout.Actions.OfType<string>().Select(a => view.Windows![a].Name));
         Assert.True(_wheels.Do(view.Layout.Actions[1]!, LabSettings.Default, 1));
         Assert.Equal(9, _desktop.Shown);
     }
@@ -46,6 +47,49 @@ public class WheelsTests {
         Assert.Equal(9, lab.Desktop.Shown);
         Assert.Null(lab.Lab.View.Menu);
         Assert.Empty(lab.Log);
+    }
+
+    [Fact]
+    public void TheWindowUsedLastIsChosenAlready() {
+        var lab = new SessionHarness();
+        lab.Desktop.Others.AddRange([new OpenWindow(7, "Mail"), new OpenWindow(9, "Music")]);
+        lab.Tap(PadButtons.View);
+        Assert.Equal(0, lab.Lab.View.Menu?.Chosen);
+        lab.Tap(PadButtons.A);
+        Assert.Equal(7, lab.Desktop.Shown);
+    }
+
+    [Theory]
+    [InlineData(1200, 200, 1800, 800, 1500, 500)]
+    [InlineData(400, 400, 1800, 800, 500, 500)]
+    public void ThePointerComesAlongUnlessItIsThereAlready(int left, int top, int right, int bottom, int x, int y) {
+        Choose(7);
+        Assert.Equal(new Vector2(500, 500), _wheels.Follow(0.1));
+
+        // On its way back from the taskbar.
+        _desktop.Window = new ActiveWindow(7, new PixelRect(-32000, -32000, -31840, -31972), false);
+        Assert.Equal(new Vector2(500, 500), _wheels.Follow(0.2));
+
+        _desktop.Window = new ActiveWindow(7, new PixelRect(left, top, right, bottom), false);
+        Assert.Equal(new Vector2(x, y), _wheels.Follow(0.3));
+
+        // Only once.
+        _desktop.PointerPosition = new Vector2(10, 10);
+        Assert.Equal(new Vector2(10, 10), _wheels.Follow(0.4));
+    }
+
+    [Theory]
+    [InlineData(540, 0.1)]
+    [InlineData(500, 1.1)]
+    public void ThePointerStaysWhenTheUserMovedItOrTheAppIsLate(int x, double now) {
+        Choose(7);
+        _desktop.PointerPosition = new Vector2(x, 500);
+        _desktop.Window = new ActiveWindow(7, new PixelRect(1200, 200, 1800, 800), false);
+        Assert.Equal(new Vector2(x, 500), _wheels.Follow(now));
+    }
+
+    private void Choose(long window) {
+        _wheels.Do(Wheels.WindowPrefix + window, LabSettings.Default, 0);
     }
 
     [Fact]

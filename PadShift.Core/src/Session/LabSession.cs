@@ -219,7 +219,7 @@ public sealed class LabSession {
             _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
         }
 
-        _pointer = _desktop.PointerPosition;
+        _pointer = Wheels.Follow(now);
         if (_ownWindow.Owns(_trigger.IsDown || _input.Modifier != InputLayer.Base, _pointer, _desktop) != _inApp)
             ChangeOwner(reading);
         if (_focus is not null && Vector2.Distance(_pointer, _landing) > LandingTolerance) DropFocus();

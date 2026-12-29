@@ -49,6 +49,7 @@ internal sealed class LabApplication(
             host.Actions.NameOf
         );
         var overlay = new OverlayController(state);
+        state.Faces.Changed += overlay.RequestRefresh;
         var tools = new LabPanel(host, library, state, overlay.RequestRefresh);
         var app = new AppWindow(
             host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try,

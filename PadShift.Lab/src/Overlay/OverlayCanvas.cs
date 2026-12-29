@@ -18,7 +18,8 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     /// <summary>The part of the display that this covers.</summary>
     public PixelRect Area { get; set; }
 
-    /// <summary>How dark the display is behind the wheel, from 0 to 255. <see cref="OverlayWindow" /> has Windows do that.</summary>
+    /// <summary>How dark the display is behind the wheel, from 0 to 255. <see cref="OverlayWindow" /> has Windows do
+    /// that.</summary>
     public byte Dimming => (byte) (150 * MenuOpacity);
 
     private bool HasMenu => state.View.Menu is not null && state.View.State == SessionState.Running &&
@@ -30,7 +31,8 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     /// <summary>True while something is still moving, so another frame is needed.</summary>
     public bool IsMoving { get; private set; }
 
-    /// <summary>Draws the latest state soon. Counts as moving until that has happened, since only drawing starts a glide.</summary>
+    /// <summary>Draws the latest state soon. Counts as moving until that has happened, since only drawing starts a
+    /// glide.</summary>
     public void Redraw() {
         IsMoving = true;
         InvalidateVisual();
@@ -131,8 +133,8 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         var size = 1 - 0.1 * Math.Pow(1 - opacity, 3);
         var (middle, scale) = PlaceOfMenu();
         QuickMenuLayer.Draw(
-            context, middle, scale * size, menu, id => menu.Names?.GetValueOrDefault(id) ?? state.NameOf(id),
-            state.Symbols, state.Settings.Controls, state.View.Abilities
+            context, middle, scale * size, menu, state.NameOf, state.Symbols, state.Settings.Controls,
+            state.View.Abilities, state.Faces
         );
     }
 

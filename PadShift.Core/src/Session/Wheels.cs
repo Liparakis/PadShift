@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using PadShift.Core.Actions;
 using PadShift.Core.Settings;
 
@@ -13,6 +14,13 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
     /// <summary>Starts the ID of an open window on the wheel. No profile can hold such an ID.</summary>
     public const string WindowPrefix = "window:";
 
+    // An app that takes longer to come to the front gets no pointer, since the user has moved on.
+    private const double SecondsToArrive = 1;
+
+    // A bump of the desk is no wish to point elsewhere.
+    private const float Bump = 8;
+
+    private (long Window, Vector2 Pointer, double Until)? _going;
     private double _now;
 
     /// <summary>Opens a wheel the user made, for an action that <see cref="Do" /> was just asked for.</summary>
@@ -28,12 +36,28 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
         else if (action == BuiltInActions.MovementMenu) menu.Open(LabCommands.Movement, now);
         else if (action == BuiltInActions.OpenWindows) OpenWindows(now);
         else if (action.StartsWith(WindowPrefix, StringComparison.Ordinal)) {
-            desktop.ShowWindow(
-                long.Parse(action.AsSpan(WindowPrefix.Length), CultureInfo.InvariantCulture)
-            );
+            var window = long.Parse(action.AsSpan(WindowPrefix.Length), CultureInfo.InvariantCulture);
+            _going = (window, desktop.PointerPosition, now + SecondsToArrive);
+            desktop.ShowWindow(window);
         } else return false;
 
         return true;
+    }
+
+    /// <summary>Where the pointer is. Takes it along to the window that was chosen, once that is in front.</summary>
+    /// <remarks>Otherwise the next click would hit the window before, and bring that one back.</remarks>
+    public Vector2 Follow(double now) {
+        var pointer = desktop.PointerPosition;
+        if (_going is not { } going) return pointer;
+        if (now > going.Until || Vector2.Distance(pointer, going.Pointer) > Bump) _going = null;
+        else if (desktop.GetActiveWindow() is { } window && window.Id == going.Window &&
+                 desktop.WorkAreaAt(window.Bounds.Center).Contains(window.Bounds.Center)) {
+            // Until then it was still on its way back from the taskbar.
+            _going = null;
+            if (!window.Bounds.Contains(pointer)) desktop.MovePointer(window.Bounds.Center);
+        }
+
+        return desktop.PointerPosition;
     }
 
     // The one used last lies at the top, and the others follow clockwise.
@@ -48,7 +72,7 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
         var places = Enumerable.Range(0, QuickMenuLayout.Places).Select(i => i < ids.Count ? ids[i] : null).ToList();
         menu.Open(
             QuickMenuLayout.From(places)!, now,
-            ids.Zip(windows, (id, w) => (id, w.Name)).ToDictionary(p => p.id, p => p.Name)
+            ids.Zip(windows).ToDictionary(p => p.First, p => p.Second)
         );
     }
 }

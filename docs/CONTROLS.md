@@ -30,7 +30,7 @@ This is what a new profile and **Reset** give (`StarterProfile`), approved by th
 | LB (hold) | Window controls |
 | Left stick click | Nothing, since it is easily pressed by accident. Twice: select text. Hold to show the desktop, and again to bring the windows back |
 | Right stick click | Middle-click, which opens a link in a new tab. Hold for full screen |
-| View (tap) | Window wheel: up to eight open windows, the one used last at the top. Point with the left stick or D-pad, A goes there, B or View closes it. Until 26 December 2026 it opened the window overview of Windows, which is still an action, **Switch windows** |
+| View (tap) | Window wheel: up to eight open windows, the one used last at the top. Each shows the icon and name of its app. The one used last is chosen already, so View and then A goes back to it. Point with the left stick or D-pad for another, A goes there, B or View closes it. The pointer comes along when it is not over the chosen window. Until 26 December 2026 it opened the window overview of Windows, which is still an action, **Switch windows** |
 | View (hold) | Show or hide PadShift |
 | Menu (tap) | Start menu |
 | **Menu (hold)** | **Quick menu** |

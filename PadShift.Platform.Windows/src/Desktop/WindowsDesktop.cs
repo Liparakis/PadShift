@@ -14,7 +14,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     private const int CommandMaximize = 3, CommandMinimize = 6, CommandRestore = 9;
     private const double LongestWaitForApp = 0.1;
     private const ushort AltKey = 0x12, EscapeKey = 0x1B, UnassignedKey = 0xE8;
-    private const int MostFrontTries = 3;
+    private const int MostFrontTries = 3, MostRecent = 32;
     private const uint CloseMessage = 0x0010;
 
     // Full-screen video and browsing are couch use and not games, so PadShift stays on in these.
@@ -35,11 +35,13 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     private Vector2 _exact;
     private nint _front;
     private bool _fullscreen;
+    private readonly List<nint> _recent = new(MostRecent + 1);
     private (nint Window, PixelRect From, PixelRect To, double At) _request;
     private (int X, int Y) _sent = (int.MinValue, 0);
     private (nint Window, int Tries) _wanted;
 
-    /// <summary>The app in front, see <see cref="AppWindows.NameOf" />, or null for PadShift. Input thread only.</summary>
+    /// <summary>The app in front, see <see cref="AppWindows.NameOf" />, or null for PadShift. Input thread
+    /// only.</summary>
     internal string? AppInFront { get; private set; }
 
     /// <summary>False on the lock screen and on elevation prompts, where PadShift must not act.</summary>
@@ -145,7 +147,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     }
 
     public IReadOnlyList<OpenWindow> OtherWindows(int most) {
-        return AppWindows.Others(most);
+        return AppWindows.Others(most, _recent);
     }
 
     public void ShowWindow(long windowId) {
@@ -178,7 +180,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     /// <summary>Another app came to the front. Null means PadShift itself. Raised on the input thread.</summary>
     public event Action<string?>? AppInFrontChanged;
 
-    /// <summary>An app came to the front that Windows does not let PadShift control. Raised on the input thread.</summary>
+    /// <summary>An app came to the front that Windows does not let PadShift control. Raised on the input
+    /// thread.</summary>
     public event Action? ProtectedAppInFront;
 
     /// <summary>Presses a combination such as <c>ctrl+shift+s</c> once. Returns false when it is not one.</summary>
@@ -223,12 +226,19 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         var window = Win32.GetForegroundWindow();
         if (window == 0 || window == _front) return;
         _front = window;
+        Remember(Win32.GetAncestor(window, Win32.GaRootOwner));
         var app = AppWindows.NameOf(window);
         if (app == AppInFront) return;
         AppInFront = app;
         AppInFrontChanged?.Invoke(app);
         if (app is not null && _available && !_fullscreen && !ProcessAccess.CanControl(window))
             ProtectedAppInFront?.Invoke();
+    }
+
+    private void Remember(nint window) {
+        _recent.Remove(window);
+        _recent.Insert(0, window);
+        if (_recent.Count > MostRecent) _recent.RemoveAt(MostRecent);
     }
 
     private static bool IsGameInFront() {

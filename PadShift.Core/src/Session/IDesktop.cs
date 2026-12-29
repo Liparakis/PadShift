@@ -90,10 +90,12 @@ public interface IDesktop {
 
     void TypeText(string text);
 
-    /// <summary>Starts or stops following which text field has the focus, for <see cref="IsTextFieldPrivate" />.</summary>
+    /// <summary>Starts or stops following which text field has the focus, for <see cref="IsTextFieldPrivate"
+    /// />.</summary>
     void WatchTextField(bool isTyping);
 
-    /// <summary>The focused window, or null when it cannot be controlled, for example because it runs as administrator.</summary>
+    /// <summary>The focused window, or null when it cannot be controlled, for example because it runs as
+    /// administrator.</summary>
     ActiveWindow? GetActiveWindow();
 
     /// <summary>Asks for a new place or size. The app follows in its own time.</summary>
@@ -120,7 +122,8 @@ public interface IDesktop {
 }
 
 /// <param name="Name">Its title. Only for the screen, never for a log or a file.</param>
-public readonly record struct OpenWindow(long Id, string Name);
+/// <param name="App">Tells which windows belong to the same app. Not for the screen.</param>
+public readonly record struct OpenWindow(long Id, string Name, string App = "");
 
 /// <param name="Bounds">The visible frame, without the invisible resize border.</param>
 public readonly record struct ActiveWindow(long Id, PixelRect Bounds, bool IsMaximized);
