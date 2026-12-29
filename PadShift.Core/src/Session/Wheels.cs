@@ -13,8 +13,16 @@ public sealed class Wheels(IDesktop desktop, QuickMenu menu, Action<string> say)
     /// <summary>Starts the ID of an open window on the wheel. No profile can hold such an ID.</summary>
     public const string WindowPrefix = "window:";
 
+    private double _now;
+
+    /// <summary>Opens a wheel the user made, for an action that <see cref="Do" /> was just asked for.</summary>
+    public void Open(QuickMenuLayout wheel) {
+        menu.Open(wheel, _now);
+    }
+
     /// <returns>False when the action has nothing to do with a wheel.</returns>
     public bool Do(string action, LabSettings settings, double now) {
+        _now = now;
         if (action == BuiltInActions.QuickMenu) menu.Open(settings.Menu, now);
         else if (action == BuiltInActions.SecondMenu) menu.Open(settings.SecondMenu, now);
         else if (action == BuiltInActions.MovementMenu) menu.Open(LabCommands.Movement, now);

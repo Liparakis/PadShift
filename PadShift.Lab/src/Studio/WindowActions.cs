@@ -13,7 +13,7 @@ internal static class WindowActions {
         if (own is null && builtIn is null) app.Toast(Texts.Of("lab_host.this_action_is_not_on"));
         else if (state == SessionState.Stopped) app.Toast(Texts.Of("own_button.padshift_is_paused"));
         else if (state == SessionState.NoController &&
-                 (own?.Kind == ActionKind.Sequence || WindowRequests.NeedsController(action)))
+                 (own?.Level > 0 || WindowRequests.NeedsController(action)))
             app.Toast(Texts.Of("own_button.needs_a_controller"));
         else
             app.Session.FromWindow.Ask(

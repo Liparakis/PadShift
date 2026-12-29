@@ -53,7 +53,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
             Now = current is null ? Nothing : App.Actions.NameOf(current),
             CanClear = current is not null,
             Hidden = BuiltInActions.QuickMenu,
-            IsStep = true
+            MostLevel = 0
         };
 
         void Put(string? action) {

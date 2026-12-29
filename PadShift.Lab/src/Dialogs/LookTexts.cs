@@ -35,9 +35,9 @@ internal static class LookTexts {
             ActionKind.Keys => Texts.Of("look.presses", KeyText.Show(action.Target)),
             ActionKind.Open => Texts.Of("look.opens", action.Target),
             _ => string.Join(
-                ", ", ActionSequence.Parse(action.Target)!.Steps.Select(s => look.Find(s.Action) is { } step
-                    ? Of(step, look)
-                    : BuiltInActions.Find(s.Action)?.Name ?? s.Action
+                ", ", (action.Parts ?? []).Select(p => look.Find(p) is { } part
+                    ? Of(part, look)
+                    : BuiltInActions.Find(p)?.Name ?? p
                 )
             )
         };

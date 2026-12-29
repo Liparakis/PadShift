@@ -49,6 +49,33 @@ public class WheelsTests {
     }
 
     [Fact]
+    public void AnOwnWheelOpensAndRunsWhatIsChosen() {
+        var lab = new SessionHarness();
+        var ran = new List<string>();
+        lab.Lab.ActionRequested += id => {
+            if (id == "user:action/wheel")
+                lab.Lab.Wheels.Open(QuickMenuLayout.Parse("user:action/up - - - - - - -")!);
+            else ran.Add(id);
+        };
+        lab.Lab.Do("user:action/wheel");
+        lab.Hold(new PadState { LeftStick = new Vector2(0, -1) }, 0.1);
+        lab.Tap(PadButtons.A);
+        Assert.Equal(["user:action/up"], ran);
+        Assert.Null(lab.Lab.View.Menu);
+    }
+
+    [Theory]
+    [InlineData("- - - - - - - -", true)]
+    [InlineData("padshift:copy - - - - - - user:action/1", true)]
+    [InlineData("- - - - - - -", false)]
+    [InlineData("- - - - - - - - -", false)]
+    [InlineData("calc - - - - - - -", false)]
+    [InlineData("", false)]
+    public void OnlyEightPlacesAreAWheel(string text, bool isOne) {
+        Assert.Equal(isOne ? text : null, QuickMenuLayout.Parse(text)?.ToString());
+    }
+
+    [Fact]
     public void WithoutOtherWindowsItSaysSo() {
         _wheels.Do(BuiltInActions.OpenWindows, LabSettings.Default, 0);
         Assert.False(_menu.IsOpen);

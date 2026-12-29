@@ -182,8 +182,7 @@ internal sealed class LabFolder {
                        throw new JsonException($"{name} is of an unknown kind.");
             var action = new CustomAction(id, name, kind, target);
 
-            if (kind == ActionKind.Sequence && ActionSequence.Parse(target) is null)
-                throw new JsonException($"{name} has unusual steps.");
+            if (action.Parts is null) throw new JsonException($"{name} has unusual steps.");
 
             // The file name becomes part of a command, so it is never anything but what PadShift makes itself.
             if (action.IsScript && !(target.EndsWith(ExtensionOf(kind), StringComparison.Ordinal) &&

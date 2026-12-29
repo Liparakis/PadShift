@@ -275,6 +275,33 @@ public sealed class SharedLookTests : IDisposable {
         Assert.Equal("App", Send(look).Buttons[0].Name);
     }
 
+    [Fact]
+    public void AWheelBringsEverythingOnIt() {
+        var (mine, theirs) = (Open("mine"), Open("theirs"));
+        var save = mine.Actions.Add("Save", ActionKind.Keys, "ctrl+s")!;
+        var both = mine.Actions.Add("Both", ActionKind.Sequence, $"{save.Id} padshift:copy")!;
+        var wheel = mine.Actions.Add("Wheel", ActionKind.Wheel, $"{both.Id} - padshift:copy - - - - -")!;
+        theirs.Sharer.Add(Send(Collect(mine, out var staying, wheel.Id)), true);
+
+        Assert.Empty(staying);
+        var arrived = theirs.Actions.Find(theirs.Pages.Buttons[0].Action)!;
+        var parts = arrived.Parts!.ToList();
+        Assert.Equal((ActionKind.Wheel, "padshift:copy"), (arrived.Kind, parts[1]));
+        Assert.Equal("ctrl+s", theirs.Actions.Find(theirs.Actions.Find(parts[0])!.Parts!.First())!.Target);
+    }
+
+    [Fact]
+    public void AWheelWithAScriptStaysAndNoneCanHoldItself() {
+        var mine = Open("mine");
+        var script = mine.Actions.Add("Script", ActionKind.Cmd, "")!;
+        var wheel = mine.Actions.Add("Wheel", ActionKind.Wheel, $"{script.Id} - - - - - - -")!;
+        Collect(mine, out var staying, wheel.Id);
+        Assert.Equal(["Wheel"], staying);
+
+        mine.Actions.Change(wheel.Id, $"{wheel.Id} - - - - - - -");
+        Assert.False(SharedLookFormat.CanTravel(mine.Actions.Find(wheel.Id)!, mine.Actions.Find));
+    }
+
     // Someone who knows the ID of a script of the user could otherwise make a button that runs it.
     [Fact]
     public void AFileCanNeverPointAtWhatTheUserAlreadyHas() {

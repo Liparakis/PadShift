@@ -11,7 +11,8 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
     public override string Title => App.Actions.Find(id)?.Name ?? "";
 
     public override string FirstFocus => App.Actions.Find(id)switch {
-        { IsScript: true } => "script", { Kind: ActionKind.Sequence } => "steps", _ => "rename"
+        { IsScript: true } => "script", { Kind: ActionKind.Sequence } => "steps",
+        { Kind: ActionKind.Wheel } => "wheel", _ => "rename"
     };
 
     public override void Back() {
@@ -42,6 +43,15 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
             );
         }
 
+        if (action.Kind == ActionKind.Wheel) {
+            tools.Children.Add(
+                Button(
+                    "wheel", ButtonLook.Action, Texts.Of("own_wheel.change_the_wheel"),
+                    () => App.Open(new OwnWheelDialog(App, slot, id))
+                )
+            );
+        }
+
         tools.Children.Add(
             Button(
                 "rename", ButtonLook.Action, Texts.Of("common.rename"), () => App.Open(
@@ -65,9 +75,7 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
         return action.Kind switch {
             ActionKind.Keys => KeyText.Show(action.Target),
             ActionKind.Open => action.Target,
-            ActionKind.Sequence => string.Join(
-                ", ", ActionSequence.Parse(action.Target)?.Steps.Select(s => App.Actions.NameOf(s.Action)) ?? []
-            ),
+            ActionKind.Sequence or ActionKind.Wheel => string.Join(", ", (action.Parts ?? []).Select(App.Actions.NameOf)),
             _ => NewActionDialog.NameOf(action.Kind)
         };
     }

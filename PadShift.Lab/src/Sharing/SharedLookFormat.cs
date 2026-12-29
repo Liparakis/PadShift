@@ -126,15 +126,15 @@ internal static class SharedLookFormat {
     }
 
     /// <summary>Whether an action can be in a shared file.</summary>
-    /// <param name="find">Finds the actions that a sequence runs.</param>
+    /// <param name="find">Finds the actions that it holds.</param>
     public static bool CanTravel(CustomAction action, Func<string, CustomAction?> find) {
         return action.Kind switch {
             ActionKind.Keys => KeyNames.Parse(action.Target) is not null,
             ActionKind.Open => AddressOf(action.Target) is not null,
-            ActionKind.Sequence => ActionSequence.Parse(action.Target) is { } sequence && sequence.Steps.All(s =>
-                !CustomAction.IsId(s.Action) ||
-                (find(s.Action) is { Kind: not ActionKind.Sequence } step && CanTravel(step, find))
-            ),
+            ActionKind.Sequence or ActionKind.Wheel => action.Parts?.All(p =>
+                !CustomAction.IsId(p) ||
+                (find(p) is { } part && part.Level < action.Level && CanTravel(part, find))
+            ) == true,
             _ => false
         };
     }
@@ -167,8 +167,8 @@ internal static class SharedLookFormat {
         ).ToList();
         var designs = ReadDesigns(file, NewIdOf);
         var used = ready.Select(b => b.Action).Concat(designs.Values.SelectMany(d => d.Actions)).ToHashSet();
-        foreach (var sequence in known.Values.Where(a => a.Kind == ActionKind.Sequence && used.Contains(a.Id)).ToList())
-            used.UnionWith(ActionSequence.Parse(sequence.Target)!.Steps.Select(s => s.Action));
+        foreach (var holder in known.Values.OrderByDescending(a => a.Level).Where(a => used.Contains(a.Id)))
+            used.UnionWith(holder.Parts!);
 
         var here = new Dictionary<string, Place>();
         foreach (var (id, place) in places) {
@@ -210,30 +210,25 @@ internal static class SharedLookFormat {
 
     // By the ID they came with, each with a new one.
     private static Dictionary<string, CustomAction> ReadActions(List<ActionEntry> entries) {
-        var read = new Dictionary<string, CustomAction>();
-        // Sequences last, since they name the others.
-        foreach (var entry in entries.OrderBy(e => e?.Kind == ActionKind.Sequence)) {
+        // Also as they came, since what holds others names them by the IDs they had.
+        var (came, read) = (new Dictionary<string, CustomAction>(), new Dictionary<string, CustomAction>());
+        // Those that hold others last, since they name them.
+        foreach (var entry in entries.OrderBy(e => e is null ? 0 : new CustomAction("", "", e.Kind, "").Level)) {
             if (entry is not { Id: { } id, Name: { } name, Target: { } target } || !CustomAction.IsId(id) ||
                 !OwnButton.IsName(name)) throw new JsonException();
             var action = new CustomAction(CustomAction.NewId(), name, entry.Kind, target);
-            if (!CanTravel(action, read.GetValueOrDefault)) throw new JsonException();
-            action = action.Kind switch {
-                ActionKind.Open => action with { Target = AddressOf(target)! },
-                ActionKind.Sequence => action with { Target = Renamed(target, read) },
-                _ => action
-            };
-            if (!read.TryAdd(id, action)) throw new JsonException();
+            if (!came.TryAdd(id, action) || !CanTravel(action, came.GetValueOrDefault)) throw new JsonException();
+            read[id] = action.Kind == ActionKind.Open
+                ? action with { Target = AddressOf(target)! }
+                : Renamed(action, read);
         }
 
         return read;
     }
 
-    /// <summary>The same steps, with the IDs that their actions have now.</summary>
-    public static string Renamed(string sequence, IReadOnlyDictionary<string, CustomAction> now) {
-        var steps = ActionSequence.Parse(sequence)!.Steps;
-        return new ActionSequence(
-            [.. steps.Select(s => now.TryGetValue(s.Action, out var action) ? s with { Action = action.Id } : s)]
-        ).ToString();
+    /// <summary>The same, with the IDs that what it holds has now.</summary>
+    public static CustomAction Renamed(CustomAction action, IReadOnlyDictionary<string, CustomAction> now) {
+        return action.WithParts(p => now.TryGetValue(p, out var part) ? part.Id : p);
     }
 
     private sealed record ActionEntry(string? Id, string? Name, ActionKind Kind, string? Target);

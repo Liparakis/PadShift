@@ -41,7 +41,6 @@ public sealed class LabSession {
     private readonly HighlightChooser _highlight = new();
     private readonly OnScreenKeyboard _keyboard;
     private readonly QuickMenu _menu = new();
-    private readonly Wheels _wheels;
     private readonly WindowManipulation _windows = new();
     private readonly ScrollControls _scroll;
     private readonly SessionGate _gate = new();
@@ -80,7 +79,7 @@ public sealed class LabSession {
                 discovery.Current, _pointer, _settings.WindowHandleHeight
             )
         );
-        _wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
+        Wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
         _keyboard = new OnScreenKeyboard(desktop, () => Carry(BuiltInActions.Dictate));
         _scroll = new ScrollControls(desktop, discovery, _highlight);
         _habits = new HabitTracker(Habits);
@@ -139,6 +138,8 @@ public sealed class LabSession {
 
     /// <summary>Asks to run an action that the session cannot carry out itself, by its ID. The handler must return at once and says itself what went wrong.</summary>
     public event Action<string>? ActionRequested;
+
+    public Wheels Wheels { get; }
 
     /// <summary>Asks for a short rumble. The value is a relative strength from 0 to 1.</summary>
     public event Action<double>? RumbleRequested;
@@ -468,7 +469,7 @@ public sealed class LabSession {
     private void Carry(string action) {
         Requests.Start();
         if (action == BuiltInActions.Dictate && !_keyboard.IsOpen) OpenKeyboard();
-        if (_buttons.Do(action) || _wheels.Do(action, _settings, _now)) return;
+        if (_buttons.Do(action) || Wheels.Do(action, _settings, _now)) return;
         if (action == BuiltInActions.Click) ClickOnce();
         else if (action == BuiltInActions.RightClick) Click(PointerButton.Secondary);
         else if (action == BuiltInActions.MiddleClick) Click(PointerButton.Middle);

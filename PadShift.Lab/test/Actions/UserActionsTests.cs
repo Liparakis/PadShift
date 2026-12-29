@@ -27,7 +27,10 @@ public sealed class UserActionsTests : IDisposable {
         foreach (var kind in Enum.GetValues<ActionKind>()) {
             Assert.NotNull(
                 actions.Add(
-                    kind.ToString(), kind, kind == ActionKind.Sequence ? "padshift:copy padshift:paste@500" : "ctrl+s"
+                    kind.ToString(), kind, kind switch {
+                        ActionKind.Sequence => "padshift:copy padshift:paste@500",
+                        ActionKind.Wheel => "padshift:copy - - - padshift:paste - - -", _ => "ctrl+s"
+                    }
                 )
             );
         }
@@ -42,7 +45,7 @@ public sealed class UserActionsTests : IDisposable {
 
         // The script may be the only copy, so it stays.
         reopened.Remove(reopened.All[^1].Id);
-        Assert.Equal(5, Open().All.Count);
+        Assert.Equal(6, Open().All.Count);
         Assert.Equal(3, Directory.GetFiles(Path.Combine(_root, "scripts")).Length);
         Assert.Empty(_problems);
     }
@@ -54,6 +57,7 @@ public sealed class UserActionsTests : IDisposable {
     [InlineData("""{"version":1,"actions":[{"id":"calc","name":"a","kind":"keys","target":"a"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"magic","target":"a"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"sequence","target":"calc"}]}""")]
+    [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"wheel","target":"- - calc"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"cmd","target":"..\\x.cmd"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"cmd","target":"a & calc.cmd"}]}""")]
     [InlineData("""{"version":1,"actions":[{"id":"user:action/1","name":"a","kind":"bash","target":"a.cmd"}]}""")]

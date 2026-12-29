@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using PadShift.Core.Actions;
+using PadShift.Core.Settings;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Shell;
@@ -28,6 +29,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Screen(a
             ActionKind.Keys => Texts.Of("new_action.shortcut"),
             ActionKind.Open => Texts.Of("new_action.opens_something"),
             ActionKind.Sequence => Texts.Of("new_action.several_in_a_row"),
+            ActionKind.Wheel => Texts.Of("own_wheel.wheel"),
             ActionKind.Cmd => Texts.Of("new_action.cmd_script"),
             ActionKind.Bash => Texts.Of("new_action.bash_script"),
             _ => Texts.Of("new_action.c_script")
@@ -66,7 +68,18 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Screen(a
                 () => AskName(ActionKind.CSharp, "", Texts.Of("new_action.my_script"))
             )
         );
-        if (!slot.IsStep) {
+        if (slot.MostLevel >= CustomAction.WheelLevel) {
+            kinds.Children.Insert(
+                1,
+                Kind(
+                    ActionKind.Wheel, ActionIcons.PathOf(BuiltInActions.QuickMenu), Texts.Of("own_wheel.open_a_wheel"),
+                    Texts.Of("own_wheel.up_to_eight_actions"),
+                    () => AskName(ActionKind.Wheel, QuickMenuLayout.Empty.ToString(), Texts.Of("own_wheel.my_wheel"))
+                )
+            );
+        }
+
+        if (slot.MostLevel > 0) {
             kinds.Children.Insert(
                 1,
                 Kind(
@@ -102,6 +115,7 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Screen(a
                     if (App.Actions.Add(name, kind, target) is not { } action) return "";
                     if (action.IsScript) App.Actions.Edit(action);
                     slot.Put(action.Id);
+                    if (kind == ActionKind.Wheel) App.Open(new OwnWheelDialog(App, slot, action.Id));
                     return null;
                 }, () => App.Open(new NewActionDialog(App, slot)), Texts.Of("new_action.for", slot.Title)
             )

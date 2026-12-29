@@ -44,9 +44,9 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
                 ).Select(a => a.Name)
                 .Concat(designs.SelectMany(DesignShelf.UsedFiles).Where(DesignFonts.IsFile)).Distinct()
         ];
-        var steps = going.Where(a => a.Kind == ActionKind.Sequence)
-                         .SelectMany(a => ActionSequence.Parse(a.Target)!.Steps)
-                         .Select(s => actions.Find(s.Action)).OfType<CustomAction>();
+        // A wheel can hold a sequence, which holds others again.
+        for (var level = 0; level < CustomAction.WheelLevel; level++)
+            going = [.. going.Concat(going.SelectMany(a => a.Parts!).Select(actions.Find).OfType<CustomAction>()).Distinct()];
 
         // The action may not be there on the other side, so its button brings the name.
         var buttons = shown.Select(b => b.Name is null && actions.Find(b.Action) is { } action
@@ -60,7 +60,7 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
                 (!p.Key.StartsWith(OwnButton.Prefix, StringComparison.Ordinal) || shown.Any(b => b.Id == p.Key)) &&
                 (!p.Key.StartsWith(Design.Prefix, StringComparison.Ordinal) || designs.Any(d => d.Id == p.Key))
             ).ToDictionary(), skin with { Name = skin.IsOwn ? skin.Name : name }, [.. buttons],
-            [.. going.Concat(steps).Distinct().Select(a => a with { Name = UserActions.Shorten(a.Name) })],
+            [.. going.Select(a => a with { Name = UserActions.Shorten(a.Name) })],
             skin is { Backdrop: Backdrop.Picture, Picture: { } path } ? File.ReadAllBytes(path) : null
         ) { Designs = sent, Author = pages.Author, Edition = pages.NextEditionOf(page) };
     }
@@ -129,10 +129,8 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
         IReadOnlyList<CustomAction> incoming
     ) {
         var (now, added) = (new Dictionary<string, CustomAction>(), new List<CustomAction>());
-        foreach (var action in incoming.OrderBy(a => a.Kind == ActionKind.Sequence)) {
-            var ready = action.Kind == ActionKind.Sequence
-                ? action with { Target = SharedLookFormat.Renamed(action.Target, now) }
-                : action;
+        foreach (var action in incoming.OrderBy(a => a.Level)) {
+            var ready = SharedLookFormat.Renamed(action, now);
             if (actions.All.FirstOrDefault(a => a with { Id = "" } == ready with { Id = "" }) is { } same)
                 now[action.Id] = same;
             else {

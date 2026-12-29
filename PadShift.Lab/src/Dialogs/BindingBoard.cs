@@ -157,7 +157,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     private IEnumerable<string> OwnIds(ActionSlot slot) {
         return (slot.Current is { } id && App.Actions.IsMissing(id) ? [id] : Array.Empty<string>()).Concat(
-            App.Actions.All.Where(a => !slot.IsStep || a.Kind != ActionKind.Sequence).Select(a => a.Id)
+            App.Actions.All.Where(a => a.Level <= slot.MostLevel).Select(a => a.Id)
         );
     }
 

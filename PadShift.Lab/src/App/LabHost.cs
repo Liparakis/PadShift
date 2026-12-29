@@ -90,6 +90,8 @@ internal sealed class LabHost : IDisposable {
         else if (Actions.Find(id) is not { } action) {
             Session.StopSequence();
             Session.Announce(Texts.Of("lab_host.this_action_is_not_on"));
+        } else if (action.Kind == ActionKind.Wheel) {
+            if (QuickMenuLayout.Parse(action.Target) is { } wheel) Session.Wheels.Open(wheel);
         } else if (action.Kind != ActionKind.Sequence) Runner.Run(action);
         else if (ActionSequence.Parse(action.Target) is { } sequence && !Session.Play(id, sequence))
             Session.Announce(Texts.Of("lab_host.a_sequence_cannot_run_another"));
