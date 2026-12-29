@@ -68,6 +68,8 @@ internal sealed class Desk {
     [MemberNotNull(nameof(Pieces), nameof(Home))]
     public void Use(Layout layout) {
         if (layout.Id != _shelf.Current.Id) {
+            Sheet.Children.Clear();
+            Leftovers.Clear();
             _shelf.Use(layout);
             Save(() => _shelf.Save(_shelf.Current, _shelf.ChangesOf(layout)));
         }

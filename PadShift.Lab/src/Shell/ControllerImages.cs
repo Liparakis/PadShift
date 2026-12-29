@@ -3,7 +3,6 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using Avalonia.Threading;
 using PadShift.Core.Input;
 using SkiaSharp;
 
@@ -64,15 +63,10 @@ internal sealed record ControllerImages(
         }
 
         if (_large?.Name == name) return _large.Value.Images;
-        // The set before is still shown until the page is built again, so it cannot be freed here. The runtime does not
-        // see how much memory it takes, and would keep several of them.
+        // The set before may still be shown until the page is built again, so it cannot be freed here.
         if (_large is not null) {
-            // What earlier pages left behind goes first, since loading takes the most memory of all. The images are
-            // only freed once their finalizers ran.
             _large = null;
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            Dispatcher.UIThread.Post(GC.Collect, DispatcherPriority.Background);
+            Leftovers.Clear();
         }
 
         _large = (name, Load(name, theme, false));
