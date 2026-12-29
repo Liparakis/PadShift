@@ -27,7 +27,8 @@ internal abstract class Screen(AppWindow app) {
 
     public const double MenuWidth = 560;
 
-    /// <summary>How wide it is as a menu. A wider one has the page to itself, without the controller beside it.</summary>
+    /// <summary>How wide it is as a menu. A wider one has the page to itself, without the controller beside
+    /// it.</summary>
     public virtual double Width => MenuWidth;
 
     /// <summary>Whether it is one of the main pages, which build all of the window themselves.</summary>
@@ -48,7 +49,8 @@ internal abstract class Screen(AppWindow app) {
     public virtual void Closed() {
     }
 
-    /// <summary>What stands in for the widget while the desk is arranged. Only its name, so nothing competes with the layout.</summary>
+    /// <summary>What stands in for the widget while the desk is arranged. Only its name, so nothing competes with the
+    /// layout.</summary>
     public virtual Control BuildCard() {
         var name = Text(Title, 20, 0.6);
         name.HorizontalAlignment = HorizontalAlignment.Center;
@@ -126,7 +128,8 @@ internal abstract class Screen(AppWindow app) {
             { IsChosen = isChosen, IsFilled = isFilled, LightsUp = Theme.Style.IsLit };
     }
 
-    /// <summary>A line of a list to read. It can be selected, so that the controller reaches all of a long list.</summary>
+    /// <summary>A line of a list to read. It can be selected, so that the controller reaches all of a long
+    /// list.</summary>
     public ActionButton ReadOnlyLine(string id, string text) {
         return Choice(id, Text(text, 16), false, () => { }, text);
     }
@@ -134,11 +137,12 @@ internal abstract class Screen(AppWindow app) {
     /// <summary>What is too long for the window. One for each screen.</summary>
     protected ScrollViewer Scroll(Control content, double height) {
         (_scroll.Parent as Panel)?.Children.Remove(_scroll);
-        // The bar lies beside the content, not over it.
-        const double bar = 20;
+        // The bar lies beside the content, not over it. In a menu that is the edge of the panel.
+        var (bar, room) = IsDropDown ? (8, 12) : (20, 20);
         var place = _scroll.Offset;
-        content.Margin = new Thickness(0, 0, bar, 0);
+        content.Margin = new Thickness(0, 0, room, 0);
         (_scroll.Content, _scroll.MaxHeight, _scroll.Margin) = (content, height, new Thickness(0, 0, -bar, 0));
+        _scroll.AllowAutoHide = true; // The room is there already, so nothing moves when the bar comes.
         // New content starts at the top, and how long it is shows only after the layout.
         _scroll.LayoutUpdated += Return;
         return _scroll;
@@ -160,13 +164,16 @@ internal abstract class Screen(AppWindow app) {
         return new ActionButton(
             id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name)
         ) {
-            IsFilled = true, LightsUp = Theme.Style.IsLit, Padding = new Thickness(Theme.Style.IsLit ? 0 : 14, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
+            IsFilled = true, LightsUp = Theme.Style.IsLit, Padding = new Thickness(Theme.Style.IsLit
+                ? 0
+                : 14, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
 
     /// <summary>
-    ///     A row of settings: its name, and on the right what it is set to. The space around it keeps the outline off the
+    ///     A row of settings: its name, and on the right what it is set to. The space around it keeps the outline off
+    ///     the
     ///     next one.
     /// </summary>
     protected Border SettingRow(string id, string name, Control value, Action press, string label) {
@@ -175,7 +182,9 @@ internal abstract class Screen(AppWindow app) {
         var row = new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
-            IsFilled = true, LightsUp = Theme.Style.IsLit, Height = 39, Padding = Theme.Style.IsLit ? default : new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
+            IsFilled = true, LightsUp = Theme.Style.IsLit, Height = 39, Padding = Theme.Style.IsLit
+                ? default
+                : new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         return new Border { Padding = new Thickness(0, 3), Child = button };

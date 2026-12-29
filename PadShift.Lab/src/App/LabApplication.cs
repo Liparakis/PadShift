@@ -32,6 +32,7 @@ internal sealed class LabApplication(
 ) : Application {
     public override void Initialize() {
         Styles.Add(new FluentTheme());
+        SlimScrollBar.Use(this);
         RequestedThemeVariant = ThemeVariant.Dark;
     }
 

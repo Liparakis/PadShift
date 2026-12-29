@@ -27,10 +27,12 @@ internal sealed class DropDown : Canvas {
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 30, OffsetY = 10, Color = Color.FromArgb(140, 0, 0, 0) })
         };
         AutomationProperties.SetName(_card, screen.Title);
-        _card.Measure(Size.Infinity);
-        var (width, height) = (screen.Width, _card.DesiredSize.Height);
-        SetLeft(_card, Math.Clamp(opener.X - Edge, Edge, Math.Max(Edge, sheet.Width - width - Edge)));
-        SetTop(_card, Math.Clamp(opener.Bottom + Gap, Edge, Math.Max(Edge, sheet.Height - height - Edge)));
+        SetLeft(_card, Math.Clamp(opener.X - Edge, Edge, Math.Max(Edge, sheet.Width - screen.Width - Edge)));
+        SetTop(_card, opener.Bottom + Gap);
+        // How tall it is shows only once it is laid out. That is still before it is drawn.
+        _card.SizeChanged += (_, e) => SetTop(
+            _card, Math.Clamp(opener.Bottom + Gap, Edge, Math.Max(Edge, sheet.Height - e.NewSize.Height - Edge))
+        );
         Children.Add(_card);
     }
 
