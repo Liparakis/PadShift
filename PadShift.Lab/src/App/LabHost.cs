@@ -34,7 +34,7 @@ internal sealed class LabHost : IDisposable {
         Actions = new UserActions(folder, Problems);
         Runner = new ActionRunner(_desktop, folder.Scripts, Session.Announce);
         Voice = new VoiceFeature(
-            Session, _desktop, Actions,
+            Session, _desktop, Actions, new OwnPhrases(folder.Root, Problems),
             new VoiceModels(VoiceModels.UsualFolder, Path.Combine(AppContext.BaseDirectory, "voice"))
         );
         Session.ActionRequested += Run;

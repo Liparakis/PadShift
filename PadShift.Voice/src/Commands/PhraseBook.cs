@@ -2,7 +2,8 @@ using System.Text;
 
 namespace PadShift.Voice.Commands;
 
-/// <summary>Finds what a spoken phrase stands for. What was said only ever chooses from this list and is never run.</summary>
+/// <summary>Finds what a spoken phrase stands for. What was said only ever chooses from this list and is never
+/// run.</summary>
 /// <remarks>
 ///     Only a whole phrase counts, so "don't close this window" does not close it. A phrase that stands for two things
 ///     stands for
@@ -26,8 +27,8 @@ public sealed class PhraseBook {
         return _ids.GetValueOrDefault(Simplify(spoken));
     }
 
-    /// <summary>Lower case letters and digits with single spaces.</summary>
-    private static string Simplify(string text) {
+    /// <summary>What counts of a phrase: lower case letters and digits with single spaces.</summary>
+    public static string Simplify(string text) {
         var simple = new StringBuilder(text.Length);
         foreach (var c in text) {
             if (c is '\'' or '’') continue;

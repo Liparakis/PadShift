@@ -9,13 +9,16 @@ namespace PadShift.Lab.Tests.Speech;
 public class VoiceControlTests {
     private readonly List<CustomAction> _custom = [];
     private readonly SessionHarness _lab = new();
+    private readonly List<OwnPhrase> _phrases = [];
     private readonly List<string> _ran = [];
     private readonly List<VoiceRequest> _sent = [];
     private readonly VoiceControl _voice;
     private double _now;
 
     public VoiceControlTests() {
-        _voice = new VoiceControl(_lab.Lab, _lab.Desktop, _sent.Add, () => null, () => _custom, () => _now);
+        _voice = new VoiceControl(
+            _lab.Lab, _lab.Desktop, _sent.Add, () => null, () => _custom, () => _phrases, () => _now
+        );
         _lab.Lab.ActionRequested += id => {
             if (id is BuiltInActions.Dictate or BuiltInActions.VoiceCommand) _voice.Start(id == BuiltInActions.Dictate);
             else _ran.Add(id);
@@ -154,6 +157,29 @@ public class VoiceControlTests {
         Assert.Equal(["user:action/1"], _ran);
         Say("open mail", false);
         Assert.Equal(["user:action/1", "user:action/2"], _ran);
+    }
+
+    [Fact]
+    public void APhraseOfTheUserRunsItsActionBeforeAnythingElse() {
+        _custom.Add(new CustomAction("user:action/1", "Clean up", ActionKind.CSharp, "1.cs"));
+        _phrases.AddRange(
+            [
+                new OwnPhrase("Movie time!", "padshift:full_screen"), new OwnPhrase("copy", "padshift:paste"),
+                new OwnPhrase("tidy", "user:action/1")
+            ]
+        );
+        Say("movie time.", false);
+        Assert.Equal(["FullScreen"], _lab.Log);
+        Say("Copy", false);
+        Assert.Equal(["Paste"], _lab.Log);
+        Say("not movie time", false);
+        Assert.Empty(_lab.Log);
+
+        // A script asks first, whatever it is called by.
+        Say("tidy", false);
+        Assert.Empty(_ran);
+        _voice.Start(false);
+        Assert.Equal(["user:action/1"], _ran);
     }
 
     [Fact]

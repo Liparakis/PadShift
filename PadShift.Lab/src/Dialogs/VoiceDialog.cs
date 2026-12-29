@@ -48,10 +48,17 @@ internal sealed class VoiceDialog : Shell.Screen {
             canChoose ? DeleteId : ModelId, name, new IconView(icon, 20) { Margin = new Thickness(0, 0, 4, 0) }, press,
             name
         );
+        var count = _voice.Phrases.All.Count;
+        var commands = SettingRow(
+            "commands", Texts.Of("voice_command.your_voice_commands"),
+            Text(count > 0 ? $"{count}" : Texts.Of("voice_command.none_yet"), 16, Theme.Quiet),
+            () => App.Open(new VoiceCommandsDialog(App, _voice)), Texts.Of("voice_command.your_voice_commands")
+        );
         return Column(
             16, Column(3, Heading(Title, 34), Text(Texts.Of("voice.english_only"), 16, Theme.Quiet)),
             new Border { MinHeight = 72, Child = Text(about, 18) },
-            canChoose ? Scroll(Column(16, BuildMicrophones(), BuildPlaces(state), model), 420) : model
+            commands,
+            canChoose ? Scroll(Column(16, BuildMicrophones(), BuildPlaces(state), model), 340) : model
         );
     }
 

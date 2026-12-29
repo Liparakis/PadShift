@@ -7,12 +7,15 @@ namespace PadShift.Lab.Speech;
 
 /// <summary>Turns what is said into typing or into an action, and decides when the microphone may be on.</summary>
 /// <remarks>
-/// <para><see cref="Start"/> runs on the input thread, and answers arrive on a background one. All fields are guarded by the gate,
+/// <para><see cref="Start"/> runs on the input thread, and answers arrive on a background one. All fields are guarded
+/// by the gate,
 /// which is never held while calling out.</para>
-/// <para>What was said is untrusted. It chooses one of the actions that exist, by a whole phrase, or is typed as plain text. It is
+/// <para>What was said is untrusted. It chooses one of the actions that exist, by a whole phrase, or is typed as plain
+/// text. It is
 /// never logged or saved.</para>
 /// </remarks>
 /// <param name="send">Passes a request to the voice process. Must return at once.</param>
+/// <param name="phrases">The commands the user made. They come before what PadShift understands by itself.</param>
 /// <param name="now">In seconds, on a clock that only moves forward.</param>
 internal sealed class VoiceControl(
     LabSession session,
@@ -20,6 +23,7 @@ internal sealed class VoiceControl(
     Action<VoiceRequest> send,
     Func<string?> whyNot,
     Func<IReadOnlyList<CustomAction>> custom,
+    Func<IReadOnlyList<OwnPhrase>> phrases,
     Func<double> now
 ) {
     // A shorter press counts as a tap, after which silence ends it instead of letting go.
@@ -34,7 +38,8 @@ internal sealed class VoiceControl(
     private int _lastId;
     private (string Action, double Until)? _unconfirmed;
 
-    /// <summary>What to show for as long as it is true, or null. Follows the microphone itself and not the button.</summary>
+    /// <summary>What to show for as long as it is true, or null. Follows the microphone itself and not the
+    /// button.</summary>
     public string? Standing { get; private set; }
 
     /// <summary>From the press of the button until the answer.</summary>
@@ -64,7 +69,8 @@ internal sealed class VoiceControl(
         else Listen(isDictation);
     }
 
-    /// <summary>Follows the button and what PadShift is doing. Call it often, on any thread. Costs nothing while nobody speaks.</summary>
+    /// <summary>Follows the button and what PadShift is doing. Call it often, on any thread. Costs nothing while
+    /// nobody speaks.</summary>
     public void Update() {
         VoiceRequestKind? kind = null;
         int id;
@@ -128,7 +134,8 @@ internal sealed class VoiceControl(
         send(new VoiceRequest(turn.Id, VoiceRequestKind.Listen));
     }
 
-    private string? ActionFor(string said) => new PhraseBook(
+    private string? ActionFor(string said) =>
+        new PhraseBook(phrases().Select(p => (p.Phrase, p.Action))).Find(said) ?? new PhraseBook(
         [
             .. custom().Select(a => (a.Name, a.Id)),
             .. SpokenPhrases.All,
@@ -143,7 +150,7 @@ internal sealed class VoiceControl(
     private void Deliver(Turn turn, string text, string? action) {
         if (turn.IsDictation) Type(turn, text);
         else if (action is null) session.Announce(Texts.Of("voice.no_action_for", Shorten(text)));
-        else if (!NeedsConfirming(action)) session.Do(action);
+        else if (!NeedsConfirming(action, custom().FirstOrDefault(a => a.Id == action))) session.Do(action);
         else {
             lock (_gate) _unconfirmed = (action, now() + SecondsToConfirm);
             session.Announce(
@@ -165,10 +172,10 @@ internal sealed class VoiceControl(
         else session.Say(string.Concat(text.Select(c => char.IsControl(c) ? ' ' : c)) + " ");
     }
 
-    // What cannot be taken back, or does more than its name says.
-    private bool NeedsConfirming(string action) =>
-        action == BuiltInActions.CloseWindow || custom().FirstOrDefault(a => a.Id == action) is { } own &&
-        (own.IsScript || own.Kind == ActionKind.Sequence);
+    /// <summary>For what cannot be taken back, or does more than its name says.</summary>
+    /// <param name="own">The action, if the user made it.</param>
+    public static bool NeedsConfirming(string action, CustomAction? own) =>
+        action == BuiltInActions.CloseWindow || own is { IsScript: true } or { Kind: ActionKind.Sequence };
 
     private static string Shorten(string text) => text.Length <= LongestShown ? text : text[..LongestShown] + "…";
 

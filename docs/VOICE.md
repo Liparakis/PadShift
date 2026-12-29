@@ -6,6 +6,15 @@ Two actions use it: `padshift:dictate` types what is said, `padshift:voice_comma
 
 Voice comes from the owner's VoiceTranscription project, a mod for Hollow Knight: Silksong. The owner wrote all of it and allows its use in PadShift. That repository stays separate. PadShift never references it, and code taken from it is adapted here once.
 
+## Commands of the user's own
+
+**Settings, Voice, Your voice commands** gives a phrase of the user's own to any action: one of PadShift, a key combination, an app, a website, a sequence, a wheel, or a CMD, Bash, or C# script.
+
+- What is said only chooses an action. It is never run as text, and only a whole phrase counts.
+- They come before what PadShift understands by itself, so "copy" can mean something else. Two that sound the same are refused.
+- Closing a window, a script, and a sequence ask first: the voice button has to be pressed again within 8 seconds.
+- They lie in `phrases.json`, version 1, as the phrase and the ID of its action. They are never part of a shared page or profile. A file that cannot be read is reported and kept as it is.
+
 ## The boundary
 
 Voice runs in a process of its own. Only messages cross between it and PadShift, never sound, objects or callbacks.
