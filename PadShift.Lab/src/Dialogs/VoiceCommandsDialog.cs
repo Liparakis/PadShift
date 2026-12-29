@@ -22,6 +22,18 @@ internal sealed class VoiceCommandsDialog(AppWindow app, VoiceFeature voice, int
 
     private IReadOnlyList<OwnPhrase> All => voice.Phrases.All;
 
+    // Without one nothing ever listens for a command.
+    private bool HasButton {
+        get {
+            var settings = App.Session.Settings;
+            return settings.Controls.Actions.Select(a => a.Action)
+                           .Concat(settings.Controls.Gestures.Select(g => g.Action))
+                           .Concat(settings.Controls.Combos.Select(c => c.Action))
+                           .Concat(settings.Menu.Actions).Concat(settings.SecondMenu.Actions)
+                           .Contains(BuiltInActions.VoiceCommand);
+        }
+    }
+
     protected override bool IsTarget(string id) {
         return id.StartsWith(Prefix, StringComparison.Ordinal);
     }
@@ -65,7 +77,10 @@ internal sealed class VoiceCommandsDialog(AppWindow app, VoiceFeature voice, int
         var cards = Column(4);
         for (var i = 0; i <= All.Count; i++) cards.Children.Add(Card(i));
         var side = Column(
-            14, Heading(Title, 34), Text(Texts.Of("voice_command.press_the_button_then_say"), 16, Theme.Quiet),
+            14, Heading(Title, 34), Text(
+                Texts.Of(HasButton ? "voice_command.press_the_button_then_say" : "voice_command.no_button_yet"), 16,
+                HasButton ? Theme.Quiet : 1
+            ),
             // The one that Scroll makes belongs to the actions.
             new ScrollViewer { MaxHeight = 380, Content = cards }
         );

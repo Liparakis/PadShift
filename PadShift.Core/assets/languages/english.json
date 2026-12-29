@@ -1077,6 +1077,7 @@
     "voice_command.change_the_words": "Change the words",
     "voice_command.enter_what_you_say": "Enter what you say",
     "voice_command.new": "New voice command",
+    "voice_command.no_button_yet": "First give a button “Voice command”, under Controller. No button or quick menu has it yet.",
     "voice_command.none_yet": "None yet",
     "voice_command.not_saved": "Your voice command was not saved: {0}",
     "voice_command.press_the_button_then_say": "Press the button that has “Voice command”, then say one of these.",
