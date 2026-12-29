@@ -29,6 +29,8 @@ internal sealed class DesignView : Canvas {
     private readonly Theme _theme;
     private PadControl? _chosen;
     private readonly bool _showsAll;
+    private readonly Design _design;
+    private readonly MotionPlayer _player;
     private long _nextTexts;
     private PadSpots? _spots;
 
@@ -43,7 +45,7 @@ internal sealed class DesignView : Canvas {
     ) {
         (_app, _grip, _theme) = (app, grip, skin ?? app.Skin);
         (design, panel) = (Fitting.Of(app, design), panel is null ? null : Fitting.Of(app, panel));
-        _showsAll = showsAll;
+        (_showsAll, _design) = (showsAll, design);
         (Width, Height, ClipToBounds) = (design.Width, design.Height, false);
         _hasUsedPad = (panel ?? design).UsedPad is not null;
         Add(design, panel is null ? grip : null, allowed);
@@ -64,6 +66,43 @@ internal sealed class DesignView : Canvas {
         _spots?.LookAt(_chosen);
         ShowTexts(true);
         ShowSelected();
+        _player = new MotionPlayer(app, this);
+        if (grip is not null) Move(design.Id);
+    }
+
+    // Also what happened while the page was built again, such as the magnet being turned on.
+    private void Move(string design) {
+        var (memory, now) = (_app.Studio.Motions, MotionPlayer.Now);
+        var there = _pieces.Where(p => IsThere(p.Element)).ToList();
+        var (added, turned) = memory.Look(
+            design, there.Select(p => p.Element.Id), LiveValue.Events.Where(e => LiveValue.IsSo(e, _app)), now
+        );
+        foreach (var piece in there) {
+            var (view, element) = (piece.View, piece.Element);
+            if (element.ReactsTo is { } awaited) {
+                view.Happened = happened => {
+                    if (happened == awaited) React(design, piece);
+                };
+                if (awaited == LiveValue.Appeared ? added.Contains(element.Id) : turned.Contains(awaited))
+                    React(design, piece);
+            }
+
+            var (since, reacted) = memory.Of(design, element.Id);
+            _player.Add(view, element, since, reacted);
+        }
+    }
+
+    private void React(string design, Piece piece) {
+        _app.Studio.Motions.React(design, piece.Element.Id, MotionPlayer.Now);
+        _player.React(piece.View);
+        if (piece.Element.Sound is { } sound && _app.IsActive) _app.Studio.Sounds.Play(sound, _design);
+    }
+
+    /// <summary>Shows and plays once what was just chosen in the editor.</summary>
+    public void Try(string id) {
+        if (_pieces.Find(p => p.Element.Id == id) is not { } piece) return;
+        _player.Try(piece.View, piece.Element);
+        if (piece.Element.Sound is { } sound) _app.Studio.Sounds.Play(sound, _design);
     }
 
     private void Add(Design design, ValueGrip? grip, IReadOnlySet<PadControl>? allowed) {
@@ -262,7 +301,7 @@ internal sealed class DesignView : Canvas {
     }
 
     private ActionButton BuildButton(Design design, Element element, ElementView view) {
-        var id = IdOf(design, element);
+        var (id, isByPointer) = (IdOf(design, element), false);
         var control = LiveValue.ButtonOf(element.Button);
         // One about a button of the controller on the page is reached through that button.
         var isBeside = _hasUsedPad && element.Action is null &&
@@ -286,8 +325,12 @@ internal sealed class DesignView : Canvas {
         button.GotFocus += (_, _) => ShowSelected();
         button.LostFocus += (_, _) => ShowSelected();
         button.PropertyChanged += (_, e) => {
-            if (e.Property == Button.IsPressedProperty) view.Press(button.IsPressed, _app.PrefersStillness);
-            else if (e.Property == IsPointerOverProperty) ShowSelected();
+            if (e.Property == Button.IsPressedProperty) {
+                // The click comes while the pointer lets go, and is no second press.
+                if (button.IsPressed) isByPointer = true;
+                else Dispatcher.UIThread.Post(() => isByPointer = false);
+                view.Press(button.IsPressed, _app.PrefersStillness);
+            } else if (e.Property == IsPointerOverProperty) ShowSelected();
         };
         return button;
 
@@ -297,8 +340,11 @@ internal sealed class DesignView : Canvas {
                 return;
             }
 
-            view.Press(true, _app.PrefersStillness);
-            DispatcherTimer.RunOnce(() => view.Press(false, _app.PrefersStillness), Flash);
+            if (!isByPointer) {
+                view.Press(true, _app.PrefersStillness);
+                DispatcherTimer.RunOnce(() => view.Press(false, _app.PrefersStillness), Flash);
+            }
+
             if (element.Action is { } wanted) WindowActions.Run(_app, wanted);
             else if (element.Opens is { } page)
                 WindowPages.Open(_app, page, element.Button == LiveValue.Chosen ? _chosen : control);

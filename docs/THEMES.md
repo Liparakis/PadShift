@@ -10,9 +10,9 @@ How people make whole interfaces for PadShift, what works today, and what comes 
 |---|---|---|
 | Our own pages made with our own editor | Modern is a `.padshift` file made of the same pieces anyone can use, and fits every controller. Both pages can be taken apart | Classic is written in code on purpose, as the way back. A copy of it fits the controller it was made with |
 | Editor | Empty page or a copy of ours, dragging, resizing, turning, order, undo, blocks to use again, several pieces at once, groups, guides, copy and paste, several pages and panels, staying at an edge of the window, words that go beside their button on every controller | Nothing known |
-| Look | Colors, see-through, fonts, pictures, GIFs, corners, a look for selected, pressed and "on", gradients, shadows, shared colors | Motion, sounds, text styles to share |
+| Look | Colors, see-through, fonts, pictures, GIFs, corners, a look for selected, pressed and "on", gradients, shadows, shared colors, motions, short sounds | Text styles to share |
 | Function | Every action of PadShift, live texts, sliders for every setting, switches that show what is on, hiding a piece, going to another page | Pages for one app, own wheels |
-| `.padshift` file | One packed file with page, skin, buttons, pictures, safe actions, author, version and a picture of it. Checked strictly | Sounds, credit for the page it was made from, updating one that was added |
+| `.padshift` file | One packed file with page, skin, buttons, pictures, safe actions, author, version and a picture of it. sounds too. Checked strictly | Credit for the page it was made from, updating one that was added |
 | Safety | No scripts or programs in a file, new IDs for everything, limits for size and number, a broken file keeps the last good version | Nothing known |
 
 ## How it is built
@@ -23,6 +23,8 @@ How people make whole interfaces for PadShift, what works today, and what comes 
 - **Fitting.** A piece with `fits` gets its place from the drawing of the controller that is shown, see `Fitting`. A piece with `edge` stays at an edge of the window when that has another shape than the page.
 - **Four things stay apart.** A theme (how it looks and what is on it), a skin (colors and background), a controller profile (what the buttons do) and the user's actions. A shared theme brings the first two, and asks before it adds actions. It never touches a profile.
 - **What a theme can never replace:** Settings, the editor, and Create + Options to pause. They are written in code and work without any theme. A page that someone made and that cannot be read is not shown, and the tests read Modern with every build. Classic needs no file at all.
+- **Motion.** Each motion only depends on the time since it began, see `Motions`. A page is built again after small changes, so `MotionMemory` keeps when each piece came in and reacted, and the motion goes on. Nothing runs while nothing moves, what moves all the time rests while another window is in front, and with animations off nothing moves.
+- **Sound.** WAV files up to 3 seconds. A file is never played as it came: `SoundFile` reads the samples, limits how loud they are, and writes them again. Four sounds are made by PadShift itself. Sounds only play while PadShift is in front.
 - **Cost.** A piece is only drawn again when what it shows changes. Hidden windows draw nothing. A page with 200 pieces has to stay below 100 MB of RAM.
 
 ## Steps
@@ -35,7 +37,7 @@ The format of drawn pages has not been published yet, so it can still change fre
 | 2 | Whole interfaces | Several pages and panels, going between them, trying it and going on where you were, colors shared by the theme, backgrounds that fill the window | Built, not tried |
 | 3 | The packed `.padshift` file | A zip with a manifest: name, author, version, a picture. Files from beta 13 still open | Built, not tried |
 | 4 | Our own pages as themes | Sticking to edges, labels that adapt to each controller. Modern ships as a `.padshift` file. Classic stays in code as the way back | Built, not tried |
-| 5 | Motion and sound | Appearing, reacting to events, short sounds | |
+| 5 | Motion and sound | Appearing, moving, reacting to events, short sounds | Built, not tried |
 | 6 | Beyond the front page | Own wheels, pages for one app | |
 
 Workshop comes after step 3 has settled.

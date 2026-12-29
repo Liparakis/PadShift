@@ -109,6 +109,7 @@ internal sealed class StudioDialog : RowScreen {
     private void Try() {
         App.CloseDialog(toFront: true);
         App.Studio.Trying = this;
+        App.Studio.Motions.Forget();
         if (_start.IsPage) App.Studio.Way.Start(Design, Sheet);
         App.Draw(App.Desk.Home.FirstFocus);
     }

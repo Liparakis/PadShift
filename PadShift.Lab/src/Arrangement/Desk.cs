@@ -38,6 +38,7 @@ internal sealed class Desk {
 
     public Desk(AppWindow app, LayoutShelf shelf) {
         (_app, _shelf) = (app, shelf);
+        app.Opened += (_, _) => app.Studio.Motions.Forget();
         Use(shelf.Current);
         app.Studio.Shelf.Changed += () => {
             app.Change(d => d.Use(d.Layout));
@@ -70,6 +71,7 @@ internal sealed class Desk {
         if (layout.Id != _shelf.Current.Id) {
             Sheet.Children.Clear();
             Leftovers.Clear();
+            _app.Studio.Motions.Forget();
             _shelf.Use(layout);
             Save(() => _shelf.Save(_shelf.Current, _shelf.ChangesOf(layout)));
         }

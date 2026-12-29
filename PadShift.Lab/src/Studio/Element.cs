@@ -109,6 +109,13 @@ internal sealed record Change(
 ///     that button, and a controller with its highest button at the top of its place.
 /// </param>
 /// <param name="Edge">Where it stays in a window that is wider or higher than the page.</param>
+/// <param name="Appears">How it comes in when its page opens.</param>
+/// <param name="AppearsAfter">How long that waits, in milliseconds, so that pieces can come one after another.</param>
+/// <param name="Moves">How it moves all the time.</param>
+/// <param name="MovesTime">How long one round of that takes, in milliseconds.</param>
+/// <param name="ReactsTo">What it reacts to, see <see cref="LiveValue.IsEvent" />.</param>
+/// <param name="Reacts">What it does then.</param>
+/// <param name="Sound">What can be heard then, see <see cref="DesignSounds" />.</param>
 /// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
 internal sealed record Element(
     string Id,
@@ -153,7 +160,14 @@ internal sealed record Element(
     string? Sheet = null,
     bool Fills = false,
     bool Fits = false,
-    Edge Edge = Edge.None
+    Edge Edge = Edge.None,
+    Arrival Appears = Arrival.None,
+    int AppearsAfter = 0,
+    Drift Moves = Drift.None,
+    int MovesTime = 4000,
+    string? ReactsTo = null,
+    Reaction Reacts = Reaction.None,
+    string? Sound = null
 ) {
     public const int LongestText = 500;
 
@@ -186,7 +200,11 @@ internal sealed record Element(
                (Blend is null || Paint.IsValid(Blend)) && BlendTurn is >= -360 and <= 360 &&
                (Shadow is null || Paint.IsValid(Shadow)) && ShadowSize is >= 0 and <= 100 &&
                ShadowDown is >= -200 and <= 200 && On?.IsValid() != false &&
-               Selected?.IsValid() != false && Pressed?.IsValid() != false && Pace is >= 0 and <= 5000;
+               Selected?.IsValid() != false && Pressed?.IsValid() != false && Pace is >= 0 and <= 5000 &&
+               Enum.IsDefined(Appears) && Enum.IsDefined(Moves) && Enum.IsDefined(Reacts) &&
+               AppearsAfter is >= 0 and <= 5000 && MovesTime is >= 500 and <= 60_000 &&
+               (ReactsTo is null || LiveValue.IsEvent(ReactsTo)) &&
+               (Sound is null || DesignSounds.IsOwn(Sound) || (SoundFile.IsOne(Sound) && Design.IsFileName(Sound)));
 
         static bool IsNear(double value) => Math.Abs(value) <= Farthest;
         static bool IsName(string? name) => name is null || (

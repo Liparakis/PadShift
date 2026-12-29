@@ -40,6 +40,18 @@ internal static class LiveValue {
         return States.Contains(state.StartsWith(Not) ? state[1..] : state);
     }
 
+    /// <summary>What happens to a piece itself.</summary>
+    public const string Pressed = "Pressed", Appeared = "Appeared";
+
+    /// <summary>What a piece can react to: something about itself, or a state that begins.</summary>
+    public static IReadOnlyList<string> Events { get; } = [
+        Pressed, Chosen, Appeared, .. States, .. States.Select(s => Not + s)
+    ];
+
+    public static bool IsEvent(string name) {
+        return Events.Contains(name);
+    }
+
     /// <param name="state">See <see cref="IsState" />.</param>
     public static bool IsSo(string? state, AppWindow app) {
         if (state?.StartsWith(Not) == true) return !IsSo(state[1..], app);

@@ -55,6 +55,11 @@ internal sealed class SettingsList(AppWindow app) {
                 s => s with { HighlightAnimationMs = i * LabSettings.Default.HighlightAnimationMs }
             )
         ),
+        new(
+            "sounds", Texts.Of("settings.sounds"),
+            [Texts.Of("design.off"), Texts.Of("settings.quiet"), Texts.Of("settings.normal")],
+            app.Studio.Sounds.Volume switch { 0 => 0, < 100 => 1, _ => 2 }, UseSounds
+        ),
         new("learn", Texts.Of("settings.learn_how_i_move"), _offOn, app.Session.Habits.IsOn ? 1 : 0, Learn),
         new("startup", Texts.Of("settings.start_with_windows"), _offOn, StartupEntry.IsOn ? 1 : 0, Start)
     ];
@@ -67,6 +72,7 @@ internal sealed class SettingsList(AppWindow app) {
                 ? Texts.Of("settings.the_game_gets_the_controller")
                 : Texts.Of("settings.padshift_keeps_clicking_inside_the"),
             "learn" => Texts.Of("settings.what_you_click_often_gets"),
+            "sounds" => Texts.Of("settings.of_pages_that_have_some"),
             "startup" => Texts.Of("settings.it_waits_next_to_the"),
             UpdatesId => app.Updates?.About ?? "",
             VoiceId => Texts.Of("voice.talk_instead_of_typing"),
@@ -104,6 +110,12 @@ internal sealed class SettingsList(AppWindow app) {
             app.Toast(Texts.Of("settings.windows_did_not_allow_this"));
         }
 
+        app.Draw();
+    }
+
+    private void UseSounds(int level) {
+        app.Studio.Sounds.Volume = level switch { 0 => 0, 1 => 40, _ => 100 };
+        app.Studio.Sounds.Play("pop", app.Desk.PageDesign);
         app.Draw();
     }
 

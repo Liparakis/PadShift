@@ -76,6 +76,19 @@ internal sealed class ElementView : Panel {
         Show();
     }
 
+    /// <summary>Called with what happened to it, see <see cref="LiveValue.Events" />.</summary>
+    public Action<string>? Happened { private get; set; }
+
+    /// <summary>Where a motion has it now.</summary>
+    public Pose Pose {
+        private get;
+        set {
+            if (field == value) return;
+            field = value;
+            Place();
+        }
+    } = Pose.Rest;
+
     /// <summary>What changes the setting, when this is a slider.</summary>
     public ValueSlider? Slider { get; }
 
@@ -83,12 +96,14 @@ internal sealed class ElementView : Panel {
         if (_isSelected == isSelected) return;
         _isSelected = isSelected;
         _selected.To(isSelected ? 1 : 0, isStill);
+        if (isSelected) Happened?.Invoke(LiveValue.Chosen);
     }
 
     public void Press(bool isPressed, bool isStill) {
         if (_isDown == isPressed) return;
         _isDown = isPressed;
         _pressed.To(isPressed ? 1 : 0, isStill);
+        if (isPressed) Happened?.Invoke(LiveValue.Pressed);
     }
 
     /// <summary>What a text says now. <see cref="ButtonTexts.Symbol" /> in it is drawn as the button.</summary>
@@ -197,7 +212,7 @@ internal sealed class ElementView : Panel {
         var offset = new Vector(Math.Round(stick.X * _element.Reach, 1), Math.Round(-stick.Y * _element.Reach, 1));
         if (offset == _offset) return;
         _offset = offset;
-        Show();
+        Place();
     }
 
     private Control? BuildPicture(Design design, StudioHost studio, double scale) {
@@ -214,18 +229,23 @@ internal sealed class ElementView : Panel {
             : new Border { CornerRadius = shown.CornerRadius, BoxShadow = ShadowOf(_element, _theme), Child = shown };
     }
 
-    private void Show() {
+    private void Place() {
         var (selected, pressed) = (_element.Selected ?? Change.None, _element.Pressed ?? Change.None);
-        Opacity = Between(_on.Opacity ?? _element.Opacity, selected.Opacity, pressed.Opacity) / 100;
-        var scale = Between(_on.Scale ?? 100, selected.Scale, pressed.Scale) / 100;
-        var turn = Between(_on.Turn ?? 0, selected.Turn, pressed.Turn) * Math.PI / 180;
+        Opacity = Between(_on.Opacity ?? _element.Opacity, selected.Opacity, pressed.Opacity) / 100 * Pose.Opacity;
+        var scale = Between(_on.Scale ?? 100, selected.Scale, pressed.Scale) / 100 * Pose.Scale;
+        var turn = (Between(_on.Turn ?? 0, selected.Turn, pressed.Turn) + Pose.Turn) * Math.PI / 180;
         var (x, y) = (
-            Between(_on.Right ?? 0, selected.Right, pressed.Right) + _offset.X,
-            Between(_on.Down ?? 0, selected.Down, pressed.Down) + _offset.Y
+            Between(_on.Right ?? 0, selected.Right, pressed.Right) + _offset.X + Pose.Right,
+            Between(_on.Down ?? 0, selected.Down, pressed.Down) + _offset.Y + Pose.Down
         );
         RenderTransform = new ImmutableTransform(
             Matrix.CreateScale(scale, scale) * Matrix.CreateRotation(turn) * Matrix.CreateTranslation(x, y)
         );
+    }
+
+    private void Show() {
+        Place();
+        var (selected, pressed) = (_element.Selected ?? Change.None, _element.Pressed ?? Change.None);
         var color = Mix(_on.Color ?? _element.Color, selected.Color, pressed.Color);
         IBrush brush = new ImmutableSolidColorBrush(color);
         if (_element.Blend is { } blend) brush = Blended(

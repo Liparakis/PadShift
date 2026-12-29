@@ -5,7 +5,8 @@ using PadShift.Lab.Studio;
 namespace PadShift.Lab.Sharing;
 
 /// <summary>Something the user drew, with its pictures, on its way to someone else or from them.</summary>
-/// <param name="Files">Its pictures by name. Fonts stay, since they belong to someone and few are free to pass
+/// <param name="Files">Its pictures and sounds by name. Fonts stay, since they belong to someone and few are free to
+/// pass
 /// on.</param>
 internal sealed record SharedDesign(Design Design, IReadOnlyDictionary<string, byte[]> Files) {
     public const int Most = 30;
@@ -30,7 +31,8 @@ internal sealed record SharedDesign(Design Design, IReadOnlyDictionary<string, b
     }
 
     /// <summary>
-    ///     Reads one from outside. Each picture is made again under a new name, so nothing else in its file is kept,
+    ///     Reads one from outside. Each picture and sound is made again under a new name, so nothing else in its file
+    ///     is kept,
     ///     and
     ///     the design gets a new ID.
     /// </summary>
@@ -55,6 +57,12 @@ internal sealed record SharedDesign(Design Design, IReadOnlyDictionary<string, b
                 var name = names[file] = DesignShelf.AddPicture(here, source);
                 clean[name] = File.ReadAllBytes(Path.Combine(folder.FullName, name));
             }
+
+            foreach (var file in design.Elements.Select(e => e.Sound).OfType<string>().Distinct()) {
+                if (DesignSounds.IsOwn(file) || !files.TryGetValue(file, out var content)) continue;
+                var name = names[file] = DesignSounds.Add(here, new MemoryStream(content));
+                clean[name] = File.ReadAllBytes(Path.Combine(folder.FullName, name));
+            }
         } finally {
             folder.Delete(true);
         }
@@ -64,6 +72,9 @@ internal sealed record SharedDesign(Design Design, IReadOnlyDictionary<string, b
                 Elements = [
                     .. design.Elements.Select(WithoutLocal).Select(e => e with {
                             File = e.File is { } file ? names.GetValueOrDefault(file) : null,
+                            Sound = e.Sound is { } sound && !DesignSounds.IsOwn(sound)
+                                ? names.GetValueOrDefault(sound)
+                                : e.Sound,
                             Action = e.Action is { } action ? rename(action) : null
                         }
                     )

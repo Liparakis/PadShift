@@ -14,8 +14,10 @@ using PadShift.Platform.Windows.Updates;
 namespace PadShift.Lab.Storage;
 
 /// <summary>
-/// The lab's files: one JSON file for each profile, in a folder for its controller type, marked moments, and what reading each app
-/// cost, and habits, which hold item names only as keyed hashes. Nothing here contains window titles, target names, or anything typed. UI thread only.
+/// The lab's files: one JSON file for each profile, in a folder for its controller type, marked moments, and what
+/// reading each app
+/// cost, and habits, which hold item names only as keyed hashes. Nothing here contains window titles, target names, or
+/// anything typed. UI thread only.
 /// </summary>
 internal sealed class LabFolder {
     private const int CostsVersion = 1;
@@ -84,7 +86,8 @@ internal sealed class LabFolder {
         bool? Glass = null,
         string? Updates = null,
         string? Language = null,
-        string? Skin = null
+        string? Skin = null,
+        int? Sounds = null
     );
 
     private static readonly (string Name, KeyboardStyle Style)[] KeyboardStyles = [
@@ -207,7 +210,8 @@ internal sealed class LabFolder {
         writer.Write(text);
     }
 
-    /// <summary>The controllers that the user set up, or null when the file cannot be used and must not be replaced.</summary>
+    /// <summary>The controllers that the user set up, or null when the file cannot be used and must not be
+    /// replaced.</summary>
     public List<ControllerType>? LoadControllers(List<string> problems) {
         if (!File.Exists(_controllers)) return [];
         try {
@@ -253,7 +257,8 @@ internal sealed class LabFolder {
         )
     );
 
-    /// <summary>Reads all profiles of a controller type by name. A file that cannot be used is reported and left alone.</summary>
+    /// <summary>Reads all profiles of a controller type by name. A file that cannot be used is reported and left
+    /// alone.</summary>
     public List<LabConfiguration> LoadConfigurations(ControllerType controller, List<string> problems) {
         var loaded = new List<LabConfiguration>();
         var folder = FolderOf(controller);
@@ -361,6 +366,17 @@ internal sealed class LabFolder {
     public string? LoadLanguage(List<string> problems) => ReadApp(problems).Language;
 
     public void SaveLanguage(string id) => SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Language = id });
+
+    /// <summary>How loud the sounds of pages are, in percent.</summary>
+    public int LoadSounds(List<string> problems) => Math.Clamp(ReadApp(problems).Sounds ?? 100, 0, 100);
+
+    public void KeepSounds(int percent, List<string> problems) {
+        try {
+            SaveApp((_appFile ?? new AppFile(AppVersion, null)) with { Sounds = percent });
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            problems.Add($"The volume of the sounds was not saved: {e.Message}");
+        }
+    }
 
     /// <summary>Which new versions the user wants. Off until it was chosen.</summary>
     public UpdateChannel LoadUpdates(List<string> problems) {

@@ -85,7 +85,7 @@ internal sealed class AppWindow : Window {
         Calibrations = new CalibrationHistory(folder.Root);
         Skins = new SkinShelf(folder, problems);
         Skin = Skins.Load();
-        Studio = new StudioHost(folder.Root, problems, actions, readAction);
+        Studio = new StudioHost(folder, problems, actions, readAction);
         // The title still names the window in the taskbar, for switching windows, and for screen readers.
         Title = "PadShift";
         ExtendClientAreaToDecorationsHint = true;

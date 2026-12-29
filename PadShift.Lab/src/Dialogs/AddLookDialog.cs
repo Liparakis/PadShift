@@ -90,6 +90,8 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
             )
         );
         if (look.UnknownBlocks > 0) column.Children.Add(Text(Texts.Of("look.parts_need_a_newer_padshift"), 16));
+        if (look.Designs.Any(d => d.Design.Elements.Any(e => e.Sound is not null)))
+            column.Children.Add(Text(Texts.Of("look.it_plays_sounds"), 16));
         var buttons = Row(12);
         if (look.Actions.Count > 0) {
             column.Children.Add(Text(Texts.Of("look.its_buttons_do_this_outside"), 17));

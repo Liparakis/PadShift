@@ -13,6 +13,7 @@ using PadShift.Lab.Storage;
 using PadShift.Lab.Tools;
 using PadShift.Lab.Tray;
 using PadShift.Lab.Updates;
+using PadShift.Platform.Windows.Actions;
 
 namespace PadShift.Lab.App;
 
@@ -46,6 +47,7 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         ) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
 
         app.Voice = host.Voice;
+        app.Studio.Sounds.Player = ShortSound.Play;
         host.Voice.Models.Changed += () => Dispatcher.UIThread.Post(app.Draw);
         host.Voice.Microphones.Changed += () => Dispatcher.UIThread.Post(app.Draw);
         host.Voice.Control.Changed += () => Dispatcher.UIThread.Post(() => {

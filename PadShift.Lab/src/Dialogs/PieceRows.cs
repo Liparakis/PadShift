@@ -12,16 +12,21 @@ namespace PadShift.Lab.Dialogs;
 /// chosen.</summary>
 internal sealed class PieceRows {
     private const string Letters = "{}:.,!?%/#+()'";
-    private const int Place = 0, Look = 1, Effects = 2, Live = 3, On = 4, Selected = 5, Pressed = 6;
+    private const int Place = 0, Look = 1, Effects = 2, Live = 3, Motion = 4, States = 5;
+    private const int On = 0, Selected = 1;
 
     // The usual one, and the colors by name. See Paint.
     private static readonly string[] Weights = [Texts.Of("design.normal"), Texts.Of("design.bold")];
     private static readonly string[] Icons = [.. BuiltInActions.All.Select(a => a.Id).DistinctBy(ActionIcons.PathOf)];
     private readonly PlaceRows _place;
+    private readonly MotionRows _motion;
     private readonly LiveRows _live;
     private readonly SeveralRows _several;
     private readonly StudioDialog _studio;
     private int _tab;
+
+    // Which look is changed on the last tab: while something is so, while it is selected, or while it is pressed.
+    private int _state = Selected;
 
     // While no piece is chosen: the page, or the shared colors.
     private int _designTab;
@@ -30,6 +35,7 @@ internal sealed class PieceRows {
         (_studio, _live, _several, _place) = (
             studio, new LiveRows(studio, this), new SeveralRows(studio), new PlaceRows(studio, this)
         );
+        _motion = new MotionRows(studio, this);
     }
 
     /// <summary>The first row of the tab that is open.</summary>
@@ -38,7 +44,8 @@ internal sealed class PieceRows {
     public string? Note => _studio.Piece is not { } piece
             ? _studio.Pieces.Count > 0 ? null : Texts.Of("design.add_or_choose_a_piece")
         : _tab == Live && piece.Kind == ElementKind.Text ? Texts.Of("design.live_values_stand_in_the_text")
-        : _tab == Selected && piece is { CanBePressed: false, Button: null } ? Texts.Of("design.needs_an_action")
+        : _tab == States && _state != On && piece is { CanBePressed: false, Button: null }
+            ? Texts.Of("design.needs_an_action")
         : null;
 
     public static string NameOf(ElementKind kind) {
@@ -63,7 +70,7 @@ internal sealed class PieceRows {
 
     public void Turn(int way) {
         if (_studio.Piece is null) _designTab = Math.Clamp(_designTab + way, 0, 1);
-        else _tab = Math.Clamp(_tab + way, Place, Pressed);
+        else _tab = Math.Clamp(_tab + way, Place, States);
     }
 
     /// <summary>See <see cref="SeveralRows.Group" />.</summary>
@@ -80,7 +87,7 @@ internal sealed class PieceRows {
         var hasPiece = _studio.Piece is not null;
         string[] names = !hasPiece ? [Texts.Of("design.page"), Texts.Of("design.colors")] : [
             Texts.Of("design.place"), Texts.Of("design.look"), Texts.Of("design.effects"), Texts.Of("design.live"),
-            Texts.Of("design.on"), Texts.Of("design.selected"), Texts.Of("design.pressed")
+            Texts.Of("design.motion"), Texts.Of("design.states")
         ];
         for (var i = 0; i < names.Length; i++) {
             var at = i;
@@ -112,10 +119,25 @@ internal sealed class PieceRows {
             Place =>
                 _place.Build(piece), Look =>
                     [.. BuildLook(piece)], Effects => [.. BuildEffects(piece)], Live => [.. _live.Build(piece)],
-            On => _live.BuildOn(piece),
-            Selected => BuildChange(piece.Selected ?? Change.None, c => _studio.Set(p => p with { Selected = c })),
-            _ => BuildChange(piece.Pressed ?? Change.None, c => _studio.Set(p => p with { Pressed = c }))
+            Motion => [.. _motion.Build(piece)], _ => BuildStates(piece)
         };
+    }
+
+    private List<RowScreen.Line> BuildStates(Element piece) {
+        return [
+            _studio.PickRow(
+                "state", Texts.Of("design.its_look"),
+                [Texts.Of("design.on"), Texts.Of("design.selected"), Texts.Of("design.pressed")], _state, i => {
+                    _state = i;
+                    _studio.Window.Draw("state");
+                }
+            ),
+            .. _state switch {
+                On => _live.BuildOn(piece),
+                Selected => BuildChange(piece.Selected ?? Change.None, c => _studio.Set(p => p with { Selected = c })),
+                _ => BuildChange(piece.Pressed ?? Change.None, c => _studio.Set(p => p with { Pressed = c }))
+            }
+        ];
     }
 
     private List<RowScreen.Line> BuildDesign() {

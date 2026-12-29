@@ -76,8 +76,8 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 - **Ways to press, Button hints:** two pieces from Modern. One lists the other ways of pressing the selected button, and the other says what the buttons do on the page.
 - **Live:** what it does or opens when pressed, which button of the controller it belongs to, the stick it moves with, and what a bar or a slider is for. A piece looks pressed or selected together with its button. **The selected button** stands for whichever is selected on the page. Text can hold `{time}`, `{date}`, `{battery}`, `{controller}`, `{profile}`, `{status}`, `{extras}`, about its button `{symbol}`, `{button}`, `{does}`, `{click}`, `{hold}`, `{double}`, `{combo}`, and `{script:<action ID>}` for the first line of what one of your scripts prints. A script runs again 10 seconds after it ended, and only while its text is on the screen.
 - **Effects:** a second color that the first fades to, and its direction. A shadow or glow around a box, circle, bar, or picture. **Visible** makes a piece only appear while something is so, such as the controller being connected. The editor shows it faintly meanwhile.
-- **On:** how it looks while something is so, such as the magnet being on.
-- **Selected, Pressed:** what is different then, and how long the change takes.
+- **Motion:** how a piece comes in, whether it keeps moving, and what it does when something happens, such as being pressed or the magnet being turned on. It can also play a sound then: one of four from PadShift, or a WAV file of your own up to 3 seconds. What you choose is shown once. **Settings, Sounds** makes them quieter or turns them off, and **Animations** keeps everything still.
+- **States:** how it looks while something is so (**On**), while it is selected, and while it is pressed, and how long the change takes.
 
 ### Design files
 

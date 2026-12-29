@@ -89,17 +89,21 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
     public RowScreen.Line StateRow(string id, string name, string without, string? state, Action<string?> use) {
         return rows.Cycle(
             id, name, [null, .. LiveValue.States, .. LiveValue.States.Select(s => LiveValue.Not + s)], state,
-            s => s switch {
-                "Magnet" => Texts.Of("design.the_magnet_is_on"), "Slowdown" => Texts.Of("design.slowing_is_on"),
-                "Jumps" => Texts.Of("design.jumping_is_on"), "Connected" => Texts.Of("design.it_is_connected"),
-                "Carrying" => Texts.Of("design.an_action_is_moved"),
-                "!Carrying" => Texts.Of("design.no_action_is_moved"),
-                "Paused" => Texts.Of("design.padshift_is_paused"), "!Magnet" => Texts.Of("design.the_magnet_is_off"),
-                "!Slowdown" => Texts.Of("design.slowing_is_off"), "!Jumps" => Texts.Of("design.jumping_is_off"),
-                "!Connected" => Texts.Of("design.it_is_not_connected"),
-                "!Paused" => Texts.Of("design.padshift_is_not_paused"), _ => without
-            }, use
+            s => NameOfState(s, without), use
         );
+    }
+
+    public static string NameOfState(string? state, string without) {
+        return state switch {
+            "Magnet" => Texts.Of("design.the_magnet_is_on"), "Slowdown" => Texts.Of("design.slowing_is_on"),
+            "Jumps" => Texts.Of("design.jumping_is_on"), "Connected" => Texts.Of("design.it_is_connected"),
+            "Carrying" => Texts.Of("design.an_action_is_moved"),
+            "!Carrying" => Texts.Of("design.no_action_is_moved"),
+            "Paused" => Texts.Of("design.padshift_is_paused"), "!Magnet" => Texts.Of("design.the_magnet_is_off"),
+            "!Slowdown" => Texts.Of("design.slowing_is_off"), "!Jumps" => Texts.Of("design.jumping_is_off"),
+            "!Connected" => Texts.Of("design.it_is_not_connected"),
+            "!Paused" => Texts.Of("design.padshift_is_not_paused"), _ => without
+        };
     }
 
     private void ChooseSetting() {

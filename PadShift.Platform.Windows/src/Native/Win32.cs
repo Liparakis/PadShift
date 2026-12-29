@@ -204,6 +204,10 @@ internal static class Win32 {
     [DllImport("shell32")]
     public static extern int SHQueryUserNotificationState(out int state);
 
+    [DllImport("winmm", EntryPoint = "PlaySoundW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PlaySound(nint sound, nint module, uint flags);
+
     [DllImport("winmm")]
     public static extern uint timeBeginPeriod(uint milliseconds);
 

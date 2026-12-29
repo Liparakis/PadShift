@@ -130,7 +130,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                 SettingsList.PageId, Texts.Of("settings.front_page"), App.Layout.Name(), () =>
                     App.Open(new PageMenu(App))
             ),
-            Choice(SettingsList.LookId), accent, Choice("animations"),
+            Choice(SettingsList.LookId), accent, Choice("animations"), Choice("sounds"),
             Link(
                 SettingsList.ButtonsId, Texts.Of("own_button.your_buttons"), $"{App.Desk.Buttons.Count}",
                 () => App.Open(new OwnButtonsDialog(App))

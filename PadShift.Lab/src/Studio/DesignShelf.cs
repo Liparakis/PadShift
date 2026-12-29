@@ -108,9 +108,9 @@ internal sealed class DesignShelf : IDisposable {
         return copy;
     }
 
-    /// <summary>The names of the pictures and fonts that are used and there.</summary>
+    /// <summary>The names of the pictures, fonts, and sounds that are used and there.</summary>
     public static IReadOnlyList<string> UsedFiles(Design design) {
-        return [.. design.Elements.SelectMany(e => new[] { e.File, e.Font }).OfType<string>().Distinct().Where(
+        return [.. design.Elements.SelectMany(e => new[] { e.File, e.Font, e.Sound }).OfType<string>().Distinct().Where(
             f => design.PathOf(f) is not null
         )];
     }
@@ -145,7 +145,9 @@ internal sealed class DesignShelf : IDisposable {
             }
 
             var isMoving = new FileInfo(whole).Length <= LargestAnimation && Animation.CanPlay(whole);
-            var ending = isMoving ? ".gif" : PictureShrinker.Shrink(whole, small, PictureWidth, true) ? ".webp" : ".jpg";
+            var ending = isMoving
+                ? ".gif" : PictureShrinker.Shrink(whole, small, PictureWidth, true) ? ".webp"
+                : ".jpg";
             var name = stem + ending;
             File.Move(isMoving ? whole : small, Path.Combine(design.Folder, name));
             return name;

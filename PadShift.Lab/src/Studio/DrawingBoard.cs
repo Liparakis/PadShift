@@ -104,6 +104,8 @@ internal sealed class DrawingBoard : Panel {
         (_band.BorderBrush, _band.BorderThickness) = (theme.Accent, new Thickness(1 / scale));
         _layer.Children.AddRange([_guideAcross, _guideDown, _band]);
 
+        if (app.Studio.Tried is { } tried) _view.Try(tried);
+        app.Studio.Tried = null;
         AddHandler(PointerPressedEvent, OnPressed, RoutingStrategies.Tunnel);
         AddHandler(PointerMovedEvent, OnMoved, RoutingStrategies.Tunnel);
         AddHandler(PointerReleasedEvent, OnReleased, RoutingStrategies.Tunnel);
