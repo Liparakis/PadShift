@@ -16,6 +16,7 @@ internal sealed class SettingsList(AppWindow app) {
     public const string PauseId = "pause";
     public const string UpdatesId = "updates";
     public const string LanguageId = "language";
+    public const string CreditsId = "credits";
     public const string VoiceId = "voice";
     public const string VibrationId = "rumble";
     public const string VibrateForId = "vibrate_for";

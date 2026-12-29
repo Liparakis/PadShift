@@ -27,6 +27,9 @@ namespace PadShift.Lab.Dialogs;
 internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
     private const double ColumnWidth = 324, ColumnGap = 48, RowHeight = 32, GroupGap = 26;
 
+    // Of a row below the name of its group.
+    private const double Indent = 14;
+
     // At the right end of every row, so that all values end at the same place.
     private const double SignWidth = 13, SliderWidth = 190;
 
@@ -210,6 +213,9 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                     () => App.Open(new UpdatesDialog(App, updates))
                 )
             );
+        all.Add(
+            Link(SettingsList.CreditsId, Texts.Of("credits.title"), "", () => App.Open(new CreditsDialog(App)))
+        );
         all.Add(Link("tools", Texts.Of("settings.every_value"), "", App.OpenTools));
         return all;
     }
@@ -307,6 +313,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         Grid.SetColumn(value, 1);
         var name = Text(entry.Name, 16);
         (name.TextWrapping, name.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
+        name.Margin = new Thickness(Indent, 0, 0, 0);
         return new ActionButton(
             entry.Id, ButtonLook.Quiet, Theme, new Grid {
                 ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { name, value }

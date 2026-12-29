@@ -25,6 +25,7 @@
         <ProjectReference Include="../PadShift.Platform.Windows/PadShift.Platform.Windows.csproj"/>
     </ItemGroup>
     <ItemGroup>
+        <Content Include="licenses/CREDITS.txt" Link="CREDITS.txt" CopyToOutputDirectory="PreserveNewest"/>
         <AvaloniaResource Include="assets/**" Exclude="assets/controllers/outlines.txt"/>
         <EmbeddedResource Include="assets/controllers/outlines.txt" LogicalName="outlines.txt"/>
     </ItemGroup>
