@@ -229,6 +229,7 @@ Before this rule, moving a window for one second caused 837 requests into Chrome
 - A window that changed size is read again, since its contents were laid out anew.
 - A read ends early when its window moves.
 - After an idle pause, a jump waits until the window list was checked again.
+- Windows does not list its Start menu, window overview and quick settings. While one of them is in front, it is added to the list by its window class. Not tried on the real ones yet.
 
 ### Stale snapshots must not cause wrong clicks
 

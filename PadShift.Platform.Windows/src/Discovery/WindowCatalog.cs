@@ -24,6 +24,9 @@ internal sealed record CatalogWindow(
 /// </summary>
 internal sealed class WindowCatalog {
     private const int CloakedAttribute = 14;
+
+    // More than there are displays.
+    private const int MostUnlisted = 16;
     private readonly Dictionary<nint, (uint Process, string App, nint Content)> _apps = [];
     private readonly List<nint> _handles = [];
     private readonly Dictionary<nint, (int Title, string Page)> _pages = [];
@@ -38,6 +41,7 @@ internal sealed class WindowCatalog {
             }, 0
         );
 
+        AddUnlisted(handles);
         var bounds = handles.ConvertAll(Win32.FrameBounds);
         var visible = VisibilityMap.Compute(bounds);
         var active = Win32.GetAncestor(Win32.GetForegroundWindow(), Win32.GaRootOwner);
@@ -66,6 +70,27 @@ internal sealed class WindowCatalog {
         }
 
         return result;
+    }
+
+    /// <summary>
+    ///     Adds the Start menu, the window overview, quick settings and the like. They lie above all others, but Windows
+    ///     does not list them. The overview has one window on each display, and only one of those is in front.
+    /// </summary>
+    private static void AddUnlisted(List<nint> handles) {
+        var front = Win32.GetForegroundWindow();
+        if (front == 0 || handles.Contains(front) || !IsSeen(front) ||
+            Win32.GetAncestor(front, Win32.GaRoot) != front) return;
+        Win32.GetWindowThreadProcessId(front, out var process);
+        var type = Win32.ClassName(front);
+        var others = 0;
+        for (var next = Win32.FindWindowEx(0, 0, type, null); next != 0 && others < MostUnlisted;
+             next = Win32.FindWindowEx(0, next, type, null)) {
+            Win32.GetWindowThreadProcessId(next, out var owner);
+            if (next == front || owner != process || handles.Contains(next) || !IsSeen(next)) continue;
+            handles.Insert(others++, next);
+        }
+
+        handles.Insert(0, front);
     }
 
     // The title only tells pages apart. It is hashed at once and never stored or shown.
