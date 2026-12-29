@@ -5,6 +5,7 @@ using PadShift.Platform.Windows.Native;
 
 namespace PadShift.Platform.Windows.Discovery;
 
+/// <param name="IsOfShell">A part of Windows that is only there while it is used, such as the Start menu.</param>
 /// <param name="Content">The window whose interface is read. Only the desktop has another one than itself.</param>
 internal sealed record CatalogWindow(
     nint Handle,
@@ -15,7 +16,8 @@ internal sealed record CatalogWindow(
     PixelRect Bounds,
     ImmutableArray<PixelRect> Visible,
     bool IsActive,
-    bool HasTitleBar
+    bool HasTitleBar,
+    bool IsOfShell
 );
 
 /// <summary>
@@ -41,7 +43,7 @@ internal sealed class WindowCatalog {
             }, 0
         );
 
-        AddUnlisted(handles);
+        var unlisted = AddUnlisted(handles);
         var bounds = handles.ConvertAll(Win32.FrameBounds);
         var visible = VisibilityMap.Compute(bounds);
         var active = Win32.GetAncestor(Win32.GetForegroundWindow(), Win32.GaRootOwner);
@@ -55,7 +57,7 @@ internal sealed class WindowCatalog {
             result.Add(
                 new CatalogWindow(
                     handle, content, group, app, PageOf(handle), bounds[i], visible[i], group == active,
-                    HasTitleBar(handle)
+                    HasTitleBar(handle), i < unlisted
                 )
             );
         }
@@ -76,10 +78,11 @@ internal sealed class WindowCatalog {
     ///     Adds the Start menu, the window overview, quick settings and the like. They lie above all others, but Windows
     ///     does not list them. The overview has one window on each display, and only one of those is in front.
     /// </summary>
-    private static void AddUnlisted(List<nint> handles) {
+    /// <returns>How many were added, all at the front.</returns>
+    private static int AddUnlisted(List<nint> handles) {
         var front = Win32.GetForegroundWindow();
         if (front == 0 || handles.Contains(front) || !IsSeen(front) ||
-            Win32.GetAncestor(front, Win32.GaRoot) != front) return;
+            Win32.GetAncestor(front, Win32.GaRoot) != front) return 0;
         Win32.GetWindowThreadProcessId(front, out var process);
         var type = Win32.ClassName(front);
         var others = 0;
@@ -91,6 +94,7 @@ internal sealed class WindowCatalog {
         }
 
         handles.Insert(0, front);
+        return others + 1;
     }
 
     // The title only tells pages apart. It is hashed at once and never stored or shown.

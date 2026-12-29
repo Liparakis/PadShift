@@ -41,7 +41,7 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
     private const double FirstFailureWait = 0.25;
     private const double BusyWait = 0.25;
     private const int FailuresBeforeGivingUp = 3;
-    private const double FollowUpWait = 0.1;
+    private const double FollowUpWait = 0.1, LateFollowUpWait = 0.25;
     private const int MaximumFollowUps = 10;
     private const int FollowUpsBeforeUse = 4;
     private const double BlankShare = 0.25;
@@ -383,10 +383,13 @@ public sealed class UiaDiscovery : IDiscovery, IDisposable {
         }
 
         // A window that already has a lot of content is not a browser waiting for its page.
-        if (window.FollowUps >= MaximumFollowUps || busyMs > LargestFollowUpMs) return;
-        window.IsRead = window.FollowUps++ >= FollowUpsBeforeUse;
+        // The window overview sometimes stays empty for longer and tells nobody when it is ready. It is soon closed again.
+        var isLate = window.FollowUps >= MaximumFollowUps;
+        if ((isLate && !window.Info.IsOfShell) || busyMs > LargestFollowUpMs) return;
+        window.IsRead = window.FollowUps >= FollowUpsBeforeUse;
+        if (!isLate) window.FollowUps++;
         var now = MonotonicClock.Now;
-        window.RetryAt = now + FollowUpWait;
+        window.RetryAt = now + (isLate ? LateFollowUpWait : FollowUpWait);
 
         // The finished page replaces the blank area, so reading only that area would find nothing.
         window.Dirty.MarkAll(now);
