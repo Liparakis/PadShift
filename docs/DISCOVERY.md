@@ -229,7 +229,7 @@ Before this rule, moving a window for one second caused 837 requests into Chrome
 - A window that changed size is read again, since its contents were laid out anew.
 - A read ends early when its window moves.
 - After an idle pause, a jump waits until the window list was checked again.
-- Windows does not list its Start menu, window overview and quick settings. While one of them is in front, it is added to the list by its window class. Seen on the real window overview on two displays: every preview was found and could be reached with the D-pad. Once it stayed empty for four seconds, so an empty one is now read again four times a second until it has content or closes. The Start menu was not tried.
+- Windows does not list its Start menu, window overview and quick settings. While one of them is in front, it is added to the list by its window class. Seen on the real window overview on two displays: every preview was found and could be reached with the D-pad. Once it stayed empty for four seconds, so an empty one is now read again four times a second until it has content or closes. Tried by hand with a real controller on 2026-12-29, and it works. The Start menu and quick settings were not tried.
 
 ### Stale snapshots must not cause wrong clicks
 
