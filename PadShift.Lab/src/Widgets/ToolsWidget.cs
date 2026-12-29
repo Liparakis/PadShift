@@ -14,6 +14,8 @@ internal sealed class ToolsWidget(AppWindow app) : Screen(app) {
     public override Control Build() {
         var row = Row(8);
         if (App.Library.CanUndo) row.Children.Add(Pill("undo", Texts.Of("common.undo"), App.Undo));
+        if (StudioDialog.CanResume(App))
+            row.Children.Add(Pill("draw", Texts.Of("design.keep_drawing"), () => StudioDialog.Resume(App)));
         row.Children.Add(Pill("menu", Texts.Of("common.quick_menu"), () => Pages.Open(App, Pages.Menu)));
         row.Children.Add(Pill("settings", Texts.Of("common.settings"), () => Pages.Open(App, Pages.Settings)));
         row.HorizontalAlignment = HorizontalAlignment.Right;

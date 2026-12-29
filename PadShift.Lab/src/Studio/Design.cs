@@ -17,12 +17,58 @@ internal sealed record Design(
 ) {
     public const string Prefix = "user:design/";
     public const int Most = 60;
-    public const int MostElements = 200;
+    public const int MostElements = 600;
+
+    /// <summary>How many can be seen at once.</summary>
+    public const int MostShown = 200;
 
     public Size Size => new(Width, Height);
 
     /// <summary>Whether it is what lies on an empty page, and no block to add to others.</summary>
     public bool IsPage { get; init; }
+
+    /// <summary>Its pages and panels, the first page at the start. Empty while there is only one page.</summary>
+    public IReadOnlyList<Sheet> Sheets { get; init; } = [];
+
+    /// <summary>What the names in <see cref="Paint.Own" /> stand for.</summary>
+    public IReadOnlyList<string> Colors { get; init; } = UsualColors;
+
+    public static IReadOnlyList<string> UsualColors { get; } = [Paint.Accent, "#FF4FA3", "#3BC9FF", "#FFB347"];
+
+    /// <summary>The ID of a page that is there: this one, or else the first. Null while there is only one.</summary>
+    public string? PageOf(string? sheet) {
+        return (Sheets.FirstOrDefault(s => s.Id == sheet && !s.IsPanel) ?? Sheets.FirstOrDefault(s => !s.IsPanel))?.Id;
+    }
+
+    /// <summary>
+    ///     The same with only the pieces that are seen on a page, together with those on all pages. A panel only has
+    ///     its own.
+    /// </summary>
+    /// <param name="sheet">Null for the first page.</param>
+    public Design At(string? sheet) {
+        if (Sheets.Count == 0) return this;
+        var isPanel = Sheets.Any(s => s.Id == sheet && s.IsPanel);
+        var id = isPanel ? sheet : PageOf(sheet);
+        return this with { Elements = [.. Elements.Where(e => e.Sheet == id || (e.Sheet is null && !isPanel))] };
+    }
+
+    /// <summary>A piece with the colors of this design in the place of their names.</summary>
+    public Element Colored(Element piece) {
+        return piece with {
+            Color = Of(piece.Color)!, LineColor = Of(piece.LineColor)!, Blend = Of(piece.Blend),
+            Shadow = Of(piece.Shadow), On = In(piece.On), Selected = In(piece.Selected), Pressed = In(piece.Pressed)
+        };
+
+        Change? In(Change? change) {
+            return change is null ? null : change with { Color = Of(change.Color), LineColor = Of(change.LineColor) };
+        }
+
+        string? Of(string? color) {
+            for (var i = 0; i < Paint.Own.Count; i++)
+                if (Paint.Own[i] == color) return Colors[i];
+            return color;
+        }
+    }
 
     /// <summary>The controller on a page whose buttons can be selected, if it has one.</summary>
     public Element? UsedPad => IsPage
@@ -33,7 +79,19 @@ internal sealed record Design(
     public bool IsValid() {
         return Name is { } name && OwnButton.IsName(name) && Width is >= 20 and <= 1280 && Height is >= 20 and <= 720 &&
                Elements is { Count: <= MostElements } && Elements.All(e => e?.IsValid() == true) &&
-               Elements.DistinctBy(e => e.Id).Count() == Elements.Count;
+               Elements.DistinctBy(e => e.Id).Count() == Elements.Count && Elements.All(IsOnAPage) &&
+               Colors.Count == Paint.Own.Count && Colors.All(c => Paint.IsValid(c) && !Paint.Own.Contains(c)) &&
+               Sheets.Count <= Sheet.Most && Sheets.All(s => s?.IsValid() == true) &&
+               Sheets.DistinctBy(s => s.Id).Count() == Sheets.Count &&
+               (Sheets.Count == 0 ? Elements.Count <= MostShown
+                   : IsPage && Sheets.Any(s => !s.IsPanel) && Sheets.All(s => At(s.Id).Elements.Count <= MostShown));
+    }
+
+    /// <summary>Whether the page it is on and the one it leads to are there.</summary>
+    public bool IsOnAPage(Element piece) {
+        return IsThere(piece.Sheet) && IsThere(WindowPages.SheetOf(piece.Opens));
+
+        bool IsThere(string? sheet) => sheet is null || Sheets.Any(s => s?.Id == sheet);
     }
 
     /// <summary>Only a plain name, so it can never lead out of the folder of its design.</summary>
@@ -66,6 +124,20 @@ internal sealed record Design(
 
     /// <summary>The same with other pieces in the place of those with their IDs.</summary>
     public Design With(IReadOnlyList<Element> pieces) {
-        return this with { Elements = [.. Elements.Select(e => pieces.FirstOrDefault(p => p.Id == e.Id) ?? e)] };
+        return this with {
+            Elements = [
+                .. Elements.Select(e => pieces.FirstOrDefault(p => p.Id == e.Id) ?? e).Select(e => e.Fills
+                    ? e with { X = 0, Y = 0, Width = Width, Height = Height, Turn = 0 }
+                    : e
+                )
+            ]
+        };
+    }
+
+    /// <summary>The same with some pieces in another order. All others stay between them where they are.</summary>
+    public Design InOrder(IReadOnlyList<Element> pieces) {
+        var next = new Queue<Element>(pieces);
+        var ids = pieces.Select(p => p.Id).ToHashSet();
+        return this with { Elements = [.. Elements.Select(e => ids.Contains(e.Id) ? next.Dequeue() : e)] };
     }
 }

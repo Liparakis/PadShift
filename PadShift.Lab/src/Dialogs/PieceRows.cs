@@ -22,6 +22,9 @@ internal sealed class PieceRows {
     private readonly StudioDialog _studio;
     private int _tab;
 
+    // While no piece is chosen: the page, or the shared colors.
+    private int _designTab;
+
     public PieceRows(StudioDialog studio) {
         (_studio, _live, _several) = (studio, new LiveRows(studio, this), new SeveralRows(studio));
     }
@@ -55,7 +58,8 @@ internal sealed class PieceRows {
     }
 
     public void Turn(int way) {
-        _tab = Math.Clamp(_tab + way, Place, Pressed);
+        if (_studio.Piece is null) _designTab = Math.Clamp(_designTab + way, 0, 1);
+        else _tab = Math.Clamp(_tab + way, Place, Pressed);
     }
 
     /// <summary>See <see cref="SeveralRows.Group" />.</summary>
@@ -69,13 +73,14 @@ internal sealed class PieceRows {
 
     public StackPanel BuildTabs() {
         var row = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal };
-        string[] names = [
+        var hasPiece = _studio.Piece is not null;
+        string[] names = !hasPiece ? [Texts.Of("design.page"), Texts.Of("design.colors")] : [
             Texts.Of("design.place"), Texts.Of("design.look"), Texts.Of("design.effects"), Texts.Of("design.live"),
             Texts.Of("design.on"), Texts.Of("design.selected"), Texts.Of("design.pressed")
         ];
         for (var i = 0; i < names.Length; i++) {
             var at = i;
-            var isOpen = _tab == i;
+            var isOpen = (hasPiece ? _tab : _designTab) == i;
             var name = new TextBlock { Text = names[i], FontSize = 15 };
             row.Children.Add(
                 new ActionButton("tab:" + i, ButtonLook.Quiet, _studio.Window.Skin, name, () => Open(at), names[i]) {
@@ -90,7 +95,8 @@ internal sealed class PieceRows {
         return row;
 
         void Open(int tab) {
-            _tab = tab;
+            if (hasPiece) _tab = tab;
+            else _designTab = tab;
             _studio.Window.Draw("tab:" + tab);
         }
     }
@@ -109,10 +115,16 @@ internal sealed class PieceRows {
     }
 
     private List<RowScreen.Line> BuildDesign() {
+        if (_designTab == 1) return [.. _studio.ColorLines()];
         var design = _studio.Design;
         // A page has the size of the window, and its name is with the other pages.
         return design.IsPage
-            ? [_studio.WordRow("pieces", Texts.Of("design.pieces"), design.Elements.Count.ToString(), () => { })]
+            ? [
+                _studio.WordRow(
+                    "pieces", Texts.Of("design.pieces"), _studio.Drawn.Elements.Count.ToString(), () => { }
+                ),
+                .. _studio.SheetLines()
+            ]
             : [
                 _studio.WordRow(
                     "design-name", Texts.Of("design.name"), design.Name, () => Ask(
@@ -133,24 +145,38 @@ internal sealed class PieceRows {
 
     private List<RowScreen.Line> BuildPlace(Element piece) {
         var (width, height) = ((int) _studio.Design.Width, (int) _studio.Design.Height);
-        return [
-            Slide("x", Texts.Of("design.from_the_left"), -200, width, 1, 0, piece.X, (p, v) => p with { X = v }),
-            Slide("y", Texts.Of("design.from_the_top"), -200, height, 1, 0, piece.Y, (p, v) => p with { Y = v }),
-            Slide(
-                "width", Texts.Of("design.width"), 1, width + 400, 1, 100, piece.Width, (p, v) => p with { Width = v }
-            ),
-            Slide(
-                "height",
-                Texts.Of("design.height"),
-                1,
-                height + 400,
-                1,
-                100,
-                piece.Height,
-                (p, v) => p with { Height = v }
-            ),
-            Slide("turn", Texts.Of("design.turn"), -180, 180, 5, 0, piece.Turn, (p, v) => p with { Turn = v }, "°")
-        ];
+        List<RowScreen.Line> rows = [];
+        if (_studio.Design.IsPage && piece.Kind is (ElementKind.Box or ElementKind.Picture))
+            rows.Add(
+                _studio.PickRow(
+                    "fills", Texts.Of("design.fills"), [Texts.Of("design.its_place"), Texts.Of("design.the_window")],
+                    piece.Fills ? 1 : 0, i => _studio.Fill(i == 1)
+                )
+            );
+        if (_studio.Design.Sheets.Any(s => s.Id == _studio.Sheet && !s.IsPanel))
+            rows.Add(
+                _studio.PickRow(
+                    "sheet", Texts.Of("design.seen_on"), [Texts.Of("design.this_page"), Texts.Of("design.all_pages")],
+                    piece.Sheet is null ? 1 : 0, i => _studio.Set(p => p with { Sheet = i == 1 ? null : _studio.Sheet })
+                )
+            );
+        if (piece.Fills) return rows;
+        rows.AddRange(
+            [
+                Slide("x", Texts.Of("design.from_the_left"), -200, width, 1, 0, piece.X, (p, v) => p with { X = v }),
+                Slide("y", Texts.Of("design.from_the_top"), -200, height, 1, 0, piece.Y, (p, v) => p with { Y = v }),
+                Slide(
+                    "width", Texts.Of("design.width"), 1, width + 400, 1, 100, piece.Width,
+                    (p, v) => p with { Width = v }
+                ),
+                Slide(
+                    "height", Texts.Of("design.height"), 1, height + 400, 1, 100, piece.Height,
+                    (p, v) => p with { Height = v }
+                ),
+                Slide("turn", Texts.Of("design.turn"), -180, 180, 5, 0, piece.Turn, (p, v) => p with { Turn = v }, "°")
+            ]
+        );
+        return rows;
     }
 
     private IEnumerable<RowScreen.Line> BuildLook(Element piece) {
@@ -185,7 +211,7 @@ internal sealed class PieceRows {
                 break;
             case ElementKind.Picture:
                 yield return _studio.WordRow(
-                    "picture", Texts.Of("design.picture"), Texts.Of("design.choose"), _studio.PickPicture
+                    "picture", Texts.Of("design.picture"), Texts.Of("design.choose"), _studio.Pictures.Pick
                 );
                 break;
             case ElementKind.Icon:
@@ -275,7 +301,8 @@ internal sealed class PieceRows {
         }
 
         yield return _live.StateRow(
-            "shown", Texts.Of("design.shown"), Texts.Of("design.always"), piece.Shown, v => _studio.Set(p => p with { Shown = v })
+            "shown", Texts.Of("design.shown"), Texts.Of("design.always"), piece.Shown, v =>
+                _studio.Set(p => p with { Shown = v })
         );
     }
 
@@ -354,16 +381,21 @@ internal sealed class PieceRows {
     }
 
     /// <param name="without">What null is called, when the color can be left out.</param>
-    private IEnumerable<RowScreen.Line> BuildColor(
-        string id, string name, string? value, Action<string?> use, string? without = null
+    /// <param name="canShare">Whether it can be one of the colors that the whole design shares.</param>
+    public IEnumerable<RowScreen.Line> BuildColor(
+        string id, string name, string? value, Action<string?> use, string? without = null, bool canShare = true
     ) {
         string?[] names = without is not null ? [null, .. Paint.Names] : [.. Paint.Names];
+        if (canShare) names = [.. names, .. Paint.Own];
         var row = Cycle(
             id,
             name,
             names,
             value,
-            c => c is null ? without! : c[0] == '#' ? c : Texts.Of("paint." + c.Replace('-', '_')),
+            c => c is null ? without!
+                : c[0] == '#' ? c
+                : Paint.Own.Contains(c) ? Texts.Of("design.color_number", c[^1])
+                : Texts.Of("paint." + c.Replace('-', '_')),
             use
         );
         yield return row with {
@@ -440,7 +472,7 @@ internal sealed class PieceRows {
         );
     }
 
-    private void Ask(
+    public void Ask(
         string title, string start, Func<string, string?> problem, Action<string> use, string row, int longest = 18
     ) {
         _studio.Window.Open(

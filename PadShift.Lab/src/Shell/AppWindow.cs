@@ -107,8 +107,8 @@ internal sealed class AppWindow : Window {
         _body.Children.AddRange(
             [
                 new WallpaperView(this), new Mist(problems), .. WindowLook.Handles(TitleBarHeight),
-                new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0) }, _windowButtonLayer,
-                _light
+                new Viewbox { Child = sheet, Margin = new Thickness(0, TitleBarHeight, 0, 0), ClipToBounds = false },
+                _windowButtonLayer, _light
             ]
         );
         Content = _body;

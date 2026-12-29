@@ -4,7 +4,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.Platform.Storage;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Actions;
@@ -22,11 +21,12 @@ namespace PadShift.Lab.Dialogs;
 /// </summary>
 /// <remarks>The design is read from the shelf every time, since its file can be changed while it is open.</remarks>
 internal sealed class StudioDialog : RowScreen {
-    private const double BoardLeft = 40, BoardTop = 92, PanelLeft = 884, PanelWidth = 356;
+    private const double BoardLeft = 40, BoardTop = 100, PanelLeft = 884, PanelWidth = 356;
     private const double Step = 10;
-    private static readonly Size BoardRoom = new(816, 462);
+    private static readonly Size BoardRoom = new(802, 451);
     private readonly Design _start;
     private readonly PieceRows _rows;
+    private readonly SheetRows _sheets;
     private readonly DesignHistory _history = new();
     private DrawingBoard? _board;
     private IReadOnlyList<string> _chosen = [];
@@ -34,11 +34,12 @@ internal sealed class StudioDialog : RowScreen {
 
     // While the D-pad moves pieces, as the whole design was before that.
     private Design? _held;
-    private bool _isPicking;
     private bool _mayDelete;
 
     private StudioDialog(AppWindow app, Design design) : base(app) {
         (_start, _rows) = (design, new PieceRows(this));
+        _sheets = new SheetRows(this, _rows);
+        Pictures = new StudioPictures(this);
     }
 
     public override string Title => Design.Name;
@@ -49,11 +50,17 @@ internal sealed class StudioDialog : RowScreen {
 
     public Design Design => App.Studio.Shelf.Find(_start.Id) ?? _start;
 
+    /// <summary>The ID of the page that is open, or null while there is only one.</summary>
+    public string? Sheet { get; private set; }
+
+    /// <summary>What is seen: the pieces of the open page, and those on all pages.</summary>
+    public Design Drawn => Design.At(Sheet);
+
     /// <summary>The chosen piece, when it is only one.</summary>
     public Element? Piece => Pieces is [var piece] ? piece : null;
 
     /// <summary>All chosen pieces, from the back to the front.</summary>
-    public IReadOnlyList<Element> Pieces => [.. Design.Elements.Where(e => _chosen.Contains(e.Id))];
+    public IReadOnlyList<Element> Pieces => [.. Drawn.Elements.Where(e => _chosen.Contains(e.Id))];
 
     /// <param name="design">Null for a new block, which is on the page at once.</param>
     public static void Open(AppWindow app, Design? design) {
@@ -77,7 +84,38 @@ internal sealed class StudioDialog : RowScreen {
             app.Change(d => d.Renew(design.Id, null));
         }
 
+        app.Studio.Trying = null;
         app.Open(new StudioDialog(app, design));
+    }
+
+    /// <summary>Whether something was left to try it, and is what is shown now.</summary>
+    public static bool CanResume(AppWindow app) {
+        return app.Studio.Trying is { _start: var design } &&
+               (design.IsPage ? app.Layout.IsBlank && app.Desk.PageDesign.Id == design.Id
+                   : app.Studio.Shelf.Find(design.Id) is not null);
+    }
+
+    /// <summary>Goes on drawing after trying it, with everything as it was.</summary>
+    public static bool Resume(AppWindow app) {
+        if (!CanResume(app)) return false;
+        var studio = app.Studio.Trying!;
+        app.Studio.Trying = null;
+        app.Open(studio);
+        return true;
+    }
+
+    private void Try() {
+        App.CloseDialog(toFront: true);
+        App.Studio.Trying = this;
+        if (_start.IsPage) App.Studio.Way.Start(Design, Sheet);
+        App.Draw(App.Desk.Home.FirstFocus);
+    }
+
+    /// <summary>Opens one of the pages to draw on.</summary>
+    /// <param name="sheet">Null for the first one.</param>
+    public void Show(string? sheet) {
+        (Sheet, _chosen, _held) = (sheet, [], null);
+        App.Draw(sheet is null ? FirstFocus : "sheet:" + sheet);
     }
 
     /// <summary>The front page shows the changes once this is left.</summary>
@@ -87,6 +125,7 @@ internal sealed class StudioDialog : RowScreen {
                 else d.Use(d.Layout);
             }
         );
+        App.Studio.Way.Start(Design, null);
     }
 
     public override void Back() {
@@ -103,6 +142,7 @@ internal sealed class StudioDialog : RowScreen {
     public override void Focused(string id) {
         _focused = id;
         if (id != "delete-design") _mayDelete = false;
+        if (id != "sheet-delete") _sheets.Forget();
     }
 
     public override void Live(in PadState reading) {
@@ -122,7 +162,7 @@ internal sealed class StudioDialog : RowScreen {
         }
 
         if (command == AppCommand.Reset && DrawingBoard.PieceOf(focus) is { } other) {
-            var group = Arranging.GroupOf(Design, other);
+            var group = Arranging.GroupOf(Drawn, other);
             _chosen = _chosen.Contains(other) ? [.. _chosen.Except(group)] : [.. _chosen, .. group];
             App.Draw(focus);
             return true;
@@ -143,8 +183,9 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     public override Control Build() {
-        // Its file can lose a piece while it is chosen.
-        _chosen = [.. _chosen.Where(id => Design.Elements.Any(e => e.Id == id))];
+        // Its file can lose a page or a piece while that is open.
+        if (Design.Sheets.All(s => s.Id != Sheet)) Sheet = Design.PageOf(null);
+        _chosen = [.. _chosen.Where(id => Drawn.Elements.Any(e => e.Id == id))];
         List<Hint> hints = [
             new(PadControl.A, Texts.Of(_held is null ? "design.choose_or_move" : "design.put_down"))
         ];
@@ -156,7 +197,7 @@ internal sealed class StudioDialog : RowScreen {
         );
         hints.Add(new Hint(PadControl.B, Texts.Of("stage.back"), Back));
         var page = Pages.Build(App, Tab, hints);
-        _board = new DrawingBoard(App, Design, _chosen, _held is not null, BoardRoom, Choose, Press, Put);
+        _board = new DrawingBoard(App, Drawn, _chosen, _held is not null, BoardRoom, Choose, Press, Put);
         Pages.Place(
             page, new Panel {
                 Width = BoardRoom.Width, Height = BoardRoom.Height,
@@ -168,13 +209,14 @@ internal sealed class StudioDialog : RowScreen {
                 }
             }, BoardLeft, BoardTop
         );
-        Pages.Place(page, BuildTools(), BoardLeft - 10, BoardTop + BoardRoom.Height + 18);
+        if (Design.IsPage) Pages.Place(page, _sheets.BuildBar(SheetTool), BoardLeft - 10, BoardTop - 40);
+        Pages.Place(page, BuildTools(), BoardLeft - 10, BoardTop + BoardRoom.Height + 14);
         var side = Column(12, Heading(
                 Piece is { } one ? PieceRows.NameOf(one)
                 : _chosen.Count > 0 ? Texts.Of("design.several", _chosen.Count) : Title, 26
             )
         );
-        if (Piece is not null) side.Children.Add(_rows.BuildTabs());
+        if (_chosen.Count < 2) side.Children.Add(_rows.BuildTabs());
         side.Children.Add(BuildRows());
         if (_rows.Note is { } note) side.Children.Add(Text(note, 14, Theme.Quiet));
         side.Width = PanelWidth;
@@ -202,14 +244,27 @@ internal sealed class StudioDialog : RowScreen {
             more.Children.Add(Tool("front", Texts.Of("design.to_the_front"), () => Reorder(1)));
         }
 
-        more.Children.Add(Tool("folder", Texts.Of("design.open_its_folder"), OpenFolder));
+        if (_chosen.Count == 0) more.Children.Add(Tool("folder", Texts.Of("design.open_its_folder"), OpenFolder));
+        more.Children.Add(Tool("try", Texts.Of("design.try_it"), Try, Design.Elements.Count > 0));
         return Column(8, add, more);
-
-        ActionButton Tool(string id, string name, Action press, bool isOn = true) {
-            return new ActionButton(id, ButtonLook.Quiet, Theme, Text(name, 16), press, name)
-                { LightsUp = true, RestOpacity = 0.85, IsEnabled = isOn };
-        }
     }
+
+    private ActionButton Tool(string id, string name, Action press, bool isOn = true) {
+        return new ActionButton(id, ButtonLook.Quiet, Theme, Text(name, 16), press, name)
+            { LightsUp = true, RestOpacity = 0.85, IsEnabled = isOn };
+    }
+
+    private ActionButton SheetTool(string id, string name, Action press, bool isOpen) {
+        return new ActionButton(id, ButtonLook.Quiet, Theme, Text(name, 16), press, name) {
+            LightsUp = true, RestOpacity = isOpen ? 1 : 0.55,
+            FontWeight = isOpen ? Avalonia.Media.FontWeight.SemiBold : Avalonia.Media.FontWeight.Normal
+        };
+    }
+
+    /// <summary>What can be set about the open page.</summary>
+    public IEnumerable<Line> SheetLines() => _sheets.Build();
+
+    public IEnumerable<Line> ColorLines() => _sheets.BuildColors();
 
     // ---- For the rows ----
 
@@ -232,6 +287,7 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     public AppWindow Window => App;
+    public StudioPictures Pictures { get; }
     public string Focus => _focused;
 
     /// <summary>Comes back here from a smaller menu.</summary>
@@ -253,11 +309,23 @@ internal sealed class StudioDialog : RowScreen {
             (Key.D, KeyModifiers.Control) => Double, (Key.Y, KeyModifiers.Control) => Redo,
             (Key.Z, KeyModifiers.Control | KeyModifiers.Shift) => Redo,
             (Key.G, KeyModifiers.Control) when _chosen.Count > 1 => _rows.Group,
-            (Key.A, KeyModifiers.Control) => () => Choose([.. Design.Elements.Select(e => e.Id)]),
+            (Key.A, KeyModifiers.Control) => () => Choose([.. Drawn.Elements.Select(e => e.Id)]),
             (Key.Delete, KeyModifiers.None) when _chosen.Count > 0 => DeletePieces, _ => null
         };
         use?.Invoke();
         return use is not null;
+    }
+
+    /// <summary>Lets the chosen piece fill the window behind everything else, or have a place again.</summary>
+    public void Fill(bool isWhole) {
+        if (Piece is not { } piece || piece.Fills == isWhole) return;
+        var design = Design.With(
+            [isWhole
+                ? piece with { Fills = true, Round = 0 }
+                : piece with { Fills = false, X = 440, Y = 260, Width = 400, Height = 200 }]
+        );
+        var changed = design.Elements.First(e => e.Id == piece.Id);
+        Change(isWhole ? design with { Elements = [changed, .. design.Elements.Where(e => e != changed)] } : design);
     }
 
     /// <summary>Changes the chosen piece.</summary>
@@ -289,43 +357,9 @@ internal sealed class StudioDialog : RowScreen {
         }
     }
 
-    public async void PickPicture() {
-        if (_isPicking || Piece is not { } piece) return;
-        _isPicking = true;
-        var design = Design;
-        try {
-            if (await App.StorageProvider.OpenFilePickerAsync(
-                    new FilePickerOpenOptions {
-                        Title = Texts.Of("skin.choose_a_picture"),
-                        FileTypeFilter = [
-                            new FilePickerFileType(Texts.Of("skin.pictures"))
-                                { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.bmp"] }
-                        ]
-                    }
-                ) is not [var file, ..]) return;
-            using (file) {
-                await using var stream = await file.OpenReadAsync();
-                UsePicture(piece.Id, await Task.Run(() => DesignShelf.AddPicture(design, stream)));
-            }
-        } catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException) {
-            App.Toast(e.Message);
-        } finally {
-            _isPicking = false;
-        }
-    }
-
-    /// <summary>Shows a picture that lies beside the design, as high as its own shape wants.</summary>
-    public void UsePicture(string id, string file) {
-        if (Design.Elements.FirstOrDefault(e => e.Id == id) is not { } piece) return;
-        var shape = Design.PathOf(file) is { } path && App.Studio.Pictures.Of(path, 64) is { } small
-            ? small.PixelSize.Height / (double) small.PixelSize.Width
-            : piece.Height / piece.Width;
-        Put([piece with { File = file, Height = Math.Clamp(Math.Round(piece.Width * shape), 1, 4000) }]);
-    }
-
     // ---- Changing ----
 
-    private void Change(Design design) {
+    public void Change(Design design) {
         var before = Design;
         if (!Keep(design)) return;
         _history.Remember(before);
@@ -371,7 +405,7 @@ internal sealed class StudioDialog : RowScreen {
             _held = null;
             if (before != Design) _history.Remember(before);
         } else if (_chosen.Contains(id)) _held = Design;
-        else _chosen = Arranging.GroupOf(Design, id);
+        else _chosen = Arranging.GroupOf(Drawn, id);
         App.Draw(DrawingBoard.IdOf(id));
     }
 
@@ -394,17 +428,13 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     private void Add(ElementKind kind) {
-        if (Design.Elements.Count >= Design.MostElements) {
-            App.Toast(Texts.Of("design.there_is_room_for", Design.MostElements));
-            return;
-        }
-
-        var piece = NewElements.Of(kind, Design);
+        if (!HasRoom(1)) return;
+        var piece = NewElements.Of(kind, Drawn) with { Id = Design.FreeId(kind), Sheet = Sheet };
         _chosen = [piece.Id];
         _rows.Start();
         Change(Design with { Elements = [.. Design.Elements, piece] });
         App.Draw(DrawingBoard.IdOf(piece.Id));
-        if (kind == ElementKind.Picture) PickPicture();
+        if (kind == ElementKind.Picture) Pictures.Pick();
     }
 
     private void Copy() {
@@ -426,15 +456,19 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     private void AddAll(IReadOnlyList<Element> pieces) {
-        if (pieces.Count == 0) return;
-        if (Design.Elements.Count + pieces.Count > Design.MostElements) {
-            App.Toast(Texts.Of("design.there_is_room_for", Design.MostElements));
-            return;
-        }
-
+        if (pieces.Count == 0 || !HasRoom(pieces.Count)) return;
+        pieces = [.. pieces.Select(p => p with { Sheet = Sheet })];
         _chosen = [.. pieces.Select(p => p.Id)];
         Change(Design with { Elements = [.. Design.Elements, .. pieces] });
         App.Draw(FirstFocus);
+    }
+
+    // A piece on all pages counts for each, so there is a little less room than it seems.
+    private bool HasRoom(int more) {
+        var isFull = Design.Elements.Count + more > Design.MostElements ||
+                     Drawn.Elements.Count + more > Design.MostShown;
+        if (isFull) App.Toast(Texts.Of("design.there_is_room_for", Design.MostShown));
+        return !isFull;
     }
 
     private void DeletePieces() {
@@ -445,7 +479,7 @@ internal sealed class StudioDialog : RowScreen {
     }
 
     private void Reorder(int way) {
-        Change(Arranging.Reorder(Design, _chosen, way));
+        Change(Design.InOrder(Arranging.Reorder(Drawn, _chosen, way).Elements));
     }
 
     private void OpenFolder() {

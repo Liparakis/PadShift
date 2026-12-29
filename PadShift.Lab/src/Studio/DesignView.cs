@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
@@ -22,6 +23,7 @@ internal sealed class DesignView : Canvas {
     private readonly AppWindow _app;
     private readonly ValueGrip? _grip;
     private readonly bool _hasUsedPad;
+    private readonly List<Control> _filling = [];
     private readonly List<Piece> _pieces = [];
     private readonly Theme _theme;
     private PadControl? _chosen;
@@ -33,19 +35,41 @@ internal sealed class DesignView : Canvas {
     /// <param name="skin">The one it is shown in, when that is not the one in use.</param>
     /// <param name="allowed">The buttons of its controller that can be selected now, or null for all.</param>
     /// <param name="showsAll">Also the pieces that are only there while something is so, as the editor needs.</param>
+    /// <param name="panel">What lies over it. Only that can be used then.</param>
     public DesignView(
         AppWindow app, Design design, ValueGrip? grip, Theme? skin = null, IReadOnlySet<PadControl>? allowed = null,
-        bool showsAll = false
+        bool showsAll = false, Design? panel = null
     ) {
         (_app, _grip, _theme) = (app, grip, skin ?? app.Skin);
         _showsAll = showsAll;
         (Width, Height, ClipToBounds) = (design.Width, design.Height, false);
+        _hasUsedPad = (panel ?? design).UsedPad is not null;
+        Add(design, panel is null ? grip : null, allowed);
+        if (panel is not null) {
+            var cover = new Border { Background = new ImmutableSolidColorBrush(Colors.Black, 0.55) };
+            cover.PointerPressed += (_, e) => {
+                e.Handled = true;
+                WindowPages.Open(app, WindowPages.Back, null);
+            };
+            _filling.Add(cover);
+            Children.Add(cover);
+            Add(panel, grip, allowed);
+        }
+
+        Fill();
+        _chosen = app.Desk?.Home.Selected;
+        _spots?.Show(_chosen, true);
+        _spots?.LookAt(_chosen);
+        ShowTexts(true);
+        ShowSelected();
+    }
+
+    private void Add(Design design, ValueGrip? grip, IReadOnlySet<PadControl>? allowed) {
         var pad = design.UsedPad;
-        _hasUsedPad = pad is not null;
         // The window scales its sheet, so a picture needs more pixels than the sheet has.
-        var scale = Math.Clamp(app.Bounds.Width / 1280 * app.RenderScaling, 1, 2.5);
+        var scale = Math.Clamp(_app.Bounds.Width / 1280 * _app.RenderScaling, 1, 2.5);
         foreach (var element in design.Elements) {
-            var view = new ElementView(app, element, design, _theme, scale, allowed);
+            var view = new ElementView(_app, element, design, _theme, scale, allowed);
             var text = element is { Kind: ElementKind.Text, Text: { } written } ? new LiveText(written) : null;
             Control part = grip is not null && element.CanBePressed ? BuildButton(design, element, view) : view;
             if (grip is not null && element == pad) part = BuildPad(view, element, allowed);
@@ -58,14 +82,45 @@ internal sealed class DesignView : Canvas {
             part.IsVisible = IsThere(element);
             SetLeft(part, element.X);
             SetTop(part, element.Y);
+            if (element.Fills) _filling.Add(part);
             Children.Add(part);
         }
+    }
 
-        _chosen = app.Desk?.Home.Selected;
-        _spots?.Show(_chosen, true);
-        _spots?.LookAt(_chosen);
-        ShowTexts(true);
-        ShowSelected();
+    // The sheet keeps its shape in the middle below the title bar, so the window reaches further on all sides.
+    private void Fill() {
+        if (_filling.Count == 0) return;
+        var whole = new Rect(0, 0, Width, Height);
+        if (_grip is not null && _app.ClientSize is { Width: > 0, Height: > AppWindow.TitleBarHeight } window) {
+            var height = window.Height - AppWindow.TitleBarHeight;
+            var scale = Math.Min(window.Width / Width, height / Height);
+            whole = new Rect(
+                (Width - window.Width / scale) / 2,
+                (Height - height / scale) / 2 - AppWindow.TitleBarHeight / scale, window.Width / scale,
+                window.Height / scale
+            );
+        }
+
+        foreach (var part in _filling) {
+            (part.Width, part.Height) = (whole.Width, whole.Height);
+            SetLeft(part, whole.X);
+            SetTop(part, whole.Y);
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e) {
+        base.OnAttachedToVisualTree(e);
+        _app.SizeChanged += OnResized;
+        Fill();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
+        base.OnDetachedFromVisualTree(e);
+        _app.SizeChanged -= OnResized;
+    }
+
+    private void OnResized(object? sender, SizeChangedEventArgs e) {
+        Fill();
     }
 
     /// <summary>What is focused to press a piece.</summary>

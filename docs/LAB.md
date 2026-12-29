@@ -61,10 +61,14 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Take this page apart** makes a copy of Modern or Classic in which every label, line, switch, and slider is a piece of its own, to move, change, or delete as described below. The original stays, since it fits every controller, and a copy only fits the one that is shown while you make it. The description and the small animation of the Movement block are left out, and Profiles stays one block.
 
-**Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, the controller, sliders for the settings, and the curve of the pointer, up to 200 pieces.
+**Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, the controller, sliders for the settings, and the curve of the pointer, up to 200 pieces that are seen at once.
 
 - **By hand:** drag a piece, or drag its corner to resize it. With the controller, Cross picks it up, the D-pad moves it, and holding L1 or R1 resizes it. Triangle deletes it and L3 undoes the last change. Lines show when a piece lines up with another.
 - **Several at once:** Square adds a piece to those that are selected. With the mouse, drag a box around them, or hold Shift and click. Shift also starts a box on top of a piece that covers the page. They can be lined up, given the same gaps, and grouped, so that they are selected together from then on. A second click on a group selects one piece in it.
+- **Several pages:** **+ Page** adds a page, and **+ Panel** adds something that lies over the page while the rest is dimmed. **Live**, **Opens** makes a piece lead to one of them or back, and Circle always goes back. **Place**, **Seen on** keeps a piece on all pages, such as a menu. The first page is the one that is open at the start.
+- **Fills the window:** a box or a picture can lie behind everything, up to the edges of the window in any shape.
+- **Colors:** four colors that pieces can share, so that changing one changes all of them.
+- **Try it** shows the page for real. **Keep drawing** or Circle goes back to the editor as it was.
 - **Copy, Paste:** also from one page or block to another. The keyboard has Ctrl with C, V, D, A, G, Z, and Y, and Delete.
 - **Place, Look:** position, size, angle, color, outline, corners, font, opacity, and what is in front.
 - **Live:** what it does or opens when pressed, which button of the controller it belongs to, the stick it moves with, and what a bar or a slider is for. A piece looks pressed or selected together with its button. **The selected button** stands for whichever is selected on the page. Text can hold `{time}`, `{date}`, `{battery}`, `{controller}`, `{profile}`, `{status}`, `{extras}`, about its button `{symbol}`, `{button}`, `{does}`, `{click}`, `{hold}`, `{double}`, `{combo}`, and `{script:<action ID>}` for the first line of what one of your scripts prints. A script runs again 10 seconds after it ended, and only while its text is on the screen.
@@ -83,6 +87,8 @@ Each page and block is a folder in `designs` with a `design.json` and its pictur
     "action": "padshift:start_menu", "selected": { "scale": 106 }, "pressed": { "scale": 94 } }
 ] }
 ```
+
+With several pages, the file also has `"sheets": [ { "id": "page-1", "name": "Home" }, { "id": "panel-1", "name": "Volume", "isPanel": true } ]`. A piece names its page in `sheet`, and leads to one with `"opens": "page:page-1"` or `"opens": "Back"`.
 
 A design holds only data. It names actions, and never contains anything that runs. Settings and the pause shortcut are outside of it, so a page that went wrong cannot lock you out.
 

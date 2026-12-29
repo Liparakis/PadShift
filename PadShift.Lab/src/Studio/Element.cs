@@ -83,6 +83,8 @@ internal sealed record Change(
 /// <param name="Shadow">The color of the shadow or glow around a box, a circle, a bar, or a picture.</param>
 /// <param name="ShadowSize">How far the shadow fades out.</param>
 /// <param name="ShadowDown">How far below the piece the shadow lies.</param>
+/// <param name="Sheet">The ID of the page it is on, or null for all of them, see <see cref="Design.Sheets" />.</param>
+/// <param name="Fills">Whether a box or a picture lies behind everything in the whole window.</param>
 /// <param name="Pace">How long it takes to change its look, in milliseconds.</param>
 internal sealed record Element(
     string Id,
@@ -123,19 +125,26 @@ internal sealed record Element(
     int BlendTurn = 90,
     string? Shadow = null,
     int ShadowSize = 24,
-    int ShadowDown = 0
+    int ShadowDown = 0,
+    string? Sheet = null,
+    bool Fills = false
 ) {
     public const int LongestText = 500;
 
     /// <summary>Whether something happens when it is pressed.</summary>
-    public bool CanBePressed => Action is not null || Opens is not null || Kind == ElementKind.Slider;
+    public bool CanBePressed => !Fills && (Action is not null || Opens is not null || Kind == ElementKind.Slider);
 
     private const int LongestName = 100;
     private const double Farthest = 4000;
 
+    /// <summary>What names a piece or a page of a design.</summary>
+    public static bool IsId(string? id) {
+        return id is { Length: > 0 and <= 40 } && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
+    }
+
     /// <summary>Whether it can be used as it was read from a file.</summary>
     public bool IsValid() {
-        return Id is { Length: > 0 and <= 40 } && Id.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') &&
+        return IsId(Id) && (Sheet is null || IsId(Sheet)) &&
                Enum.IsDefined(Kind) && Enum.IsDefined(Align) &&
                IsNear(X) && IsNear(Y) && Width is >= 1 and <= Farthest && Height is >= 1 and <= Farthest &&
                Turn is >= -360 and <= 360 && Opacity is >= 0 and <= 100 && Paint.IsValid(Color) &&
@@ -144,7 +153,7 @@ internal sealed record Element(
                (File is null || Design.IsFileName(File)) && (Value is null || LiveValue.IsKnown(Value)) &&
                Follows is null or "LeftStick" or "RightStick" && Reach is >= -500 and <= 500 &&
                (Button is null or LiveValue.Chosen || LiveValue.ButtonOf(Button) is not null) && IsName(Action) &&
-               (Opens is null || WindowPages.Names.Contains(Opens)) &&
+               (Opens is null || WindowPages.IsKnown(Opens)) &&
                (Setting is null || Core.Settings.ParameterCatalog.Find(Setting) is not null) &&
                (While is null || LiveValue.IsState(While)) && (Shown is null || LiveValue.IsState(Shown)) &&
                    IsName(Group) &&

@@ -21,12 +21,16 @@ internal sealed class TabsWidget(AppWindow app, string here = Pages.Controller) 
 
     public override Control Build() {
         var pages = Row(
-            12, PageTab(Pages.Controller, Texts.Of("controller.controller")), PageTab(Pages.Menu, Texts.Of("common.quick_menu")),
+            12, PageTab(Pages.Controller, Texts.Of("controller.controller")), PageTab(
+                Pages.Menu, Texts.Of("common.quick_menu")
+            ),
             PageTab(Pages.Settings, Texts.Of("common.settings"))
         );
         var side = Row(4);
         side.HorizontalAlignment = HorizontalAlignment.Right;
         if (App.Library.CanUndo) side.Children.Add(Small("undo", Texts.Of("common.undo"), App.Undo));
+        if (here == Pages.Controller && StudioDialog.CanResume(App))
+            side.Children.Add(Small("draw", Texts.Of("design.keep_drawing"), () => StudioDialog.Resume(App)));
         side.Children.Add(Small("type", ControllerText(), () => App.Open(new ControllersDialog(App))));
         _controller = (TextBlock) ((ActionButton) side.Children[^1]).Content!;
         _battery = App.Monitor.Battery;

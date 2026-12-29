@@ -37,7 +37,7 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
         );
         if (piece.Action is null)
             yield return rows.Cycle(
-                "opens", Texts.Of("design.opens"), [null, .. WindowPages.Names], piece.Opens, NameOfPage,
+                "opens", Texts.Of("design.opens"), Places(), piece.Opens, NameOfPage,
                 v => studio.Set(p => p with { Opens = v })
             );
         if (piece.Kind == ElementKind.Text)
@@ -72,7 +72,8 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
     // How it looks while something is so, such as the magnet being on.
     public List<RowScreen.Line> BuildOn(Element piece) {
         var row = StateRow(
-            "while", Texts.Of("design.while"), Texts.Of("design.never"), piece.While, v => studio.Set(p => p with { While = v })
+            "while", Texts.Of("design.while"), Texts.Of("design.never"), piece.While, v =>
+                studio.Set(p => p with { While = v })
         );
         return piece.While is null
             ? [row]
@@ -112,9 +113,22 @@ internal sealed class LiveRows(StudioDialog studio, PieceRows rows) {
         );
     }
 
-    private static string NameOfPage(string? name) {
+    // The other pages of the design first, since those are what most people want.
+    private string?[] Places() {
+        var sheets = studio.Design.Sheets;
+        return [
+            null, .. sheets.Where(s => s.Id != studio.Sheet).Select(s => WindowPages.LinkTo(s.Id)),
+            .. WindowPages.Names.OrderBy(n => n != WindowPages.Back).Where(
+                n => sheets.Count > 0 || n != WindowPages.Back
+            )
+        ];
+    }
+
+    private string NameOfPage(string? name) {
+        if (WindowPages.SheetOf(name) is { } id) return studio.Design.Sheets.First(s => s.Id == id).Name;
         return name switch {
-            null => Texts.Of("binding_board.nothing"), "Button" => Texts.Of("design.its_button"),
+            null => Texts.Of("binding_board.nothing"), WindowPages.Back => Texts.Of("design.the_page_before"),
+            "Button" => Texts.Of("design.its_button"),
             "Click" => Texts.Of("live.click"), "Hold" => Texts.Of("live.hold"), "DoubleTap" => Texts.Of("live.double"),
             "Combo" => Texts.Of("live.combo"), "Settings" => Texts.Of("common.settings"),
             "QuickMenu" => Texts.Of("common.quick_menu"), "Controllers" => Texts.Of("design.controllers"),

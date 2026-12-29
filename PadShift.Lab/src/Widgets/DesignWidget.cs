@@ -57,16 +57,20 @@ internal sealed class DesignWidget(AppWindow app, Design design) : Screen(app) {
 /// <summary>An empty page that the user draws on. There is nothing on it that the user did not put there.</summary>
 internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
     private readonly ValueGrip _grip = new(app);
+    private Design? _shown; // Asked for with every reading of the controller, so it is kept.
     private DesignView? _view;
 
     public override string Title => App.Layout.Name();
     public override string FirstFocus =>
-        Design.UsedPad is not null ? FocusedId : DesignWidget.FirstOf(Design) ?? "settings";
+        Now.UsedPad is not null ? FocusedId : DesignWidget.FirstOf(Now) ?? "settings";
 
     /// <summary>Nothing, unless there is a controller on it to select a button of.</summary>
-    public override PadControl? Selected => Design.UsedPad is null ? null : base.Selected;
+    public override PadControl? Selected => (_shown ??= Now).UsedPad is null ? null : base.Selected;
 
     private Design Design => App.Desk.PageDesign;
+
+    /// <summary>What can be used now: the open panel, or else the page.</summary>
+    private Design Now => App.Studio.Way.Of(Design) is var (page, panel) ? panel ?? page : Design;
 
     public override void LookAway(Vector direction) {
         _view?.Look(direction);
@@ -81,21 +85,30 @@ internal sealed class PaperWidget(AppWindow app) : HomeScreen(app) {
 
     public override bool Handle(AppCommand command, string focus) {
         if (_view?.Handle(command, focus) == true) return true;
+        if (!IsCarrying && command == AppCommand.Back) {
+            if (App.Studio.Way.Back(Design)) App.Draw(FirstFocus);
+            else if (!StudioDialog.Resume(App)) return false;
+            return true;
+        }
+
         if (!IsCarrying) return Pages.Handle(App, command, Pages.Controller);
         // There is no button to put it on without a controller.
-        if (command != AppCommand.Back && Design.UsedPad is not null) return false;
+        if (command != AppCommand.Back && Now.UsedPad is not null) return false;
         Cancel();
         return true;
     }
 
     public override Control Build() {
+        var (page, panel) = App.Studio.Way.Of(Design);
+        _shown = panel ?? page;
         return _view = new DesignView(
-            App, Design, _grip, null, Carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null
+            App, page, _grip, null, Carried is { } carried ? ControlMap.SameKind(carried).ToHashSet() : null,
+            panel: panel
         );
     }
 
     public override Control BuildCard() {
-        return new DesignView(App, Design, null) { IsHitTestVisible = false };
+        return new DesignView(App, Design.At(null), null) { IsHitTestVisible = false };
     }
 
     public override void Live(in PadState reading) {

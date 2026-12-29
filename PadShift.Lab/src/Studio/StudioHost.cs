@@ -10,6 +10,11 @@ internal sealed class StudioHost(
 ) {
     public DesignShelf Shelf { get; } = new(root, problems);
     public DesignPictures Pictures { get; } = new();
+    public SheetWay Way { get; } = new();
+
+    /// <summary>The editor that was left to try what is drawn, so that it can be opened again as it was.</summary>
+    public Dialogs.StudioDialog? Trying { get; set; }
+
     public PieceClipboard Clipboard { get; } = new();
     public DesignFonts Fonts { get; } = new();
     public ScriptOutput Scripts { get; } = new(actions.Find, read);

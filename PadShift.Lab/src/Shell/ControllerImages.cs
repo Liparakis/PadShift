@@ -5,12 +5,14 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using PadShift.Core.Input;
+using SkiaSharp;
 
 namespace PadShift.Lab.Shell;
 
 /// <summary>
 ///     The rendered pieces of a controller, from back to front. Each file covers the whole sheet with its headroom,
-///     so the pieces fit together. In memory only the part that shows something is kept. Made by <c>design/controllers</c>
+///     so the pieces fit together. In memory only the part that shows something is kept. Made by
+///     <c>design/controllers</c>
 ///     .
 /// </summary>
 internal sealed record ControllerImages(
@@ -38,9 +40,7 @@ internal sealed record ControllerImages(
         var name = NameOf(type);
         if (!theme.IsDark || !theme.Style.IsLit || name is not ("dualsense" or "dualshock_4")) return null;
         if (_lightBar is { } last && last.Name == name && last.Hue == theme.AccentHue) return last.Light;
-        using var file = AssetLoader.Open(new Uri($"avares://PadShift.Lab/assets/controllers/{name}-lit-glow.webp"));
-        using var whole = new Bitmap(file);
-        _lightBar = (name, theme.AccentHue, Crop(whole, theme.Highlight));
+        _lightBar = (name, theme.AccentHue, Open($"{name}-lit-glow", theme.Highlight));
         return _lightBar.Value.Light;
     }
 
@@ -67,8 +67,11 @@ internal sealed record ControllerImages(
         // The set before is still shown until the page is built again, so it cannot be freed here. The runtime does not
         // see how much memory it takes, and would keep several of them.
         if (_large is not null) {
-            // What earlier pages left behind goes first, since loading takes the most memory of all.
+            // What earlier pages left behind goes first, since loading takes the most memory of all. The images are
+            // only freed once their finalizers ran.
+            _large = null;
             GC.Collect();
+            GC.WaitForPendingFinalizers();
             Dispatcher.UIThread.Post(GC.Collect, DispatcherPriority.Background);
         }
 
@@ -77,17 +80,26 @@ internal sealed record ControllerImages(
     }
 
     private static ControllerImages Load(string name, Theme theme, bool isSmall) {
-        return new ControllerImages(Open("triggers"), Open("bumpers"), Open("body", false), Open("parts"));
+        // Nothing on the body is ever pressed. A small controller only shows the type.
+        return isSmall
+            ? new ControllerImages(Small("triggers"), Small("bumpers"), Small("body"), Small("parts"))
+            : new ControllerImages(Large("triggers"), Large("bumpers"), Open($"{name}-body", null), Large("parts"));
 
-        // A small controller only shows the type. Nothing on it is ever pressed, like the body of a large one.
-        Piece Open(string piece, bool canBePressed = true) {
-            using var file = AssetLoader.Open(new Uri($"avares://PadShift.Lab/assets/controllers/{name}-{piece}.webp"));
-            using var whole = isSmall ? Bitmap.DecodeToWidth(file, SmallWidth) : new Bitmap(file);
-            return Crop(whole, canBePressed && !isSmall ? theme.Foreground : null);
+        Piece Large(string piece) => Open($"{name}-{piece}", theme.Foreground);
+
+        Piece Small(string piece) {
+            using var file = AssetLoader.Open(AddressOf($"{name}-{piece}"));
+            var image = Bitmap.DecodeToWidth(file, SmallWidth);
+            return new Piece(image, image, new Rect(0, 0, 1, 1));
         }
     }
 
-    /// <summary>Frees all images. Only for when no window shows a controller, and each has to be built again after it.</summary>
+    private static Uri AddressOf(string file) {
+        return new Uri($"avares://PadShift.Lab/assets/controllers/{file}.webp");
+    }
+
+    /// <summary>Frees all images. Only for when no window shows a controller, and each has to be built again after
+    /// it.</summary>
     public static void Release() {
         foreach (var images in Small.Values.Append(_large?.Images)) images?.Free();
         _lightBar?.Light.Image.Dispose();
@@ -96,61 +108,86 @@ internal sealed record ControllerImages(
         (_large, _lightBar) = (null, null);
     }
 
-    // Most of a sheet is empty, and every pixel takes four bytes here and again on the graphics card.
-    private static Piece Crop(Bitmap whole, Color? ink) {
-        var (width, height) = (whole.PixelSize.Width, whole.PixelSize.Height);
-        var stride = width * 4;
-        // One row at a time, since another copy of the whole sheet is 9 MB. Pinned, so it can be written to directly.
-        var row = GC.AllocateUninitializedArray<byte>(stride, true);
-        var start = Marshal.UnsafeAddrOfPinnedArrayElement(row, 0);
-
-        var (left, top, right, bottom) = (width, height, 0, 0);
-        for (var y = 0; y < height; y++) {
-            whole.CopyPixels(new PixelRect(0, y, width, 1), start, stride, stride);
-            for (var x = 0; x < width; x++) {
-                // The opacity is the fourth byte in every format that images decode to.
-                if (row[x * 4 + 3] == 0) continue;
-                (left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x + 1), Math.Min(top, y),
-                    Math.Max(bottom, y + 1));
-            }
+    // Most of a sheet is empty, and every pixel takes four bytes here and again on the graphics card. Only the rest is
+    // decoded, since a whole sheet is 9 MB.
+    private static Piece Open(string name, Color? ink) {
+        using var file = AssetLoader.Open(AddressOf(name));
+        using var data = SKData.Create(file);
+        using var codec = SKCodec.Create(data);
+        var (width, height) = (codec.Info.Width, codec.Info.Height);
+        var area = AreaOf(codec);
+        var image = New();
+        using (var target = image.Lock()) {
+            var result = codec.GetPixels(
+                new SKImageInfo(area.Width, area.Height, SKColorType.Bgra8888, SKAlphaType.Premul), target.Address,
+                target.RowBytes, new SKCodecOptions(area)
+            );
+            if (result != SKCodecResult.Success) throw new InvalidOperationException($"{name} was not read: {result}");
         }
 
-        // One empty pixel around it, so that its edges are smoothed as before.
-        (left, top, right, bottom) = (Math.Max(left - 1, 0), Math.Max(top - 1, 0), Math.Min(right + 1, width),
-            Math.Min(bottom + 1, height));
-        var image = Cut(whole.Format, null);
-        var lit = ink is null ? image : Cut(PixelFormat.Bgra8888, ink);
-
         return new Piece(
-            image, lit,
+            image, ink is { } color ? Filled(color) : image,
             new Rect(
-                (double) left / width, (double) top / height, (double) (right - left) / width,
-                (double) (bottom - top) / height
+                (double) area.Left / width, (double) area.Top / height, (double) area.Width / width,
+                (double) area.Height / height
             )
         );
 
-        // With a color, only the shape is kept.
-        WriteableBitmap Cut(PixelFormat? format, Color? fill) {
-            var part = new WriteableBitmap(
-                new PixelSize(right - left, bottom - top), whole.Dpi, format, AlphaFormat.Premul
+        WriteableBitmap New() {
+            return new WriteableBitmap(
+                new PixelSize(area.Width, area.Height), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul
             );
-            using var target = part.Lock();
-            var length = (right - left) * 4;
-            for (var y = top; y < bottom; y++) {
-                whole.CopyPixels(new PixelRect(left, y, right - left, 1), start, length, length);
-                if (fill is { } color) {
-                    for (var i = 0; i < length; i += 4) {
-                        var alpha = row[i + 3];
-                        (row[i], row[i + 1], row[i + 2]) = ((byte) (color.B * alpha / 255),
-                            (byte) (color.G * alpha / 255), (byte) (color.R * alpha / 255));
-                    }
+        }
+
+        // Only the shape is kept.
+        WriteableBitmap Filled(Color color) {
+            var filled = New();
+            using var from = image.Lock();
+            using var to = filled.Lock();
+            var row = new byte[area.Width * 4];
+            for (var y = 0; y < area.Height; y++) {
+                Marshal.Copy(from.Address + y * from.RowBytes, row, 0, row.Length);
+                for (var i = 0; i < row.Length; i += 4) {
+                    var alpha = row[i + 3];
+                    (row[i], row[i + 1], row[i + 2]) = ((byte) (color.B * alpha / 255), (byte) (color.G * alpha / 255),
+                        (byte) (color.R * alpha / 255));
                 }
 
-                Marshal.Copy(row, 0, target.Address + (y - top) * target.RowBytes, length);
+                Marshal.Copy(row, 0, to.Address + y * to.RowBytes, row.Length);
             }
 
-            return part;
+            return filled;
         }
+    }
+
+    /// <summary>The part of a sheet that shows something, found in a much smaller copy of it.</summary>
+    private static SKRectI AreaOf(SKCodec codec) {
+        const int smaller = 4;
+        // Edges that are too faint for the small copy.
+        const int more = 2 * smaller;
+        var (width, height) = (codec.Info.Width, codec.Info.Height);
+        using var small = new SKBitmap(
+            new SKImageInfo(width / smaller, height / smaller, SKColorType.Bgra8888, SKAlphaType.Premul)
+        );
+        var result = codec.GetPixels(small.Info, small.GetPixels());
+        if (result != SKCodecResult.Success) throw new InvalidOperationException(
+            $"A controller was not read: {result}"
+        );
+        var (left, top, right, bottom) = (width, height, 0, 0);
+        var pixels = small.GetPixelSpan();
+        for (var y = 0; y < small.Height; y++) {
+            for (var x = 0; x < small.Width; x++) {
+                if (pixels[y * small.RowBytes + x * 4 + 3] == 0) continue;
+                (left, right) = (Math.Min(left, x * smaller), Math.Max(right, (x + 1) * smaller));
+                (top, bottom) = (Math.Min(top, y * smaller), Math.Max(bottom, (y + 1) * smaller));
+            }
+        }
+
+        // The format can only start at an even pixel.
+        return new SKRectI(
+            Math.Max(0, left - more) & ~1, Math.Max(0, top - more) & ~1, Math.Min(width, right + more),
+            Math.Min(height, bottom + more)
+        );
     }
 
     /// <param name="Area">Where the image lies on the sheet, from 0 to 1 in both directions.</param>

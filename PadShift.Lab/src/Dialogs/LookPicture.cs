@@ -46,7 +46,7 @@ internal static class LookPicture {
             var place = places.Of(piece);
             Control view = piece.Block switch {
                 { IsPaper: true } => look.Designs.FirstOrDefault(d => d.Design.IsPage) is { } drawn
-                    ? new DesignView(app, drawn.Design, null, theme)
+                    ? new DesignView(app, drawn.Design.At(null), null, theme)
                     : new Panel(),
                 { IsFixed: true } => BuildController(app, theme, hasRow ? Smaller : Larger, piece.Size),
                 { Kind: BlockKind.Home } => BuildController(app, theme, piece.Size.Width * 0.6, piece.Size),

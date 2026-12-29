@@ -39,6 +39,7 @@ internal sealed class ElementView : Panel {
         AppWindow app, Element element, Design design, Theme theme, double scale,
         IReadOnlyCollection<PadControl>? allowed
     ) {
+        element = design.Colored(element);
         var type = app.Library.Shown;
         (_element, _theme, _button, _shapes) = (element, theme, LiveValue.ButtonOf(element.Button), type.Symbols);
         _on = LiveValue.IsSo(element.While, app) ? element.On ?? Change.None : Change.None;

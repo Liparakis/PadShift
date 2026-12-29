@@ -19,7 +19,11 @@ internal static class DesignFormat {
 
     public static string Write(Design design) {
         return JsonSerializer.Serialize(
-            new DesignFile(Version, design.Name, design.IsPage, design.Width, design.Height, design.Elements), Options
+            new DesignFile(
+                Version, design.Name, design.IsPage, design.Width, design.Height, design.Elements,
+                design.Sheets.Count == 0 ? null : design.Sheets,
+                design.Colors.SequenceEqual(Design.UsualColors) ? null : design.Colors
+            ), Options
         );
     }
 
@@ -41,17 +45,21 @@ internal static class DesignFormat {
 
         var file = JsonSerializer.Deserialize<DesignFile>(text, Options)!;
         var elements = file.Elements ?? [];
-        var design = new Design(id, file.Name!, file.Width, file.Height, elements, folder) { IsPage = file.IsPage };
+        var design = new Design(id, file.Name!, file.Width, file.Height, elements, folder) {
+            IsPage = file.IsPage, Sheets = file.Sheets ?? [], Colors = file.Colors ?? Design.UsualColors
+        };
         if (design.IsValid()) return design;
-        var wrong = elements.FirstOrDefault(e => e?.IsValid() != true);
+        var wrong = elements.FirstOrDefault(e => e?.IsValid() != true) ??
+                    elements.FirstOrDefault(e => !design.IsOnAPage(e));
         throw new JsonException(
-            elements.Count > 0 && elements.Any(e => e?.IsValid() != true)
+            wrong is not null || elements.Any(e => e is null)
                 ? Texts.Of("design.this_piece_is_not_valid", wrong?.Id ?? "?")
                 : Texts.Of("design.its_name_size_or_ids")
         );
     }
 
     private sealed record DesignFile(
-        int Version, string? Name, bool IsPage, double Width, double Height, IReadOnlyList<Element>? Elements
+        int Version, string? Name, bool IsPage, double Width, double Height, IReadOnlyList<Element>? Elements,
+        IReadOnlyList<Sheet>? Sheets = null, IReadOnlyList<string>? Colors = null
     );
 }

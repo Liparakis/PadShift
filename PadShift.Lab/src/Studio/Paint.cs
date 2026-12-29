@@ -17,8 +17,11 @@ internal static class Paint {
     /// <summary>The names, from what is used most.</summary>
     public static IReadOnlyList<string> Names { get; } = [Ink, "quiet", Accent, "on-accent", "raised", "paper", None];
 
+    /// <summary>The colors that a design has of its own, see <see cref="Design.Colors" />.</summary>
+    public static IReadOnlyList<string> Own { get; } = ["color-1", "color-2", "color-3", "color-4"];
+
     public static bool IsValid([NotNullWhen(true)] string? color) {
-        return color is not null && (Names.Contains(color) ||
+        return color is not null && (Names.Contains(color) || Own.Contains(color) ||
                                      (
                                          color.Length is 7 or 9 && color[0] == '#' &&
                                              color.Skip(1).All(char.IsAsciiHexDigit)

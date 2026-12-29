@@ -86,16 +86,15 @@ internal sealed class DrawingBoard : Panel {
             _layer.Children.Add(frame);
         }
 
-        if (_chosen.Count > 0) {
+        if (_chosen.Any(p => !p.Fills)) {
             _grip = new Border {
                 Width = 14 / scale, Height = 14 / scale, Background = theme.Accent,
-                CornerRadius = new CornerRadius(3 / scale),
-                Cursor = new Cursor(StandardCursorType.BottomRightCorner)
+                CornerRadius = new CornerRadius(3 / scale), Cursor = new Cursor(StandardCursorType.BottomRightCorner)
             };
             _layer.Children.Add(_grip);
-            Frame(_chosen);
         }
 
+        Frame(_chosen);
         _guideAcross = Guide(design.Width, 1 / scale);
         _guideDown = Guide(1 / scale, design.Height);
         _band = Guide(0, 0);
@@ -134,9 +133,10 @@ internal sealed class DrawingBoard : Panel {
         var (source, start) = (e.Source as Visual, e.GetPosition(_layer));
         var isMore = (e.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Control)) != 0;
         var hit = source?.FindAncestorOfType<ActionButton>(true) is { } button ? PieceOf(button.Id) : null;
+        var fills = hit is not null && _design.Elements.First(p => p.Id == hit).Fills;
         _drag = source is not null && source == _grip ? new Drag(DragKind.Resize, _chosen, start)
             // From an empty place, and with Shift also from a piece that covers everything.
-            : hit is null || isMore ? new Drag(DragKind.Band, [], start) { IsMore = isMore }
+            : hit is null || fills || isMore ? new Drag(DragKind.Band, [], start) { IsMore = isMore }
             // What is chosen already can be dragged below others.
             : new Drag(DragKind.Move, _chosen.Any(p => Contains(p, start)) ? _chosen : Pieces(hit), start);
         e.Pointer.Capture(this);
@@ -268,12 +268,13 @@ internal sealed class DrawingBoard : Panel {
 
     private void Frame(IReadOnlyList<Element> pieces) {
         // What is dragged without being chosen first has no frame.
-        if (_grip is null || pieces.Count != _chosen.Count || pieces[0].Id != _chosen[0].Id) return;
+        if (_chosen.Count == 0 || pieces.Count != _chosen.Count || pieces[0].Id != _chosen[0].Id) return;
         for (var i = 0; i < pieces.Count; i++) {
             (_frames[i].Width, _frames[i].Height) = (pieces[i].Width, pieces[i].Height);
             Place(_frames[i], pieces[i]);
         }
 
+        if (_grip is null) return;
         var corner = Arranging.BoxOf(pieces).BottomRight;
         Canvas.SetLeft(_grip, corner.X - _grip.Width / 2);
         Canvas.SetTop(_grip, corner.Y - _grip.Height / 2);
