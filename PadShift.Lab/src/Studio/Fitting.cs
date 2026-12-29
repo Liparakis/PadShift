@@ -50,8 +50,8 @@ internal static class Fitting {
             Dictionary<string, double> widths = [];
             var lowest = BottomFor(design);
             for (var width = largest.Width;; width *= 0.95) {
-                if (width < largest.Width * LeastPart) return WithoutWords(WithPad(design, Raised(largest, type)));
-                var pad = Raised(Within(place, width), type);
+                if (width < largest.Width * LeastPart) return WithoutWords(WithPad(design, Middle(design, place, largest, type)));
+                var pad = Middle(design, place, Within(place, width), type);
                 places = new Words(app, design, pad, widths).Places();
                 if (!places.Values.All(p => p.X >= Margin && p.Right <= design.Width - Margin && p.Bottom <= lowest))
                     continue;
@@ -113,6 +113,15 @@ internal static class Fitting {
         return pad with {
             Fits = false, Y = pad.Y - (top + PadView.Headroom) * pad.Width / ControllerArt.SheetWidth
         };
+    }
+
+    // As much room above what can be seen of the controller as below it, down to what is about the selected button.
+    private static Element Middle(Design design, Element place, Element drawn, ControllerType type) {
+        var pad = Raised(drawn with { Y = place.Y }, type);
+        var bottom = pad.Y + (ButtonOutline.OfBody(type).Box.Bottom + PadView.Headroom) * pad.Width /
+            ControllerArt.SheetWidth;
+        var room = Math.Min(place.Y + place.Height, BottomFor(design)) - bottom;
+        return pad with { Y = pad.Y + Math.Max(0, room / 2) };
     }
 
     /// <summary>Finds the places of the words around one controller.</summary>
