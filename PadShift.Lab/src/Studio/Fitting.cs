@@ -169,8 +169,11 @@ internal static class Fitting {
                 [.. column.Select(w => w.Element.Height)]
             );
             foreach (var (word, top) in column.Zip(tops)) {
-                var y = (top + word.Element.Height / 2 - pad.Y) / _scale - PadView.Headroom;
-                var x = OnPage(EdgeAt(y, isLeft), 0).X;
+                // A large word can be beside the round top of a trigger and what is below that.
+                var edges = new[] { 0.2, 0.5, 0.8 }.Select(part =>
+                    EdgeAt((top + word.Element.Height * part - pad.Y) / _scale - PadView.Headroom, isLeft)
+                );
+                var x = OnPage(isLeft ? edges.Min() : edges.Max(), 0).X;
                 Put(word, isLeft ? x - Gap - word.Width : x + Gap, top);
             }
         }

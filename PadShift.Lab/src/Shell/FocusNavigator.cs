@@ -47,7 +47,7 @@ internal static class FocusNavigator {
         return Next(boxes, from, right, down) is { } next ? buttons[next] : null;
     }
 
-    /// <summary>Scrolls to a button. In a long list the one after it shows too, and above the first one its title.</summary>
+    /// <summary>Scrolls to a button. In a long list the one after it shows too, and the title above the first.</summary>
     public static void Reveal(ActionButton button) {
         if (button.FindAncestorOfType<ScrollViewer>() is { } list &&
             list.GetVisualDescendants().OfType<ActionButton>().FirstOrDefault() == button) list.ScrollToHome();

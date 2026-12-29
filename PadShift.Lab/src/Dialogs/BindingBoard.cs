@@ -26,6 +26,8 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
 
     // Only for finding faults, so nobody has to wonder about them. They can still be used where they already are.
     private static readonly string[] Uncommon = [BuiltInActions.DeveloperView, BuiltInActions.MarkMoment];
+    // The dot of an action that is in use, and the space before it.
+    private const double Mark = 6, MarkGap = 10;
     private double _mostText = double.PositiveInfinity;
     private string _focused = target;
 
@@ -132,7 +134,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         var room = isBelow ? body.Width - 20 : body.Width - TargetsWidth - ActionList.Gap;
         if (isBelow) columns = Math.Max(1, ActionList.ColumnsIn(room, view));
         // What is beside the text in its row.
-        _mostText = ActionList.WidthOf(columns, room, view) - 60 * view.TextFactor;
+        _mostText = ActionList.WidthOf(columns, room, view) - 36 * view.TextFactor;
         var list = ActionList.Build(
             columns, room, view, id =>
                 id != slot.Hidden && (id == slot.Current || !Uncommon.Contains(id)), id => BuildWord(slot, id),
@@ -181,11 +183,12 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
     ) {
         var text = Text(name, 15);
         (text.TextWrapping, text.TextTrimming, text.MaxWidth) =
-            (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, _mostText);
+            (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis,
+                _mostText - (isMarked ? Mark + MarkGap : 0) * App.Room.View.TextFactor);
         var word = Row(10, text);
         if (icon is not null) word.Children.Insert(0, new IconView(icon, 17));
         if (isMarked && !isChosen) word.Children.Add(
-            new Border { Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Background = Theme.Accent }
+            new Border { Width = Mark, Height = Mark, CornerRadius = new CornerRadius(3), Background = Theme.Accent }
         );
         return new ActionButton(
             id, ButtonLook.Quiet, Theme, word, press,
@@ -193,7 +196,7 @@ internal abstract class BindingBoard(AppWindow app, string target, bool isChoosi
         ) {
             LightsUp = true, RestOpacity = isMarked ? 1 : 0.74, IsChosen = isChosen,
             Height = App.Room.View.Row(ActionList.RowHeight),
-            Padding = new Thickness(8, 0), CornerRadius = Theme.Round(6),
+            Padding = new Thickness(8, 0, 1, 0), CornerRadius = Theme.Round(6),
             HorizontalContentAlignment = HorizontalAlignment.Left
         };
     }
