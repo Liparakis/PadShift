@@ -21,6 +21,8 @@ Press **Look again** after every change to see it at once.
 - A few error messages about damaged files, and names such as DualSense, are always English.
 - Languages written from right to left are not laid out properly yet.
 
+- **Words for the keyboard** go into `words.txt` in the same folder, one on each line and the most common first. The on-screen keyboard suggests them before its own English and Greek ones.
+
 A language file only holds text. It cannot run anything.
 
 ## Share it

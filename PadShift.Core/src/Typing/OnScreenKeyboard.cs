@@ -11,7 +11,7 @@ namespace PadShift.Core.Typing;
 /// suggest its ending, and is dropped with the word. In a password field it is not kept at all. Input thread only, except <see cref="View"/>, which is immutable.
 /// </remarks>
 /// <param name="talk">Asks for what the user says next, which comes back through <see cref="Say"/>.</param>
-internal sealed class OnScreenKeyboard(IDesktop desktop, Action talk) {
+internal sealed class OnScreenKeyboard(IDesktop desktop, WordList wordList, Action talk) {
     private enum Shift {
         Off,
         Once,
@@ -38,7 +38,6 @@ internal sealed class OnScreenKeyboard(IDesktop desktop, Action talk) {
 
     private const double StickThreshold = 0.5;
     private const double ShiftDepth = 0.5;
-    private const int LongestWord = 32;
 
     private const string GreekAccent = "\u0384";
 
@@ -315,7 +314,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop, Action talk) {
         if (_hasAccent && typed is [var plain]) typed = WordList.WithAccent(plain)?.ToString();
         SetWord(
             typed is [var letter] && (char.IsLetter(letter) || (letter == '\'' && _word.Length > 0)) &&
-            _word.Length < LongestWord
+            _word.Length < WordList.LongestWord
                 ? _word + typed
                 : ""
         );
@@ -367,7 +366,7 @@ internal sealed class OnScreenKeyboard(IDesktop desktop, Action talk) {
         _hasAccent = false;
         if (desktop.IsTextFieldPrivate) word = "";
         _word = word;
-        var words = WordList.Complete(word);
+        var words = wordList.Complete(word);
         if (words.Length > 0 || _words.Length > 0) _words = words;
 
         // The words above the keys changed, so none of them stays selected by accident.

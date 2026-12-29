@@ -4,6 +4,7 @@ using PadShift.Core.Diagnostics;
 using PadShift.Core.Discovery;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
+using PadShift.Core.Typing;
 using PadShift.Lab.Actions;
 using PadShift.Lab.Speech;
 using PadShift.Lab.Storage;
@@ -22,13 +23,14 @@ internal sealed class LabHost : IDisposable {
     private readonly WindowsDesktop _desktop = new();
     private readonly StopShortcut _shortcut;
 
-    public LabHost(LabFolder folder) {
+    public LabHost(LabFolder folder, WordList words) {
         Folder = folder;
         folder.LoadCosts(Ledger, Problems);
         var timings = new LabTimings();
         LabSession? session = null;
         Discovery = new UiaDiscovery(Ledger, timings, () => session?.Settings ?? LabSettings.Default);
-        Session = session = new LabSession(_desktop, Discovery, timings) { Abilities = StarterProfile.Abilities };
+        Session = session =
+            new LabSession(_desktop, Discovery, timings, words) { Abilities = StarterProfile.Abilities };
         session.KeyboardChoice = folder.LoadKeyboard(Problems);
         folder.LoadHabits(Session.Habits, Problems);
         Actions = new UserActions(folder, Problems);

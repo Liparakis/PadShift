@@ -599,6 +599,7 @@
     "language.how_to_add": "Anyone can translate PadShift. Put a language file into the folder, then look again.",
     "language.look_again": "Look again",
     "language.no_folder": "The folder did not open: {0}",
+    "language.own_words": "The keyboard first suggests the words in words.txt there. Words found: {0}",
     "language.title": "Language",
     "language.translate": "Open the folder",
     "language.unfinished": "{0} ({1} texts still in English)",

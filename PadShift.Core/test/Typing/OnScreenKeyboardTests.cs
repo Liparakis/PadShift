@@ -197,6 +197,23 @@ public class OnScreenKeyboardTests {
     }
 
     [Fact]
+    public void TheUsersOwnWordsComeFirstAndAreWrittenAsTheyAre() {
+        var words = new WordList();
+        words.UseOwn(["# tomato", "", "TomTom 9120", "tomboy", "tomorrow", "to\u0007m", "tom", new string('t', 40)]);
+        Assert.Equal(4, words.OwnCount);
+        Assert.Equal(["TomTom", "tomboy", "tomorrow"], words.Complete("tom"));
+        words.UseOwn([]);
+        Assert.Equal(["tomorrow"], words.Complete("tomo"));
+
+        var lab = Typing();
+        lab.Words.UseOwn(["TomTom"]);
+        Type(lab, "tomt");
+        while (lab.Lab.View.Keyboard!.Row >= 0) lab.Tap(PadButtons.Up);
+        lab.Tap(PadButtons.A);
+        Assert.Equal("text TomTom ", lab.Log[^1]);
+    }
+
+    [Fact]
     public void ErasingAlsoShortensTheWordBeingGuessed() {
         var lab = Typing();
         Type(lab, "tomx");

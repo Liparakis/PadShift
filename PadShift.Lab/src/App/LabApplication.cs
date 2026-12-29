@@ -41,7 +41,7 @@ internal sealed class LabApplication(
         var folder = new LabFolder(dataFolder);
         // First, since everything after it can already say something.
         var languages = new LanguageShelf(folder);
-        var host = new LabHost(folder);
+        var host = new LabHost(folder, languages.Words);
         host.Problems.AddRange(languages.Problems);
         var library = new ProfileLibrary(host.Folder, host.Session, ControllerType.DualSense, host.Problems);
         var state = new OverlayState(

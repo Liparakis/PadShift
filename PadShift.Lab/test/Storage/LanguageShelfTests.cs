@@ -54,4 +54,22 @@ public sealed class LanguageShelfTests : IDisposable {
         Assert.Contains("gone", Assert.Single(shelf.Problems));
         Assert.Same(Texts.English, Texts.Current);
     }
+
+    [Fact]
+    public void OwnWordsAreReadAgainAndNeverReplacedByTheEmptyFile() {
+        var shelf = new LanguageShelf(new LabFolder(_root));
+        shelf.PrepareTranslation();
+        shelf.Reload();
+        Assert.Equal((0, 0), (shelf.Words.OwnCount, shelf.Problems.Count));
+
+        Put("words.txt", "Straße 12\nÜbung 8\n");
+        shelf.PrepareTranslation();
+        shelf.Reload();
+        Assert.Equal(2, shelf.Words.OwnCount);
+
+        Put("words.txt", new string('a', 2 << 20));
+        shelf.Reload();
+        Assert.Contains("words.txt", Assert.Single(shelf.Problems));
+        Assert.Equal(2, shelf.Words.OwnCount);
+    }
 }

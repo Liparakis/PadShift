@@ -63,7 +63,7 @@ public sealed class LabSession {
     private double _lastTargetUse = double.NegativeInfinity;
     private UsageCounts _usage = new(0, 0, 0, 0);
 
-    public LabSession(IDesktop desktop, IDiscovery discovery, LabTimings timings) {
+    public LabSession(IDesktop desktop, IDiscovery discovery, LabTimings timings, WordList? words = null) {
         _desktop = desktop;
         _discovery = discovery;
         Timings = timings;
@@ -80,7 +80,7 @@ public sealed class LabSession {
             )
         );
         Wheels = new Wheels(desktop, _menu, text => Notify(text, NoticeKind.Info));
-        _keyboard = new OnScreenKeyboard(desktop, () => Carry(BuiltInActions.Dictate));
+        _keyboard = new OnScreenKeyboard(desktop, words ?? new WordList(), () => Carry(BuiltInActions.Dictate));
         _scroll = new ScrollControls(desktop, discovery, _highlight);
         _habits = new HabitTracker(Habits);
         _assist = new PointerAssist(discovery, _habits);

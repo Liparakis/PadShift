@@ -296,3 +296,5 @@ Measured on 2026-12-29 on the same computer: Modern in a real window outside eve
 Adjustable sizes cost 2 to 5 ms when a page opens, and nothing at rest or while a stick moves. One of three runs at 3840 x 2192 with 200 % showed 29 % at rest, and the two repeats 0.2 and 0.6 %. What caused it is not known.
 
 A window that fills a 4K display goes over 100 MB, before and after, because each picture of it takes 27 to 33 MB, and Avalonia and Windows each keep one. That is not solved. A window of that size with nothing but one letter in it already takes 106 MB. Transparency, title bar and page make no difference. Drawing with the graphics card takes 490 MB there, and 186 MB at 1280 x 752.
+
+The keyboard and the wheel at a larger size, on 2560 x 1440 with the window open, drawn again without a break: highest memory 74 and 73 MB at 100 %, 90 and 84 MB at 150 %, 102 and 90 MB at 250 %. With the window in the tray it stays at or below 91 MB. One run each.

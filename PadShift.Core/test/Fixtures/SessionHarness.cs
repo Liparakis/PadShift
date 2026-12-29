@@ -6,6 +6,7 @@ using PadShift.Core.Input;
 using PadShift.Core.Scene;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
+using PadShift.Core.Typing;
 
 namespace PadShift.Core.Tests.Fixtures;
 
@@ -138,13 +139,14 @@ internal sealed class SessionHarness {
     private double _now = 10;
 
     public SessionHarness(Abilities abilities = Abilities.None) {
-        Lab = new LabSession(Desktop, Discovery, new LabTimings()) { Abilities = abilities };
+        Lab = new LabSession(Desktop, Discovery, new LabTimings(), Words) { Abilities = abilities };
         Idle();
     }
 
     public FakeDesktop Desktop { get; } = new();
     public FakeDiscovery Discovery { get; } = new();
     public LabSession Lab { get; }
+    public WordList Words { get; } = new();
     public List<string> Log => Desktop.Log;
 
     public void Hold(PadState? pad, double seconds = Step) {

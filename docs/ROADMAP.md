@@ -27,7 +27,7 @@ Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). A
 | Navigation | Free pointer, magnet, slow near items, D-pad jumps, hidden and covered items left out. Tried. Selecting text with the D-pad. Not tried | None |
 | Customization | Swapping roles, extra buttons, own actions and scripts, gestures, curves, deadzones, trigger points, a reset by holding View + Menu for 5 seconds, choosing what vibrates | None |
 | Profiles | Per controller, per app and per kind of app, codes, files, undo, versions, approval of outside actions | None |
-| Keyboard | Own keyboard, Windows languages, three typing styles. Tried. English and Greek suggestions, copy and paste, selecting, size, opacity, private in password fields. Not tried | More languages for suggestions |
+| Keyboard | Own keyboard, Windows languages, three typing styles. Tried. English and Greek suggestions, copy and paste, selecting, size, opacity, private in password fields, own words from a file. Not tried | Ready-made lists for more languages |
 | Languages | All texts come from one English file. Anyone can add a language as a file, switched in Settings ([TRANSLATING.md](TRANSLATING.md)). Not tried | Translations, right to left |
 | Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel and any number of own wheels that open from a slice or a button, own size and place | None |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display, a wheel of open windows | Checks with displays of different scaling |

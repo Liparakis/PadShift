@@ -1,8 +1,17 @@
 namespace PadShift.Core.Typing;
 
-/// <summary>Finishes common English and Greek words. Nothing the user types is added or kept.</summary>
-internal static class WordList {
-    public const int Most = 3;
+/// <summary>
+///     Finishes common English and Greek words, and before those the user's own ones. Nothing the user types is added
+///     or kept.
+/// </summary>
+/// <remarks>Safe from any thread.</remarks>
+public sealed class WordList {
+    internal const int Most = 3;
+
+    /// <summary>As many own words as are used. All are looked through for each letter typed.</summary>
+    public const int MostOwn = 20_000;
+
+    internal const int LongestWord = 32;
 
     // One letter fits nearly everything, so guessing would only distract.
     private const int ShortestStart = 2;
@@ -15,18 +24,42 @@ internal static class WordList {
     private static readonly (string Word, string Plain)[] Words =
         [.. Load("words.txt").Concat(Load("words-greek.txt")).Select(w => (w, Plain(w)))];
 
+    private volatile (string Word, string Plain)[] _own = [];
+
+    /// <summary>How many words of the user are suggested.</summary>
+    public int OwnCount => _own.Length;
+
+    /// <summary>Suggests these before all others, the first ones first, instead of the earlier own words.</summary>
+    /// <param name="lines">
+    ///     One word at the start of each. What follows it is ignored, such as how common it is. So are lines that start
+    ///     with something other than a letter, and words the keyboard could not finish.
+    /// </param>
+    public void UseOwn(IEnumerable<string> lines) {
+        _own = [
+            .. lines.SelectMany(l => l.Split((char[]?) null, 2, StringSplitOptions.RemoveEmptyEntries).Take(1))
+                    .Where(IsWord).Distinct().Take(MostOwn).Select(w => (w, Plain(w)))
+        ];
+    }
+
+    // It is typed into other apps, so it can hold nothing but a word.
+    private static bool IsWord(string text) {
+        return text.Length is > ShortestStart and <= LongestWord && char.IsLetter(text[0]) &&
+               text.All(c => char.IsLetter(c) || c is '\'' or '’' or '-');
+    }
+
     /// <summary>Accents and case do not matter, since many people leave them out.</summary>
-    public static string[] Complete(string start) {
+    internal string[] Complete(string start) {
         if (start.Length < ShortestStart) return [];
         var plain = Plain(start);
         return [
-            .. Words.Where(w => w.Plain.Length > plain.Length && w.Plain.StartsWith(plain, StringComparison.Ordinal))
-                    .Take(Most).Select(w => w.Word)
+            .. _own.Concat(Words)
+                   .Where(w => w.Plain.Length > plain.Length && w.Plain.StartsWith(plain, StringComparison.Ordinal))
+                   .Select(w => w.Word).Distinct().Take(Most)
         ];
     }
 
     /// <summary>The Greek letter with an accent, or null when it cannot have one.</summary>
-    public static char? WithAccent(char letter) {
+    internal static char? WithAccent(char letter) {
         var place = Unaccented.IndexOf(char.ToLowerInvariant(letter), StringComparison.Ordinal);
         return place < 0 ? null : char.IsUpper(letter) ? char.ToUpperInvariant(Accented[place]) : Accented[place];
     }

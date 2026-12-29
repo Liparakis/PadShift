@@ -23,6 +23,7 @@ internal sealed class LanguageDialog(AppWindow app, LanguageShelf languages) : S
             Heading(Title, 34),
             new ScrollViewer { MaxHeight = 380, Content = Column(4, [.. languages.All.Select(BuildLanguage)]) },
             Text(Texts.Of("language.how_to_add"), 16, Theme.Quiet),
+            Text(Texts.Of("language.own_words", languages.Words.OwnCount), 16, Theme.Quiet),
             Row(
                 12,
                 Button("translate", ButtonLook.Action, Texts.Of("language.translate"), Translate),
