@@ -182,8 +182,10 @@ internal sealed class AppWindow : Window {
         }
 
         Hide();
-        // Nothing is seen now, so everything drawn can go. Reveal builds it again.
+        // Nothing is seen now, so everything drawn can go. Reveal builds it again, but not the page behind a menu.
         Content = null;
+        Desk.Sheet.Children.Clear();
+        _stage.Clear();
         ControllerImages.Release();
         Studio.Pictures.Clear();
         PutAwayInTray?.Invoke();
@@ -194,7 +196,6 @@ internal sealed class AppWindow : Window {
         if (!IsVisible) Draw();
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-
         // Windows may refuse to give focus to a program in the background. The window is then at least visible.
         Topmost = true;
         Activate();
@@ -309,8 +310,7 @@ internal sealed class AppWindow : Window {
         return true;
     }
 
-    /// <summary>Selects what was selected before the pointer went to a window button. Nobody should close the window
-    /// by pressing A elsewhere.</summary>
+    /// <summary>Selects what was selected before a window button. A elsewhere must not close the window.</summary>
     public void LeaveWindowButtons() {
         if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? Desk.Home).FirstFocus);
     }

@@ -44,6 +44,12 @@ internal sealed class DialogStage : Panel {
         _card.Enter(isSame ? last?.Shown ?? 1 : Swapped, app.PrefersStillness);
     }
 
+    /// <summary>Takes away what is shown. It is built again by the next <see cref="Show" />.</summary>
+    public void Clear() {
+        Children.Clear();
+        (_drop, _dialog, _card) = (null, null, null);
+    }
+
     /// <summary>Moves the controller beside a menu.</summary>
     public void Live(in PadState reading) {
         if (_dialog is { IsPage: false }) _pad.Live(reading);
