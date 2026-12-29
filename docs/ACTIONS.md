@@ -15,6 +15,12 @@ A button can run something the user made: press a key combination, open an app, 
 3. **IDs are random.** Someone else's profile cannot name your action by guessing. If a profile from outside does contain an ID you have, PadShift lists where they are, on buttons or in the quick menu, and asks before adding it.
 4. **An action that is missing here is kept and named "Missing action".** Pressing it only shows a message.
 
+## Wheels
+
+- A wheel holds up to eight actions. It opens from wherever it is put: a button, a slice of the quick menu, a page, or a voice command.
+- A slice can be any action, also a script or a sequence, but not another wheel of the user's own, so none can hold itself.
+- `actions.json` saves it as the kind `wheel` with eight places, clockwise from the top, and a dash for an empty one. A PadShift from before it does not know that kind, reports the file, and leaves it as it is.
+
 ## Sequences
 
 **Do several things in a row** runs up to 32 actions one after the other, with 0.12 s between them and up to 10 s more before any step.

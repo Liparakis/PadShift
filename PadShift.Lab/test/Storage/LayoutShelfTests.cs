@@ -34,6 +34,38 @@ public sealed class LayoutShelfTests : IDisposable {
     }
 
     [Fact]
+    public void AnAppGetsItsOwnPageThenTheOneOfItsKindThenTheUsualOne() {
+        var shelf = Open();
+        var music = shelf.Add("Music", Layout.Blank.Id, new Dictionary<string, Place>());
+        shelf.Use(Layout.Modern);
+        shelf.Give("spotify", music);
+        shelf.Give("category:media", Layout.Classic);
+        shelf.Save(Layout.Modern, shelf.ChangesOf(Layout.Modern));
+
+        shelf = Open();
+        Assert.Equal(music.Id, shelf.PageFor("spotify").Id);
+        Assert.Equal(Layout.Classic, shelf.PageFor("vlc"));
+        Assert.Equal(Layout.Modern, shelf.PageFor("notepad"));
+
+        shelf.Remove(shelf.PageFor("spotify"));
+        Assert.Equal(Layout.Classic, shelf.PageFor("spotify"));
+        shelf.Give("category:media", null);
+        Assert.Equal(Layout.Modern, shelf.PageFor("spotify"));
+        Assert.Empty(_problems);
+    }
+
+    [Fact]
+    public void APageThatIsOnlyShownForAnAppIsNotTheUsualOneAfterwards() {
+        var shelf = Open();
+        shelf.Use(Layout.Classic);
+        shelf.Usual = Layout.Modern.Id;
+        shelf.Save(Layout.Classic, shelf.ChangesOf(Layout.Classic));
+
+        Assert.Equal(Layout.Classic, shelf.Current);
+        Assert.Equal(Layout.Modern, Open().Current);
+    }
+
+    [Fact]
     public void KeepsLayoutsAndBlocksItDoesNotKnow() {
         System.IO.File.WriteAllText(
             File, """

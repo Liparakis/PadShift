@@ -59,6 +59,8 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 
 **Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller, with every way of pressing the button you are on below it. A **+** means that nothing is there yet, and a click on one changes it. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
 
+**Use it for some apps** shows a front page only when you come from certain apps, such as a music page after Spotify. Every other app gets the page you chose.
+
 **Take this page apart** makes a copy of Modern or Classic in which every label, line, switch, and slider is a piece of its own, to move, change, or delete as described below. The original stays as it is. A copy of Modern fits every controller, and a copy of Classic only the one that is shown while you make it. The description and the small animation of the Movement block are left out, and Profiles stays one block.
 
 **Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, the controller, sliders for the settings, and the curve of the pointer, up to 200 pieces that are seen at once.

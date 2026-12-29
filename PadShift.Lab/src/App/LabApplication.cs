@@ -6,6 +6,7 @@ using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
+using PadShift.Lab.Arrangement;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
@@ -59,7 +60,12 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
         host.Updates.Restarting += () => Dispatcher.UIThread.Post(() => desktop.Shutdown());
         host.Input.DeviceChanged += () => Dispatcher.UIThread.Post(Connect);
         Connect();
-        host.AppInFrontChanged += name => Dispatcher.UIThread.Post(() => library.Follow(name));
+        var pages = new AppPages(app);
+        host.AppInFrontChanged += name => Dispatcher.UIThread.Post(() => {
+                library.Follow(name);
+                pages.Follow(name);
+            }
+        );
         host.Session.ViewChanged += overlay.RequestRefresh;
         host.Session.AppCommandRequested += app.RequestCommand;
         host.Session.CommandRequested +=

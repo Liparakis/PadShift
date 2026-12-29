@@ -40,6 +40,9 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
                     () => StudioDialog.Open(App, App.Desk.PageDesign)
                 )
             );
+        steps.Children.Add(
+            MenuStep("apps", Icons.Window, Texts.Of("page_apps.for_some_apps"), () => App.Open(new PageAppsDialog(App)))
+        );
         if (App.Layout.IsOwn) {
             steps.Children.Add(MenuStep("rename", Icons.Rename, Texts.Of("common.rename"), Rename));
             steps.Children.Add(MenuStep("delete", Icons.Delete, Texts.Of("page_menu.delete"), Delete));
@@ -58,12 +61,14 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
 
     // It comes with its own look, if it has one.
     private void Pick(Layout layout) {
-        App.UseTheme(Theme.Of(App.Skins.For(Shelf.SkinOf(layout), Theme.Definition)));
+        AppPages.Use(App, layout);
         Use(layout);
     }
 
     private void Use(Layout layout) {
         App.UseLayout(layout);
+        // Also when it was already there for an app that has it.
+        Shelf.Use(layout);
         // Also when it was in use already, since it can have a new name or take the place of a deleted one.
         App.Desk.Save();
         Pages.OpenSettings(App, SettingsList.PageId);

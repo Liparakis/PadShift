@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using PadShift.Lab.Arrangement;
+using PadShift.Lab.Profiles;
 using PadShift.Lab.Sharing;
 
 namespace PadShift.Lab.Storage;
@@ -24,10 +25,14 @@ internal sealed class LayoutShelf {
     private readonly string _path;
     private readonly bool _canSave = true;
     private const int MostOwn = 40;
+    private const int MostApps = 500;
     private readonly List<OwnButton> _buttons = [];
     private readonly List<Layout> _layouts = [.. Layout.All];
     private readonly Dictionary<string, PageEntry> _pages = [];
-    private string _used = Layout.Classic.Id;
+    private readonly SortedDictionary<string, string> _apps = new(StringComparer.Ordinal);
+
+    // The page on the front. It differs from the usual one while an app with its own page was last in use.
+    private string _shown = Layout.Classic.Id;
     private bool _isOld;
 
     public LayoutShelf(string root, List<string> problems) {
@@ -39,12 +44,19 @@ internal sealed class LayoutShelf {
             switch (file) {
                 case { Version: 1, Pieces: { } pieces }:
                     _isOld = true;
-                    _pages[_used] = new PageEntry(pieces.ToDictionary(p => Block.Prefix + p.Key, p => p.Value));
+                    _pages[_shown] = new PageEntry(pieces.ToDictionary(p => Block.Prefix + p.Key, p => p.Value));
                     break;
                 case { Version: Version, Layouts: { } layouts }:
                     foreach (var (id, page) in layouts)
                         Read(id, page ?? throw new JsonException($"The layout {id} is empty."));
-                    _used = file.Used ?? _used;
+                    Usual = file.Used ?? Usual;
+                    if (file.Apps is { } apps) {
+                        if (apps.Count > MostApps || apps.Any(a => a.Value is null))
+                            throw new JsonException("The apps are not valid.");
+                        foreach (var (app, page) in apps) _apps[app] = page;
+                    }
+
+
                     Author = file.Author is { } author && OwnButton.IsName(author) ? author : null;
                     if (file.Buttons is { } buttons) {
                         if (buttons.Count > OwnButton.Most || buttons.Any(b => b?.IsValid() != true) ||
@@ -60,20 +72,48 @@ internal sealed class LayoutShelf {
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) {
             _canSave = false;
             _pages.Clear();
+            _apps.Clear();
             _layouts.RemoveAll(l => l.IsOwn);
             problems.Add($"layout.json was not used and is kept as it is: {e.Message}");
         }
 
-        if (_layouts.All(l => l.Id != _used))
-            problems.Add(Texts.Of("layout.not_in_this_version", _used));
+        _shown = Usual;
+        if (_layouts.All(l => l.Id != Usual))
+            problems.Add(Texts.Of("layout.not_in_this_version", Usual));
     }
 
     /// <summary>What the user wants to be called in pages they share. Written with the next <see cref="Save"
     /// />.</summary>
     public string? Author { get; set; }
 
-    /// <summary>The page in use. Classic when this version does not have the one that was chosen.</summary>
-    public Layout Current => _layouts.FirstOrDefault(l => l.Id == _used) ?? Layout.Classic;
+    /// <summary>The ID of the page for every app without one of its own. Written with the next <see cref="Save"
+    /// />.</summary>
+    public string Usual { get; set; } = Layout.Classic.Id;
+
+    /// <summary>The ID of the page of each app, or kind of apps, that has one of its own.</summary>
+    /// <remarks>Never part of a shared page, since it tells which apps someone uses.</remarks>
+    public IReadOnlyDictionary<string, string> Apps => _apps;
+
+    /// <summary>Gives an app, or a kind of apps, a page of its own, or none for null. Written with the next <see
+    /// cref="Save" />.</summary>
+    public void Give(string app, Layout? page) {
+        if (page is null) _apps.Remove(app);
+        else if (_apps.Count < MostApps || _apps.ContainsKey(app)) _apps[app] = page.Id;
+    }
+
+    /// <summary>The page to show for an app: its own, the one of its kind, or the usual one.</summary>
+    public Layout PageFor(string app) {
+        return Find(_apps.GetValueOrDefault(app)) ??
+               Find(AppCategories.OfApp(app) is { } kind ? _apps.GetValueOrDefault(kind.Id) : null) ??
+               Find(Usual) ?? Layout.Classic;
+    }
+
+    private Layout? Find(string? id) {
+        return _layouts.FirstOrDefault(l => l.Id == id);
+    }
+
+    /// <summary>The page on the front. Classic when this version does not have the one that was chosen.</summary>
+    public Layout Current => Find(_shown) ?? Layout.Classic;
 
     /// <summary>Every page there is to choose from: those of PadShift, then the user's own.</summary>
     public IReadOnlyList<Layout> Layouts => _layouts;
@@ -113,7 +153,10 @@ internal sealed class LayoutShelf {
     /// <summary>Forgets one of the user's own pages. The page it was made from takes its place, or Modern for an empty
     /// one.</summary>
     public void Remove(Layout layout) {
-        if (_used == layout.Id) _used = layout.IsBlank ? Layout.Modern.Id : _pages[layout.Id].Base!;
+        var next = layout.IsBlank ? Layout.Modern.Id : _pages[layout.Id].Base!;
+        if (Usual == layout.Id) Usual = next;
+        if (_shown == layout.Id) _shown = next;
+        foreach (var app in _apps.Where(a => a.Value == layout.Id).Select(a => a.Key).ToList()) _apps.Remove(app);
         _layouts.RemoveAll(l => l.Id == layout.Id);
         _pages.Remove(layout.Id);
     }
@@ -158,7 +201,7 @@ internal sealed class LayoutShelf {
 
     /// <summary>Chooses a page. It is written with the next <see cref="Save" />.</summary>
     public void Use(Layout layout) {
-        _used = layout.Id;
+        Usual = _shown = layout.Id;
     }
 
     public void Save(Layout layout, IReadOnlyDictionary<string, Place> changes) {
@@ -171,7 +214,10 @@ internal sealed class LayoutShelf {
         if (_isOld) File.Copy(_path, Path.ChangeExtension(_path, ".v1.json"), true);
         _isOld = false;
         LabFolder.WriteSafely(
-            _path, JsonSerializer.Serialize(new LayoutsFile(Version, _used, _pages, _buttons, Author: Author), Readable)
+            _path, JsonSerializer.Serialize(
+                new LayoutsFile(Version, Usual, _pages, _buttons, Author: Author, Apps: _apps.Count > 0 ? _apps : null),
+                Readable
+            )
         );
     }
 
@@ -211,6 +257,8 @@ internal sealed class LayoutShelf {
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         Dictionary<string, Place>? Pieces = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        string? Author = null
+        string? Author = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        SortedDictionary<string, string>? Apps = null
     );
 }

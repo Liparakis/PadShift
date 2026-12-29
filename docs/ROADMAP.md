@@ -16,7 +16,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built. Trigger resistance, the touchpad and tilt aiming are tried, the rest is not |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner, and so was updating to beta 5 across the new package name. Missing: hours of real use, signing |
 
-Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). Steps 1 to 5 of 6 are built, not tried.
+Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). All 6 steps are built, not tried.
 
 ## By area
 
@@ -27,7 +27,7 @@ Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). S
 | Profiles | Per controller, per app and per kind of app, codes, files, undo, versions, approval of outside actions | None |
 | Keyboard | Own keyboard, Windows languages, three typing styles. Tried. English and Greek suggestions, copy and paste, selecting, size, opacity, private in password fields. Not tried | More languages for suggestions |
 | Languages | All texts come from one English file. Anyone can add a language as a file, switched in Settings ([TRANSLATING.md](TRANSLATING.md)). Not tried | Translations, right to left |
-| Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel that opens from a slice or a button, own size and place | None |
+| Quick menu | Eight directions, flick, hold or stay open, an own menu for each profile and so for each app, a second wheel and any number of own wheels that open from a slice or a button, own size and place | None |
 | Windows | Move, resize by edge or corner, snap, maximize, minimize, close, next display, a wheel of open windows | Checks with displays of different scaling |
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Tilt aiming is tried (2026-12-27): it feels nice, the owner prefers the stick, so it stays an option that is off. Not tried: battery, vibration in the clicking trigger | None |
