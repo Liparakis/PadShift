@@ -44,7 +44,7 @@ internal sealed class VoiceCommandsDialog(AppWindow app, VoiceFeature voice, int
     }
 
     protected override void Leave() {
-        App.Open(new VoiceDialog(App, voice));
+        App.Back();
     }
 
     protected override ActionSlot SlotOf(string target) {

@@ -15,10 +15,6 @@ internal sealed class ChangesDialog(AppWindow app) : Screen(app) {
     private LabConfiguration General => App.Library.Profiles.First(p => p.Name == ProfileLibrary.DefaultName);
     private IReadOnlyList<ProfilePart> Parts => ProfileParts.Differences(App.Library.Current, General);
 
-    public override void Back() {
-        App.Open(new AppsDialog(App));
-    }
-
     public override Control Build() {
         return Column(
             16,

@@ -244,9 +244,10 @@ internal sealed class ActionDialog(
         return side;
     }
 
+    public override object Identity => (GetType(), control);
+
     protected override void Leave() {
-        if (IsExtra) App.Open(new ExtrasDialog(App, control));
-        else App.CloseDialog(HomeScreen.IdOf(control));
+        App.Back(HomeScreen.IdOf(control));
     }
 
     protected override ActionSlot SlotOf(string target) {
@@ -316,7 +317,7 @@ internal sealed class ActionDialog(
         App.Library.SetUp(
             ControllerType.Custom(type.Device, type.Name, type.Look, type.Extras.Where(e => e != control))
         );
-        App.Open(new ExtrasDialog(App));
+        App.Back();
     }
 
     private static PadCombo? ComboOf(string target) {

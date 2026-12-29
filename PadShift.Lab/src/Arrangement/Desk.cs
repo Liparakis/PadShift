@@ -401,9 +401,9 @@ internal sealed class Desk {
         _hides[piece] = tools;
         // The controller finds the same under Settings.
         if (Buttons.FirstOrDefault(b => b.Id == piece.Id) is { } button)
-            tools.Children.Add(Tool("change:", Icons.Tune, () => Edit(button), Texts.Of("own_button.change")));
+            tools.Children.Add(Tool("change:", Icons.Tune, () => _app.Open(new OwnButtonDialog(_app, button)), Texts.Of("own_button.change")));
         if (Designs.FirstOrDefault(d => d.Id == piece.Id) is { } design)
-            tools.Children.Add(Tool("change:", Icons.Tune, () => Draw(design), Texts.Of("design.change")));
+            tools.Children.Add(Tool("change:", Icons.Tune, () => StudioDialog.Open(_app, design), Texts.Of("design.change")));
         tools.Children.Add(Tool(HidePrefix, Icons.Close, () => Hide(piece), Texts.Of("desk.hide_2")));
         return new Panel { Margin = piece.Block.Inset, Children = { cover, tools } };
 
@@ -416,17 +416,6 @@ internal sealed class Desk {
             ToolTip.SetTip(tool, tip);
             return tool;
         }
-    }
-
-    /// <summary>Leaves arranging to draw a block, or a new one for null.</summary>
-    public void Draw(Design? design) {
-        Finish();
-        StudioDialog.Open(_app, design);
-    }
-
-    public void Edit(OwnButton? button) {
-        Finish();
-        _app.Open(new OwnButtonDialog(_app, button));
     }
 
     private void ToggleHeld(Piece piece) {
@@ -490,10 +479,16 @@ internal sealed class Desk {
         Drop(piece, before);
     }
 
+    /// <summary>Leaves arranging, and goes back to where it was started.</summary>
     public void Finish() {
+        Pause();
+        _app.Back("settings");
+    }
+
+    /// <summary>Stops arranging, for a screen that opens from it.</summary>
+    public void Pause() {
         if (_held is { } held) Drop(held.Piece, held.From);
         _held = null;
         IsArranging = false;
-        _app.Draw("settings");
     }
 }

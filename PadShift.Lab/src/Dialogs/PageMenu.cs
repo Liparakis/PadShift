@@ -19,10 +19,6 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
     public override double Width => 300;
     private LayoutShelf Shelf => App.Desk.Shelf;
 
-    public override void Back() {
-        App.CloseDialog(SettingsList.PageId);
-    }
-
     public override Control Build() {
         var list = Scroll(Column(2, [.. Shelf.Layouts.Select(BuildPage)]), 300);
         var steps = Column(
@@ -88,7 +84,6 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
         }
 
         App.UseLayout(page);
-        App.CloseDialog(toFront: true);
         App.Arrange();
         App.Toast(Texts.Of("page_menu.made", name));
     }

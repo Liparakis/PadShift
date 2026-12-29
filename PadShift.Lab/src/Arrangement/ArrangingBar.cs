@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using PadShift.Lab.Dialogs;
 using PadShift.Lab.Shell;
 
 namespace PadShift.Lab.Arrangement;
@@ -30,15 +31,15 @@ internal static class ArrangingBar {
                 Press(
                     "draw-page",
                     Texts.Of("design.draw_this_page"),
-                    () => desk.Draw(desk.PageDesign),
+                    () => StudioDialog.Open(app, desk.PageDesign),
                     Texts.Of("design.draw_this_page")
                 )
             );
         row.Children.Add(
-            Press("new-design", WithPlus(Texts.Of("design.new")), () => desk.Draw(null), Texts.Of("design.new"))
+            Press("new-design", WithPlus(Texts.Of("design.new")), () => StudioDialog.Open(app, null), Texts.Of("design.new"))
         );
         row.Children.Add(
-            Press("new-button", WithPlus(Texts.Of("own_button.new")), () => desk.Edit(null), Texts.Of("own_button.new"))
+            Press("new-button", WithPlus(Texts.Of("own_button.new")), () => app.Open(new OwnButtonDialog(app)), Texts.Of("own_button.new"))
         );
         foreach (var piece in desk.Hidden)
             row.Children.Add(

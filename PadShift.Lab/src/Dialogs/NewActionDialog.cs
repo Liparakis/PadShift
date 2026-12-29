@@ -17,12 +17,9 @@ internal sealed class NewActionDialog(AppWindow app, ActionSlot slot) : Screen(a
 
     public override string Title => Texts.Of("new_action.make_your_own_action");
     public override string FirstFocus => "kind:" + ActionKind.Keys;
+    public override object Identity => (GetType(), slot.Title);
 
     private static string Script => ActionIcons.PathOf(BuiltInActions.DeveloperView);
-
-    public override void Back() {
-        slot.Back();
-    }
 
     public static string NameOf(ActionKind kind) {
         return kind switch {

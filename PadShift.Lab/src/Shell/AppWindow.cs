@@ -55,11 +55,9 @@ internal sealed class AppWindow : Window {
     private readonly DispatcherTimer _saveTimer;
     private readonly DispatcherTimer _liveTimer;
     private readonly HashSet<Key> _heldKeys = [];
-    private Screen? _dialog;
-    private Screen? _page; // What a menu was opened from.
+    private readonly OpenScreens _screens;
     private Screen _current;
     private string _focus;
-    private string _focusBeforeDialog = "";
     private string _focusBeforeWindowButtons = "";
     private int _shownProblems;
     private readonly HabitKeeper _habits;
@@ -95,6 +93,7 @@ internal sealed class AppWindow : Window {
         (Width, Height, MinWidth, MinHeight) = (1280, 760, 800, 480);
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Desk = new Desk(this, new LayoutShelf(folder.Root, problems));
+        _screens = new OpenScreens(this);
         _current = Desk.Home;
         _focus = _current.FirstFocus;
         _windowButtons = new WindowButtons(this);
@@ -209,7 +208,7 @@ internal sealed class AppWindow : Window {
 
     /// <summary>Lets the widgets be moved, resized, and hidden without a pointer.</summary>
     /// <param name="block">The ID of the one to pick up right away.</param>
-    public void Arrange(string? block = null) => Desk.StartArranging(_current, block);
+    public void Arrange(string? block = null) => _screens.Arrange(block);
 
     /// <summary>Where everything is on the front page.</summary>
     public Desk Desk { get; }
@@ -233,30 +232,31 @@ internal sealed class AppWindow : Window {
     public Layout Layout => Desk.Layout;
 
     /// <summary>The tab of the page that is open.</summary>
-    public string Tab => _page?.Tab ?? Dialogs.Pages.Controller;
+    public string Tab => _screens.Page?.Tab ?? Dialogs.Pages.Controller;
     public void UseLayout(Layout layout) {
         Desk.Use(layout);
-        _page = null;
-        (_current, _focusBeforeDialog) = (Desk.Home, Desk.Home.FirstFocus);
+        (_current, _screens.FrontFocus) = (Desk.Home, Desk.Home.FirstFocus);
         UseTheme(Skin);
     }
 
-    public void Open(Screen dialog) {
-        if (_dialog is null) _focusBeforeDialog = _focus;
-        _dialog?.Closed();
-        _dialog = dialog;
-        if (dialog.IsPage) _page = dialog;
+    private Screen? Dialog => _screens.Shown;
+    public string CurrentFocus => _focus;
+
+    /// <summary>How the open screen was reached.</summary>
+    public IReadOnlyList<Trail.Step> Way => _screens.Way;
+
+    /// <param name="way">How it was reached before, when it is opened again.</param>
+    public void Open(Screen dialog, IReadOnlyList<Trail.Step>? way = null) {
         _toast.Hide();
-        Draw(dialog.FirstFocus);
+        _screens.Open(dialog, way);
     }
 
+    /// <summary>Goes back to the screen before.</summary>
+    /// <param name="focus">What to focus when that is the front page.</param>
+    public void Back(string? focus = null) => _screens.Back(focus);
+
     /// <summary>Goes back to the page a menu was opened from, or to the front page.</summary>
-    public void CloseDialog(string? focus = null, bool toFront = false) {
-        var closed = _dialog;
-        _dialog = closed is { IsPage: false } && !toFront ? _page : _page = null;
-        closed?.Closed();
-        Draw(focus ?? _dialog?.FirstFocus ?? _focusBeforeDialog);
-    }
+    public void CloseDialog(string? focus = null, bool toFront = false) => _screens.Close(focus, toFront);
 
     /// <summary>Picks up what a control does, to put it on another one.</summary>
     public void PickUp(PadControl control) {
@@ -273,7 +273,7 @@ internal sealed class AppWindow : Window {
         if (Content is null) return;
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         // Every menu is a page of its own. Only a drop-down has the front page behind it.
-        var isFront = _dialog is null || (_dialog.IsDropDown && _page is null);
+        var isFront = _screens.IsFront;
         Skin = Skin with { Style = isFront ? Desk.Layout.Style : Style.Stage };
         TextElement.SetForeground(_body, Skin.Ink);
         FontFamily = new FontFamily(Skin.Style.Font);
@@ -286,19 +286,19 @@ internal sealed class AppWindow : Window {
         _isClearing = true;
         if (isFront) Desk.Build();
         Room.ShowFront(Desk.Adapts, isFront);
-        _stage.Show(_dialog, this, _light.BoxIn(_stage));
+        _stage.Show(Dialog, this, _light.BoxIn(_stage));
         _windowButtonLayer.Children.Clear();
         _isClearing = false;
         _windowButtonLayer.Children.Add(_windowButtons.Build());
-        Desk.Sheet.IsEnabled = _dialog is null;
+        Desk.Sheet.IsEnabled = Dialog is null;
         // Drawing it again behind a page with every step made the menus lag.
         Desk.Sheet.IsVisible = isFront;
 
         // Lists only contain their rows after a layout pass, and focus needs the rows.
         UpdateLayout();
-        if (!Focus(focus) && !Focus((_dialog ?? _current).FirstFocus) && Reachable().FirstOrDefault() is { } first)
+        if (!Focus(focus) && !Focus((Dialog ?? _current).FirstFocus) && Reachable().FirstOrDefault() is { } first)
             Focus(first.Id);
-        if (_dialog is null) ShowCurrent();
+        if (Dialog is null) ShowCurrent();
         ShowNewProblems();
     }
 
@@ -312,7 +312,7 @@ internal sealed class AppWindow : Window {
 
     /// <summary>Selects what was selected before a window button. A elsewhere must not close the window.</summary>
     public void LeaveWindowButtons() {
-        if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((_dialog ?? Desk.Home).FirstFocus);
+        if (WindowButtons.Owns(_focus) && !Focus(_focusBeforeWindowButtons)) Focus((Dialog ?? Desk.Home).FirstFocus);
     }
 
     // The widget in use stands out, and the eyes look at it.
@@ -335,13 +335,13 @@ internal sealed class AppWindow : Window {
         _light.Follow(PrefersStillness);
         _stage.Live(reading);
         // Behind another window the buttons belong to that one.
-        if (_dialog?.IsRecording != true || IsActive) _dialog?.Live(reading);
-        Session.IsRecording = _dialog?.IsRecording == true;
+        if (Dialog?.IsRecording != true || IsActive) Dialog?.Live(reading);
+        Session.IsRecording = Dialog?.IsRecording == true;
     }
 
     private void Execute(AppCommand command) {
-        var screen = _dialog ?? _current;
-        if (_dialog is null && Desk.Handle(command, _focus) ||
+        var screen = Dialog ?? _current;
+        if (Dialog is null && Desk.Handle(command, _focus) ||
             !Desk.IsArranging && !WindowButtons.Owns(_focus) && screen.Handle(command, _focus)) return;
         switch (command) {
             case AppCommand.Up:
@@ -359,23 +359,23 @@ internal sealed class AppWindow : Window {
             case AppCommand.Accept:
                 Reachable(WindowButtons.Owns(_focus)).FirstOrDefault(b => b.Id == _focus)?.Press();
                 break;
-            case AppCommand.Back when _dialog is not null:
-            case AppCommand.Controllers when _dialog is ControllersDialog:
-                _dialog.Back();
+            case AppCommand.Back when Dialog is not null:
+            case AppCommand.Controllers when Dialog is ControllersDialog:
+                Dialog.Back();
                 break;
             case AppCommand.Back:
                 Focus(Desk.Home.FirstFocus);
                 break;
-            case AppCommand.PreviousWidget when _dialog is null:
+            case AppCommand.PreviousWidget when Dialog is null:
                 Cycle(-1);
                 break;
-            case AppCommand.NextWidget when _dialog is null:
+            case AppCommand.NextWidget when Dialog is null:
                 Cycle(1);
                 break;
-            case AppCommand.Controllers when _dialog is null:
+            case AppCommand.Controllers when Dialog is null:
                 Open(new ControllersDialog(this));
                 break;
-            case AppCommand.Undo when _dialog is null:
+            case AppCommand.Undo when Dialog is null:
                 Undo();
                 break;
         }
@@ -386,7 +386,7 @@ internal sealed class AppWindow : Window {
         var buttons = Reachable(WindowButtons.Owns(_focus)).ToList();
         var from = buttons.FindIndex(b => b.Id == _focus);
         if (from < 0) {
-            Focus((_dialog ?? _current).FirstFocus);
+            Focus((Dialog ?? _current).FirstFocus);
             return;
         }
 
@@ -396,7 +396,7 @@ internal sealed class AppWindow : Window {
     }
 
     private IEnumerable<ActionButton> Reachable(bool withWindowButtons = false) {
-        Visual layer = _dialog is null ? Desk.Sheet : _stage.Front;
+        Visual layer = Dialog is null ? Desk.Sheet : _stage.Front;
         var visuals = layer.GetVisualDescendants();
         if (withWindowButtons) visuals = visuals.Concat(_windowButtonLayer.GetVisualDescendants());
         return visuals.OfType<ActionButton>().Where(b => b.Focusable && b.IsEffectivelyEnabled);
@@ -407,9 +407,9 @@ internal sealed class AppWindow : Window {
         var isWindowButton = WindowButtons.Owns(button.Id);
         if (isWindowButton && !WindowButtons.Owns(_focus)) _focusBeforeWindowButtons = _focus;
         _focus = button.Id;
-        _light.Show(button, _dialog is null ? _body : _stage, PrefersStillness);
-        if (_dialog is not null) {
-            _dialog.Focused(button.Id);
+        _light.Show(button, Dialog is null ? _body : _stage, PrefersStillness);
+        if (Dialog is not null) {
+            Dialog.Focused(button.Id);
             return;
         }
 
@@ -431,12 +431,12 @@ internal sealed class AppWindow : Window {
     }
 
     private void OnKeyPressed(object? sender, KeyEventArgs e) {
-        if (_dialog?.KeyPressed(e.Key, e.KeyModifiers) == true) {
+        if (Dialog?.KeyPressed(e.Key, e.KeyModifiers) == true) {
             e.Handled = true;
             return;
         }
 
-        if (KeyCommands.Find(e.Key, e.KeyModifiers, _dialog is not null) is not { } command) return;
+        if (KeyCommands.Find(e.Key, e.KeyModifiers, Dialog is not null) is not { } command) return;
         e.Handled = true;
 
         // Holding a direction repeats it. Holding anything else does not.
@@ -445,7 +445,7 @@ internal sealed class AppWindow : Window {
     }
 
     private void OnTyped(object? sender, TextInputEventArgs e) {
-        if (e.Text is { Length: > 0 } text && _dialog?.Typed(text) == true) e.Handled = true;
+        if (e.Text is { Length: > 0 } text && Dialog?.Typed(text) == true) e.Handled = true;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {

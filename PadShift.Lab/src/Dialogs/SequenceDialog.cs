@@ -41,7 +41,7 @@ internal sealed class SequenceDialog(AppWindow app, ActionSlot slot, CustomActio
         if (_isChanged && !_mayDiscard) {
             _mayDiscard = true;
             App.Toast(Texts.Of("sequence.not_saved_go_back_again"));
-        } else slot.Back();
+        } else App.Back();
     }
 
     protected override ActionSlot SlotOf(string target) {

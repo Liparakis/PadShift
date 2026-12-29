@@ -23,10 +23,6 @@ internal sealed class UpdatesDialog(AppWindow app, UpdateChoice updates) : Scree
         return Channels[(int) channel];
     }
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.UpdatesId);
-    }
-
     public override bool Handle(AppCommand command, string focus) {
         if (command is not (AppCommand.Left or AppCommand.Right)) return false;
         // One list, so left and right never leave a row.

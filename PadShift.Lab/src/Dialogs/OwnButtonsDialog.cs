@@ -12,10 +12,6 @@ internal sealed class OwnButtonsDialog(AppWindow app) : Screen(app) {
     public override string Title => Texts.Of("own_button.your_buttons");
     public override string FirstFocus => App.Desk.Buttons is [var first, ..] ? "edit:" + first.Id : AddId;
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.ButtonsId);
-    }
-
     public override Control Build() {
         var list = Column(6);
         foreach (var button in App.Desk.Buttons) {

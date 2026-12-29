@@ -23,10 +23,6 @@ internal sealed class ShareLookDialog(AppWindow app, SharedLook look, IReadOnlyL
     public override string FirstFocus => "save";
     public override double Width => AddLookDialog.PageWidth;
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.PageId);
-    }
-
     public override Control Build() {
         (_note.Parent as Panel)?.Children.Remove(_note);
         AutomationProperties.SetLiveSetting(_note, AutomationLiveSetting.Polite);

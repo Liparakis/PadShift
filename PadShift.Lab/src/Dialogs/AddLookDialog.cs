@@ -66,7 +66,6 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
                     return Read(stream);
                 }
             );
-            if (app.Desk.IsArranging) app.Desk.Finish();
             app.Open(new AddLookDialog(app, look));
         } catch (Exception e) when (e is FormatException or IOException or UnauthorizedAccessException
             or ArgumentException or NotSupportedException) {
@@ -81,10 +80,6 @@ internal sealed class AddLookDialog(AppWindow app, SharedLook look) : Screen(app
         for (int length; content.Length <= SharedLookFormat.LargestFile && (length = stream.Read(part)) > 0;)
             content.Write(part, 0, length);
         return SharedLookFormat.Read(content.GetBuffer().AsSpan(0, (int) content.Length));
-    }
-
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.PageId);
     }
 
     public override void Closed() {

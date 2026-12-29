@@ -10,10 +10,6 @@ internal sealed class CreditsDialog(AppWindow app) : Screen(app) {
     public override string Title => Texts.Of("credits.title");
     public override string FirstFocus => "licences";
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.CreditsId);
-    }
-
     public override Control Build() {
         return Column(
             16,

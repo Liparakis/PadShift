@@ -24,7 +24,7 @@ internal sealed class ComboDialog(AppWindow app, PadControl starter) : Screen(ap
     public override bool IsRecording => true;
 
     public override void Back() {
-        App.Open(new ActionDialog(App, starter));
+        App.Back();
     }
 
     public override bool KeyPressed(Key key, KeyModifiers modifiers) {

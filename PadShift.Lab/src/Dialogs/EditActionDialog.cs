@@ -15,10 +15,6 @@ internal sealed class EditActionDialog(AppWindow app, ActionSlot slot, string id
         { Kind: ActionKind.Wheel } => "wheel", _ => "rename"
     };
 
-    public override void Back() {
-        slot.Back();
-    }
-
     public override Control Build() {
         if (App.Actions.Find(id) is not { } action) return Column(0);
         var tools = Row(10);

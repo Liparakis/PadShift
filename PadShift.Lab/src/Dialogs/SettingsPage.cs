@@ -152,10 +152,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                     App.Open(new ViewDialog(App))
             ),
             Link(
-                "arrange", Texts.Of("settings.rearrange_the_front_page"), "", () => {
-                    App.CloseDialog();
-                    App.Arrange();
-                }
+                "arrange", Texts.Of("settings.rearrange_the_front_page"), "", () => App.Arrange()
             )
         ];
     }

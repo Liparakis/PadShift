@@ -15,10 +15,6 @@ internal sealed class KeysDialog(AppWindow app, ActionSlot slot, Action<string> 
     public override string Title => Texts.Of("keys.press_the_shortcut_on_your");
     public override string FirstFocus => "use";
 
-    public override void Back() {
-        App.Open(new NewActionDialog(App, slot));
-    }
-
     public override Control Build() {
         (_shown.Parent as Panel)?.Children.Remove(_shown);
         AutomationProperties.SetLiveSetting(_shown, AutomationLiveSetting.Polite);

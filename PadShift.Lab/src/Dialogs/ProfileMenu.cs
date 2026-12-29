@@ -16,10 +16,6 @@ internal sealed class ProfileMenu(AppWindow app) : Screen(app) {
     public override bool IsDropDown => true;
     public override double Width => 300;
 
-    public override void Back() {
-        App.CloseDialog("profiles");
-    }
-
     public override bool Handle(AppCommand command, string focus) {
         if (command != AppCommand.New) return false;
         _steps.Create();

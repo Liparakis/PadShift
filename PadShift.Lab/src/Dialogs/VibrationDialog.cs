@@ -27,10 +27,6 @@ internal sealed class VibrationDialog(AppWindow app) : Screen(app) {
     public override string Title => Texts.Of("vibration.vibrate_for");
     public override string FirstFocus => Reasons[0].Id;
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.VibrateForId);
-    }
-
     public override bool Handle(AppCommand command, string focus) {
         if (command is not (AppCommand.Left or AppCommand.Right)) return false;
         if (Reasons.FirstOrDefault(r => r.Id == focus) is { } reason) Use(reason, command == AppCommand.Right);

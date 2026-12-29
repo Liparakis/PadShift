@@ -26,10 +26,6 @@ internal sealed class PageAppsDialog : Screen {
     public override string FirstFocus => Prefix + AppCategories.All[0].Id;
     private LayoutShelf Shelf => App.Desk.Shelf;
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.PageId);
-    }
-
     public override Control Build() {
         var list = Column(
             6,

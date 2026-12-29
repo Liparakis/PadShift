@@ -98,7 +98,7 @@ internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, s
     }
 
     protected override void Leave() {
-        App.CloseDialog(button?.Id);
+        App.Back(button?.Id);
     }
 
     private ActionButton Line(string id, string name, Control value, Action press) {
@@ -154,8 +154,7 @@ internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, s
     }
 
     private void Place() {
-        App.CloseDialog(button!.Id);
-        App.Arrange(button.Id);
+        App.Arrange(button!.Id);
     }
 
     private void Delete() {
@@ -166,7 +165,7 @@ internal sealed class OwnButtonDialog(AppWindow app, OwnButton? button = null, s
         }
 
         App.Change(d => d.Remove(button!));
-        App.CloseDialog(HomeScreen.IdOf(Core.Input.PadControl.A));
+        App.Back(HomeScreen.IdOf(Core.Input.PadControl.A));
     }
 
     private void Change(OwnButton changed, string focus) {

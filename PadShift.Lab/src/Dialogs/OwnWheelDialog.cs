@@ -23,8 +23,10 @@ internal sealed class OwnWheelDialog(AppWindow app, ActionSlot slot, string id, 
     }
 
     protected override void Leave() {
-        slot.Back();
+        App.Back();
     }
+
+    public override object Identity => (GetType(), id);
 
     protected override ActionSlot SlotOf(string target) {
         var at = PlaceOf(target);

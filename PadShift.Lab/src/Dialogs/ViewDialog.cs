@@ -25,10 +25,6 @@ internal sealed class ViewDialog(AppWindow app) : RowScreen(app) {
         return ViewSize.Presets.ToList().IndexOf(view);
     }
 
-    public override void Back() {
-        Pages.OpenSettings(App, SettingsList.SizeId);
-    }
-
     public override Control Build() {
         var screen = Column(16, Heading(Title, 32), BuildRows());
         if (View != ViewSize.Default)

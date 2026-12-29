@@ -72,7 +72,7 @@ internal sealed class CalibrationDialog(AppWindow app) : Screen(app) {
             Button(
                 "cancel", ButtonLook.Action,
                 _step == Step.Result && !HasChanges ? Texts.Of("common.close") : Texts.Of("common.cancel"),
-                () => App.CloseDialog()
+                () => App.Back()
             )
         );
         // The pulls also click, and the pointer may well be on a button.

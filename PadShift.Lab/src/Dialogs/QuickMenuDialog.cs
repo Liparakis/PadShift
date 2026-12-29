@@ -45,7 +45,7 @@ internal sealed class QuickMenuDialog(AppWindow app, int place = 0, bool isSecon
     }
 
     protected override void Leave() {
-        App.CloseDialog();
+        App.Back();
     }
 
     protected override ActionSlot SlotOf(string target) {

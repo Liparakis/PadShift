@@ -40,6 +40,9 @@ internal abstract class Screen(AppWindow app) {
     /// <summary>Whether it is a short list below the button that opened it.</summary>
     public virtual bool IsDropDown => false;
 
+    /// <summary>What makes it the same place as another one of its kind, for finding the way back.</summary>
+    public virtual object Identity => GetType();
+
     /// <summary>The tab it belongs to.</summary>
     public virtual string Tab => App.Tab;
 
@@ -62,7 +65,7 @@ internal abstract class Screen(AppWindow app) {
 
     /// <summary>Leaves the dialog. One step of several goes to the step before it.</summary>
     public virtual void Back() {
-        App.CloseDialog();
+        App.Back();
     }
 
     /// <summary>Returns true when the screen used the command itself.</summary>

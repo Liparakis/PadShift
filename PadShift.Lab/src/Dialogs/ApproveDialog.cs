@@ -53,7 +53,7 @@ internal sealed class ApproveDialog(AppWindow app, LabConfiguration incoming, Ac
                 10,
                 Button("without", ButtonLook.Action, Texts.Of("approve.add_without_them"), () => add(Without())),
                 Button("with", ButtonLook.Action, Texts.Of("approve.add_with_them"), () => add(incoming)),
-                Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), () => App.CloseDialog())
+                Button("cancel", ButtonLook.Action, Texts.Of("common.cancel"), () => App.Back())
             )
         );
     }

@@ -37,6 +37,9 @@ internal sealed class StudioDialog : RowScreen {
     private Design? _held;
     private bool _mayDelete;
 
+    // How it was reached, kept while it is tried on the front page.
+    private IReadOnlyList<Trail.Step> _way = [];
+
     private StudioDialog(AppWindow app, Design design) : base(app) {
         (_start, _rows, _rooms) = (design, new PieceRows(this), new StudioRooms(app));
         _sheets = new SheetRows(this, _rows);
@@ -48,6 +51,7 @@ internal sealed class StudioDialog : RowScreen {
     public override bool IsFixed => true;
     public override string Tab => Pages.Controller;
     public override string FirstFocus => _chosen is [.., var last] ? DrawingBoard.IdOf(last) : "add:Text";
+    public override object Identity => (GetType(), _start.Id);
     protected override double ControlWidth => 216;
 
     public Design Design => App.Studio.Shelf.Find(_start.Id) ?? _start;
@@ -104,11 +108,12 @@ internal sealed class StudioDialog : RowScreen {
         if (!CanResume(app)) return false;
         var studio = app.Studio.Trying!;
         app.Studio.Trying = null;
-        app.Open(studio);
+        app.Open(studio, studio._way);
         return true;
     }
 
     private void Try() {
+        _way = App.Way;
         App.CloseDialog(toFront: true);
         App.Studio.Trying = this;
         App.Studio.Motions.Forget();
@@ -142,7 +147,7 @@ internal sealed class StudioDialog : RowScreen {
             App.Draw();
         } else if (_chosen.Count > 0 && DrawingBoard.PieceOf(_focused) is null) App.Draw(FirstFocus);
         else if (_chosen.Count > 0) Choose([]);
-        else App.CloseDialog(toFront: true);
+        else App.Back();
     }
 
     public override void Focused(string id) {
@@ -351,7 +356,7 @@ internal sealed class StudioDialog : RowScreen {
         try {
             App.Studio.Shelf.Remove(Design);
             App.Change(d => d.Forget(_start.Id));
-            App.CloseDialog(toFront: true);
+            App.Back();
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
             App.Toast(e.Message);
         }

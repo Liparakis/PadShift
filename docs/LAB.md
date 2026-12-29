@@ -52,7 +52,7 @@ Everything is on one desk, and you decide where each part goes. Your controller 
 | Pointer | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
 | Profiles | All profiles of the shown controller type |
 | Top right | **Undo**, **Quick menu**, and **Settings** for everything that is not needed every day |
-| Every menu | A page with the controller beside it. **Back**, at the bottom right, closes it, like B |
+| Every menu | A page with the controller beside it. **Back**, at the bottom right, goes to the screen before, like B. From an editor opened while arranging, that is arranging, and from arranging it is where you started it |
 | Settings | Everything at once, in groups. Press a row to change it. Color and the pointer values open a slider: change them with left and right, and press again when they are right |
 
 Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. Every action is in sight, in groups. **Clear**, or **Y**, takes away what you gave the chosen way of pressing, combo, or place on a wheel. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.

@@ -16,10 +16,6 @@ internal sealed class PreviewDialog(AppWindow app, LabConfiguration incoming, Ac
 
     public override string FirstFocus => "add";
 
-    public override void Back() {
-        App.Open(new ShareDialog(App));
-    }
-
     public override Control Build() {
         var parts = ProfileParts.Differences(incoming, new LabConfiguration("", Abilities.Jumps, LabSettings.Default));
         var note = parts.Count == 0 ? Texts.Of("preview.same") :

@@ -21,11 +21,6 @@ internal sealed class ExtrasDialog(AppWindow app, PadControl? first = null) : Sc
     public override string FirstFocus =>
         (first ?? App.Library.Shown.Extras.Cast<PadControl?>().FirstOrDefault()) is { } extra ? Prefix + extra : "add";
 
-    // It can come from the page of one of its buttons, which is below it.
-    public override void Back() {
-        App.CloseDialog(toFront: true);
-    }
-
     public override Control Build() {
         return Column(
             14, Heading(Title, 34),
