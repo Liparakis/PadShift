@@ -12,18 +12,25 @@ namespace PadShift.Lab.Overlay;
 ///     there is nothing to show.
 /// </summary>
 internal sealed class OverlayWindow : Window {
+    private const byte LandingOpacity = 46;
+
     private readonly OverlayCanvas _canvas;
     private readonly PixelRect _display;
+    private readonly bool _isOutline;
     private readonly double _scaling;
-    private DimWindow? _dim;
+    private TintWindow? _dim, _landing;
     private bool _frameRequested;
 
-    public OverlayWindow(OverlayState state, Screen screen) {
+    public OverlayWindow(OverlayState state, Screen screen, OverlayPart part = OverlayPart.Main) {
         var bounds = screen.Bounds;
         _scaling = screen.Scaling;
         _display = new PixelRect(bounds.X, bounds.Y, bounds.Right, bounds.Bottom);
-        _canvas = new OverlayCanvas(state, _display);
-        Closed += (_, _) => _dim?.Dispose();
+        _isOutline = part is not (OverlayPart.Main or OverlayPart.Message);
+        _canvas = new OverlayCanvas(state, _display, part);
+        Closed += (_, _) => {
+            _dim?.Dispose();
+            _landing?.Dispose();
+        };
         Title = "PadShift overlay";
         Content = _canvas;
         WindowDecorations = WindowDecorations.None;
@@ -39,14 +46,16 @@ internal sealed class OverlayWindow : Window {
     public void Present(bool hasContent) {
         var needed = hasContent ? _canvas.Needed() : default;
         if (needed.IsEmpty) {
-            _dim?.Set(0, 0);
+            _dim?.Set(0, _display, 0);
+            _landing?.Set(0, _display, 0);
             if (IsVisible) Hide();
             _canvas.Forget();
             return;
         }
 
-        // It only grows while it can be seen, so what is already there stays in place.
-        if (!IsVisible) Cover(needed);
+        // It only grows while it can be seen, so what is already there stays in place. The parts of an outline move with
+        // what they show.
+        if (!IsVisible || _isOutline) Cover(needed);
         else if (needed.Intersect(_canvas.Area) != needed) Cover(Around(needed, _canvas.Area));
         if (!IsVisible) {
             Show();
@@ -59,6 +68,7 @@ internal sealed class OverlayWindow : Window {
     }
 
     private void Cover(PixelRect area) {
+        if (area == _canvas.Area) return;
         _canvas.Area = area;
         Position = new PixelPoint(area.Left, area.Top);
         Width = area.Width / _scaling;
@@ -73,8 +83,11 @@ internal sealed class OverlayWindow : Window {
 
     private void Redraw() {
         _canvas.Redraw();
+        var handle = TryGetPlatformHandle()?.Handle ?? 0;
         if (_canvas.Dimming is var dimming && (dimming > 0 || _dim is not null))
-            (_dim ??= new DimWindow(_display)).Set(dimming, TryGetPlatformHandle()?.Handle ?? 0);
+            (_dim ??= new TintWindow(false)).Set(dimming, _display, handle);
+        if (_canvas.Landing is var landing && (!landing.IsEmpty || _landing is not null))
+            (_landing ??= new TintWindow(true)).Set(landing.IsEmpty ? (byte) 0 : LandingOpacity, landing, handle);
         if (_frameRequested) return;
         _frameRequested = true;
 

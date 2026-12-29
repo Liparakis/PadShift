@@ -8,8 +8,9 @@ using PixelRect = PadShift.Core.Geometry.PixelRect;
 
 namespace PadShift.Lab.Overlay;
 
-/// <summary>Draws the interaction feedback for one display, in physical pixels.</summary>
-internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Control {
+/// <summary>Draws the interaction feedback for one display, or one part of it, in physical pixels.</summary>
+internal sealed class OverlayCanvas(OverlayState state, PixelRect display, OverlayPart part = OverlayPart.Main)
+    : Control {
     private const double IslandDelay = 0.045, IslandSeconds = 0.3;
 
     private readonly FocusRing _ring = new();
@@ -22,8 +23,14 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     /// that.</summary>
     public byte Dimming => (byte) (150 * MenuOpacity);
 
-    private bool HasMenu => state.View.Menu is not null && state.View.State == SessionState.Running &&
-                            display.Contains(state.Pointer);
+    /// <summary>The part of the display that is lighter because a window will land there, or an empty area. Windows does that
+    /// too.</summary>
+    public PixelRect Landing => part == OverlayPart.Top && state.View.State == SessionState.Running
+        ? ActionLayer.LandingOf(state.View, OverlayPalette.Unit(display)).Intersect(display)
+        : default;
+
+    private bool HasMenu => part == OverlayPart.Main && state.View.Menu is not null &&
+                            state.View.State == SessionState.Running && display.Contains(state.Pointer);
 
     private double MenuOpacity => !HasMenu ? 0 :
         state.Settings.HighlightAnimationMs is > 0 and var fade ? Math.Clamp(state.MenuAge * 1000 / fade, 0, 1) : 1;
@@ -47,20 +54,21 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     public PixelRect Needed() {
         var (view, unit) = (state.View, OverlayPalette.Unit(display));
         var isRunning = view.State == SessionState.Running;
-        if (isRunning && (state.IsDeveloperViewOn || view.WindowOutline is not null)) return display;
+        if (part is not (OverlayPart.Main or OverlayPart.Message))
+            return isRunning ? ActionLayer.AreaOf(part, view, unit).Intersect(display) : default;
+        if (part == OverlayPart.Main && isRunning && state.IsDeveloperViewOn) return display;
         if (!display.Contains(state.Pointer)) return default;
         Rect bounds = default;
-        if (isRunning && view.Keyboard is { } keyboard) bounds = KeyboardLayer.AreaOf(keyboard, display, unit);
-        if (HasMenu) {
-            var (middle, scale) = PlaceOfMenu();
-            Add(QuickMenuLayer.AreaOf(middle, scale));
-        }
+        if (part == OverlayPart.Message) {
+            if (state.Message is { } message) AddDrawn(context => DrawMessage(context, message, unit));
+        } else {
+            if (isRunning && view.Keyboard is { } keyboard) bounds = KeyboardLayer.AreaOf(keyboard, display, unit);
+            if (HasMenu) {
+                var (middle, scale) = PlaceOfMenu();
+                Add(QuickMenuLayer.AreaOf(middle, scale));
+            }
 
-        if (state.Guide != Guide.None || state.Message is not null) {
-            // Their size depends on their words, and they are few and seldom shown.
-            var drawing = new DrawingGroup();
-            using (var context = drawing.Open()) DrawGuide(context, unit);
-            Add(drawing.GetBounds());
+            if (state.Guide != Guide.None) AddDrawn(context => DrawHints(context, unit));
         }
 
         // Islands come in from a little further away.
@@ -70,6 +78,13 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
             : new PixelRect(
                 (int) bounds.Left - room, (int) bounds.Top - room, (int) bounds.Right + room, (int) bounds.Bottom + room
             ).Intersect(display);
+
+        // Their size depends on their words, and they are few and seldom shown.
+        void AddDrawn(Action<DrawingContext> draw) {
+            var drawing = new DrawingGroup();
+            using (var context = drawing.Open()) draw(context);
+            Add(drawing.GetBounds());
+        }
 
         void Add(Rect area) {
             bounds = bounds.Width <= 0 ? area : bounds.Union(area);
@@ -94,10 +109,19 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
     private void Draw(DrawingContext context) {
         var view = state.View;
         var unit = OverlayPalette.Unit(display);
-        if (view.State == SessionState.Running) {
+        if (part == OverlayPart.Message) {
+            if (state.Message is { } message && display.Contains(state.Pointer)) DrawMessage(context, message, unit);
+            return;
+        }
+
+        if (part != OverlayPart.Main) {
             ActionLayer.DrawWindow(
                 context, view, unit, state.Symbols, state.Settings.Controls.ControlFor(PadControl.B)
             );
+            return;
+        }
+
+        if (view.State == SessionState.Running) {
             if (state.IsDeveloperViewOn) {
                 DeveloperLayer.Draw(context, state, display);
                 _ring.Draw(context, view, state.Settings, display, unit);
@@ -114,7 +138,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
             }
 
             if (HasMenu) DrawMenu(context, view.Menu!);
-            DrawGuide(context, unit);
+            if (state.Guide != Guide.None) DrawHints(context, unit);
         }
     }
 
@@ -143,29 +167,28 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display) : Con
         return 1 - Math.Pow(1 - Math.Clamp(part, 0, 1), 3);
     }
 
-    private void DrawGuide(DrawingContext context, double unit) {
-        if (state.Guide != Guide.None) {
-            // Each island follows the one before it, fast at first, and all leave together.
-            var isStill = state.Settings.HighlightAnimationMs <= 0;
+    private void DrawHints(DrawingContext context, double unit) {
+        // Each island follows the one before it, fast at first, and all leave together.
+        var isStill = state.Settings.HighlightAnimationMs <= 0;
 
-            double PartOf(int island) {
-                return isStill ? 1 : Eased((state.GuideAge - island * IslandDelay) / IslandSeconds);
-            }
-
-            var rest = isStill ? 1 : Math.Clamp(state.GuideRest / OverlayState.LeavingSeconds, 0, 1);
-            IsMoving |= PartOf(GuideLayer.CountOf(state.Guide) - 1) < 1 || rest < 1;
-            using var _ = context.PushOpacity(rest);
-            GuideLayer.DrawHints(context, state.Guide, display, unit, state.Symbols, state.Settings.Controls, PartOf);
+        double PartOf(int island) {
+            return isStill ? 1 : Eased((state.GuideAge - island * IslandDelay) / IslandSeconds);
         }
 
-        if (state.Message is not { } message) return;
-        var part = state.Settings.HighlightAnimationMs <= 0
+        var rest = isStill ? 1 : Math.Clamp(state.GuideRest / OverlayState.LeavingSeconds, 0, 1);
+        IsMoving |= PartOf(GuideLayer.CountOf(state.Guide) - 1) < 1 || rest < 1;
+        using var _ = context.PushOpacity(rest);
+        GuideLayer.DrawHints(context, state.Guide, display, unit, state.Symbols, state.Settings.Controls, PartOf);
+    }
+
+    private void DrawMessage(DrawingContext context, OverlayMessage message, double unit) {
+        var shown = state.Settings.HighlightAnimationMs <= 0
             ? 1
             : Math.Min(
                 Eased(state.MessageAge / IslandSeconds),
                 Math.Clamp(state.MessageRest / OverlayState.LeavingSeconds, 0, 1)
             );
-        IsMoving |= part < 1;
-        GuideLayer.DrawMessage(context, message, display, unit, part);
+        IsMoving |= shown < 1;
+        GuideLayer.DrawMessage(context, message, display, unit, shown);
     }
 }
