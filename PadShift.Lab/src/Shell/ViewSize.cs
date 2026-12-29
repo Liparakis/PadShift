@@ -35,6 +35,9 @@ internal sealed record ViewSize(int Interface, int Text, Density Density) {
 
     public double TextFactor => Text / 100.0;
 
+    /// <summary>For the wheel, the keyboard and the notices on the desktop. Each is enlarged as a whole.</summary>
+    public double OnDesktop => Interface * TextFactor / 100;
+
     /// <summary>For the height of rows and the space between things.</summary>
     public double Spacing => Density switch { Density.Tight => 0.88, Density.Wide => 1.16, _ => 1 };
 

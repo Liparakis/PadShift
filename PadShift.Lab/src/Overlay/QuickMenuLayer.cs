@@ -67,7 +67,10 @@ internal static class QuickMenuLayer {
     /// <param name="unit">The scale that suits the display.</param>
     public static (Point Middle, double Scale) PlaceOn(Rect display, double unit, LabSettings settings, Point pointer) {
         // A narrow display, such as one standing upright, gets a smaller menu.
-        var scale = Math.Min(unit, display.Width * 0.94 / (2 * (Outer + Pushed))) * settings.WheelSize;
+        var most = Math.Min(
+            display.Width * 0.94 / (2 * (Outer + Pushed)), display.Height * 0.94 / (Outer + Pushed + Lowest)
+        );
+        var scale = Math.Min(unit, most) * settings.WheelSize;
         var (side, below) = ((Outer + Pushed) * scale, Lowest * scale);
         var usual = new Point(display.Center.X, display.Top + display.Height * 0.48);
         var wanted = (WheelPlace) (int) settings.WheelPlace switch {

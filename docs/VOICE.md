@@ -1,6 +1,6 @@
 # Voice
 
-Status: built, not tried with a real button and microphone together.
+Status: built. On 2026-12-29 the installed program of beta 20 heard two short recordings from a real microphone: one gave a text, the silent one "nothing heard". Not tried: started with a real controller button, typing into a real field.
 
 Two actions use it: `padshift:dictate` types what is said, `padshift:voice_command` runs the action with that name. No button has them from the start. English only for now.
 

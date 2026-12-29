@@ -58,8 +58,12 @@ internal static class GuideLayer {
         double part
     ) {
         const double mark = 30, room = 14;
-        var label = OverlayPalette.Strong(message.Text, MessageSize, width: display.Width / unit * 0.8);
-        var width = label.Width + mark + room + Gap + Margin + 4;
+        var beside = mark + room + Gap + Margin + 4;
+        var label = OverlayPalette.Strong(
+            message.Text, MessageSize,
+            width: Math.Max(80, Math.Min(display.Width / unit * 0.8, display.Width / unit * 0.96 - beside))
+        );
+        var width = label.Width + beside;
         var box = new Rect(0, 0, width, label.Height + 28);
         using var opacity = context.PushOpacity(part);
         using var place = context.PushTransform(

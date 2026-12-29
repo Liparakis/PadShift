@@ -26,7 +26,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display, Overl
     /// <summary>The part of the display that is lighter because a window will land there, or an empty area. Windows does that
     /// too.</summary>
     public PixelRect Landing => part == OverlayPart.Top && state.View.State == SessionState.Running
-        ? ActionLayer.LandingOf(state.View, OverlayPalette.Unit(display)).Intersect(display)
+        ? ActionLayer.LandingOf(state.View, Unit).Intersect(display)
         : default;
 
     private bool HasMenu => part == OverlayPart.Main && state.View.Menu is not null &&
@@ -52,7 +52,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display, Overl
 
     /// <summary>The part of the display that something will be drawn on, or an empty area.</summary>
     public PixelRect Needed() {
-        var (view, unit) = (state.View, OverlayPalette.Unit(display));
+        var (view, unit) = (state.View, Unit);
         var isRunning = view.State == SessionState.Running;
         if (part is not (OverlayPart.Main or OverlayPart.Message))
             return isRunning ? ActionLayer.AreaOf(part, view, unit).Intersect(display) : default;
@@ -91,6 +91,9 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display, Overl
         }
     }
 
+    // One design pixel. Everything here fits the display, however large it should be.
+    private double Unit => OverlayPalette.Unit(display) * state.Size();
+
     public override void Render(DrawingContext context) {
         var scale = 1 / (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
         using var _ = context.PushTransform(
@@ -108,7 +111,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display, Overl
 
     private void Draw(DrawingContext context) {
         var view = state.View;
-        var unit = OverlayPalette.Unit(display);
+        var unit = Unit;
         if (part == OverlayPart.Message) {
             if (state.Message is { } message && display.Contains(state.Pointer)) DrawMessage(context, message, unit);
             return;
@@ -144,7 +147,7 @@ internal sealed class OverlayCanvas(OverlayState state, PixelRect display, Overl
 
     private (Point Middle, double Scale) PlaceOfMenu() {
         return QuickMenuLayer.PlaceOn(
-            new Rect(display.Left, display.Top, display.Width, display.Height), OverlayPalette.Unit(display),
+            new Rect(display.Left, display.Top, display.Width, display.Height), Unit,
             state.Settings, new Point(state.MenuPointer.X, state.MenuPointer.Y)
         );
     }

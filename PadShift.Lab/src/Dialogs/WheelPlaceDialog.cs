@@ -79,7 +79,8 @@ internal sealed class WheelPlaceDialog(AppWindow app, Action back) : Screen(app)
     private Border BuildPicture() {
         var pointer = new Point(PictureWidth * 0.36, PictureHeight * 0.6);
         var (middle, scale) = QuickMenuLayer.PlaceOn(
-            new Rect(0, 0, PictureWidth, PictureHeight), PictureHeight / 1080, Settings, pointer
+            new Rect(0, 0, PictureWidth, PictureHeight), PictureHeight / 1080 * App.Room.View.OnDesktop,
+            Settings, pointer
         );
         var radius = QuickMenuLayer.Radius * scale;
         var wheel = new Ellipse

@@ -14,15 +14,16 @@ public class WheelPlaceTests {
                  })
         foreach (var place in Enum.GetValues<WheelPlace>())
         foreach (var size in new[] { 0.6, 1 })
+        foreach (var wish in new[] { 0.6, 1, 2.5, 5 })
         foreach (var pointer in new[] { display.TopLeft, display.BottomRight, display.Center }) {
             var (middle, scale) = QuickMenuLayer.PlaceOn(
-                display, Math.Max(0.8, Math.Min(display.Width, display.Height) / 1080),
+                display, Math.Max(0.8, Math.Min(display.Width, display.Height) / 1080) * wish,
                 LabSettings.Default with { WheelPlace = (double) place, WheelSize = size }, pointer
             );
             var radius = QuickMenuLayer.Radius * scale;
             Assert.True(
                 display.Contains(new Rect(middle.X - radius, middle.Y - radius, 2 * radius, 2 * radius)),
-                $"{display} {place} {size} {pointer}"
+                $"{display} {place} {size} {wish} {pointer}"
             );
             // The overlay window is only this large, so a part outside it would be cut off.
             Assert.True(

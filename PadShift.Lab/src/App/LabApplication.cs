@@ -56,6 +56,7 @@ internal sealed class LabApplication(
             host.Runner.Read, tools.Show
         ) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
 
+        state.Size = () => app.Room.View.OnDesktop;
         app.Voice = host.Voice;
         app.Studio.Sounds.Player = ShortSound.Play;
         host.Voice.Models.Changed += () => Dispatcher.UIThread.Post(app.Draw);

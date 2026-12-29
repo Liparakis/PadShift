@@ -41,6 +41,9 @@ internal sealed class OverlayState(
     public LabSettings Settings => session.Settings;
     public LabTimings Timings => session.Timings;
     public bool IsDeveloperViewOn { get; set; }
+
+    /// <summary>How large the user wants everything on the desktop. 1 is the usual size.</summary>
+    public Func<double> Size { get; set; } = () => 1;
     public ButtonSymbols Symbols => controller().Symbols;
     public Vector2 Pointer { get; private set; }
 
