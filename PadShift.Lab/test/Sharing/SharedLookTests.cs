@@ -165,8 +165,8 @@ public sealed class SharedLookTests : IDisposable {
         var mine = Open("mine");
         Assert.Equal((null, 1), (Collect(mine, out _).Author, Collect(mine, out _).Edition));
         mine.Pages.Author = "Ada";
-        mine.Pages.CountEdition(mine.Pages.Current);
-        mine.Pages.CountEdition(mine.Pages.Current);
+        mine.Pages.CountEdition(mine.Pages.Current, null);
+        mine.Pages.CountEdition(mine.Pages.Current, null);
         mine.Pages.Save(mine.Pages.Current, new Dictionary<string, Place>());
 
         var later = Open("mine");
@@ -194,6 +194,8 @@ public sealed class SharedLookTests : IDisposable {
     [InlineData("author", "\"\"")]
     [InlineData("author", "\"a very long name that does not fit\"")]
     [InlineData("author", "\"two\\nlines\"")]
+    [InlineData("maker", "\"two\\nlines\"")]
+    [InlineData("id", "\"../../evil\"")]
     [InlineData("edition", "0")]
     [InlineData("edition", "10000")]
     [InlineData("edition", "\"new\"")]

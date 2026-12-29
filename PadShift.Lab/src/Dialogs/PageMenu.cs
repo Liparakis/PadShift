@@ -104,7 +104,7 @@ internal sealed class PageMenu(AppWindow app) : Screen(app) {
     private void TakeApart() {
         if (FreeName() is not { } name) return;
         var (pieces, places) = PageParts.Of(App.Desk);
-        var page = Shelf.Add(name, Layout.Blank.Id, places, Shelf.SkinOf(App.Layout));
+        var page = Shelf.Add(name, Layout.Blank.Id, places, Shelf.SkinOf(App.Layout), Shelf.MakerOf(App.Layout));
         try {
             var paper = App.Studio.Shelf.New(name, DeskLayout.Sheet.Width, DeskLayout.Sheet.Height);
             App.Studio.Shelf.Keep(paper with {

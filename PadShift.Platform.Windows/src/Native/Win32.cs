@@ -21,6 +21,15 @@ internal static class Win32 {
 
     private const int LongestTitle = 256;
 
+    /// <summary>Tells Windows to read again which program opens which files.</summary>
+    public static void FileTypesChanged() {
+        const int associationsChanged = 0x08000000;
+        SHChangeNotify(associationsChanged, 0, 0, 0);
+    }
+
+    [DllImport("shell32")]
+    private static extern void SHChangeNotify(int what, uint flags, nint first, nint second);
+
     [DllImport("shell32", CharSet = CharSet.Unicode, EntryPoint = "Shell_NotifyIconW")]
     public static extern bool ShellNotifyIcon(uint action, ref NotifyIconData data);
 

@@ -46,7 +46,8 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
         ];
         // A wheel can hold a sequence, which holds others again.
         for (var level = 0; level < CustomAction.WheelLevel; level++)
-            going = [.. going.Concat(going.SelectMany(a => a.Parts!).Select(actions.Find).OfType<CustomAction>()).Distinct()];
+            going = [.. going.Concat(going.SelectMany(a =>
+                a.Parts!).Select(actions.Find).OfType<CustomAction>()).Distinct()];
 
         // The action may not be there on the other side, so its button brings the name.
         var buttons = shown.Select(b => b.Name is null && actions.Find(b.Action) is { } action
@@ -62,14 +63,20 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
             ).ToDictionary(), skin with { Name = skin.IsOwn ? skin.Name : name }, [.. buttons],
             [.. going.Select(a => a with { Name = UserActions.Shorten(a.Name) })],
             skin is { Backdrop: Backdrop.Picture, Picture: { } path } ? File.ReadAllBytes(path) : null
-        ) { Designs = sent, Author = pages.Author, Edition = pages.NextEditionOf(page) };
+        ) {
+            Designs = sent, Author = pages.Author, Edition = pages.NextEditionOf(page),
+            Id = pages.SharedIdOf(page) ?? Guid.NewGuid().ToString("N"),
+            Maker = pages.MakerOf(page) is { } maker && maker != pages.Author ? maker : null
+        };
     }
 
     /// <summary>Adds a page with its skin, buttons, and designs. All of it or nothing.</summary>
     /// <param name="withActions">Whether the user agreed to what its buttons do outside PadShift.</param>
+    /// <param name="earlier">The page whose place it takes, with what only that one showed, or null to keep
+    /// all.</param>
     /// <exception cref="IOException">There is no room, or it could not be written.</exception>
     /// <exception cref="UnauthorizedAccessException">It could not be written.</exception>
-    public (Layout Page, SkinDefinition Skin) Add(SharedLook look, bool withActions) {
+    public (Layout Page, SkinDefinition Skin) Add(SharedLook look, bool withActions, Layout? earlier = null) {
         if (!pages.HasRoom) throw new IOException(Texts.Of("page_menu.there_is_no_room"));
         if (!skins.HasRoom) throw new IOException(Texts.Of("skin.there_is_no_room"));
         if (pages.Buttons.Count + look.Buttons.Count > OwnButton.Most)
@@ -95,7 +102,15 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
         Layout? page = null;
         try {
             foreach (var shared in look.Designs.Where(d => !d.Design.IsPage)) Keep(shared, shared.Design.Id);
-            page = pages.Add(Free(look.Name, pages.Layouts.Select(l => l.Name())), look.Origin, look.Places, skin.Id);
+            page = pages.Add(
+                earlier?.Name() ?? Free(look.Name, pages.Layouts.Select(l => l.Name())), look.Origin, look.Places,
+                skin.Id, look.Maker ?? look.Author, look.Id is { } id
+                    ? new Arrival(
+                        id, look.Edition, [.. look.Buttons.Select(b =>
+                            b.Id), .. look.Designs.Where(d => !d.Design.IsPage).Select(d => d.Design.Id)]
+                    )
+                    : null
+            );
             foreach (var shared in look.Designs.Where(d => d.Design.IsPage)) Keep(shared, DesignShelf.PageId(page));
         } catch {
             if (page is not null) pages.Remove(page);
@@ -106,6 +121,8 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
         }
 
         foreach (var button in look.Buttons) pages.Keep(button with { Action = NewIdOf(button.Action) });
+        // Last, so whatever goes wrong before leaves the user with the one they had.
+        if (earlier is not null) Remove(earlier, page);
         return (page, skin);
 
         string NewIdOf(string id) {
@@ -121,6 +138,31 @@ internal sealed class LookSharer(LayoutShelf pages, SkinShelf skins, UserActions
                     Elements = [.. design.Elements.Select(e => e.Action is { } a ? e with { Action = NewIdOf(a) } : e)]
                 }
             );
+        }
+    }
+
+    // Takes a page away with what came with it, unless another page shows that too.
+    private void Remove(Layout earlier, Layout page) {
+        var (skin, parts) = (pages.SkinOf(earlier), pages.ArrivalOf(earlier)?.Parts ?? []);
+        var designs = drawn.All.Where(d =>
+            d.IsPage ? earlier.IsBlank && d.Id == DesignShelf.PageId(earlier) : parts.Contains(d.Id)
+        ).ToList();
+        pages.Replace(earlier, page);
+        foreach (var button in pages.Buttons.Where(b => parts.Contains(b.Id) && !pages.IsShown(b.Id)).ToList())
+            pages.Remove(button);
+        try {
+            foreach (var design in designs.Where(d => d.IsPage || !pages.IsShown(d.Id))) {
+                drawn.Remove(design);
+                pages.Forget(design.Id);
+            }
+
+            if (
+                pages.Layouts.All(l =>
+                    pages.SkinOf(l) != skin) && skins.All.FirstOrDefault(s => s.Id == skin) is { IsOwn: true } unused
+            )
+                skins.Remove(unused);
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            // The new page is there and in use. What stays behind only takes space.
         }
     }
 

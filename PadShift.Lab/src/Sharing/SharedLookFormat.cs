@@ -41,7 +41,10 @@ internal static class SharedLookFormat {
     /// <exception cref="IOException">It is larger than a file can be.</exception>
     public static byte[] Write(SharedLook look, byte[]? preview = null) {
         var files = new List<(string, byte[])> {
-            (ManifestName, Json(new Manifest(Format, Version, look.Name, look.Author, look.Edition))), (ThemeName, Json(
+            (ManifestName, Json(
+                new Manifest(Format, Version, look.Name, look.Author, look.Edition, look.Id, look.Maker)
+            )),
+            (ThemeName, Json(
                 new ThemeFile(
                     look.Origin, look.Places.ToDictionary(), SkinFile.Of(look.Skin), [.. look.Buttons],
                     [.. look.Actions.Select(a => new ActionEntry(a.Id, a.Name, a.Kind, a.Target))],
@@ -98,13 +101,15 @@ internal static class SharedLookFormat {
         Check(true, true, theme.Page);
         if (manifest is not { Edition: >= 1 and <= SharedLook.MostEditions } ||
             (manifest.Author is { } author && !OwnButton.IsName(author)) ||
+            (manifest.Maker is { } maker && !OwnButton.IsName(maker)) ||
+            (manifest.Id is { } id && !SharedLook.IsId(id)) ||
             theme.Designs is { Count: > SharedDesign.Most }) throw new JsonException();
         return Read(
             new LookFile(
                 Format, Version, manifest.Name, theme.Page, theme.Places, theme.Skin,
                 files.GetValueOrDefault(BackgroundName), theme.Buttons, theme.Actions
             ) { Designs = [.. (theme.Designs ?? []).Select(ReadDesign)] }
-        ) with { Author = manifest.Author, Edition = manifest.Edition };
+        ) with { Author = manifest.Author, Edition = manifest.Edition, Id = manifest.Id, Maker = manifest.Maker };
 
         DesignEntry ReadDesign(string? id, int at) {
             var folder = FolderOf(at);
@@ -251,13 +256,19 @@ internal static class SharedLookFormat {
 
     /// <param name="Author">What the one who made it wants to be called, if anything.</param>
     /// <param name="Edition">Counts up each time the page is saved to a file.</param>
+    /// <param name="Id">The same in every edition. Not in beta 14, which reads the file without it.</param>
+    /// <param name="Maker">Who made the page it was made from, if anyone. Not in beta 14 either.</param>
     private sealed record Manifest(
         string? Format,
         int Version,
         string? Name,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         string? Author,
-        int Edition
+        int Edition,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Id = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Maker = null
     );
 
     /// <param name="Designs">The IDs of its designs, in the order of their folders.</param>

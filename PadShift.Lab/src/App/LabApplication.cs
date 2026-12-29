@@ -7,6 +7,7 @@ using Avalonia.Threading;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Arrangement;
+using PadShift.Lab.Dialogs;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
@@ -22,7 +23,13 @@ namespace PadShift.Lab.App;
 ///     Connects the running parts to the overlay, the app window, and the lab tools. The app window hides in the
 ///     tray, where PadShift is ended.
 /// </summary>
-internal sealed class LabApplication(string dataFolder, SingleInstance instance, bool startsHidden) : Application {
+/// <param name="file">A shared front page that Windows started PadShift with, or null.</param>
+internal sealed class LabApplication(
+    string dataFolder,
+    SingleInstance instance,
+    bool startsHidden,
+    string? file
+) : Application {
     public override void Initialize() {
         Styles.Add(new FluentTheme());
         RequestedThemeVariant = ThemeVariant.Dark;
@@ -93,9 +100,11 @@ internal sealed class LabApplication(string dataFolder, SingleInstance instance,
             if (tray is not null) return;
             tray = new TrayPresence(app, () => desktop.Shutdown());
             if (startsHidden) app.PutAway();
+            if (file is not null) AddLookDialog.Show(app, file);
         };
         instance.Listen(
-            () => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown())
+            () => Dispatcher.UIThread.Post(app.Reveal), () => Dispatcher.UIThread.Post(() => desktop.Shutdown()),
+            opened => Dispatcher.UIThread.Post(() => AddLookDialog.Show(app, opened))
         );
         desktop.Exit += (_, _) => {
             tray?.Dispose();

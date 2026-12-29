@@ -123,7 +123,7 @@ internal sealed class LayoutShelf {
     /// <summary>Makes a page like this one, with everything the user changed about it. The next save writes
     /// it.</summary>
     public Layout Copy(Layout from, string name) {
-        return Add(name, OriginOf(from), ChangesOf(from), SkinOf(from));
+        return Add(name, OriginOf(from), ChangesOf(from), SkinOf(from), MakerOf(from));
     }
 
     /// <summary>The ID of the page of PadShift that this one is or was made from.</summary>
@@ -137,12 +137,48 @@ internal sealed class LayoutShelf {
     /// <summary>Adds a page of the user's own. The next save writes it.</summary>
     /// <param name="origin">The ID of a page of PadShift.</param>
     /// <param name="skin">The ID of the skin that came with it, if one did.</param>
-    public Layout Add(string name, string origin, IReadOnlyDictionary<string, Place> places, string? skin = null) {
+    /// <param name="maker">Who made it first, if someone else did and said so.</param>
+    /// <param name="arrival">Where it came from, if it was added from a file.</param>
+    public Layout Add(
+        string name,
+        string origin,
+        IReadOnlyDictionary<string, Place> places,
+        string? skin = null,
+        string? maker = null,
+        Arrival? arrival = null
+    ) {
         Read(
             Layout.OwnPrefix + Guid.NewGuid().ToString("N")[..12],
-            new PageEntry(new Dictionary<string, Place>(places), name, origin, Skin: skin)
+            new PageEntry(
+                new Dictionary<string, Place>(places), name, origin, Skin: skin, Maker: maker, Arrival: arrival
+            )
         );
         return _layouts[^1];
+    }
+
+    /// <summary>Who made a page first, if someone else did and said so.</summary>
+    public string? MakerOf(Layout layout) => _pages.GetValueOrDefault(layout.Id)?.Maker;
+
+    /// <summary>Where a page came from, if it was added from a file.</summary>
+    public Arrival? ArrivalOf(Layout layout) => _pages.GetValueOrDefault(layout.Id)?.Arrival;
+
+    /// <summary>The page that an earlier edition of a shared one was added as, or null.</summary>
+    /// <param name="sharedId">What the file calls the page.</param>
+    public Layout? AddedAs(string? sharedId) {
+        return sharedId is null ? null : _layouts.LastOrDefault(l => ArrivalOf(l)?.Id == sharedId);
+    }
+
+    /// <summary>Forgets one of the user's own pages, and lets another take its place wherever it was
+    /// chosen.</summary>
+    public void Replace(Layout layout, Layout with) {
+        if (Usual == layout.Id) Usual = with.Id;
+        foreach (var app in _apps.Where(a => a.Value == layout.Id).Select(a => a.Key).ToList()) _apps[app] = with.Id;
+        Remove(layout);
+    }
+
+    /// <summary>Whether a block is seen on any page.</summary>
+    public bool IsShown(string block) {
+        return _pages.Values.Any(p => p.Pieces?.TryGetValue(block, out var place) == true && !place.IsHidden);
     }
 
     public void Rename(Layout layout, string name) {
@@ -166,10 +202,14 @@ internal sealed class LayoutShelf {
         return Math.Clamp((_pages.GetValueOrDefault(layout.Id)?.Edition ?? 0) + 1, 1, SharedLook.MostEditions);
     }
 
+    /// <summary>What a page is called in every file it is saved to, or null before the first one.</summary>
+    public string? SharedIdOf(Layout layout) => _pages.GetValueOrDefault(layout.Id)?.SharedId;
+
     /// <summary>Remembers that a page was saved to a file. Written with the next <see cref="Save" />.</summary>
-    public void CountEdition(Layout layout) {
+    /// <param name="sharedId">What the file calls it.</param>
+    public void CountEdition(Layout layout, string? sharedId) {
         _pages[layout.Id] = (_pages.GetValueOrDefault(layout.Id) ?? new PageEntry([])) with {
-            Edition = NextEditionOf(layout)
+            Edition = NextEditionOf(layout), SharedId = sharedId
         };
     }
 
@@ -236,6 +276,9 @@ internal sealed class LayoutShelf {
     /// <param name="Base">The page of PadShift that one of the user's own was made from.</param>
     /// <param name="Skin">The skin that came with it, if one did.</param>
     /// <param name="Edition">The last one that was saved to a file, if any.</param>
+    /// <param name="SharedId">What it is called in the files it was saved to, if any.</param>
+    /// <param name="Maker">Who made it first, if someone else did and said so.</param>
+    /// <param name="Arrival">Where it came from, if it was added from a file.</param>
     private sealed record PageEntry(
         Dictionary<string, Place>? Pieces,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -245,7 +288,13 @@ internal sealed class LayoutShelf {
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         int? Edition = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        string? Skin = null
+        string? Skin = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? SharedId = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        string? Maker = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        Arrival? Arrival = null
     );
 
     /// <param name="Pieces">Only in version 1.</param>

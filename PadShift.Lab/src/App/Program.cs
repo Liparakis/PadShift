@@ -11,16 +11,17 @@ internal static class Program {
         if (HeldButtonGuard.RunIfRequested(arguments)) return 0;
         using var instance = new SingleInstance();
         var isQuit = arguments is ["--quit"];
+        var file = arguments is [FileType.OpenArgument, var path] ? Path.GetFullPath(path) : null;
         if (!instance.IsFirst) {
             if (isQuit) instance.AskToQuit();
-            else instance.AskToShow();
+            else if (file is null || !instance.AskToOpen(file)) instance.AskToShow();
             return 0;
         }
 
         if (isQuit) return 0;
         HeldButtonGuard.Start();
         return AppBuilder.Configure(() => new LabApplication(
-                                 DataFolder(arguments), instance, arguments is [StartupEntry.HiddenArgument]
+                                 DataFolder(arguments), instance, arguments is [StartupEntry.HiddenArgument], file
                              )
                          )
                          .UseWin32()

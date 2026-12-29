@@ -28,6 +28,14 @@ internal sealed record SharedLook(
     /// <summary>What the one who made it wants to be called, if they said so.</summary>
     public string? Author { get; init; }
 
+    /// <summary>Who made the page it was made from, if that was someone else and they said so. Nobody checked
+    /// it.</summary>
+    public string? Maker { get; init; }
+
+    /// <summary>The same in every edition of a page. Null in a file from before there were any.</summary>
+    /// <remarks>Anyone can write any ID, so it only ever leads to a question.</remarks>
+    public string? Id { get; init; }
+
     /// <summary>Counts up each time the page is saved to a file.</summary>
     public int Edition { get; init; } = 1;
 
@@ -36,6 +44,10 @@ internal sealed record SharedLook(
 
     /// <summary>How many things on it can be pressed.</summary>
     public int ButtonCount => Buttons.Count + Designs.Sum(d => d.Actions.Count());
+
+    public static bool IsId(string id) {
+        return id.Length == 32 && id.All(char.IsAsciiHexDigitLower);
+    }
 
     public CustomAction? Find(string id) {
         return Actions.FirstOrDefault(a => a.Id == id);

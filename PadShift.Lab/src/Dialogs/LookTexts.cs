@@ -25,9 +25,10 @@ internal static class LookTexts {
 
     /// <summary>Who made it, and which edition it is.</summary>
     public static string Credit(SharedLook look) {
-        return look.Author is { } author
+        var credit = look.Author is { } author
             ? Texts.Of("look.by_and_version", author, look.Edition)
             : Texts.Of("look.version", look.Edition);
+        return look.Maker is { } maker ? Texts.Of("look.first_made_by", credit, maker) : credit;
     }
 
     private static string Of(CustomAction action, SharedLook look) {

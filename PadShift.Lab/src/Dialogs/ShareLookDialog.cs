@@ -104,7 +104,7 @@ internal sealed class ShareLookDialog(AppWindow app, SharedLook look, IReadOnlyL
             var content = SharedLookFormat.Write(look, DrawPreview());
             await using (var stream = await file.OpenWriteAsync()) await stream.WriteAsync(content);
             // The same page saved twice from here is still the same edition.
-            if (!_isCounted) App.Desk.Shelf.CountEdition(App.Layout);
+            if (!_isCounted) App.Desk.Shelf.CountEdition(App.Layout, look.Id);
             _isCounted = true;
             App.Desk.Save();
             _note.Text = Texts.Of("share.saved", file.Name);

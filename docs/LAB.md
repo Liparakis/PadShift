@@ -103,7 +103,11 @@ A design holds only data. It names actions, and never contains anything that run
 
 **Add your name** puts a name of your choice in the file. Without it, the file says nothing about who made it. The version counts up by itself each time you save the page to a file.
 
-A `.padshift` file is a zip with `manifest.json` (name, author, version), `theme.json` (the page, its skin, buttons, and actions), a folder in `designs` for each thing you drew, `background.jpg`, and `preview.jpg`, which is only there to look at. Files from beta 13 still open. Beta 13 and older cannot open the new ones.
+With PadShift installed, a double-click on a `.padshift` file opens the same screen. If you added an earlier version of that page, you can let the new one take its place: it keeps the name you gave it and the apps you chose it for, but what you changed on the page itself goes away. The switch **Replace the one I have** decides. Buttons and blocks that another page shows stay.
+
+If you share a page you got from someone else, the file also says who made it first, if they gave a name.
+
+A `.padshift` file is a zip with `manifest.json` (name, author, version, who made it first), `theme.json` (the page, its skin, buttons, and actions), a folder in `designs` for each thing you drew, `background.jpg`, and `preview.jpg`, which is only there to look at. Files from beta 13 still open. Beta 13 and older cannot open the new ones.
 
 The name of the profile at the top right opens the same kind of list for profiles.
 
