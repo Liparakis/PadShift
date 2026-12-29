@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
@@ -18,6 +19,10 @@ internal sealed class DesignView : Canvas {
     // The clock and the battery do not need more, and this keeps an idle page from working.
     private const long TextPause = 500;
 
+    // A pointer on its way to the words about a button passes other buttons. They only get the words when it rests on them.
+    // One that has left the button already may still be on its way.
+    private static readonly TimeSpan Rest = TimeSpan.FromMilliseconds(180), Way = TimeSpan.FromMilliseconds(500);
+
     private static readonly TimeSpan Flash = TimeSpan.FromMilliseconds(130);
 
     private readonly AppWindow _app;
@@ -27,7 +32,9 @@ internal sealed class DesignView : Canvas {
     private readonly List<Piece> _pieces = [];
     private readonly List<(Control Part, Element Element)> _staying = [];
     private readonly Theme _theme;
+    private readonly DispatcherTimer _rest = new() { Interval = Rest };
     private PadControl? _chosen;
+    private PadControl? _described;
     private readonly bool _showsAll;
     private readonly Design _design;
     private readonly MotionPlayer _player;
@@ -64,7 +71,11 @@ internal sealed class DesignView : Canvas {
         }
 
         Fill();
-        _chosen = app.Desk?.Home.Selected;
+        _chosen = _described = app.Desk?.Home.Selected;
+        _rest.Tick += (_, _) => {
+            if (_rest.Interval == Rest && _chosen is { } passed && !IsUnderPointer(passed)) _rest.Interval = Way;
+            else Describe();
+        };
         _spots?.Show(_chosen, true);
         _spots?.LookAt(_chosen);
         ShowTexts(true);
@@ -180,6 +191,7 @@ internal sealed class DesignView : Canvas {
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e) {
         base.OnDetachedFromVisualTree(e);
         _app.SizeChanged -= OnResized;
+        _rest.Stop();
     }
 
     private void OnResized(object? sender, SizeChangedEventArgs e) {
@@ -212,8 +224,23 @@ internal sealed class DesignView : Canvas {
         _chosen = chosen;
         _spots?.Show(chosen, _app.PrefersStillness);
         _spots?.LookAt(chosen);
-        ShowTexts(true);
         ShowSelected();
+        (_rest.IsEnabled, _rest.Interval) = (false, Rest);
+        if (chosen is { } control && IsUnderPointer(control)) _rest.Start();
+        else Describe();
+    }
+
+    private bool IsUnderPointer(PadControl control) {
+        var id = HomeScreen.IdOf(control);
+        return this.GetVisualDescendants().OfType<ActionButton>().Any(b => b.IsPointerOver && (b.StandsFor ?? b.Id) == id);
+    }
+
+    // The large words are about the selected button now.
+    private void Describe() {
+        _rest.Stop();
+        if (_described == _chosen) return;
+        _described = _chosen;
+        ShowTexts(true);
     }
 
     public void Look(Vector direction) {
@@ -239,7 +266,7 @@ internal sealed class DesignView : Canvas {
         foreach (var (view, element, text, part) in _pieces) {
             if (text is null || !IsThere(element) || !(all || text.HasClock)) continue;
             var isChosen = element.Button == LiveValue.Chosen;
-            var button = isChosen ? _chosen : LiveValue.ButtonOf(element.Button);
+            var button = isChosen ? _described : LiveValue.ButtonOf(element.Button);
             view.SymbolOf = button;
             var filled = Fill(_app, text, button, isChosen, out var isEmpty);
             // The same symbol can stand for another button now.
@@ -255,7 +282,7 @@ internal sealed class DesignView : Canvas {
 
     private void ShowWays() {
         foreach (var (view, element, _, _) in _pieces)
-            if (element.Kind == ElementKind.Ways) view.Fill(_app.Desk.Home.BuildWays(_chosen, _theme));
+            if (element.Kind == ElementKind.Ways) view.Fill(_app.Desk.Home.BuildWays(_described, _theme));
     }
 
     /// <summary>A text with what its live values are now.</summary>

@@ -27,7 +27,7 @@ internal sealed class ToastView : Border {
         (CornerRadius, Padding, Margin) =
             (new CornerRadius(30), new Thickness(18, 9, 20, 9), new Thickness(40, 12, 0, 0));
         Child = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Children = { _dot, _text } };
-        (HorizontalAlignment, VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
+        (HorizontalAlignment, VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Top);
         (BorderThickness, RenderTransform) = (new Thickness(1), _offset);
         IsVisible = IsHitTestVisible = false;
         _shown = new Glide(
@@ -42,8 +42,6 @@ internal sealed class ToastView : Border {
     }
 
     public void Use(Theme theme, bool isStill) {
-        // Beside the tabs of the lit pages, not over them.
-        HorizontalAlignment = theme.Style.IsLit ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         (Background, BorderBrush, _dot.Background, _text.Foreground, _isStill) =
             (theme.Panel, theme.Line, theme.Accent, theme.Ink, isStill);
     }

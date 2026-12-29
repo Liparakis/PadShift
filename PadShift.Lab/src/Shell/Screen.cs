@@ -94,7 +94,7 @@ internal abstract class Screen(AppWindow app) {
     protected ActionButton Button(string id, ButtonLook look, object content, Action press, string? label = null) {
         if (content is string name) (content, label) = (new SizedText(name, 17), label ?? name);
         return new ActionButton(id, look, Theme, content, press, label)
-            { LightsUp = Theme.Style.IsLit && look == ButtonLook.Action };
+            { LightsUp = look == ButtonLook.Action };
     }
 
     /// <summary>A line of a drop-down that does something, below what can be chosen.</summary>
@@ -132,7 +132,7 @@ internal abstract class Screen(AppWindow app) {
         }
 
         return new ActionButton(id, ButtonLook.Item, Theme, row, press, label)
-            { IsChosen = isChosen, IsFilled = isFilled, LightsUp = Theme.Style.IsLit };
+            { IsChosen = isChosen, IsFilled = isFilled, LightsUp = true };
     }
 
     /// <summary>A line of a list to read. It can be selected, so that the controller reaches all of a long
@@ -173,9 +173,7 @@ internal abstract class Screen(AppWindow app) {
         return new ActionButton(
             id, ButtonLook.Quiet, Theme, row, press, Texts.Of(isOn ? "common.is_on" : "common.is_off", name)
         ) {
-            IsFilled = true, LightsUp = Theme.Style.IsLit, Padding = new Thickness(Theme.Style.IsLit
-                ? 0
-                : 14, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
+            IsFilled = true, LightsUp = true, Padding = new Thickness(0, 9), CornerRadius = new CornerRadius(Theme.Style.Row),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
     }
@@ -191,9 +189,7 @@ internal abstract class Screen(AppWindow app) {
         var row = new Grid
             { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { Text(name, 18), value } };
         var button = new ActionButton(id, ButtonLook.Quiet, Theme, row, press, label) {
-            IsFilled = true, LightsUp = Theme.Style.IsLit, MinHeight = 39, Padding = Theme.Style.IsLit
-                ? default
-                : new Thickness(16, 0, 8, 0), CornerRadius = new CornerRadius(Theme.Style.Setting),
+            IsFilled = true, LightsUp = true, MinHeight = 39, Padding = default, CornerRadius = new CornerRadius(Theme.Style.Setting),
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
         return new Border { Padding = new Thickness(0, 3), Child = button };

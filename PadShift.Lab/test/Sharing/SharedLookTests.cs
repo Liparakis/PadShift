@@ -37,7 +37,7 @@ public sealed class SharedLookTests : IDisposable {
             places[button.Id] = new Place(40, 40 + 60 * places.Count);
         }
 
-        var page = home.Pages.Add("Couch", Layout.Modern.Id, places);
+        var page = home.Pages.Add("Couch", Layout.Default.Id, places);
         home.Pages.Use(page);
         var skin = home.Skins.All[0] with { Id = "user:skin/night", Name = "Night", Tint = 240, Roundness = 20 };
         return home.Sharer.Collect(skin, out staying);
@@ -45,6 +45,17 @@ public sealed class SharedLookTests : IDisposable {
 
     private static SharedLook Send(SharedLook look) {
         return SharedLookFormat.Read(SharedLookFormat.Write(look));
+    }
+
+    [Fact]
+    public void AFileOfAPageMadeFromClassicArrivesOnTheDefaultPageWithItsWidgets() {
+        var (mine, theirs) = (Open("mine"), Open("theirs"));
+        var (page, _) = theirs.Sharer.Add(Send(Collect(mine, out _) with { Origin = Layout.Classic }), false);
+        Assert.Equal(Layout.Default.Id, theirs.Pages.OriginOf(page));
+        var places = theirs.Pages.ChangesOf(page);
+        Assert.Equal(new Place(381, 478), places[Block.Pointer]);
+        Assert.False(places[Block.Movement].IsHidden);
+        Assert.False(places[Block.Profiles].IsHidden);
     }
 
     [Fact]
@@ -433,7 +444,7 @@ public sealed class SharedLookTests : IDisposable {
         Assert.ThrowsAny<IOException>(() => theirs.Sharer.Add(Send(look), true));
         Assert.Empty(theirs.Actions.All);
         Assert.Empty(theirs.Pages.Buttons);
-        Assert.Equal((2, 3), (theirs.Pages.Layouts.Count, theirs.Skins.All.Count));
+        Assert.Equal((Layout.All.Count, 3), (theirs.Pages.Layouts.Count, theirs.Skins.All.Count));
     }
 
     private static SharedLook Read(JsonNode file) {

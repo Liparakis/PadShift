@@ -29,62 +29,11 @@ internal static class PageParts {
         return (pieces, places);
     }
 
-    /// <summary>The controller with its buttons ready to be selected.</summary>
-    public static Element Pad(double x, double y, double width) {
-        var height = width * (ControllerArt.SheetHeight + PadView.Headroom) / ControllerArt.SheetWidth;
-        return new Element("controller", ElementKind.Controller, x, y, width, Math.Round(height), IsUsed: true);
-    }
-
-    /// <summary>What a button does, beside its symbol. It lights up with the button and leads to its page.</summary>
-    /// <param name="side">The side of the text that keeps its place when the text gets longer.</param>
-    /// <param name="isLeft">Whether the button is on the left half, so that its symbol is after the text.</param>
-    public static Element Label(PadControl control, Rect place, Side side, bool isLeft, double size, int opacity) {
-        return Text(
-            $"label-{LiveValue.NameOf(control)}", place, isLeft ? "{does} {symbol}" : "{symbol} {does}", size, side
-        ) with { Button = LiveValue.NameOf(control), Opens = "Button", Opacity = opacity, Selected = Lit, Pressed = Lit };
-    }
-
-    /// <summary>What the selected button does, and below that its other ways of being pressed.</summary>
-    /// <param name="middle">Where the middle of both lines is.</param>
-    public static IEnumerable<Element> Headline(Point middle, double size, double gap, bool isBold) {
-        yield return Text(
-            "selected", new Rect(middle.X - 450, middle.Y, 900, size * 1.35), "{symbol} {does}", size, Side.Middle
-        ) with { Button = LiveValue.Chosen, Opens = "Button", LineColor = Paint.Accent, IsBold = isBold };
-        var y = middle.Y + size * 1.35 + gap;
-        foreach (
-            var (name, text, x, width, side) in new[] {
-                ("click", "{click}", -430.0, 160.0, Side.Right), ("hold", "{hold}", -255, 185, Side.Right),
-                ("double-tap", "{double}", -65, 130, Side.Middle), ("combo", "{combo}", 70, 200, Side.Left)
-            }
-        )
-            yield return Text(name, new Rect(middle.X + x, y, width, 26), text, 15, side) with {
-                Button = LiveValue.Chosen, Color = Quiet, Selected = new Change(Paint.Ink), Opens = name switch {
-                    "click" => "Click", "hold" => "Hold", "combo" => "Combo", _ => "DoubleTap"
-                }
-            };
-    }
-
-    public static Element Text(string id, Rect place, string text, double size, Side side = Side.Left) {
+    private static Element Text(string id, Rect place, string text, double size, Side side = Side.Left) {
         return new Element(
             id, ElementKind.Text, Math.Round(place.X, 1), Math.Round(place.Y, 1), Math.Round(place.Width, 1),
             Math.Round(place.Height, 1), Text: text, Size: (int) Math.Round(size), Align: side
         );
-    }
-
-    /// <summary>A line that is only there while its button is selected or pressed, with a dot at its end.</summary>
-    public static IEnumerable<Element> Line(PadControl control, Point from, Point to) {
-        Vector way = to - from;
-        var middle = from + way / 2;
-        var line = new Element(
-            $"line-{LiveValue.NameOf(control)}", ElementKind.Box, Math.Round(middle.X - way.Length / 2, 1), Math.Round(middle.Y - 1, 1),
-            Math.Max(1, Math.Round(way.Length, 1)), 2, (int) Math.Round(Math.Atan2(way.Y, way.X) * 180 / Math.PI), 0,
-            Paint.Accent, Button: LiveValue.NameOf(control), Selected: Lit, Pressed: Lit
-        );
-        yield return line;
-        yield return line with {
-            Id = $"dot-{LiveValue.NameOf(control)}", Kind = ElementKind.Circle, X = Math.Round(to.X - 4, 1), Y = Math.Round(to.Y - 4, 1),
-            Width = 8, Height = 8, Turn = 0
-        };
     }
 
     /// <summary>The Movement block: what helps the pointer, each with a switch.</summary>

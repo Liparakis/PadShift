@@ -19,7 +19,7 @@ internal sealed class PadView : Panel {
     private const double TriggerTravel = 5;
     private const double Faded = 0.22;
     private const double SmallestDetailed = 200;
-    private static readonly Geometry Arrow = Geometry.Parse("M-4.5 2.5L0 -2.5L4.5 2.5");
+    private const double LabelSize = 9.5;
 
     private static readonly Geometry Triangle = Geometry.Parse("M-3 1.8L0 -3L3 1.8Z");
 
@@ -48,8 +48,8 @@ internal sealed class PadView : Panel {
         _rightShoulder = new Part(
             this, c => DrawShoulders(c, PadControl.RightTrigger, _reading.RightTrigger, PadControl.RightBumper)
         );
-        _leftStick = new Part(this, c => DrawStickWithWays(c, PadControl.LeftStick, _reading.LeftStick));
-        _rightStick = new Part(this, c => DrawStickWithWays(c, PadControl.RightStick, _reading.RightStick));
+        _leftStick = new Part(this, c => DrawStick(c, PadControl.LeftStick, _reading.LeftStick));
+        _rightStick = new Part(this, c => DrawStick(c, PadControl.RightStick, _reading.RightStick));
         _buttons = new Part(this, DrawButtons);
         _parts.Children.AddRange(
             [
@@ -87,9 +87,6 @@ internal sealed class PadView : Panel {
     /// <summary>The controls to show clearly while the rest fades, or null for all of them.</summary>
     public IReadOnlyCollection<PadControl>? Clear { get; init; }
 
-    /// <summary>Controls that do something else than on a new profile. Marked with a dot.</summary>
-    public IReadOnlyCollection<PadControl> Remapped { get; init; } = [];
-
     /// <summary>Whether PadShift acts on the controller. The drawing dims while it does not.</summary>
     public bool IsAwake {
         get;
@@ -119,24 +116,13 @@ internal sealed class PadView : Panel {
         DrawShoulder(context, bumper, _images.Bumpers, IsDown(bumper) ? 1 : 0);
     }
 
-    private void DrawStickWithWays(DrawingContext context, PadControl stick, Vector2 tilt) {
-        DrawStick(context, stick, tilt);
-        if (Width >= SmallestDetailed && !_theme.Style.IsLit) DrawWays(context, stick, tilt);
-    }
-
     private void DrawButtons(DrawingContext context) {
         DrawDPad(context);
-        if (_theme.Style.IsLit) DrawArms(context);
+        DrawArms(context);
         foreach (var control in (ReadOnlySpan<PadControl>) [PadControl.A, PadControl.B, PadControl.X, PadControl.Y])
             DrawButton(context, control);
         DrawSmall(context, PadControl.View);
         DrawSmall(context, PadControl.Menu);
-        foreach (var control in Remapped) {
-            var box = BoxOf(control);
-            context.DrawEllipse(
-                _theme.Ink, null, box.TopRight + new Vector(-box.Width * 0.08, box.Height * 0.08), 3.5, 3.5
-            );
-        }
     }
 
     private static Rect PlaceOf(ControllerImages.Piece piece) {
@@ -193,7 +179,7 @@ internal sealed class PadView : Panel {
         }
 
         DrawLabel(
-            context, ButtonGlyphs.Text(control, _type.Symbols)!, box.Center + offset, LabelSize(_theme.Style.IsLit),
+            context, ButtonGlyphs.Text(control, _type.Symbols)!, box.Center + offset, LabelSize,
             pulled > 0.5 ? _theme.Background : _theme.Foreground
         );
     }
@@ -248,12 +234,7 @@ internal sealed class PadView : Panel {
         var center = box.Center + new Vector(0, isDown ? 2 : 0);
         if (isDown) context.DrawEllipse(Glow(), null, center, box.Width, box.Width);
         DrawPiece(context, _images.Parts, box, center - box.Center, isDown ? 1 : 0);
-        DrawFaceSymbol(context, control, _type, box.Translate(center - box.Center), SymbolInk(isDown), _theme.Style.IsLit);
-    }
-
-    // The lit controller is shown larger, and its symbols are finer.
-    private static double LabelSize(bool isFine) {
-        return isFine ? 9.5 : 14;
+        DrawFaceSymbol(context, control, _type, box.Translate(center - box.Center), SymbolInk(isDown));
     }
 
     /// <summary>Draws the symbol of a button in another color, over a picture of the controller.</summary>
@@ -262,15 +243,14 @@ internal sealed class PadView : Panel {
         PadControl control,
         ControllerType type,
         ControllerArt art,
-        Color ink,
-        bool isFine
+        Color ink
     ) {
         if (PadControls.IsDirection(control)) return;
         var box = art.BoxOf(control);
         if (control is PadControl.A or PadControl.B or PadControl.X or PadControl.Y)
-            DrawFaceSymbol(context, control, type, box, ink, isFine);
+            DrawFaceSymbol(context, control, type, box, ink);
         else if (control is not (PadControl.View or PadControl.Menu))
-            DrawLabel(context, ButtonGlyphs.Text(control, type.Symbols) ?? "", box.Center, LabelSize(isFine), ink);
+            DrawLabel(context, ButtonGlyphs.Text(control, type.Symbols) ?? "", box.Center, LabelSize, ink);
         else if (art.Marks == ControllerArt.MarkPlace.Inside) {
             var height = box.Height * 0.62;
             ButtonGlyphs.Draw(
@@ -285,25 +265,24 @@ internal sealed class PadView : Panel {
         PadControl control,
         ControllerType type,
         Rect box,
-        Color ink,
-        bool isFine
+        Color ink
     ) {
         var center = box.Center;
         var symbol = ButtonGlyphs.Shape(control, type.Symbols);
         if (symbol is null) {
-            DrawLabel(context, ButtonGlyphs.Text(control, type.Symbols) ?? "", center, box.Width * (isFine ? 0.42 : 0.5), ink);
+            DrawLabel(context, ButtonGlyphs.Text(control, type.Symbols) ?? "", center, box.Width * 0.42, ink);
             return;
         }
 
         // The symbols are drawn around (14, 14).
-        var scale = box.Width * (isFine ? 0.026 : 0.029);
+        var scale = box.Width * 0.026;
         using var placed = context.PushTransform(
             Matrix.CreateTranslation(-14, -14) * Matrix.CreateScale(scale, scale) *
             Matrix.CreateTranslation(center.X, center.Y)
         );
         context.DrawGeometry(
             null,
-            new Pen(new ImmutableSolidColorBrush(ink), isFine ? 1.6 : 1.9, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
+            new Pen(new ImmutableSolidColorBrush(ink), 1.6, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round),
             symbol
         );
     }
@@ -343,36 +322,6 @@ internal sealed class PadView : Panel {
             PadControl.RightStick => PadButtons.RightStick,
             _ => PadControls.ButtonOf(control)
         }) != 0;
-    }
-
-    // An arrow on the edge of the cap for each direction, lit as far as the stick goes that way.
-    private void DrawWays(DrawingContext context, PadControl stick, Vector2 tilt) {
-        for (var i = 0; i < 4; i++) {
-            var control = PadControls.FirstDirectionOf(stick) + i;
-            using var _ = Fade(context, control);
-            var amount = Math.Clamp(
-                PadControls.DirectionOf(control) switch {
-                    Direction.Up => -tilt.Y,
-                    Direction.Down => tilt.Y,
-                    Direction.Left => -tilt.X,
-                    _ => tilt.X
-                }, 0, 1
-            );
-            var box = BoxOf(control);
-            var turn = PadControls.DirectionOf(control) switch {
-                Direction.Up => 0, Direction.Right => 90, Direction.Down => 180, _ => 270
-            };
-            using var placed = context.PushTransform(
-                Matrix.CreateRotation(turn * Math.PI / 180) * Matrix.CreateTranslation(
-                    box.Center.X + tilt.X * StickTravel, box.Center.Y + tilt.Y * StickTravel
-                )
-            );
-            // Every stick is dark, in the light theme too.
-            var ink = new ImmutableSolidColorBrush(Shell.Theme.All[0].Foreground, 0.5 + 0.5 * amount);
-            context.DrawGeometry(
-                null, new Pen(ink, 2 + amount * 1.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), Arrow
-            );
-        }
     }
 
     private Rect BoxOf(PadControl control) {

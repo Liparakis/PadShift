@@ -33,7 +33,7 @@ internal sealed class OwnButtonWidget(AppWindow app, OwnButton button) : Screen(
     }
 
     public override bool Handle(AppCommand command, string focus) {
-        return Theme.Style.IsLit && Pages.Handle(App, command, Pages.Controller);
+        return Pages.Handle(App, command, Pages.Controller);
     }
 
     public override Control Build() {

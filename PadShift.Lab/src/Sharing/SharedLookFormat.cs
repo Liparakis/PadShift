@@ -188,7 +188,7 @@ internal static class SharedLookFormat {
         var picture = skin.Backdrop == Backdrop.Picture && file.Picture is { } bytes ? SkinShelf.Clean(bytes) : null;
         if (skin.Backdrop == Backdrop.Picture && picture is null) skin = skin with { Backdrop = Backdrop.None };
         return new SharedLook(
-            name, file.Page!, here, skin, ready, [.. known.Values.Where(a => used.Contains(a.Id))], picture
+            name, Layout.Origin(file.Page)!.Id, Layout.PlacesFrom(file.Page, here), skin, ready, [.. known.Values.Where(a => used.Contains(a.Id))], picture
         ) { Designs = [.. designs.Values] };
 
         string NewIdOf(string action) {

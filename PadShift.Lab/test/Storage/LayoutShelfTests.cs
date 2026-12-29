@@ -1,6 +1,5 @@
 using Avalonia;
 using PadShift.Lab.Arrangement;
-using PadShift.Lab.Shell;
 using PadShift.Lab.Storage;
 
 namespace PadShift.Lab.Tests.Storage;
@@ -16,20 +15,54 @@ public sealed class LayoutShelfTests : IDisposable {
     }
 
     [Fact]
-    public void APageFromBeforeThereWereSeveralIsClassicNow() {
+    public void AFileFromBeforeThereWereSeveralPagesIsKeptWithWhatWasInIt() {
         // As beta 12 wrote it.
         const string old = """
                            { "version": 1, "pieces": { "pointer": { "x": 381, "y": 513, "scale": 1.2, "isHidden": true } } }
                            """;
         System.IO.File.WriteAllText(File, old);
         var shelf = Open();
-        Assert.Equal(Layout.Classic, shelf.Current);
-        Assert.Equal(new Place(381, 513, 1.2, true), shelf.ChangesOf(Layout.Classic)[Block.Pointer]);
+        Assert.Equal(Layout.Default, shelf.Current);
         Assert.Equal(old, System.IO.File.ReadAllText(File));
 
-        shelf.Save(Layout.Classic, shelf.ChangesOf(Layout.Classic));
+        shelf.Save(shelf.Current, shelf.ChangesOf(shelf.Current));
         Assert.Equal(old, System.IO.File.ReadAllText(Path.Combine(_root, "layout.v1.json")));
-        Assert.Equal(new Place(381, 513, 1.2, true), Open().ChangesOf(Layout.Classic)[Block.Pointer]);
+        Assert.Contains("1.2", System.IO.File.ReadAllText(File));
+        Assert.Empty(_problems);
+    }
+
+    [Fact]
+    public void WhatWasMadeFromClassicIsMadeFromTheDefaultPageNow() {
+        // As beta 24 wrote it.
+        const string old = """
+                           { "version": 2, "used": "padshift:layout/classic", "layouts": {
+                             "padshift:layout/classic": { "pieces": { "padshift:block/pointer": { "x": 1, "y": 2, "scale": 1 } } },
+                             "user:layout/a": { "name": "Couch", "base": "padshift:layout/classic", "pieces": {
+                               "padshift:block/profiles": { "x": 3, "y": 4, "scale": 1, "isHidden": true },
+                               "user:button/b": { "x": 5, "y": 6, "scale": 1 } } } },
+                             "apps": { "spotify": "padshift:layout/classic", "vlc": "user:layout/a" } }
+                           """;
+        System.IO.File.WriteAllText(File, old);
+        var shelf = Open();
+        Assert.Equal(Layout.Default, shelf.Current);
+        Assert.Equal(Layout.Default, shelf.PageFor("spotify"));
+        var own = shelf.PageFor("vlc");
+        Assert.Equal(("Couch", Layout.Default.Id), (own.Name(), shelf.OriginOf(own)));
+        Assert.Equal(Layout.Default.Places, own.Places);
+        var places = shelf.ChangesOf(own);
+        Assert.Equal(new Place(5, 6), places["user:button/b"]);
+        // Two of the three widgets were seen on it, without being in the file.
+        Assert.False(places[Block.Movement].IsHidden);
+        Assert.False(places[Block.Pointer].IsHidden);
+        Assert.True(places[Block.Profiles].IsHidden);
+        Assert.Equal(old, System.IO.File.ReadAllText(File));
+
+        shelf.Save(own, places);
+        Assert.Equal(old, System.IO.File.ReadAllText(Path.Combine(_root, "layout.classic.json")));
+        var again = Open();
+        Assert.Equal(places, again.ChangesOf(again.PageFor("vlc")));
+        again.Save(own, places);
+        Assert.Equal(old, System.IO.File.ReadAllText(Path.Combine(_root, "layout.classic.json")));
         Assert.Empty(_problems);
     }
 
@@ -37,32 +70,33 @@ public sealed class LayoutShelfTests : IDisposable {
     public void AnAppGetsItsOwnPageThenTheOneOfItsKindThenTheUsualOne() {
         var shelf = Open();
         var music = shelf.Add("Music", Layout.Blank.Id, new Dictionary<string, Place>());
-        shelf.Use(Layout.Modern);
+        var media = shelf.Add("Media", Layout.Default.Id, new Dictionary<string, Place>());
         shelf.Give("spotify", music);
-        shelf.Give("category:media", Layout.Classic);
-        shelf.Save(Layout.Modern, shelf.ChangesOf(Layout.Modern));
+        shelf.Give("category:media", media);
+        shelf.Save(Layout.Default, shelf.ChangesOf(Layout.Default));
 
         shelf = Open();
         Assert.Equal(music.Id, shelf.PageFor("spotify").Id);
-        Assert.Equal(Layout.Classic, shelf.PageFor("vlc"));
-        Assert.Equal(Layout.Modern, shelf.PageFor("notepad"));
+        Assert.Equal(media.Id, shelf.PageFor("vlc").Id);
+        Assert.Equal(Layout.Default, shelf.PageFor("notepad"));
 
         shelf.Remove(shelf.PageFor("spotify"));
-        Assert.Equal(Layout.Classic, shelf.PageFor("spotify"));
+        Assert.Equal(media.Id, shelf.PageFor("spotify").Id);
         shelf.Give("category:media", null);
-        Assert.Equal(Layout.Modern, shelf.PageFor("spotify"));
+        Assert.Equal(Layout.Default, shelf.PageFor("spotify"));
         Assert.Empty(_problems);
     }
 
     [Fact]
     public void APageThatIsOnlyShownForAnAppIsNotTheUsualOneAfterwards() {
         var shelf = Open();
-        shelf.Use(Layout.Classic);
-        shelf.Usual = Layout.Modern.Id;
-        shelf.Save(Layout.Classic, shelf.ChangesOf(Layout.Classic));
+        var own = shelf.Copy(Layout.Default, "Music");
+        shelf.Use(own);
+        shelf.Usual = Layout.Default.Id;
+        shelf.Save(own, shelf.ChangesOf(own));
 
-        Assert.Equal(Layout.Classic, shelf.Current);
-        Assert.Equal(Layout.Modern, Open().Current);
+        Assert.Equal(own, shelf.Current);
+        Assert.Equal(Layout.Default, Open().Current);
     }
 
     [Fact]
@@ -74,9 +108,9 @@ public sealed class LayoutShelfTests : IDisposable {
                   """
         );
         var shelf = Open();
-        Assert.Equal(Layout.Classic, shelf.Current);
+        Assert.Equal(Layout.Default, shelf.Current);
         Assert.Single(_problems);
-        shelf.Save(Layout.Classic, new Dictionary<string, Place> { [Block.Movement] = new(3, 4) });
+        shelf.Save(Layout.Default, new Dictionary<string, Place> { [Block.Movement] = new(3, 4) });
         var text = System.IO.File.ReadAllText(File);
         Assert.Contains("\"used\": \"padshift:layout/later\"", text);
         Assert.Contains("padshift:block/later", text);
@@ -84,11 +118,11 @@ public sealed class LayoutShelfTests : IDisposable {
 
     [Theory]
     [InlineData("{ \"version\": 3, \"layouts\": {} }")]
-    [InlineData("{ \"version\": 2, \"layouts\": { \"padshift:layout/classic\": null } }")]
+    [InlineData("{ \"version\": 2, \"layouts\": { \"padshift:layout/stage\": null } }")]
     [InlineData("not a layout")]
     public void NeverReplacesAFileItCannotRead(string text) {
         System.IO.File.WriteAllText(File, text);
-        Open().Save(Layout.Classic, new Dictionary<string, Place>());
+        Open().Save(Layout.Default, new Dictionary<string, Place>());
         Assert.Equal(text, System.IO.File.ReadAllText(File));
         Assert.Single(_problems);
     }
@@ -96,22 +130,22 @@ public sealed class LayoutShelfTests : IDisposable {
     [Fact]
     public void AnOwnPageIsACopyThatGoesItsOwnWay() {
         var shelf = Open();
-        shelf.Save(Layout.Classic, new Dictionary<string, Place> { [Block.Pointer] = new(3, 4) });
-        var own = shelf.Copy(shelf.Copy(Layout.Classic, "First"), "Second");
+        shelf.Save(Layout.Default, new Dictionary<string, Place> { [Block.Pointer] = new(3, 4) });
+        var own = shelf.Copy(shelf.Copy(Layout.Default, "First"), "Second");
         shelf.Use(own);
         shelf.Save(own, new Dictionary<string, Place> { [Block.Pointer] = new(5, 6) });
         shelf.Rename(own, "Couch");
         shelf.Save(shelf.Current, shelf.ChangesOf(own));
 
         var again = Open();
-        Assert.Equal((own.Id, "Couch", Style.Classic), (again.Current.Id, again.Current.Name(), again.Current.Style));
-        Assert.Equal(Layout.Classic.Places, again.Current.Places);
+        Assert.Equal((own.Id, "Couch"), (again.Current.Id, again.Current.Name()));
+        Assert.Equal(Layout.Default.Places, again.Current.Places);
         Assert.Equal(new Place(5, 6), again.ChangesOf(again.Current)[Block.Pointer]);
-        Assert.Equal(new Place(3, 4), again.ChangesOf(Layout.Classic)[Block.Pointer]);
-        Assert.Equal(4, again.Layouts.Count);
+        Assert.Equal(new Place(3, 4), again.ChangesOf(Layout.Default)[Block.Pointer]);
+        Assert.Equal(3, again.Layouts.Count);
 
         again.Remove(again.Current);
-        Assert.Equal(Layout.Classic, again.Current);
+        Assert.Equal(Layout.Default, again.Current);
         Assert.Empty(_problems);
     }
 
@@ -122,7 +156,7 @@ public sealed class LayoutShelfTests : IDisposable {
         );
         var shelf = Open();
         Assert.Equal(Layout.All, shelf.Layouts);
-        shelf.Save(Layout.Classic, new Dictionary<string, Place>());
+        shelf.Save(Layout.Default, new Dictionary<string, Place>());
         Assert.Contains("padshift:layout/later", System.IO.File.ReadAllText(File));
     }
 
@@ -134,14 +168,15 @@ public sealed class LayoutShelfTests : IDisposable {
         shelf.Keep(button with { Name = "Before" });
         shelf.Keep(plain);
         shelf.Keep(button);
-        shelf.Save(Layout.Classic, new Dictionary<string, Place> { [button.Id] = new(3, 4) });
-        shelf.Save(Layout.Modern, new Dictionary<string, Place> { [button.Id] = new(5, 6) });
+        var own = shelf.Add("Mine", Layout.Default.Id, new Dictionary<string, Place> { [button.Id] = new(3, 4) });
+        shelf.Save(Layout.Default, new Dictionary<string, Place> { [button.Id] = new(5, 6) });
         var again = Open();
         Assert.Equal([button, plain], again.Buttons);
-        Assert.Equal(new Place(5, 6), again.ChangesOf(Layout.Modern)[button.Id]);
+        Assert.Equal(new Place(3, 4), again.ChangesOf(own)[button.Id]);
+        Assert.Equal(new Place(5, 6), again.ChangesOf(Layout.Default)[button.Id]);
 
         again.Remove(button);
-        again.Save(Layout.Modern, new Dictionary<string, Place>());
+        again.Save(Layout.Default, new Dictionary<string, Place>());
         Assert.Equal([plain], Open().Buttons);
         Assert.DoesNotContain(button.Id, System.IO.File.ReadAllText(File));
         Assert.Empty(_problems);
@@ -159,7 +194,7 @@ public sealed class LayoutShelfTests : IDisposable {
         System.IO.File.WriteAllText(File, text);
         var shelf = Open();
         Assert.Empty(shelf.Buttons);
-        shelf.Save(Layout.Classic, new Dictionary<string, Place>());
+        shelf.Save(Layout.Default, new Dictionary<string, Place>());
         Assert.Equal(text, System.IO.File.ReadAllText(File));
         Assert.Single(_problems);
     }

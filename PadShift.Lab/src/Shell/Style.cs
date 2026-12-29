@@ -6,18 +6,14 @@ namespace PadShift.Lab.Shell;
 /// <param name="Row">How round a row in a list is.</param>
 /// <param name="Setting">How round a row of settings is.</param>
 /// <param name="Pill">How round every other button is. More than half its height makes it a pill.</param>
-/// <param name="IsLit">Whether dark controllers are nearly black with a bright edge, on a plain background.</param>
 internal sealed record Style(
     string Font,
     double Card,
     double Row,
     double Setting,
-    double Pill,
-    bool IsLit = false
+    double Pill
 ) {
-    public static Style Classic { get; } = new("Bahnschrift, Segoe UI", 26, 12, 16, 100);
-
-    public static Style Stage { get; } = Classic with { Font = "Segoe UI Variable Display, Segoe UI", IsLit = true };
+    public static Style Default { get; } = new("Segoe UI Variable Display, Segoe UI", 26, 12, 16, 100);
 
     /// <param name="part">1 for as round as it is, and 0 for sharp corners.</param>
     public Style Rounded(double part) {

@@ -32,38 +32,41 @@ If PadShift crashes after it ran for at least a minute, it starts again by itsel
 3. When something feels wrong, run the action **Mark this moment**, which any button can have. It saves the time, abilities, configuration and timings, so we can discuss it.
 4. Change values in the **Pointer** widget. They apply at once and are saved to the current profile within a second. Double-click a slider, or press **X** on it, to reset it. The mark on its line is the default.
 5. For every other value, choose **Settings**, **Every single value**. That panel does not take focus from the app you are testing.
-6. Choose **+** in the **Profiles** widget to try something without changing the current one. The movement menu switches between profiles.
+6. Choose **New profile** in the list at the top right to try something without changing the current one. The movement menu switches between profiles.
 
-Each controller type has its own profiles, and there is no limit on how many. PadShift recognizes the controller and returns to the profile you last used with that type. Controllers it does not recognize share one set. Create, rename, and delete them in the **Profiles** widget.
+Each controller type has its own profiles, and there is no limit on how many. PadShift recognizes the controller and returns to the profile you last used with that type. Controllers it does not recognize share one set. Create, rename, and delete them in the list at the top right.
 
 All controls are in [CONTROLS.md](CONTROLS.md).
 
 ## The PadShift window
 
-Everything is on one desk, and you decide where each part goes. Your controller shows what you press, and a line connects every button to what it does.
+The front page is your controller, large, with what every button does beside it. It shows what you press. You can add widgets below it, and pieces and buttons of your own anywhere.
 
 | Part | What it does |
 |---|---|
-| Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. Each arrow of the D-pad and each half of a PS4 or PS5 touchpad is a button with its own label. The D-pad as a whole is one label while a stick is carried. With the controller, drag with RT. The D-pad as a whole and stick directions are picked up with **A** and put down with **A** |
-| The bar below the controller | Every way of pressing the button you are on: tap, hold, double-tap and combos. A **+** means that nothing is there yet. Click one to change it, or press **A** on the button. Only the button you are on, or press, has a line to its label |
+| Controller | Drag an action, or its button, onto another button to swap the two. Buttons that can take it stay lit. Each arrow of the D-pad and each half of a PS4 or PS5 touchpad is a button with its own label. With the controller, drag with RT. The D-pad as a whole and stick directions are picked up with **A** and put down with **A** |
+| The words below the controller | Every way of pressing the button you are on: tap, hold, double-tap and combos. A **+** means that nothing is there yet. Click one to change it, or press **A** on the button. They change once the pointer rests on another button, not when it only passes it |
 | The eyes | Closed while PadShift is paused. Clicking them does nothing: hold View + Menu for one second, or press Ctrl+Alt+F12 |
-| Controller name | Shows another controller type, connected or not |
-| Movement | Three abilities to turn on or off, and **Make it yours** for calibration and habits |
-| Pointer | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
-| Profiles | All profiles of the shown controller type |
-| Top right | **Undo**, **Quick menu**, and **Settings** for everything that is not needed every day |
+| Controller name, top right | Shows another controller type, connected or not |
+| Profile name, top right | All profiles of the shown controller type, and which apps use them |
+| Movement, a widget | Three abilities to turn on or off, and **Make it yours** for calibration and habits |
+| Pointer, a widget | Speed, curve, deadzone, snapping and smoothing. Drag a slider or click its line, or press **A** on it and use left and right. The dot on the curve follows your left stick |
+| Profiles, a widget | The same list, always in sight |
+| Top left | **Quick menu**, and **Settings** for everything that is not needed every day. L1 and R1 go from one to the next |
 | Every menu | A page with the controller beside it. **Back**, at the bottom right, goes to the screen before, like B. From an editor opened while arranging, that is arranging, and from arranging it is where you started it |
 | Settings | Everything at once, in groups. Press a row to change it. Color and the pointer values open a slider: change them with left and right, and press again when they are right |
 
-Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag the label of one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. Every action is in sight, in groups. **Clear**, or **Y**, takes away what you gave the chosen way of pressing, combo, or place on a wheel. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
+Actions swap between buttons of the same kind: the four face buttons, the two bumpers, the two triggers, the two small middle buttons, or the sticks and D-pad. Drag one onto the other. Press a button to see what each way of pressing it and each of its combos does, next to the actions. Every action is in sight, in groups. **Clear**, or **Y**, takes away what you gave the chosen way of pressing, combo, or place on a wheel. What belongs to one part is set on that part: how hard a trigger is to pull, aiming by tilting on LT, and the touchpad. **Make your own**, among the actions, adds a shortcut, an app, a website, or a script. See [ACTIONS.md](ACTIONS.md). Paddles and other extra buttons, which you add by pressing them, are in one list under the drawing. They repeat a job instead of taking it away.
 
 ### Arrange the desk
 
-**Settings**, **Front page** opens a list of front pages. **Classic** is the one above. **Modern** is only the large controller, with every way of pressing the button you are on below it. A **+** means that nothing is there yet, and a click on one changes it. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once. Your own can be renamed and deleted there. The menus are the same on all of them, and L1 and R1 go from Controller to Quick menu to Settings.
+**Settings**, **Front page** opens a list of front pages. **Default** is the one above. **New front page** makes a copy of the one in use, up to 40, and lets you arrange it at once: that is where you add widgets, buttons and blocks. Your own can be renamed and deleted there. The menus are the same on all of them.
+
+Until beta 24 there was a second page, Classic. Pages made from it are made from Default now: they keep their name, their apps, their buttons, and their widgets, which stand in a row in the same order. The file from before is kept as `layout.classic.json`.
 
 **Use it for some apps** shows a front page only when you come from certain apps, such as a music page after Spotify. Every other app gets the page you chose.
 
-**Take this page apart** makes a copy of Modern or Classic in which every label, line, switch, and slider is a piece of its own, to move, change, or delete as described below. The original stays as it is. A copy of Modern fits every controller, and a copy of Classic only the one that is shown while you make it. The description and the small animation of the Movement block are left out, and Profiles stays one block.
+**Take this page apart** makes a copy of Default in which every label, line, switch, and slider is a piece of its own, to move, change, or delete as described below. The original stays as it is. It fits every controller. The description and the small animation of the Movement block are left out, and Profiles stays one block.
 
 **Empty page** in the same list is a page with nothing on it, where you make everything yourself. **New block** while arranging makes a block the same way, which can then stand on any page. You can add text, pictures, moving GIFs, boxes, circles, icons, bars, the controller, sliders for the settings, and the curve of the pointer, up to 200 pieces that are seen at once.
 
@@ -77,7 +80,7 @@ Actions swap between buttons of the same kind: the four face buttons, the two bu
 - **Place, Look:** position, size, angle, color, outline, corners, font, opacity, and what is in front.
 - **Beside its button:** under **Place**, a text that belongs to a button goes beside that button on every controller. Drag it, and it stays where you put it. **Fit every controller** does the same for the height of the controller.
 - **Stays at the edge:** under **Place**, keeps a piece at a side or corner of the window when the window is wider or higher than the page.
-- **Ways to press, Button hints:** two pieces from Modern. One lists the other ways of pressing the selected button, and the other says what the buttons do on the page.
+- **Ways to press, Button hints:** two pieces from the Default page. One lists the other ways of pressing the selected button, and the other says what the buttons do on the page.
 - **Live:** what it does or opens when pressed, which button of the controller it belongs to, the stick it moves with, and what a bar or a slider is for. A piece looks pressed or selected together with its button. **The selected button** stands for whichever is selected on the page. Text can hold `{time}`, `{date}`, `{battery}`, `{controller}`, `{profile}`, `{status}`, `{extras}`, about its button `{symbol}`, `{button}`, `{does}`, `{click}`, `{hold}`, `{double}`, `{combo}`, and `{script:<action ID>}` for the first line of what one of your scripts prints. A script runs again 10 seconds after it ended, and only while its text is on the screen.
 - **Effects:** a second color that the first fades to, and its direction. A shadow or glow around a box, circle, bar, or picture. **Visible** makes a piece only appear while something is so, such as the controller being connected. The editor shows it faintly meanwhile.
 - **Motion:** how a piece comes in, whether it keeps moving, and what it does when something happens, such as being pressed or the magnet being turned on. It can also play a sound then: one of four from PadShift, or a WAV file of your own up to 3 seconds. What you choose is shown once. **Settings, Sounds** makes them quieter or turns them off, and **Animations** keeps everything still.
@@ -111,7 +114,7 @@ If you share a page you got from someone else, the file also says who made it fi
 
 A `.padshift` file is a zip with `manifest.json` (name, author, version, who made it first), `theme.json` (the page, its skin, buttons, and actions), a folder in `designs` for each thing you drew, `background.jpg`, and `preview.jpg`, which is only there to look at. Files from beta 13 still open. Beta 13 and older cannot open the new ones.
 
-**Pages in other windows.** A page is drawn for 1280 by 720. **In other windows** says what happens in any other: **Enlarge** shows it as a whole, as large as it fits. **Adapt** lays it out again. Then each piece keeps its distance to the edge you chose for it, or to the middle, and **Grows with the window** lets a piece take what is left. In the file that is `"adapts": true` on the page and `"grows": "wide"`, `"high"` or `"both"` on a piece. Text also follows the text size of whoever uses the page, and headlines get smaller in a low window. A piece can be there only while the window is narrow (below 960 steps) or low (below 560), or only while it is not: that way a page can have two layouts. **See it in other windows** goes through seven shapes and sizes without changing anything. Modern is made with exactly this.
+**Pages in other windows.** A page is drawn for 1280 by 720. **In other windows** says what happens in any other: **Enlarge** shows it as a whole, as large as it fits. **Adapt** lays it out again. Then each piece keeps its distance to the edge you chose for it, or to the middle, and **Grows with the window** lets a piece take what is left. In the file that is `"adapts": true` on the page and `"grows": "wide"`, `"high"` or `"both"` on a piece. Text also follows the text size of whoever uses the page, and headlines get smaller in a low window. A piece can be there only while the window is narrow (below 960 steps) or low (below 560), or only while it is not: that way a page can have two layouts. **See it in other windows** goes through seven shapes and sizes without changing anything. the Default page is made with exactly this.
 
 The name of the profile at the top right opens the same kind of list for profiles.
 
@@ -119,7 +122,7 @@ Everything stays where it is until you choose **Settings**, **Move things around
 
 - **With a mouse, or the left stick and RT:** drag the controller or a card. It snaps to the others. Drag its bottom right corner to resize it.
 - **With the D-pad:** **A** picks up a widget and the D-pad moves it, **LB** and **RB** resize it, **Y** hides it, **X** puts it back, and **B** is done. Hidden widgets wait beside **Done**.
-- **Nothing can cover anything else.** What you drop on something goes to the nearest free place. On Modern, the widgets stand in a row at the bottom, and the controller gets smaller to make room.
+- **Nothing can cover anything else.** What you drop on something goes to the nearest free place. On a page made from Default, the widgets stand in a row at the bottom, and the controller gets smaller to make room.
 - **Reset** puts everything back. It is there while you arrange.
 
 The layout is the same for all controllers and profiles. **Undo** does not include it.

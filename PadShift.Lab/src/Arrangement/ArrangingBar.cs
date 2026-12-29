@@ -16,7 +16,7 @@ internal static class ArrangingBar {
     /// <summary>The corner that a block is resized with.</summary>
     public static Border BuildGrip(Piece piece, bool isThere) {
         return new Border {
-            Width = 26, Height = 26, Margin = piece.Block.Inset, Background = Brushes.Transparent,
+            Width = 26, Height = 26, Background = Brushes.Transparent,
             Cursor = new Cursor(StandardCursorType.BottomRightCorner),
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
             Child = new IconView(Icons.Corner, 14, 3), Opacity = 0, IsVisible = isThere

@@ -23,7 +23,7 @@ internal sealed record Theme(
     public required SkinDefinition Definition { get; init; }
 
     /// <summary>The shapes, as round as the skin wants them.</summary>
-    public Style Style { get => field.Rounded(Definition.Roundness / 100.0); init; } = Style.Classic;
+    public Style Style { get => field.Rounded(Definition.Roundness / 100.0); init; } = Style.Default;
 
     /// <summary>Quieter text. An opacity instead of a color, so it also fits an inverted button.</summary>
     public const double Quiet = 0.74;

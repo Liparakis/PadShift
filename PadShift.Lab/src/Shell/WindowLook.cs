@@ -13,9 +13,6 @@ internal static class WindowLook {
         window.Background = body.Background = theme.Paper;
         var wallpaper = body.Children.OfType<WallpaperView>().Single();
         wallpaper.Use(theme);
-        var mist = body.Children.OfType<Mist>().Single();
-        mist.IsVisible = theme is { IsGlass: false, Style.IsLit: false };
-        if (mist.IsVisible) mist.Use(theme.Foreground);
         OverlayPalette.Use(AccentColor.Of(theme.AccentHue, true), theme.IsGlass);
     }
 

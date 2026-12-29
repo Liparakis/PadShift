@@ -37,7 +37,7 @@ internal sealed record ControllerImages(
     /// <summary>The light bar of the lit controllers that have one. <see cref="Piece.Lit"/> has the accent.</summary>
     public static Piece? LightBarOf(ControllerType type, Theme theme) {
         var name = NameOf(type);
-        if (!theme.IsDark || !theme.Style.IsLit || name is not ("dualsense" or "dualshock_4")) return null;
+        if (!theme.IsDark || name is not ("dualsense" or "dualshock_4")) return null;
         if (_lightBar is { } last && last.Name == name && last.Hue == theme.AccentHue) return last.Light;
         _lightBar = (name, theme.AccentHue, Open($"{name}-lit-glow", theme.Highlight));
         return _lightBar.Value.Light;
@@ -55,8 +55,7 @@ internal sealed record ControllerImages(
     }
 
     public static ControllerImages Of(ControllerType type, Theme theme, bool isSmall) {
-        var name =
-            $"{NameOf(type)}-{(!theme.IsDark ? "light" : theme.Style.IsLit ? "lit" : "dark")}";
+        var name = $"{NameOf(type)}-{(theme.IsDark ? "lit" : "light")}";
         if (isSmall) {
             if (!Small.TryGetValue(name, out var small)) Small[name] = small = Load(name, theme, true);
             return small;

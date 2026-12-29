@@ -19,7 +19,6 @@ internal static class LookPicture {
     public static Control Draw(AppWindow app, SharedLook look, double width) {
         var theme = Theme.Of(look.Skin);
         var layout = Layout.Origin(look.Origin)!;
-        theme = theme with { Style = layout.Style };
         var sheet = new Canvas { Width = DeskLayout.Sheet.Width, Height = DeskLayout.Sheet.Height };
         TextElement.SetForeground(sheet, theme.Ink);
         if (look.Picture is { } picture) {
@@ -49,7 +48,6 @@ internal static class LookPicture {
                     ? new DesignView(app, drawn.Design.At(null), null, theme)
                     : new Panel(),
                 { IsFixed: true } => BuildController(app, theme, hasRow ? Smaller : Larger, piece.Size),
-                { Kind: BlockKind.Home } => BuildController(app, theme, piece.Size.Width * 0.6, piece.Size),
                 { Kind: BlockKind.Menu } => new Panel(),
                 { HasFrame: true } => BuildWidget(piece, theme),
                 { Id: var id } when blocks.Find(d =>

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using PadShift.Core.Input;
 using PadShift.Lab.Shell;
 
@@ -27,6 +28,18 @@ public class FocusNavigatorTests {
 
             Assert.Equal(boxes.Count, reached.Count);
         }
+    }
+
+    [Fact]
+    public void WhatIsHiddenCannotBeReachedButAHiddenWindowHidesNothing() {
+        var button = new Border();
+        var block = new Panel { Children = { button } };
+        var window = new Panel { Children = { block }, IsVisible = false };
+        Assert.True(FocusNavigator.IsShown(button, window));
+        block.IsVisible = false;
+        Assert.False(FocusNavigator.IsShown(button, window));
+        (block.IsVisible, button.IsVisible) = (true, false);
+        Assert.False(FocusNavigator.IsShown(button, window));
     }
 
     [Fact]

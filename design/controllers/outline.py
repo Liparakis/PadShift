@@ -95,7 +95,7 @@ def path(mask, button):
 def trace(job):
     name, boxes = job
     id = IDS[name]
-    image = {n: np.array(Image.open(IMAGES / f"{id}-dark-{n}.webp").convert("RGBA")) for n in ("triggers", "bumpers", "body", "parts")}
+    image = {n: np.array(Image.open(IMAGES / f"{id}-lit-{n}.webp").convert("RGBA")) for n in ("triggers", "bumpers", "body", "parts")}
     solid = {n: i[..., 3] > 128 for n, i in image.items()}
     # Pixels from the middle of a box.
     away = lambda box: (COLUMNS + .5 - box[0] * 2, ROWS + .5 - (box[1] + HEADROOM) * 2)

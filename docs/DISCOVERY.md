@@ -283,7 +283,7 @@ Some apps report buttons all the time but show them only while the pointer is ov
 
 ## The window at other sizes
 
-Measured on 2026-12-29 on the same computer: Modern in a real window outside every display, release builds, beta 19 and the version with adjustable sizes in turns. Two runs each in the ordinary window, one or two in the others. The time is what one page takes to build and lay out, median of 20.
+Measured on 2026-12-29 on the same computer: the Default page (Modern then) in a real window outside every display, release builds, beta 19 and the version with adjustable sizes in turns. Two runs each in the ordinary window, one or two in the others. The time is what one page takes to build and lay out, median of 20.
 
 | Window, size | Version | Memory open | Highest | CPU of one core at rest | Stick moving | Quick menu | Settings | Front page |
 |---|---|---|---|---|---|---|---|---|

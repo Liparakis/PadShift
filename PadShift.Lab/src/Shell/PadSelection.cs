@@ -73,7 +73,7 @@ internal sealed class PadSelection : Control {
         );
         if (_isDown && !isWide)
             context.DrawGeometry(new ImmutableSolidColorBrush(Colors.White, 0.35), null, shape);
-        if (!isWide) PadView.DrawSymbol(context, control, _type, _art, Shell.Theme.On(accent), _theme.Style.IsLit);
+        if (!isWide) PadView.DrawSymbol(context, control, _type, _art, Shell.Theme.On(accent));
     }
 
     private RadialGradientBrush Glow() {

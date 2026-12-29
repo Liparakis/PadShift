@@ -102,11 +102,7 @@ internal sealed class Desk {
     /// <param name="moved">What the user just put somewhere.</param>
     /// <param name="from">Where it goes back to when there is no room.</param>
     private void Settle(Piece? moved = null, Place from = default) {
-        if (Pieces.FirstOrDefault(p => p.Block.IsFixed) is not { } home) {
-            if (moved is not null) MakeRoom(moved, from, [.. Shown.Where(p => p != moved).Select(SolidOf)]);
-            return;
-        }
-
+        var home = Pieces.First(p => p.Block.IsFixed);
         _layout.Reset(home);
         if (home.Block.IsPaper) return;
         var row = Shown.Where(IsInRow).OrderBy(p => _layout.BoundsOf(p).Center.X).ToList();
@@ -116,27 +112,20 @@ internal sealed class Desk {
         var others = Shown.Where(p =>
             p.Block.Kind == BlockKind.Widget && !IsInRow(p)).OrderBy(p => p == moved).ToList();
         List<Rect> taken = [
-            .. StageWidget.SolidParts(row.Count > 0), .. Shown.Except(others).Where(p => p != home).Select(SolidOf)
+            .. StageWidget.SolidParts(row.Count > 0), .. Shown.Except(others).Where(p => p != home).Select(_layout.BoundsOf)
         ];
         foreach (var piece in others) {
             MakeRoom(piece, piece == moved ? from : _layout.Of(piece), taken);
-            taken.Add(SolidOf(piece));
+            taken.Add(_layout.BoundsOf(piece));
         }
     }
 
     private void MakeRoom(Piece piece, Place from, IReadOnlyList<Rect> taken) {
         var place = _layout.Of(piece);
         _layout.Put(
-            piece, DeskLayout.NearestFree(SolidOf(piece), taken) is { } free
-                ? place with { X = place.X + free.X - SolidOf(piece).X, Y = place.Y + free.Y - SolidOf(piece).Y }
+            piece, DeskLayout.NearestFree(_layout.BoundsOf(piece), taken) is { } free
+                ? place with { X = place.X + free.X - _layout.BoundsOf(piece).X, Y = place.Y + free.Y - _layout.BoundsOf(piece).Y }
                 : from
-        );
-    }
-
-    // The controller has nothing between its shoulder buttons, where the way to the settings is.
-    private Rect SolidOf(Piece piece) {
-        return _layout.BoundsOf(piece).Deflate(
-            piece.Block.Kind == BlockKind.Home ? new Thickness(0, 40 * _layout.Of(piece).Scale, 0, 0) : default
         );
     }
 
@@ -405,7 +394,7 @@ internal sealed class Desk {
         if (Designs.FirstOrDefault(d => d.Id == piece.Id) is { } design)
             tools.Children.Add(Tool("change:", Icons.Tune, () => StudioDialog.Open(_app, design), Texts.Of("design.change")));
         tools.Children.Add(Tool(HidePrefix, Icons.Close, () => Hide(piece), Texts.Of("desk.hide_2")));
-        return new Panel { Margin = piece.Block.Inset, Children = { cover, tools } };
+        return new Panel { Children = { cover, tools } };
 
         ActionButton Tool(string prefix, string icon, Action press, string tip) {
             var size = isLow ? 26 : 32;

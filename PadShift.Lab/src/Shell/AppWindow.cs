@@ -102,7 +102,7 @@ internal sealed class AppWindow : Window {
         Room = new WindowSheet(this, Desk, new ViewShelf(folder.Root, problems), Draw, _stage, _toast);
         _body.Children.AddRange(
             [
-                new WallpaperView(this), new Mist(problems), .. WindowLook.Handles(TitleBarHeight),
+                new WallpaperView(this), .. WindowLook.Handles(TitleBarHeight),
                 Room, _windowButtonLayer, _light
             ]
         );
@@ -274,7 +274,6 @@ internal sealed class AppWindow : Window {
         _shownState = Tuple.Create(Session.View.State, Session.Abilities);
         // Every menu is a page of its own. Only a drop-down has the front page behind it.
         var isFront = _screens.IsFront;
-        Skin = Skin with { Style = isFront ? Desk.Layout.Style : Style.Stage };
         TextElement.SetForeground(_body, Skin.Ink);
         FontFamily = new FontFamily(Skin.Style.Font);
         Tint.Use(_body, Skin);
@@ -306,7 +305,8 @@ internal sealed class AppWindow : Window {
         if (Reachable(WindowButtons.Owns(id)).FirstOrDefault(b => b.Id == id) is not { } button) return false;
         var before = _focus;
         button.Focus();
-        if (_focus == before) _focus = id; // If not, a screen heard about it and may have moved the focus on.
+        // A screen that hears about it may move the focus on, or back to where it was.
+        if (_focus == before && (FocusManager?.GetFocusedElement() as ActionButton)?.Id != before) _focus = id;
         return true;
     }
 
@@ -399,7 +399,7 @@ internal sealed class AppWindow : Window {
         Visual layer = Dialog is null ? Desk.Sheet : _stage.Front;
         var visuals = layer.GetVisualDescendants();
         if (withWindowButtons) visuals = visuals.Concat(_windowButtonLayer.GetVisualDescendants());
-        return visuals.OfType<ActionButton>().Where(b => b.Focusable && b.IsEffectivelyEnabled);
+        return visuals.OfType<ActionButton>().Where(b => b.Focusable && b.IsEffectivelyEnabled && FocusNavigator.IsShown(b, this));
     }
 
     private void OnFocused(object? sender, RoutedEventArgs e) {

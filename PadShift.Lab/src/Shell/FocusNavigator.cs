@@ -47,6 +47,12 @@ internal static class FocusNavigator {
         return Next(boxes, from, right, down) is { } next ? buttons[next] : null;
     }
 
+    /// <summary>Whether nothing hides it. A window that waits in the tray does not count, unlike with Avalonia's own
+    /// property.</summary>
+    public static bool IsShown(Visual visual, Visual window) {
+        return visual.GetSelfAndVisualAncestors().TakeWhile(v => v != window).All(v => v.IsVisible);
+    }
+
     /// <summary>Scrolls to a button. In a long list the one after it shows too, and the title above the first.</summary>
     public static void Reveal(ActionButton button) {
         if (button.FindAncestorOfType<ScrollViewer>() is { } list &&

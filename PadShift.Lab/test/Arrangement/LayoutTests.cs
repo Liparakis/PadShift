@@ -7,9 +7,8 @@ public class LayoutTests {
     [Fact]
     public void ANewBlockIsOfferedOnAnOldPageButNotShownOnIt() {
         var added = new Block("padshift:block/later", _ => null!, new Size(100, 100));
-        var pieces = Layout.Classic.Build([.. Block.All, added], _ => null!);
-        Assert.Equal(Layout.Classic.Places.Select(p => p.Block), pieces.SkipLast(1).Select(p => p.Id));
-        Assert.DoesNotContain(pieces.SkipLast(1), p => p.Home.IsHidden);
+        var pieces = Layout.Default.Build([.. Block.All, added], _ => null!);
+        Assert.Equal(Layout.Default.Places.Select(p => p.Block), pieces.Where(p => !p.Home.IsHidden).Select(p => p.Id));
         Assert.Equal((added.Id, true), (pieces[^1].Id, pieces[^1].Home.IsHidden));
     }
 

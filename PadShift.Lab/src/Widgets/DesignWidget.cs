@@ -32,7 +32,7 @@ internal sealed class DesignWidget(AppWindow app, Design design) : Screen(app) {
     }
 
     public override bool Handle(AppCommand command, string focus) {
-        return _view?.Handle(command, focus) == true || Theme.Style.IsLit && Pages.Handle(
+        return _view?.Handle(command, focus) == true || Pages.Handle(
             App, command, Pages.Controller
         );
     }

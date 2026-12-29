@@ -176,7 +176,7 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
     /// </summary>
     protected ActionButton BuildWay(PadControl part, RoleTexts.Way way, Theme? theme = null) {
         theme ??= Theme;
-        var (button, isLit) = (PadControls.ClickOf(part), theme.Style.IsLit);
+        var button = PadControls.ClickOf(part);
         const double size = 16;
         var when = Text(way.What is null ? $"+ {way.When}" : way.When, size, Theme.Quiet);
         var content = Row(7, when);
@@ -192,8 +192,8 @@ internal abstract class HomeScreen(AppWindow app) : Screen(app) {
             $"{way.When}: {way.What ?? Texts.Of("controller.nothing_yet")}"
         ) {
             // The controller opens all of them by pressing the button itself.
-            Focusable = false, StandsFor = IdOf(part), LightsUp = isLit,
-            Padding = new Thickness(isLit ? 10 : 12, 0), CornerRadius = theme.Round(19), MinHeight = isLit ? 28 : 38
+            Focusable = false, StandsFor = IdOf(part), LightsUp = true,
+            Padding = new Thickness(10, 0), CornerRadius = theme.Round(19), MinHeight = 28
         };
 
         void Open() => App.Open(
