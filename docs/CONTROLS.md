@@ -240,7 +240,13 @@ While a game is in front, PadShift is silent, and the game has the controller to
 2. Every game that Windows knows does, also in a window. Windows writes down the games it recognises for its Game Bar, and PadShift only reads that list.
 3. Anything else does while it fills the screen.
 
-Kodi, Plex HTPC and Steam's Big Picture count as games in full screen, since they use the controller themselves. A game in a window that Windows does not know is not recognised: pause PadShift there. **Settings**, **In games**, **Stay on** turns the silence off for a profile, so a profile for one app does it for that app.
+Kodi, Plex HTPC and Steam's Big Picture count as games in full screen, since they use the controller themselves. A game in a window that Windows does not know is not recognised: pause PadShift there. **Settings**, **In games**, **Stay on** turns the silence off for a profile.
+
+**Settings**, **Rest or stay on, by app** has the last word: for each open app, **Automatic**, **Rest** or **Stay on**. It is saved in `rest.json` on this computer and is never part of something shared.
+
+## When everything happens twice
+
+Steam can turn the controller into a mouse too. In its usual desktop layout the right stick moves the pointer and RT clicks, so both programs answer. PadShift notices when the pointer follows the stick that scrolls, in two different directions, and says so. **Settings**, **Help**, **If things happen twice** tells what to turn off and opens Steam's settings. PadShift never changes anything in Steam.
 
 ## Adjustable while running
 

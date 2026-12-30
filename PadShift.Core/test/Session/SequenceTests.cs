@@ -1,6 +1,7 @@
 using System.Numerics;
 using PadShift.Core.Actions;
 using PadShift.Core.Input;
+using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Core.Tests.Fixtures;
 
@@ -80,6 +81,26 @@ public class SequenceTests {
         Assert.Null(
             ActionSequence.Parse(string.Join(' ', Enumerable.Repeat("padshift:copy", ActionSequence.MostSteps + 1)))
         );
+    }
+
+    [Fact]
+    public void AnotherProgramThatReadsTheControllerIsExplained() {
+        var asked = new List<LabCommand>();
+        _lab.Lab.CommandRequested += asked.Add;
+        Scroll(1);
+        Assert.Empty(asked);
+        Scroll(-1);
+        Assert.Equal([LabCommand.ExplainClash], asked);
+
+        // As Steam's desktop layout does: the stick that scrolls here moves the pointer too.
+        void Scroll(int way) {
+            for (var i = 0; i < 50; i++) {
+                _lab.Desktop.PointerPosition += new Vector2(0, way * 2);
+                _lab.Hold(new PadState { RightStick = new Vector2(0, way) });
+            }
+
+            _lab.Idle();
+        }
     }
 
     [Fact]

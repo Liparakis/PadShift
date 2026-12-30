@@ -23,7 +23,7 @@ The mouse and keyboard always keep working. Stopping, quitting, unplugging the c
 
 If PadShift crashes after it ran for at least a minute, it starts again by itself, in the tray, and says so. `crash.txt` in its folder then holds where in the code it crashed, without messages, texts, or window titles. Nothing is sent. Quitting it, or ending it in the Task Manager, never starts it again.
 
-**If you run Steam:** Steam can also turn the controller into a mouse on the desktop. If things happen twice, turn that off in Steam's controller settings.
+**If you run Steam:** Steam can also turn the controller into a mouse on the desktop. PadShift says so when it notices, see [When everything happens twice](CONTROLS.md#when-everything-happens-twice).
 
 ## Suggested session
 
@@ -202,13 +202,15 @@ D-pad jumps only work in the rounds with discovery on. Keep moving the pointer a
 
 ## Files
 
-Everything is in `Documents\PadShift Lab`. Nothing is sent anywhere.
+Everything is in `%APPDATA%\PadShift`. **Settings**, **Help**, **Your files** opens it. Nothing is sent anywhere. Before 2026-12-30 it was `Documents\PadShift Lab`: that folder is copied once and stays as it was. OneDrive copies Documents to other computers, scripts included, and the ransomware protection of Windows blocks unknown programs there.
 
 | File | Contents |
 |---|---|
 | `configurations\<controller type>\*.json` | Saved profiles of that controller type |
 | `last-used.json` | The general profile of each controller type |
 | `apps.json` | Which app uses which profile |
+| `rest.json` | The apps where you chose that PadShift rests or stays on |
+| `report.txt` | The last report made with **Help**, **Report a problem**. Versions, controller type, timings, and changed settings. No names of apps, windows, files, or profiles |
 | `app.json` | The theme, the language, the typing style, the speed of its sticks, and where the keyboard is |
 | `view.json` | How large you want everything. Apart from pages and looks, so no page from someone else can change it |
 | `languages\*.json` | Languages you added ([how to translate](TRANSLATING.md)) |

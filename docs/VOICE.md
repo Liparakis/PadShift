@@ -12,6 +12,7 @@ Voice comes from the owner's VoiceTranscription project, a mod for Hollow Knight
 
 - What is said only chooses an action. It is never run as text, and only a whole phrase counts.
 - They come before what PadShift understands by itself, so "copy" can mean something else. Two that sound the same are refused.
+- A command does nothing when another window came to the front while it was spoken.
 - Closing a window, a script, and a sequence ask first: the voice button has to be pressed again within 8 seconds.
 - They lie in `phrases.json`, version 1, as the phrase and the ID of its action. They are never part of a shared page or profile. A file that cannot be read is reported and kept as it is.
 

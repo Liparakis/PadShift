@@ -12,7 +12,7 @@ Living list of what PadShift has, what is missing, and what comes next. Last upd
 | 2 | Gestures for every button: hold, double tap, recorded combos (built). Action sequences | Closes the largest gap in customization | Built, not tried |
 | 3 | Profiles that inherit: factory, personal, category, app | Without it, one change must be repeated in every profile. Best before Workshop | Built, categories not tried |
 | 4 | Keyboard: three typing styles and moving it (built), Greek suggestions, copy and paste, text selection, password fields, size | None | Built. The three styles are kept by the owner. The rest is not tried |
-| 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Removed by the owner on 2026-12-26. The calibration stays |
+| 5 | First start: learn the controls while calibrating | Needs the controls of 1 to 4 to be settled | Removed by the owner on 2026-12-26. Since 2026-12-30 new users get one short line at a time instead, which goes away when ignored |
 | 6 | Controller hardware: battery, touchpad, gyro, trigger effects | Optional extras. Every one needs a test on the real device | Built. Trigger resistance, the touchpad and tilt aiming are tried, the rest is not |
 | 7 | Release: installer, removal, start with Windows, crash and long-session tests | Last, when formats have settled | Built: an installer without administrator rights, publishing betas and releases from GitHub, optional updates in the app ([RELEASING.md](RELEASING.md)), start with Windows, 8 simulated hours without growing memory. Installing and updating from beta 1 to 3 was tried by the owner, and so was updating to beta 5 across the new package name. The app names everyone whose work is in it and ships their licences. Missing: hours of real use, signing |
 
@@ -25,6 +25,8 @@ What PadShift does to the desktop is tried the same way with every build, on a p
 What PadShift draws on the desktop was tried with random use too: on eight display sizes, up to 2.5 times as large, and with words 40 percent longer than in English. Nothing was cut off or outside the display. Words that ran out of their key on the keyboard, or out of the sign for closing a window, get smaller now.
 
 Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). All 6 steps are built, and so are opening a file with a double-click, credit for the first maker, and updating an added page. Not tried.
+
+**Feature freeze since 2026-12-30.** Only stability, clarity and what selling needs. What is open for people to test is in [TESTING.md](TESTING.md). Built that day and not tried with real hardware: the warning about double input, the choice to rest by app, the first steps for new users, the report, stopping scripts, and the folder for Steam.
 
 ## By area
 
@@ -40,7 +42,7 @@ Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). A
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Tilt aiming is tried (2026-12-27): it feels nice, the owner prefers the stick, so it stays an option that is off. Not tried: battery, vibration in the clicking trigger | None |
 | Adapting | Calibration in one minute, habit learning in small steps, both can be undone or turned off, going back to an earlier calibration | None |
-| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | The developer view goes slightly over 100 MB, and a window that fills a 4K display takes 115 MB. Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
+| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | The developer view goes slightly over 100 MB, and a window that fills a 4K display takes up to 95 MB. Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
 | Reliability | Releases on unplugging, locking and crashes, comes back after a crash (tried with a stand-in program that crashed, not with PadShift itself), one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, an administrator window, and of games and players in front (built on 2026-12-30: games that Windows knows count in a window too, and Plex and other players do not). Two controllers were only tried with virtual ones |
 
 Voice is built, see [VOICE.md](VOICE.md): typing by voice and voice commands, in English. Still to do: start it with a real controller button and type into a real field. The microphone with the installed program was tried on 2026-12-29.

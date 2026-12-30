@@ -293,6 +293,17 @@ Measured on 2026-12-29 on the same computer: the Default page (Modern then) in a
 | 3840 x 2192 | Beta 19 | 115 to 116 MB | 149 MB | 0 % | 70 to 76 % | 19 ms | 12 ms | 17 ms |
 | 3840 x 2192 | New | 115 MB | 153 MB | 0.2 % | 69 % | 22 ms | 15 ms | 19 ms |
 
+**Changed on 2026-12-30.** Everything between two moving parts was drawn again, and the picture of the controller was made smaller anew for each frame. Now only what moves is drawn, from a picture that is kept. A window with over 5 million pixels follows the controller 30 times a second instead of 60. Same computer, a made-up controller, release build, one or two runs each:
+
+| CPU of one core | 1280 x 752 before | after | 3840 x 2160 before | after |
+|---|---|---|---|---|
+| At rest | 0.6 % | 0.6 % | not measured | 0.6 % |
+| Left stick | 9 % | 7 % | not measured | 20 % |
+| Both sticks | 13 % | 8 % | not measured | not measured |
+| Sticks, triggers and buttons at once | 60 % | 20 % | 99 % | 50 % |
+
+Memory was 58 to 62 MB, and at most 95 MB at 3840 x 2160. The input side alone, with the window closed: 0.36 % while the pointer moves all the time, 0.2 % with a controller lying still, 0.01 ms from reading to action.
+
 Adjustable sizes cost 2 to 5 ms when a page opens, and nothing at rest or while a stick moves. One of three runs at 3840 x 2192 with 200 % showed 29 % at rest, and the two repeats 0.2 and 0.6 %. What caused it is not known.
 
 A window that fills a 4K display goes over 100 MB, before and after, because each picture of it takes 27 to 33 MB, and Avalonia and Windows each keep one. That is not solved. A window of that size with nothing but one letter in it already takes 106 MB. Transparency, title bar and page make no difference. Drawing with the graphics card takes 490 MB there, and 186 MB at 1280 x 752.

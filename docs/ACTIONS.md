@@ -44,6 +44,7 @@ A button can run something the user made: press a key combination, open an app, 
 ## Limits
 
 - At most 8 scripts run at the same time. There is no time limit, since a script may be meant to keep running.
+- **Settings**, **Help**, **Stop running scripts** ends them, with every program they started.
 - A script that ends with an error code shows a message. Its output is never logged. "Try it" runs it in a window that shows the output.
 - Bash needs Git for Windows. C# needs the .NET 10 SDK, and PadShift says so when there is only the runtime. The first run of a C# script after a change is slow, because it is compiled first.
 - Scripts still running when PadShift closes are left running.
