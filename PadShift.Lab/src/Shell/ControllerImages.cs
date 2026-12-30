@@ -88,7 +88,7 @@ internal sealed record ControllerImages(
     }
 
     private static Uri AddressOf(string file) {
-        return new Uri($"avares://PadShift.Lab/assets/controllers/{file}.webp");
+        return new Uri($"avares://PadShift/assets/controllers/{file}.webp");
     }
 
     /// <summary>Frees all images. Only for when no window shows a controller, and each has to be built again after

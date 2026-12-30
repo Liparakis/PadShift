@@ -13,11 +13,15 @@ public static class InstallHooks {
                    // Only what the user still wants when PadShift closes is installed. See
                    // AppUpdates.
                    .SetAutoApplyOnStartup(false)
-                   .OnAfterInstallFastCallback(_ => ChangeFileType(FileType.Register))
-                   // Also for copies from before there was a file type.
-                   .OnAfterUpdateFastCallback(_ => ChangeFileType(FileType.Register))
+                   .OnAfterInstallFastCallback(_ => Try(FileType.Register))
+                   // Also for copies from before there was a file type, and those whose program had another name.
+                   .OnAfterUpdateFastCallback(_ => {
+                           Try(FileType.Register);
+                           Try(StartupEntry.Renew);
+                       }
+                   )
                    .OnBeforeUninstallFastCallback(_ => {
-                           ChangeFileType(FileType.Remove);
+                           Try(FileType.Remove);
                            if (StartupEntry.IsOn) StartupEntry.IsOn = false;
                            try {
                                // More than a gigabyte that nothing else uses. Profiles stay.
@@ -33,7 +37,7 @@ public static class InstallHooks {
     }
 
     // Without it a file can still be added from inside PadShift, so installing goes on.
-    private static void ChangeFileType(Action change) {
+    private static void Try(Action change) {
         try {
             change();
         } catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException) {

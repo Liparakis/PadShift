@@ -20,6 +20,9 @@ internal sealed class UserActions {
     private readonly List<string> _problems;
     private volatile IReadOnlyList<CustomAction> _all;
 
+    /// <summary>Where the user's files are.</summary>
+    public string Folder => _folder.Root;
+
     public UserActions(LabFolder folder, List<string> problems) {
         (_folder, _problems) = (folder, problems);
         var loaded = folder.LoadActions(problems);

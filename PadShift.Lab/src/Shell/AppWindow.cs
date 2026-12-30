@@ -19,6 +19,7 @@ using PadShift.Lab.Profiles;
 using PadShift.Lab.Storage;
 using PadShift.Lab.Studio;
 using PadShift.Lab.Updates;
+using PadShift.Platform.Windows.Actions;
 using PadShift.Platform.Windows.Desktop;
 
 namespace PadShift.Lab.Shell;
@@ -36,9 +37,6 @@ internal sealed class AppWindow : Window {
     // Often enough that a crash loses at most this much of a change.
     private static readonly TimeSpan SaveInterval = TimeSpan.FromMilliseconds(500);
 
-    // As smooth as most displays. It only runs while the window can be seen, and only draws what changed.
-    private static readonly TimeSpan LiveInterval = TimeSpan.FromMilliseconds(16);
-
     private readonly LabFolder _folder;
     private readonly Action _openTools;
     private readonly WindowButtons _windowButtons;
@@ -53,6 +51,7 @@ internal sealed class AppWindow : Window {
     private readonly FocusLight _light = new();
     private readonly ToastView _toast = new();
     private readonly DispatcherTimer _saveTimer;
+    // It only runs while the window can be seen, and only draws what changed.
     private readonly DispatcherTimer _liveTimer;
     private readonly HashSet<Key> _heldKeys = [];
     private readonly OpenScreens _screens;
@@ -110,8 +109,7 @@ internal sealed class AppWindow : Window {
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
         _saveTimer.Tick += (_, _) => Save();
         _saveTimer.Start();
-        _liveTimer = new DispatcherTimer { Interval = LiveInterval };
-        _liveTimer.Tick += (_, _) => ShowLive();
+        _liveTimer = LiveClock.For(this, ShowLive);
 
         AddHandler(KeyDownEvent, OnKeyPressed, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _heldKeys.Remove(e.Key), RoutingStrategies.Tunnel);
@@ -149,6 +147,8 @@ internal sealed class AppWindow : Window {
     public UpdateChoice? Updates { get; init; }
     public Speech.VoiceFeature? Voice { get; set; }
     public LanguageShelf? Languages { get; init; }
+    public RestShelf? Rest { get; init; }
+    public ActionRunner? Runner { get; init; }
     public PadMonitor Monitor { get; }
     public UserActions Actions { get; }
 

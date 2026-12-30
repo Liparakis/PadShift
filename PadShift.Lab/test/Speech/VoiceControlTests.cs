@@ -82,6 +82,17 @@ public class VoiceControlTests {
     }
 
     [Fact]
+    public void ACommandForAnotherWindowDoesNothing() {
+        Press(false);
+        _lab.Log.Clear();
+        _lab.Desktop.Window = _lab.Desktop.Window!.Value with { Id = 2 };
+        Answer(VoiceEventKind.Final, "copy");
+        _lab.Idle(0.1);
+        Assert.Empty(_lab.Log);
+        Assert.Equal("Not done: another window is in front now", Notice);
+    }
+
+    [Fact]
     public void PausingCancelsAndALateAnswerDoesNothing() {
         Press(true);
         Answer(VoiceEventKind.Listening);

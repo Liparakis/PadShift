@@ -478,7 +478,12 @@ internal sealed class LabFolder {
     // An interrupted write leaves the previous file untouched.
     internal static void WriteSafely(string path, string text) {
         var temporary = path + ".tmp";
-        File.WriteAllText(temporary, text);
+        using (var file = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None)) {
+            file.Write(System.Text.Encoding.UTF8.GetBytes(text));
+            // On the disk before it takes the place of the old one. Otherwise losing power now can leave an empty file.
+            file.Flush(true);
+        }
+
         File.Move(temporary, path, overwrite: true);
     }
 }

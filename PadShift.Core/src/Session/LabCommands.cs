@@ -11,7 +11,10 @@ public enum LabCommand {
     ToggleApp,
     MarkMoment,
     Calibrate,
-    ResetControls
+    ResetControls,
+
+    /// <summary>Another program reads the controller too, so everything happens twice.</summary>
+    ExplainClash
 }
 
 /// <summary>The actions that change PadShift itself, and the wheel they lie on.</summary>

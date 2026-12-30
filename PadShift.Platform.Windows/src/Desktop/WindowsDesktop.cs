@@ -27,6 +27,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     private Vector2 _exact;
     private nint _front;
     private volatile bool _isGame;
+    private bool? _chosen;
+    private volatile IReadOnlyDictionary<string, bool> _restChoices = new Dictionary<string, bool>();
     private readonly List<nint> _recent = new(MostRecent + 1);
     private (nint Window, PixelRect From, PixelRect To, double At) _request;
     private (int X, int Y) _sent = (int.MinValue, 0);
@@ -54,14 +56,19 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         }
     }
 
-    /// <summary>What <see cref="IsGameInFront" /> last said. On any thread.</summary>
+    /// <summary>Whether a game had the focus at the last look. On any thread.</summary>
     public bool WasGameInFront => _isGame;
 
-    public bool IsGameInFront {
-        get {
-            RunSlowChecks();
-            return _isGame;
-        }
+    /// <summary>The apps for which the user chose whether PadShift rests, by <see cref="AppWindows.NameOf" />. The rest
+    /// is up to PadShift. Set from any thread, and replaced as a whole.</summary>
+    public IReadOnlyDictionary<string, bool> RestChoices {
+        get => _restChoices;
+        set => _restChoices = value;
+    }
+
+    public bool ShouldRest(bool inGames) {
+        RunSlowChecks();
+        return _chosen ?? (inGames && _isGame);
     }
 
     public void MovePointer(Vector2 position) {
@@ -214,6 +221,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         else _wanted = default;
         FollowFront(now);
         _isGame = FindGame();
+        _chosen = AppInFront is { } app && _restChoices.TryGetValue(app, out var rests) ? rests : null;
     }
 
     private void FollowFront(double now) {

@@ -8,6 +8,7 @@ using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Core.Settings;
 using PadShift.Lab.Shell;
+using PadShift.Lab.Storage;
 using PadShift.Lab.Widgets;
 
 namespace PadShift.Lab.Dialogs;
@@ -187,6 +188,13 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                 App.Session.ToggleStopped
             ) { About = _list.AboutOf(SettingsList.PauseId) }
         ];
+        if (App.Rest is { } rest)
+            all.Insert(
+                1, Link(
+                    "rest", Texts.Of("rest.title"), "", () => App.Open(new RestDialog(App, rest)),
+                    Texts.Of("rest.about")
+                )
+            );
         if (App.Languages is { } languages)
             all.Add(
                 Link(
@@ -210,6 +218,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
                     () => App.Open(new UpdatesDialog(App, updates))
                 )
             );
+        all.Add(Link("help", Texts.Of("help.title"), "", () => App.Open(new HelpDialog(App)), Texts.Of("help.about")));
         all.Add(
             Link(SettingsList.CreditsId, Texts.Of("credits.title"), "", () => App.Open(new CreditsDialog(App)))
         );

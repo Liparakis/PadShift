@@ -26,6 +26,7 @@ internal sealed class LabHost : IDisposable {
     public LabHost(LabFolder folder, WordList words) {
         Folder = folder;
         folder.LoadCosts(Ledger, Problems);
+        Rest = new RestShelf(folder, Problems, choices => _desktop.RestChoices = choices);
         var timings = new LabTimings();
         LabSession? session = null;
         Discovery = new UiaDiscovery(Ledger, timings, () => session?.Settings ?? LabSettings.Default);
@@ -48,6 +49,7 @@ internal sealed class LabHost : IDisposable {
     }
 
     public LabFolder Folder { get; }
+    public RestShelf Rest { get; }
     public CostLedger Ledger { get; } = new(TimeProvider.System);
     public UiaDiscovery Discovery { get; }
     public LabSession Session { get; }

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -20,7 +21,23 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
     private const int LongestOutput = 500;
     private const int FirstWithScripts = 10;
     private static readonly TimeSpan LongestRead = TimeSpan.FromSeconds(30);
+    private readonly ConcurrentDictionary<Process, bool> _started = [];
     private int _running;
+
+    /// <summary>How many scripts that an action started still run. On any thread.</summary>
+    public int Running => _started.Count;
+
+    /// <summary>Ends them all, with everything they started. For one that hangs. On any thread.</summary>
+    public void StopScripts() {
+        foreach (var process in _started.Keys) {
+            if (!_started.TryRemove(process, out _)) continue;
+            // What it started is only found while the process is not disposed, which its end would do.
+            process.EnableRaisingEvents = false;
+            End(process);
+            Interlocked.Decrement(ref _running);
+            process.Dispose();
+        }
+    }
 
     /// <summary>Returns at once. Input thread only, since keys must not mix with the session's own input.</summary>
     public void Run(CustomAction action) {
@@ -65,12 +82,13 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
             Interlocked.Decrement(ref _running);
         }
 
-        static void End(Process process) {
-            try {
-                process.Kill(true);
-            } catch (Exception e) when (e is Win32Exception or InvalidOperationException or AggregateException) {
-                // It ended by itself.
-            }
+    }
+
+    private static void End(Process process) {
+        try {
+            process.Kill(true);
+        } catch (Exception e) when (e is Win32Exception or InvalidOperationException or AggregateException) {
+            // It ended by itself.
         }
     }
 
@@ -170,14 +188,18 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
 
         var process = new Process { StartInfo = info, EnableRaisingEvents = true };
         process.Exited += (_, _) => {
+            // One that the user stopped did not fail, and is already counted out.
+            if (!_started.TryRemove(process, out _)) return;
             Interlocked.Decrement(ref _running);
             if (process.ExitCode != 0)
                 report(Texts.Of("action_runner.failed_with_code", action.Name, process.ExitCode));
             process.Dispose();
         };
         try {
+            _started[process] = true;
             process.Start();
         } catch {
+            _started.TryRemove(process, out _);
             Interlocked.Decrement(ref _running);
             process.Dispose();
             throw;

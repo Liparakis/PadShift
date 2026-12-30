@@ -120,6 +120,12 @@ public sealed unsafe class ControllerInput : IDisposable {
         try {
             // PadShift is never the focused app, so it needs input while in the background.
             SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+            // Started from Steam, SDL is told to see only Steam's copy of the controller. That copy goes quiet as soon as
+            // another window is in front, which is where PadShift is used.
+            SDL_SetHintWithPriority(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES, "", SDL_HintPriority.SDL_HINT_OVERRIDE);
+            SDL_SetHintWithPriority(
+                SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT, "", SDL_HintPriority.SDL_HINT_OVERRIDE
+            );
             if (!SDL_InitSubSystem(SDL_InitFlags.SDL_INIT_GAMEPAD))
                 throw new InvalidOperationException($"SDL: {SDL_GetError()}");
             Loop();
@@ -236,7 +242,14 @@ public sealed unsafe class ControllerInput : IDisposable {
 
         return new ControllerDevice(
             key, name, KnownTypes.GetValueOrDefault(SDL_GetRealGamepadType(pad), ControllerType.Xbox), extras
-        ) { Features = HardwareExtras.FeaturesOf(pad) };
+        ) {
+            Features = HardwareExtras.FeaturesOf(pad),
+            IsWireless = SDL_GetGamepadConnectionState(pad) switch {
+                SDL_JoystickConnectionState.SDL_JOYSTICK_CONNECTION_WIRELESS => true,
+                SDL_JoystickConnectionState.SDL_JOYSTICK_CONNECTION_WIRED => false,
+                _ => null
+            }
+        };
     }
 
     // Buttons of the device that SDL does not count as any part of a gamepad.

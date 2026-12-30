@@ -69,7 +69,7 @@ public sealed class LabSession {
         Timings = timings;
         _board = new ViewBoard(() => ViewChanged?.Invoke());
         _sequence = new SequencePlayer(Carry);
-        _watch = new PointerWatch(desktop);
+        _watch = new PointerWatch(desktop, () => CommandRequested?.Invoke(LabCommand.ExplainClash));
         FromWindow = new WindowRequests(desktop, Run);
         _directions = new DirectionControls(discovery, timings);
         _clicks = new ClickController(desktop, discovery, timings);
@@ -184,7 +184,7 @@ public sealed class LabSession {
         if (View.State == SessionState.Running && pad is { } raw && (raw.Buttons != PadButtons.None || _trigger.IsDown))
             settings = settings.WithControls(_controls);
         var toggle = Interlocked.Exchange(ref _toggleRequested, 0) == 1;
-        var isGame = settings.SilentInFullscreen > 0 && _desktop.IsGameInFront;
+        var isGame = _desktop.ShouldRest(settings.SilentInFullscreen > 0);
         if (Interlocked.Exchange(ref _announcement, null) is { } text) Notify(text, NoticeKind.Info);
         // The gate gets the real buttons, so no remapping can take the stop gesture away.
         var isRecording = _ownWindow.IsRecording;
@@ -219,7 +219,7 @@ public sealed class LabSession {
             _trigger.Update(reading.RightTrigger, settings.ClickPressPoint, settings.ClickReleasePoint);
         }
 
-        _pointer = Wheels.Follow(now);
+        _pointer = _watch.Follow(_pointer, Wheels.Follow(now), pad?.RightStick ?? default, reading.LeftStick, now);
         if (_ownWindow.Owns(_trigger.IsDown || _input.Modifier != InputLayer.Base, _pointer, _desktop) != _inApp)
             ChangeOwner(reading);
         if (_focus is not null && Vector2.Distance(_pointer, _landing) > LandingTolerance) DropFocus();

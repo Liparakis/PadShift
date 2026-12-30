@@ -27,6 +27,10 @@ internal sealed class FakeDesktop : IDesktop {
     public Vector2 PointerPosition { get; set; } = new(500, 500);
     public bool IsGameInFront { get; set; }
 
+    public bool ShouldRest(bool inGames) {
+        return inGames && IsGameInFront;
+    }
+
     public void MovePointer(Vector2 position) {
         PointerPosition = Limit(position);
     }

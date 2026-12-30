@@ -64,8 +64,9 @@ public enum DesktopKey {
 public interface IDesktop {
     Vector2 PointerPosition { get; }
 
-    /// <summary>True while a game has focus, or an app that fills the screen and may be one.</summary>
-    bool IsGameInFront { get; }
+    /// <summary>Whether PadShift must leave the controller to the app in front.</summary>
+    /// <param name="inGames">Whether it rests in games. What the user chose for this app goes first.</param>
+    bool ShouldRest(bool inGames);
 
     /// <summary>The last known answer. True for a password field, and as long as it is not known.</summary>
     bool IsTextFieldPrivate { get; }

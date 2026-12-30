@@ -9,7 +9,7 @@ namespace PadShift.Core.Tests.Languages;
 public partial class LanguageTests {
     // Keys that are put together while running, by what they start with.
     private static readonly string[] Families = [
-        "action.", "app_kind.", "direction.", "jump.nothing_further.", "live.", "paint.", "theme.", "value.", "value_group.",
+        "steps.", "action.", "app_kind.", "direction.", "jump.nothing_further.", "live.", "paint.", "theme.", "value.", "value_group.",
         "wheel.",
         "wheel.let_go."
     ];

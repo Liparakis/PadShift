@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
+        <!-- What the user sees as the program, in the Task Manager and in every shortcut. -->
+        <AssemblyName>PadShift</AssemblyName>
         <TargetFramework>net10.0-windows</TargetFramework>
         <ApplicationIcon>padshift.ico</ApplicationIcon>
         <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -39,6 +41,8 @@
         </ItemGroup>
     </Target>
     <ItemGroup>
+        <!-- "Steam" for the copy that Steam installs and updates. See release.ps1. -->
+        <AssemblyMetadata Include="Edition" Value="$(Edition)"/>
         <InternalsVisibleTo Include="PadShift.Lab.Tests"/>
     </ItemGroup>
     <ItemGroup>

@@ -149,6 +149,9 @@ internal sealed class VoiceControl(
     // On the input thread.
     private void Deliver(Turn turn, string text, string? action) {
         if (turn.IsDictation) Type(turn, text);
+        // Said for the window that was in front then. "Close tab" must not reach another one.
+        else if (action is not null && desktop.GetActiveWindow()?.Id != turn.Window)
+            session.Announce(Texts.Of("voice.another_window_is_in_front_now"));
         else if (action is null) session.Announce(Texts.Of("voice.no_action_for", Shorten(text)));
         else if (!NeedsConfirming(action, custom().FirstOrDefault(a => a.Id == action))) session.Do(action);
         else {

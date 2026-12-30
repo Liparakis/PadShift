@@ -168,6 +168,9 @@ internal static class Win32 {
     [DllImport("user32")]
     public static extern bool PostMessageW(nint window, uint message, nint wParam, nint lParam);
 
+    [DllImport("user32", CharSet = CharSet.Unicode)]
+    public static extern int MessageBoxW(nint owner, string text, string title, uint type);
+
     // Waits for the target window. Only the impact measurement uses it.
     [DllImport("user32")]
     public static extern nint SendMessageTimeoutW(

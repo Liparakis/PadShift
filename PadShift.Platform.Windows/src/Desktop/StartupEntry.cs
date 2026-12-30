@@ -16,6 +16,13 @@ public static class StartupEntry {
 
     private static string Command => $"\"{Environment.ProcessPath}\" {HiddenArgument}";
 
+    /// <summary>Points it at this program, if it is on for an older one that had another name.</summary>
+    /// <exception cref="UnauthorizedAccessException">Windows does not allow it.</exception>
+    public static void Renew() {
+        using var key = Registry.CurrentUser.OpenSubKey(Key, true);
+        if (key?.GetValue(Name) is string command && command != Command) key.SetValue(Name, Command);
+    }
+
     /// <exception cref="UnauthorizedAccessException">Windows does not allow it.</exception>
     public static bool IsOn {
         get {

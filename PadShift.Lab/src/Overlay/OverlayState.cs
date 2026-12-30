@@ -69,6 +69,9 @@ internal sealed class OverlayState(
     /// message.</summary>
     public string? Standing { get; set; }
 
+    /// <summary>What a new user can try now. Every message goes before it.</summary>
+    public string? Lesson { get; set; }
+
     /// <summary>One message at a time. Losing or regaining the controller matters more than a notice.</summary>
     public OverlayMessage? Message {
         get {
@@ -80,7 +83,7 @@ internal sealed class OverlayState(
             if (now < _stateUntil && StateText is { } text) return new OverlayMessage(text, false, isAwake);
             return now < _noticeUntil && View.Notice is { } notice
                 ? new OverlayMessage(notice.Text, notice.Kind == NoticeKind.Warning, isAwake)
-                : null;
+                : Lesson is { } lesson && isAwake ? new OverlayMessage(lesson, false, true) : null;
         }
     }
 
@@ -88,7 +91,7 @@ internal sealed class OverlayState(
     public double MessageAge => MonotonicClock.Now - _messageFrom;
 
     /// <summary>Seconds until no message is left.</summary>
-    public double MessageRest => Standing is not null
+    public double MessageRest => Standing is not null || Lesson is not null
         ? double.PositiveInfinity
         : Math.Max(StateText is null ? 0 : _stateUntil, _noticeUntil) - MonotonicClock.Now;
 
@@ -159,6 +162,6 @@ internal sealed class OverlayState(
         return View.State != SessionState.Running ? Guide.None
             : View.Layer == InputLayer.Window ? Guide.Window
             : View.Keyboard is not null || View.Menu is not null ? Guide.None
-            : now < _welcomeUntil ? Guide.Welcome : Guide.None;
+            : now < _welcomeUntil && Lesson is null ? Guide.Welcome : Guide.None;
     }
 }

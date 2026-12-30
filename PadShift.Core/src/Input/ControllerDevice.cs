@@ -28,4 +28,7 @@ public sealed record Battery(int Percent, bool IsCharging);
 /// <param name="Extras">The extra buttons it reports on their own.</param>
 public sealed record ControllerDevice(string Key, string Name, ControllerType Kind, IReadOnlyList<PadControl> Extras) {
     public ControllerFeatures Features { get; init; }
+
+    /// <summary>Null when it does not say.</summary>
+    public bool? IsWireless { get; init; }
 }

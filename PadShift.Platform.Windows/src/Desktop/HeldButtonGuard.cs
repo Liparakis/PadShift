@@ -19,11 +19,28 @@ public static class HeldButtonGuard {
     // One that crashes right after its start would do so again without end.
     private static readonly TimeSpan ShortestRun = TimeSpan.FromMinutes(1);
 
+    // One that ends at once each time, for example because a virus scanner ends it, must not be started forever.
+    private const int MostStarts = 4;
+
     /// <param name="startsAgain">Whether PadShift comes back after a crash.</param>
     public static void Start(bool startsAgain) {
         CreateFlag().Reset();
-        if (Environment.ProcessPath is not { } path) return;
-        using var guard = Process.Start(
+        Watch(startsAgain, MostStarts);
+    }
+
+    // The guard must not be the one thing that nobody guards, so another takes over when it ends first.
+    private static void Watch(bool startsAgain, int starts) {
+        if (starts == 0 || StartOne(startsAgain) is not { } guard) return;
+        guard.EnableRaisingEvents = true;
+        guard.Exited += (_, _) => {
+            guard.Dispose();
+            Watch(startsAgain, starts - 1);
+        };
+    }
+
+    private static Process? StartOne(bool startsAgain) {
+        if (Environment.ProcessPath is not { } path) return null;
+        return Process.Start(
             new ProcessStartInfo(path) {
                 ArgumentList = {
                     Argument, Environment.ProcessId.ToString(CultureInfo.InvariantCulture),

@@ -348,8 +348,12 @@ internal sealed class PadView : Panel {
 
         public Part(PadView pad, Action<DrawingContext> draw) {
             (_pad, _draw) = (pad, draw);
-            // The best quality takes twice as long without a graphics card, and looks the same at these sizes.
-            RenderOptions.SetBitmapInterpolationMode(this, BitmapInterpolationMode.MediumQuality);
+            // Anything better than low makes a set of smaller pictures again for every frame. Shown at about half their
+            // size or larger, they look the same without it. A small controller is still, so it can have it.
+            RenderOptions.SetBitmapInterpolationMode(
+                this, pad.Width >= SmallestDetailed * 3 ? BitmapInterpolationMode.LowQuality
+                    : BitmapInterpolationMode.MediumQuality
+            );
         }
 
         public override void Render(DrawingContext context) {

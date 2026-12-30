@@ -19,6 +19,17 @@ internal static class CrashRecord {
         };
     }
 
+    /// <summary>The last one, or null.</summary>
+    public static string? Read(string folder) {
+        try {
+            return File.Exists(Path.Combine(folder, FileName))
+                ? File.ReadAllText(Path.Combine(folder, FileName))
+                : null;
+        } catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
+            return null;
+        }
+    }
+
     /// <summary>What went wrong and where in the code. Without the messages, since they can hold names of files or
     /// windows.</summary>
     internal static string Describe(Exception? error) {

@@ -8,6 +8,7 @@ using PadShift.Core.Input;
 using PadShift.Core.Session;
 using PadShift.Lab.Arrangement;
 using PadShift.Lab.Dialogs;
+using PadShift.Lab.Introduction;
 using PadShift.Lab.Overlay;
 using PadShift.Lab.Profiles;
 using PadShift.Lab.Shell;
@@ -25,12 +26,14 @@ namespace PadShift.Lab.App;
 /// </summary>
 /// <param name="file">A shared front page that Windows started PadShift with, or null.</param>
 /// <param name="isBackFromCrash">Whether it was started again after a crash.</param>
+/// <param name="isNew">Whether nobody used PadShift here before.</param>
 internal sealed class LabApplication(
     string dataFolder,
     SingleInstance instance,
     bool startsHidden,
     string? file,
-    bool isBackFromCrash
+    bool isBackFromCrash,
+    bool isNew
 ) : Application {
     public override void Initialize() {
         Styles.Add(new FluentTheme());
@@ -56,7 +59,9 @@ internal sealed class LabApplication(
         var app = new AppWindow(
             host.Session, library, host.Folder, host.Problems, host.Input.Monitor, host.Actions, host.Runner.Try,
             host.Runner.Read, tools.Show
-        ) { Updates = new UpdateChoice(host.Updates, host.Folder, host.Problems), Languages = languages };
+        ) {
+            Updates = Edition.IsSteam ? null : new UpdateChoice(host.Updates, host.Folder, host.Problems),
+            Languages = languages, Rest = host.Rest, Runner = host.Runner };
 
         state.Size = () => app.Room.View.OnDesktop;
         app.Voice = host.Voice;
@@ -116,6 +121,7 @@ internal sealed class LabApplication(
             host.Dispose();
         };
         if (isBackFromCrash) SayThatItIsBack(host);
+        if (isNew) StepsPlayer.Start(app, state, overlay.RequestRefresh);
         base.OnFrameworkInitializationCompleted();
 
         // Reads the device again, since several changes can arrive before the first one is handled.
@@ -158,6 +164,10 @@ internal sealed class LabApplication(
                 break;
             case LabCommand.Calibrate:
                 app.OpenTuning();
+                break;
+            case LabCommand.ExplainClash:
+                host.Session.Announce(Texts.Of("clash.notice"));
+                if (app.IsVisible) app.Open(new ClashDialog(app));
                 break;
             case LabCommand.MarkMoment:
                 try {
