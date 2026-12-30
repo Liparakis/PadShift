@@ -168,7 +168,7 @@ internal sealed class LabPanel : Window {
         _status.Text = Session.View.State switch {
             SessionState.NoController => "No controller connected",
             SessionState.Stopped => "Stopped. Press Ctrl+Alt+F12 to resume",
-            SessionState.Silent => "Silent: a full-screen app has the controller",
+            SessionState.Silent => "Silent: a game has the controller",
             _ => $"{_library.Connected.Name}: {_library.Active.Name}, {Session.Abilities}"
         };
         var timings = Session.Timings;

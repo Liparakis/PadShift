@@ -17,16 +17,8 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     private const int MostFrontTries = 3, MostRecent = 32;
     private const uint CloseMessage = 0x0010;
 
-    // Full-screen video and browsing are couch use and not games, so PadShift stays on in these.
-    // A profile for another app can turn the silence off, so the list only has to cover the usual ones.
-    private static readonly HashSet<string> NotGames = [
-        "chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "vlc", "mpc-hc64", "mpv", "explorer",
-        "applicationframehost", "spotify",
-        // Covers the whole screen while a part of it is chosen for a screenshot.
-        "snippingtool", "screenclippinghost"
-    ];
-
     private readonly PrivateFieldWatch _field = new();
+    private readonly KnownGames _games = new();
 
     private readonly InputSender _sender = new();
     private (nint Window, bool Allowed) _access;
@@ -34,7 +26,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
     private double _checkedAt = double.NegativeInfinity;
     private Vector2 _exact;
     private nint _front;
-    private bool _fullscreen;
+    private volatile bool _isGame;
     private readonly List<nint> _recent = new(MostRecent + 1);
     private (nint Window, PixelRect From, PixelRect To, double At) _request;
     private (int X, int Y) _sent = (int.MinValue, 0);
@@ -62,10 +54,13 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         }
     }
 
-    public bool IsFullscreenAppActive {
+    /// <summary>What <see cref="IsGameInFront" /> last said. On any thread.</summary>
+    public bool WasGameInFront => _isGame;
+
+    public bool IsGameInFront {
         get {
             RunSlowChecks();
-            return _fullscreen;
+            return _isGame;
         }
     }
 
@@ -217,13 +212,14 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         if (_available) _sender.RetryRelease();
         if (_available) BringToFront();
         else _wanted = default;
-        _fullscreen = IsGameInFront();
-        FollowFront();
+        FollowFront(now);
+        _isGame = FindGame();
     }
 
-    private void FollowFront() {
+    private void FollowFront(double now) {
         // Nothing is in front for a moment while Windows switches, so the last app still counts.
         var window = Win32.GetForegroundWindow();
+        _games.Refresh(now, window != 0 && window != _front);
         if (window == 0 || window == _front) return;
         _front = window;
         Remember(Win32.GetAncestor(window, Win32.GaRootOwner));
@@ -231,7 +227,7 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         if (app == AppInFront) return;
         AppInFront = app;
         AppInFrontChanged?.Invoke(app);
-        if (app is not null && _available && !_fullscreen && !ProcessAccess.CanControl(window))
+        if (app is not null && _available && !FindGame() && !ProcessAccess.CanControl(window))
             ProtectedAppInFront?.Invoke();
     }
 
@@ -241,20 +237,26 @@ public sealed class WindowsDesktop : IDesktop, IDisposable {
         if (_recent.Count > MostRecent) _recent.RemoveAt(MostRecent);
     }
 
-    private static bool IsGameInFront() {
+    // After FollowFront, which finds out the app.
+    private bool FindGame() {
         const int exclusiveFullscreen = 3;
         if (Win32.SHQueryUserNotificationState(out var state) == 0 && state == exclusiveFullscreen) return true;
         var window = Win32.GetForegroundWindow();
-        if (window == 0 || IsShell(window)) return false;
+        if (window == 0 || AppInFront is not { } app || IsShell(window)) return false;
+        Win32.GetWindowThreadProcessId(window, out var process);
+        var fillsScreen = FillsScreen(window);
+        // The name costs a look at the processes, so only when it can matter.
+        return _games.IsGame(app, fillsScreen ? Win32.ProcessName(process) : app, fillsScreen);
+    }
+
+    private static bool FillsScreen(nint window) {
         var monitor = new Win32.MonitorInfo
             { Size = Marshal.SizeOf<Win32.MonitorInfo>() };
         if (!Win32.GetMonitorInfo(Win32.MonitorFromWindow(window, 2), ref monitor)) return false;
         if (!Win32.GetWindowRect(window, out var bounds)) return false;
         var covers = bounds.ToPixelRect().Intersect(monitor.Monitor.ToPixelRect()) == monitor.Monitor.ToPixelRect();
         var maximized = (Win32.GetWindowLongPtr(window, Win32.GwlStyle) & Win32.WsMaximize) != 0;
-        if (!covers || maximized) return false;
-        Win32.GetWindowThreadProcessId(window, out var process);
-        return !NotGames.Contains(Win32.ProcessName(process));
+        return covers && !maximized;
     }
 
     private static bool IsShell(nint window) {

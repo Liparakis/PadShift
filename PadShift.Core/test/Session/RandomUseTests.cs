@@ -117,7 +117,7 @@ public class RandomUseTests {
 
         /// <summary>The stop gesture works whatever else is held, and whatever the profile says.</summary>
         public void PauseAndResume() {
-            _lab.Desktop.IsFullscreenAppActive = false;
+            _lab.Desktop.IsGameInFront = false;
             _lab.Hold(_pad with { Buttons = _pad.Buttons & ~Stop });
             var before = _lab.Lab.View.State;
             _lab.Hold(_pad with { Buttons = _pad.Buttons | Stop }, 1.1);
@@ -134,7 +134,7 @@ public class RandomUseTests {
         public void StartOver() {
             if (_lab.Lab.View.State == SessionState.Stopped) _lab.Lab.ToggleStopped();
             _lab.Lab.Settings = StarterProfile.Settings;
-            _lab.Lab.IsAppInFront = _lab.Lab.IsRecording = _lab.Desktop.IsFullscreenAppActive = false;
+            _lab.Lab.IsAppInFront = _lab.Lab.IsRecording = _lab.Desktop.IsGameInFront = false;
             _lab.Discovery.Check = CheckResult.Confirmed;
             _lab.Hold(null, 0.1);
             _lab.Idle(1);
@@ -211,7 +211,7 @@ public class RandomUseTests {
         private void ChangeSurroundings() {
             _lab.Lab.IsAppInFront = Next(6) == 0;
             _lab.Lab.IsRecording = Next(12) == 0;
-            _lab.Desktop.IsFullscreenAppActive = Next(8) == 0;
+            _lab.Desktop.IsGameInFront = Next(8) == 0;
             _lab.Desktop.IsWindowBusy = Next(6) == 0;
             _lab.Desktop.IsTextFieldPrivate = Next(4) == 0;
             _lab.Discovery.Check = Any([CheckResult.Confirmed, CheckResult.Pending, CheckResult.Changed]);

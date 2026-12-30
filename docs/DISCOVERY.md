@@ -193,7 +193,7 @@ App event -> mark region dirty -> wait for quiet -> read region in small steps -
 | Budget | Starting value |
 |---|---|
 | Longest single call to an app | 8 ms |
-| Share of time spent reading an app while navigating | 5% of one core |
+| Share of time spent reading an app while navigating | 10%, after a first allowance of 400 ms |
 | Reads while nothing changes | Zero |
 | Reads while the controller is idle | Zero |
 

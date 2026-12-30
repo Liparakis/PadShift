@@ -18,6 +18,7 @@ namespace PadShift.Platform.Windows.Actions;
 public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<string> report) {
     private const int MostRunning = 8;
     private const int LongestOutput = 500;
+    private const int FirstWithScripts = 10;
     private static readonly TimeSpan LongestRead = TimeSpan.FromSeconds(30);
     private int _running;
 
@@ -188,8 +189,21 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
         return action.Kind switch {
             ActionKind.Cmd => $@".\{action.Target}",
             ActionKind.Bash => FindBash() is { } bash ? $"\"{bash}\" {action.Target}" : null,
-            _ => FindOnPath("dotnet.exe") is null ? null : $"dotnet run {action.Target}"
+            _ => FindOnPath("dotnet.exe") is { } dotnet && CanRunSource(Path.GetDirectoryName(dotnet)!)
+                ? $"dotnet run {action.Target}"
+                : null
         };
+    }
+
+    /// <summary>Whether .NET in that folder has the SDK that a C# script needs. PadShift itself only needs the
+    /// runtime, which has the same dotnet.exe.</summary>
+    internal static bool CanRunSource(string folder) {
+        // Some tools put a stand-in on the path, which says nothing about where .NET is.
+        if (!Directory.Exists(Path.Combine(folder, "host"))) return true;
+        var sdks = Path.Combine(folder, "sdk");
+        return Directory.Exists(sdks) && Directory.EnumerateDirectories(sdks).Any(d =>
+            int.TryParse(Path.GetFileName(d).Split('.')[0], out var major) && major >= FirstWithScripts
+        );
     }
 
     // Not the bash.exe of Windows itself, which starts Linux and cannot open these files by the same path.

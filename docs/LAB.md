@@ -16,8 +16,8 @@ dotnet run --project PadShift.Lab -c Release
 | Hide in the tray | Minimize or close the window. PadShift stays on, next to the clock |
 | Bring it back | Click its icon, hold **View**, or start PadShift again |
 | Quit | Right-click the icon and choose **Close**. With the controller, move the pointer to the icon and press **X**. `--quit` does the same from a script |
-| Show or hide the window | Hold **View**, then down right |
-| Use PadShift inside a full-screen app | Hold **View + Menu**. PadShift is silent there until you do |
+| Show or hide the window | Hold **View** |
+| Use PadShift inside a game | Hold **View + Menu**. PadShift is silent there until you do. [What counts as a game](CONTROLS.md#when-padshift-steps-aside) |
 
 The mouse and keyboard always keep working. Stopping, quitting, unplugging the controller, or a crash releases a held click.
 
@@ -176,7 +176,7 @@ The arrow in the **Profiles** widget shares the current profile, or adds one, as
 - Before a profile is added, PadShift lists what it does differently from a new PadShift.
 - A profile you already have is not added twice. If only its name is taken, it gets a number.
 - A wrong or cut-off code is refused. Values outside the allowed range are limited.
-- PadShift tells you when an added profile stays on in full-screen apps.
+- PadShift tells you when an added profile stays on in games.
 - Codes start with `PADSHIFT1`. They leave out default values, so changing a default needs a new prefix. See `ShareCode`.
 
 ## Reading the highlight

@@ -14,7 +14,7 @@ public enum SessionState {
     /// <summary>Stopped by the user.</summary>
     Stopped,
 
-    /// <summary>Silent because a full-screen app has focus.</summary>
+    /// <summary>Silent because a game has focus.</summary>
     Silent,
     NoController
 }

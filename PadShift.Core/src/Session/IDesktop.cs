@@ -64,8 +64,8 @@ public enum DesktopKey {
 public interface IDesktop {
     Vector2 PointerPosition { get; }
 
-    /// <summary>True while a full-screen app, such as a game, has focus.</summary>
-    bool IsFullscreenAppActive { get; }
+    /// <summary>True while a game has focus, or an app that fills the screen and may be one.</summary>
+    bool IsGameInFront { get; }
 
     /// <summary>The last known answer. True for a password field, and as long as it is not known.</summary>
     bool IsTextFieldPrivate { get; }

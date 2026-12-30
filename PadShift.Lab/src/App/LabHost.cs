@@ -44,7 +44,7 @@ internal sealed class LabHost : IDisposable {
         if (!_shortcut.IsRegistered) Problems.Add(Texts.Of("lab_host.ctrl_alt_f12_is_used"));
         _desktop.ProtectedAppInFront += () => Session.Announce(Texts.Of("lab_host.this_app_runs_as_administrator"));
         Input = new ControllerInput(Session, _desktop);
-        Updates = new AppUpdates(() => _desktop.IsFullscreenAppActive);
+        Updates = new AppUpdates(() => _desktop.WasGameInFront);
     }
 
     public LabFolder Folder { get; }

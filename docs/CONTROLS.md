@@ -232,6 +232,16 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 - Pressing the opposite direction returns to the previous target.
 - When no targets are found, the D-pad sends arrow keys and the highlight changes to show it.
 
+## When PadShift steps aside
+
+While a game is in front, PadShift is silent, and the game has the controller to itself. **View + Menu** for one second wakes PadShift for that game. What counts as a game, in this order:
+
+1. Browsers, media players, chat apps and PowerPoint never do, also in full screen. Neither do Roblox Studio and the League of Legends launcher, which Windows takes for games.
+2. Every game that Windows knows does, also in a window. Windows writes down the games it recognises for its Game Bar, and PadShift only reads that list.
+3. Anything else does while it fills the screen.
+
+Kodi, Plex HTPC and Steam's Big Picture count as games in full screen, since they use the controller themselves. A game in a window that Windows does not know is not recognised: pause PadShift there. **Settings**, **In games**, **Stay on** turns the silence off for a profile, so a profile for one app does it for that app.
+
 ## Adjustable while running
 
 | Group | Parameters |
@@ -247,7 +257,7 @@ The keyboard stop shortcut is **Ctrl + Alt + F12**.
 | Feedback | Highlight thickness, glide time, hold time before button hints show, rumble strength, and whether clicks, steps on a wheel or keyboard, and the end of a list rumble. Warnings and stopping always do |
 | Wheels | Size and place |
 | Discovery | On or off, slow call limit, share of one core, burst allowance, wait after a change, idle time, click check timeout |
-| Safety | Silence in full-screen apps |
+| Safety | Silence in games |
 
 Pointer stabilization at zero is completely off. Configurations are saved as readable JSON files with a version number.
 
@@ -324,7 +334,7 @@ The basics are actions too: click, right-click, middle-click, back, Escape, prev
 - A combo has up to 16 buttons and a profile up to 500 combos, since profiles can come from other people. **Clear its combos** removes all that start with a button.
 - Combos do not run while the on-screen keyboard or a menu is open.
 - A press that began before the buttons went to PadShift's window, the keyboard, or a layer is dropped and never runs later.
-- Gestures move with the button when it is swapped. A profile can have 64. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
+- Gestures move with the button when it is swapped. A profile can have 256. They are part of codes and files, and someone else's profile asks before it uses your own actions on them.
 - X, Y, RB, and the stick clicks have a usual hold, so their tap acts on letting go. The user can give each hold another action. A, the triggers, and the D-pad act at once, since they click, drag, and repeat.
 - In PadShift's window, a stick stands for its click.
 - No button has a double tap by default, since every single tap would wait for it.

@@ -116,7 +116,7 @@ internal sealed class ShareDialog(AppWindow app) : Screen(app) {
         App.CloseDialog("profile:" + name);
 
         // The one setting that decides whether PadShift acts inside a game, so it is never taken over unseen.
-        var warning = App.Library.Current.Settings.SilentInFullscreen == 0 ? ". It stays on in full-screen apps" : "";
+        var warning = App.Library.Current.Settings.SilentInFullscreen == 0 ? ". It stays on in games" : "";
         var missing = ApproveDialog.AllOf(App, App.Library.Current).Count(a => App.Actions.IsMissing(a.Action));
         if (missing > 0)
             warning += ". " + (missing == 1 ? Texts.Of("share.one_missing") : Texts.Of("share.missing", missing));

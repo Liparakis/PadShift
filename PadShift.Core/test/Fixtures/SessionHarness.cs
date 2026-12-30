@@ -25,7 +25,7 @@ internal sealed class FakeDesktop : IDesktop {
     public List<OpenWindow> Others { get; } = [];
     public long Shown { get; private set; }
     public Vector2 PointerPosition { get; set; } = new(500, 500);
-    public bool IsFullscreenAppActive { get; set; }
+    public bool IsGameInFront { get; set; }
 
     public void MovePointer(Vector2 position) {
         PointerPosition = Limit(position);

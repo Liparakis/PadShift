@@ -52,7 +52,7 @@ public class LabSessionTests {
                 lab.Hold(pulling);
                 break;
             case "fullscreen":
-                lab.Desktop.IsFullscreenAppActive = true;
+                lab.Desktop.IsGameInFront = true;
                 lab.Hold(pulling);
                 break;
             default: lab.Lab.Shutdown(); break;
@@ -125,7 +125,7 @@ public class LabSessionTests {
     [Fact]
     public void FullscreenAppSilencesUntilSummoned() {
         var lab = new SessionHarness();
-        lab.Desktop.IsFullscreenAppActive = true;
+        lab.Desktop.IsGameInFront = true;
         lab.Tap(PadButtons.A);
         Assert.Empty(lab.Log);
         lab.Hold(new PadState { Buttons = StopButtons }, 1.1);

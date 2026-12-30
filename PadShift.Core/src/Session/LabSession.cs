@@ -184,7 +184,7 @@ public sealed class LabSession {
         if (View.State == SessionState.Running && pad is { } raw && (raw.Buttons != PadButtons.None || _trigger.IsDown))
             settings = settings.WithControls(_controls);
         var toggle = Interlocked.Exchange(ref _toggleRequested, 0) == 1;
-        var fullscreen = settings.SilentInFullscreen > 0 && _desktop.IsFullscreenAppActive;
+        var isGame = settings.SilentInFullscreen > 0 && _desktop.IsGameInFront;
         if (Interlocked.Exchange(ref _announcement, null) is { } text) Notify(text, NoticeKind.Info);
         // The gate gets the real buttons, so no remapping can take the stop gesture away.
         var isRecording = _ownWindow.IsRecording;
@@ -197,7 +197,7 @@ public sealed class LabSession {
             mayRun && !_keyboard.IsOpen && !_menu.IsOpen, _keyboard.IsOpen ? BuiltInActions.Dictate : null
         );
         if (isRecording) reading = default;
-        var state = _gate.Update(pad, toggle, fullscreen, now, out var toggled);
+        var state = _gate.Update(pad, toggle, isGame, now, out var toggled);
         if (_gate.WantsReset) CommandRequested?.Invoke(LabCommand.ResetControls);
         if (toggled || _gate.WantsReset || Interlocked.Exchange(ref _rumbleTried, 0) != 0) RumbleRequested?.Invoke(1);
         FromWindow.Update(state, now);

@@ -13,7 +13,7 @@ public sealed class SessionGate {
     private bool _handled;
     private bool _hasReset;
     private double _heldSince = double.NaN;
-    private bool _ignoreFullscreen;
+    private bool _ignoresGame;
 
     private bool _stopped;
 
@@ -22,10 +22,10 @@ public sealed class SessionGate {
 
     /// <param name="toggleRequested">True when the keyboard shortcut was used.</param>
     /// <param name="toggled">True when the controller hold completed in this update.</param>
-    public SessionState Update(PadState? pad, bool toggleRequested, bool fullscreen, double now, out bool toggled) {
+    public SessionState Update(PadState? pad, bool toggleRequested, bool isGame, double now, out bool toggled) {
         toggled = WantsReset = false;
         if (toggleRequested) _stopped = !_stopped;
-        if (!fullscreen) _ignoreFullscreen = false;
+        if (!isGame) _ignoresGame = false;
         if (pad is not { } reading) {
             _heldSince = double.NaN;
             return _stopped ? SessionState.Stopped : SessionState.NoController;
@@ -38,16 +38,16 @@ public sealed class SessionGate {
         else if (!_handled && now - _heldSince >= HoldSeconds) {
             _handled = toggled = true;
 
-            // In a full-screen app the gesture wakes PadShift for that app instead of stopping it.
-            if (!_stopped && fullscreen && !_ignoreFullscreen) _ignoreFullscreen = true;
+            // In a game the gesture wakes PadShift for that game instead of stopping it.
+            if (!_stopped && isGame && !_ignoresGame) _ignoresGame = true;
             else _stopped = !_stopped;
-        } else if (!_hasReset && !fullscreen && now - _heldSince >= ResetSeconds) {
+        } else if (!_hasReset && !isGame && now - _heldSince >= ResetSeconds) {
             // Not in a game, where both buttons may be held for the game.
             _hasReset = WantsReset = true;
             _stopped = false;
         }
 
         if (_stopped) return SessionState.Stopped;
-        return fullscreen && !_ignoreFullscreen ? SessionState.Silent : SessionState.Running;
+        return isGame && !_ignoresGame ? SessionState.Silent : SessionState.Running;
     }
 }
