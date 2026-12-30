@@ -21,7 +21,7 @@ Get-ChildItem $app -Filter *.pdb | Remove-Item
 dotnet tool restore
 # The check only looks inside Main, and PadShift calls Velopack from InstallHooks.
 # The ID names the installed folder and must never change. One channel for all: betas differ only by their version.
-dotnet vpk pack --packId PadShift --packTitle PadShift --packAuthors 'Stylon Enterprises' --packVersion $Version `
+dotnet vpk pack --packId PadShift --packTitle PadShift --packAuthors PadShift --packVersion $Version `
     --packDir $app --mainExe PadShift.Lab.exe --framework net10.0-x64-runtime --icon (Join-Path $PSScriptRoot 'PadShift.Lab/padshift.ico') `
     --skipVeloAppCheck --delta None --channel win --outputDir (Join-Path $folder 'packages')
 $env:VoiceArchive = $null

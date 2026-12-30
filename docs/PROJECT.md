@@ -9,7 +9,7 @@ Using the lab: [LAB.md](LAB.md). Controls: [CONTROLS.md](CONTROLS.md). Discovery
 ## Confirmed by the owner
 
 - PadShift lets someone comfortably operate their computer from a controller during ordinary use. It is a layer over the existing desktop and does not replace it.
-- Consumer product, sold mainly on Steam under Stylon Enterprises. Affordable one-time purchase, local-first, no mandatory account or subscription.
+- Consumer product, sold mainly on Steam. The publisher is named PadShift, since there is no registered company. Affordable one-time purchase, local-first, no mandatory account or subscription.
 - C# on modern .NET. Windows first, with a platform-independent core so Linux and macOS stay possible.
 - The controls are the product. Excellent defaults come before customization.
 - Control schemes, visual direction, major dependencies, and scope are decided together with the owner.
