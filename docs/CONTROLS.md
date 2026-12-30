@@ -40,6 +40,7 @@ This is what a new profile and **Reset** give (`StarterProfile`), approved by th
 - The click starts partway through the pull and ends at a lighter point, so a trigger resting near the threshold cannot double-click. Both points are adjustable.
 - Pulling a trigger can nudge the stick. The pointer holds still briefly as the click starts, unless the stick clearly moves. The hold time is adjustable, and zero turns it off completely.
 - A light rumble tick marks the click point.
+- While something is dragged, with RT or A, View and Menu open nothing.
 - RT held with the left stick drags. LT and RT together give a slow, precise drag.
 - If the controller disconnects or PadShift stops, a held click is released.
 

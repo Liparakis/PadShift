@@ -261,10 +261,12 @@ public sealed class LabSession {
         // The press that closed the keyboard or the menu must not click as well.
         if (!isTyping && !isChoosing) {
             UpdateDirections(reading.LeftTrigger > PrecisePull, settings);
-            UpdateClicks(wasDown, settings);
+            StartClicks(isPulled);
             if (_inApp) AppCommands.Send(_input, AppCommandRequested);
             else UpdateButtons(settings);
         }
+
+        FinishClicks(settings);
 
         var scroll = _keyboard.NeedsRightStick ? Vector2.Zero : baseRight;
         if (_scroll.Update(scroll, _pointer, seconds, now, settings)) DropFocus();
@@ -349,20 +351,19 @@ public sealed class LabSession {
         if (step.Message is { } message) Notify(message, step.IsAtEdge ? NoticeKind.Info : NoticeKind.Warning);
     }
 
-    private void UpdateClicks(bool triggerWasDown, LabSettings settings) {
-        // A window action owns LB, but clicking still works while it is held.
-        var pulled = _trigger.IsDown && !triggerWasDown;
+    // A window action owns LB, but clicking still works while it is held.
+    private void StartClicks(bool pulled) {
         var pressed = Pressed(PadButtons.A);
         if (pulled || pressed) {
             _usage = _usage.Clicked(byTrigger: pulled);
             Click(PointerButton.Primary);
         } else if (Pressed(PadButtons.X)) Click(PointerButton.Secondary);
         else if (Pressed(PadButtons.RightStick)) Click(PointerButton.Middle);
+    }
 
-        var triggerReleased = triggerWasDown && !_trigger.IsDown;
-        if ((triggerReleased || _input.Released(InputLayer.Base, PadButtons.A)) &&
-            !_trigger.IsDown && (_inApp || !_input.Held(InputLayer.Base, PadButtons.A))) _clicks.Release();
-
+    // Asks what is held, not what was just let go: that can happen while the menu or the keyboard has the buttons.
+    private void FinishClicks(LabSettings settings) {
+        if (!_trigger.IsDown && (_inApp || !_input.Held(InputLayer.Base, PadButtons.A))) _clicks.Release();
         switch (_clicks.Update(_now, settings.VerifyTimeoutMs / 1000)) {
             case ClickResult.Pressed:
                 RumbleRequested?.Invoke(0.6 * settings.RumbleOnClicks);
@@ -408,7 +409,7 @@ public sealed class LabSession {
     /// <summary>Returns true while the menu has the buttons, including the update in which it closes.</summary>
     private bool UpdateMenu(in PadState reading, Vector2 left, Vector2 right, bool isPulled, LabSettings settings) {
         var step = _menu.Update(
-            _input, left, right, isPulled, !_trigger.IsDown, _inApp ? null : settings.Menu, _now,
+            _input, left, right, isPulled, !_trigger.IsDown && !_clicks.IsHeld, _inApp ? null : settings.Menu, _now,
             settings.MenuHoldMs / 1000
         );
         if (step.HasMoved) RumbleRequested?.Invoke(0.3 * settings.RumbleOnSteps);
@@ -484,11 +485,10 @@ public sealed class LabSession {
     private void Notify(string text, NoticeKind kind) => _board.Notify(text, kind, _now);
 
     private void PublishView() {
-        var (highlight, suspect) = _highlight.Choose(
-            _focus, _windows.IsActive || _keyboard.IsOpen ? null : _assist.Nearby, _discovery.Current, _now
+        var (highlight, state) = _highlight.Choose(
+            _focus, _windows.IsActive || _keyboard.IsOpen ? null : _assist.Nearby, _discovery.Current,
+            _clicks.IsWaiting, _now
         );
-        var state = _clicks.IsWaiting ? HighlightState.Checking :
-            suspect ? HighlightState.Suspect : HighlightState.Current;
         _board.Publish(
             new ViewUpdate(
                 Abilities, _input.Modifier, _keyboard.View, _menu.View, highlight, state, _windows.Outline,

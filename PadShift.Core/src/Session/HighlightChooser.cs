@@ -28,7 +28,10 @@ internal sealed class HighlightChooser {
 
     /// <param name="chosen">What a jump chose.</param>
     /// <param name="nearby">What the pointer merely rests on.</param>
-    public (Target? Target, bool IsDoubtful) Choose(Target? chosen, Target? nearby, SceneSnapshot scene, double now) {
+    /// <param name="isChecking">Whether a click on it waits for the app.</param>
+    public (Target? Target, HighlightState State) Choose(
+        Target? chosen, Target? nearby, SceneSnapshot scene, bool isChecking, double now
+    ) {
         var sinceScroll = now - _scrolledAt;
         if (sinceScroll < ScrollSettle || (sinceScroll < LongestScrollDoubt && IsSuspect(nearby))) nearby = null;
         var target = chosen ?? nearby;
@@ -36,7 +39,9 @@ internal sealed class HighlightChooser {
         else if (now - _seenAt < Linger) target = _last;
 
         if (!IsSuspect(target)) _calmAt = now;
-        return (target, chosen is not null && now - _calmAt > DoubtAfter);
+        var isDoubtful = chosen is not null && now - _calmAt > DoubtAfter;
+        return (target, isChecking ? HighlightState.Checking :
+            isDoubtful ? HighlightState.Suspect : HighlightState.Current);
 
         bool IsSuspect(Target? what) {
             return what is not null && scene.Find(what.WindowId) is { IsSuspect: true };

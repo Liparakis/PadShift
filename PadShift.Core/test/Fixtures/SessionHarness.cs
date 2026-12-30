@@ -78,7 +78,7 @@ internal sealed class FakeDesktop : IDesktop {
 
     public void SetWindowBounds(long windowId, PixelRect bounds) {
         LastBounds = bounds;
-        Window = Window!.Value with { Bounds = bounds };
+        if (Window is { } window) Window = window with { Bounds = bounds };
     }
 
     public IReadOnlyList<OpenWindow> OtherWindows(int most) {

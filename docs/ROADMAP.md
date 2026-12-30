@@ -20,6 +20,8 @@ Everything in the window can be made larger or smaller, and the Default page ada
 
 There is one front page now, Default. Classic was removed by the owner on 2026-12-30, and pages made from it are kept, see [LAB.md](LAB.md). The window was tried with about 20,000 random presses, clicks and keys in all its screens that same day: no crash, and Back always led to the front page. It found that the D-pad could go to something hidden, and that A could then press something else than what was selected. Both are fixed.
 
+What PadShift does to the desktop is tried the same way with every build, on a pretend desktop: random presses, profiles, windows, full-screen apps, sleep and unplugging. Nothing may stay pressed, nothing may go on by itself, and pausing always has to work. It found that the mouse button stayed pressed when a drag with A ended while the quick menu or the window wheel was open. Fixed on 2026-12-30, and 10,000 more runs found nothing else. Sound, voice, sequences and scripts are not part of it.
+
 Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). All 6 steps are built, and so are opening a file with a double-click, credit for the first maker, and updating an added page. Not tried.
 
 ## By area

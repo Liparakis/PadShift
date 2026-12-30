@@ -11,6 +11,20 @@ namespace PadShift.Core.Tests.Session;
 public class LabSessionTests {
     private const PadButtons StopButtons = PadButtons.View | PadButtons.Menu;
 
+    [Theory]
+    [InlineData(PadButtons.Menu)]
+    [InlineData(PadButtons.View)]
+    public void ADragEndsWhenTheButtonIsLetGoTogetherWithTheOneOfAMenu(PadButtons opener) {
+        var lab = new SessionHarness();
+        lab.Hold(new PadState { Buttons = PadButtons.A }, 0.7);
+        lab.Hold(new PadState { Buttons = PadButtons.A | opener }, 0.8);
+        Assert.Null(lab.Lab.View.Menu);
+        lab.Hold(new PadState { Buttons = opener }, 0.1);
+        Assert.Equal("Primary up", lab.Log[^1]);
+        lab.Idle(1);
+        Assert.Single(lab.Log, "Primary up");
+    }
+
     [Fact]
     public void TriggerHoldsAndReleasesForDragging() {
         var lab = new SessionHarness();
