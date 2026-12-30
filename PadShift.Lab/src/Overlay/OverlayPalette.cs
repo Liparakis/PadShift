@@ -80,6 +80,13 @@ internal static class OverlayPalette {
         return Find(new LabelKey(text, size, brush ?? Text, true, width, false));
     }
 
+    /// <summary>One line that gets smaller when it is wider than its room, as words in other languages can be.</summary>
+    public static FormattedText Fitted(string text, double size, double room, IBrush? brush = null, bool isStrong = false) {
+        var key = new LabelKey(text, size, brush ?? Text, isStrong, 0, false);
+        var width = Find(key).Width;
+        return width <= room ? Find(key) : Find(key with { Size = size * room / width });
+    }
+
     /// <summary>Like <see cref="Label" />, centered on at most two lines and cut off after them.</summary>
     public static FormattedText Centered(string text, double size, IBrush brush, double width) {
         return Find(new LabelKey(text, size, brush, false, width, true));

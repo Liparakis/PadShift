@@ -87,7 +87,7 @@ internal static class ActionLayer {
         PadControl closing
     ) {
         OverlayPalette.Pill(context, new Rect(center.X - 112 * unit, center.Y - 34 * unit, 224 * unit, 68 * unit));
-        var label = OverlayPalette.Strong(Texts.Of("action.hold_to_close"), 19 * unit);
+        var label = OverlayPalette.Fitted(Texts.Of("action.hold_to_close"), 19 * unit, 160 * unit, isStrong: true);
         var glyph = 27 * unit;
         var gap = 9 * unit;
         var x = center.X - (glyph + gap + label.Width) / 2;

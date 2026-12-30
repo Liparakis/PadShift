@@ -14,11 +14,17 @@ namespace PadShift.Core.Tests.Session;
 ///     always has to hold: nothing stays pressed, and the user gets control back. A seed that fails, fails again.
 /// </summary>
 public class RandomUseTests {
-    private const int Runs = 12, Steps = 250;
+    private const int Runs = 12, Steps = 250, MostSteps = 4;
+    private const double LongestWait = 0.4;
     private const PadButtons Stop = PadButtons.View | PadButtons.Menu;
 
     private static readonly PadControl[] Buttons = [.. PadControls.All.Where(ControlMap.CanRun)];
-    private static readonly string[] Actions = [.. BuiltInActions.All.Select(a => a.Id)];
+
+    // Some of them play a sequence of others, and one of those asks for itself.
+    private const string Sequence = "user:action/sequence";
+    private static readonly string[] Actions = [
+        .. BuiltInActions.All.Select(a => a.Id), .. Enumerable.Range(0, 9).Select(i => Sequence + i)
+    ];
 
     public static TheoryData<int> Seeds => [.. Enumerable.Range(1, Runs)];
 
@@ -53,6 +59,9 @@ public class RandomUseTests {
 
         public User(int seed) {
             _random = new Random(seed);
+            _lab.Lab.ActionRequested += action => {
+                if (action.StartsWith(Sequence, StringComparison.Ordinal)) _lab.Lab.Play(action, AnySequence());
+            };
             _lab.Desktop.Limit = p => Vector2.Clamp(p, Vector2.Zero, new Vector2(1999, 999));
             _lab.Desktop.Others.AddRange([new OpenWindow(2, "Two"), new OpenWindow(3, "Three")]);
             _lab.Discovery.Current = SessionHarness.MakeScene(
@@ -65,7 +74,10 @@ public class RandomUseTests {
         }
 
         public void DoAnything() {
-            switch (Next(24)) {
+            switch (Next(25)) {
+                case 4:
+                    _lab.Lab.Requests.Post(() => _lab.Lab.Say("said"));
+                    break;
                 case 0:
                     ChangeProfile();
                     break;
@@ -87,10 +99,10 @@ public class RandomUseTests {
             CheckButtons();
         }
 
-        // Without anything held, nothing may go on by itself.
+        // Without anything held, nothing may go on by itself, once a sequence is over.
         public void LetGo() {
             _pad = default;
-            _lab.Hold(_pad, 2);
+            _lab.Hold(_pad, 1 + MostSteps * (LongestWait + ActionSequence.Gap));
             CheckButtons();
             Assert.False(_isDown, "The mouse button is still held.");
             CheckNothingHappens(_pad, 3);
@@ -135,6 +147,17 @@ public class RandomUseTests {
             _lab.Hold(new PadState { RightTrigger = 1 }, 0.1);
             _lab.Idle(1);
             Assert.Equal(["Primary down", "Primary up"], _lab.Log);
+        }
+
+        private ActionSequence AnySequence() {
+            return new ActionSequence(
+                [
+                    .. Enumerable.Range(0, 1 + Next(MostSteps)).Select(_ => new SequenceStep(
+                            Any(Actions), (int) (Next(2) * LongestWait * 1000)
+                        )
+                    )
+                ]
+            );
         }
 
         private T Any<T>(IReadOnlyList<T> list) {

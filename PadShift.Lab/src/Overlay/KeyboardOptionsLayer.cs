@@ -87,7 +87,8 @@ internal static class KeyboardOptionsLayer {
             var box = new Rect(middle.X - Half + i * width, middle.Y - RowHeight / 2, width, RowHeight).Deflate(4);
             context.DrawRectangle(chosen == i ? OverlayPalette.Chosen : OverlayPalette.Key, null, box, 13, 13);
             KeyboardLayer.DrawText(
-                context, names[i], 22, box.Center, chosen == i ? OverlayPalette.InkFill : OverlayPalette.Text
+                context, names[i], 22, box.Center, chosen == i ? OverlayPalette.InkFill : OverlayPalette.Text,
+                box.Width - 16
             );
         }
     }
@@ -103,7 +104,7 @@ internal static class KeyboardOptionsLayer {
         Point middle
     ) {
         const double left = -120, room = 340, gap = 7;
-        var label = OverlayPalette.Label(name, 22, OverlayPalette.Text);
+        var label = OverlayPalette.Fitted(name, 22, Half + left - 30);
         context.DrawText(label, new Point(middle.X - Half + 20, middle.Y - label.Height / 2));
         var count = (most - least) / step + 1;
         var width = room / count;

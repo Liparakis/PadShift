@@ -197,7 +197,8 @@ internal static class KeyboardLayer {
             var isSelected = view.Style == KeyboardStyle.OneByOne && view.Row < 0 && view.Index == i;
             if (isSelected) context.DrawRectangle(OverlayPalette.Chosen, null, box, 12, 12);
             DrawText(
-                context, view.Words[i], 24, box.Center, isSelected ? OverlayPalette.InkFill : OverlayPalette.QuietText
+                context, view.Words[i], 24, box.Center, isSelected ? OverlayPalette.InkFill : OverlayPalette.QuietText,
+                box.Width - (view.Style == KeyboardStyle.OneByOne ? 20 : 90)
             );
             if (view.Style == KeyboardStyle.OneByOne) continue;
 
@@ -249,9 +250,10 @@ internal static class KeyboardLayer {
         const double glyph = 24;
         var color = isSelected ? OverlayPalette.Ink : OverlayPalette.Light;
         var icon = kind is KeyKind.Left or KeyKind.Right or KeyKind.Close or KeyKind.Talk;
-        var label = name.Length > 0 ? OverlayPalette.Label(name, 20, ink) : null;
         var control = role is { } r ? map.ControlFor(r) : (PadControl?) null;
         var controlWidth = control is { } c ? ButtonGlyphs.Width(c, glyph) : 0;
+        var room = box.Width - 12 - (control is null ? 0 : controlWidth + 8);
+        var label = name.Length > 0 ? OverlayPalette.Fitted(name, 20, room, ink) : null;
         var content = (icon ? 22 : label?.Width ?? 0) + (control is null ? 0 : controlWidth + 8);
         var x = box.Center.X - content / 2;
         if (control is { } drawn) {
@@ -283,8 +285,11 @@ internal static class KeyboardLayer {
         context.DrawLine(pen, tip, tip + new Vector(9 * side, 9));
     }
 
-    public static void DrawText(DrawingContext context, string text, double size, Point center, IBrush brush) {
-        var label = OverlayPalette.Label(text, size, brush);
+    /// <param name="room">How wide the text can be. Longer text gets smaller.</param>
+    public static void DrawText(
+        DrawingContext context, string text, double size, Point center, IBrush brush, double room = double.MaxValue
+    ) {
+        var label = OverlayPalette.Fitted(text, size, room, brush);
         context.DrawText(label, new Point(center.X - label.Width / 2, center.Y - label.Height / 2));
     }
 }
