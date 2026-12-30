@@ -316,6 +316,8 @@ Memory was 58 to 62 MB at 1280 x 752. At 3840 x 2160 it was 100 to 108 MB, and 1
 
 The brake is `DrawingPace`: when PadShift needs more than 40 % of a core, the window draws fewer pictures a second, down to 15 for the controller and 10 for floating pieces. It follows the cost, so it also works on a slower computer. The pointer, the buttons and the overlay do not wait for it. Moving pictures (GIF) keep their own speed. Memory was 39 to 48 MB, and 82 to 117 at 4K.
 
+With PadShift held to about a third of one core, a click in the window waited 3 to 11 ms as a rule, and 0.5 s at worst with 200 glowing pieces. Windows enforces such a limit in bursts, which adds to the worst case. It is a hint about weak computers and no replacement for one.
+
 Adjustable sizes cost 2 to 5 ms when a page opens, and nothing at rest or while a stick moves. One of three runs at 3840 x 2192 with 200 % showed 29 % at rest, and the two repeats 0.2 and 0.6 %. What caused it is not known.
 
 A window that fills a 4K display goes over 100 MB, before and after, because each picture of it takes 27 to 33 MB, and Avalonia and Windows each keep one. The owner accepts that at 4K (2026-12-30). The limit of 100 MB stays for smaller windows. A window of that size with nothing but one letter in it already takes 106 MB. Transparency, title bar and page make no difference. Drawing with the graphics card takes 490 MB there, and 186 MB at 1280 x 752.

@@ -26,6 +26,8 @@ To publish: on GitHub, open **Actions > Publish a version > Run workflow**, and 
 
 ## For Steam
 
+Built on 2026-12-30. Its programs start without .NET on the computer, but the window was not opened and Steam was not involved.
+
 `release.ps1 -Steam` makes `release/steam`, a plain folder for a Steam depot: 212 MB with .NET and the voice program inside, so nothing is installed beside it. That copy never looks for updates, since Steam brings them. The speech model is still a download of its own, only for who wants voice. Nothing has been uploaded to Steam.
 
 - In Steamworks, opt PadShift out of Steam Input. Otherwise Steam puts its own controller in front of the real one while PadShift is open.

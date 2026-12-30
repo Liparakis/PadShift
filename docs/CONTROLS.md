@@ -297,6 +297,8 @@ Software cannot see delay in the controller's connection or the display. Measuri
 
 These replace the desktop actions while the window is in front and the pointer is on it. Move the pointer off it, and the controller works on what is there. Move it back to return. Buttons that were remapped follow their new role.
 
+What the pointer is on is lit. Where there is nothing to press, nothing is lit. The D-pad goes on from the last place, and A first only lights it again, so nothing is pressed that was not shown.
+
 | Control | Action |
 |---|---|
 | D-pad | Move the focus, or change a value you are holding |

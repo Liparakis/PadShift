@@ -19,7 +19,7 @@ internal static class ProblemReport {
     public static string Write(AppWindow app) {
         var (text, session, device) = (new StringBuilder(), app.Session, app.Monitor.Device);
         using var process = Process.GetCurrentProcess();
-        Line("PadShift", app.Updates?.State.Version ?? "not installed");
+        Line("PadShift", Edition.Version + (Edition.IsSteam ? " from Steam" : ""));
         Line("Windows", Environment.OSVersion.Version);
         Line(".NET", Environment.Version);
         Line("Processors", Environment.ProcessorCount);

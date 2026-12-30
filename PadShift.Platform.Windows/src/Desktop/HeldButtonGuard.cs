@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -40,16 +41,21 @@ public static class HeldButtonGuard {
 
     private static Process? StartOne(bool startsAgain) {
         if (Environment.ProcessPath is not { } path) return null;
-        return Process.Start(
-            new ProcessStartInfo(path) {
-                ArgumentList = {
-                    Argument, Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
-                    startsAgain ? RestartArgument : ""
-                },
-                UseShellExecute = false,
-                CreateNoWindow = true
-            }
-        );
+        try {
+            return Process.Start(
+                new ProcessStartInfo(path) {
+                    ArgumentList = {
+                        Argument, Environment.ProcessId.ToString(CultureInfo.InvariantCulture),
+                        startsAgain ? RestartArgument : ""
+                    },
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            );
+        } catch (Win32Exception) {
+            // A virus scanner can forbid it. PadShift without its guard is better than a crash because of it.
+            return null;
+        }
     }
 
     /// <summary>Runs the guard if this process was started as one. Returns true when it was.</summary>

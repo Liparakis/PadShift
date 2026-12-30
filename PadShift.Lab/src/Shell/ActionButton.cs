@@ -155,6 +155,9 @@ internal sealed class ActionButton : Button {
         }
     }
 
+    /// <summary>Whether it is focused, and the pointer did not go away from it.</summary>
+    private bool IsSelected => IsFocused && !GetValue(PointerFocus.IsAwayProperty);
+
     public void Press() {
         OnClick();
     }
@@ -162,6 +165,7 @@ internal sealed class ActionButton : Button {
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
         base.OnPropertyChanged(change);
         if (change.Property == IsFocusedProperty || change.Property == IsPointerOverProperty ||
+            change.Property == PointerFocus.IsAwayProperty ||
             change.Property == IsPressedProperty || change.Property == IsEnabledProperty) ShowState();
     }
 
@@ -181,7 +185,7 @@ internal sealed class ActionButton : Button {
             var area = new Path { Data = outline.Shape, Fill = Brushes.Transparent };
             Canvas.SetLeft(area, -outline.Box.X);
             Canvas.SetTop(area, -outline.Box.Y);
-            _outline = new OutlineView(outline, _theme) { IsVisible = IsFocused && !HasOwnLight };
+            _outline = new OutlineView(outline, _theme) { IsVisible = IsSelected && !HasOwnLight };
             return new Panel { Children = { new Canvas { Children = { area } }, content, _outline } };
         }
 
@@ -193,7 +197,7 @@ internal sealed class ActionButton : Button {
     private void ShowState() {
         // A theme style cannot be used here, because the colors belong to PadShift's own themes.
         if (_theme is null) return;
-        var isUsed = IsFocused || (!Focusable && IsPointerOver);
+        var isUsed = IsSelected || (!Focusable && IsPointerOver);
         var isPill = LightsUp && _look == ButtonLook.Action;
         _face.Opacity = !IsEnabled ? Off : (isUsed || IsChosen ? 1 : RestOpacity) * (IsPressed ? Down : 1);
         _face.Background = IsLit
@@ -203,12 +207,12 @@ internal sealed class ActionButton : Button {
             : IsOpen || IsChosen
                 ? _theme.Open
                 // Focus shows the pointer everywhere else, but these never get it.
-                : (_look != ButtonLook.Spot && IsFocused) || (_look == ButtonLook.Quiet && !Focusable && IsPointerOver)
+                : (_look != ButtonLook.Spot && IsSelected) || (_look == ButtonLook.Quiet && !Focusable && IsPointerOver)
                     ? _theme.Hover
                     : IsFilled || _look is ButtonLook.Action or ButtonLook.Label
                         ? _theme.Raised
                         : _theme.Clear;
-        if (_outline is not null) _outline.IsVisible = IsFocused && !HasOwnLight;
+        if (_outline is not null) _outline.IsVisible = IsSelected && !HasOwnLight;
         TextElement.SetForeground(
             this, IsLit || (isPill && isUsed) ? _theme.OnAccent :
             !LightsUp || !(IsChosen || isUsed) ? _theme.Ink :

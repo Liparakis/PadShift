@@ -167,4 +167,4 @@ Look: the overlay follows `design/overlay.html`, in black, white, and gray only,
 - Which controllers does the owner have for testing?
 - What does an always-ready overlay cost beside a running game?
 - Speech engine: decided, see `VOICE.md`. The owner wrote all of the Silksong voice mod and allows its use here.
-- Is the PadShift name available as a trademark and on Steam? Not checked.
+- Does the name PadShift stay? Searched on 2026-12-30: nothing on Steam, but a free Windows program for controllers and a Chrome extension use it already, and padshift.com is for sale. The trademark registers were not searched.

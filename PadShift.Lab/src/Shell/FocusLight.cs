@@ -49,12 +49,22 @@ internal sealed class FocusLight : Control {
         (_button, _layer) = (button, layer);
         if (Goal() is { } goal) Aim(goal, isJump);
         // The buttons on the controller drawing have their own outline, in their own shape. Plain words light up.
-        _strength.To(_button is { Outline: null, LightsUp: false } ? 1 : 0, isStill);
+        Light(isStill);
     }
 
     /// <summary>Catches up with a button that was moved.</summary>
     public void Follow(bool isStill) {
         if (Goal() is { } goal && goal != _goal) Aim(goal, isStill);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+        base.OnPropertyChanged(change);
+        if (change.Property == PointerFocus.IsAwayProperty) Light(false);
+    }
+
+    private void Light(bool isStill) {
+        var isLit = _button is { Outline: null, LightsUp: false } && !GetValue(PointerFocus.IsAwayProperty);
+        _strength.To(isLit ? 1 : 0, isStill);
     }
 
     public override void Render(DrawingContext context) {

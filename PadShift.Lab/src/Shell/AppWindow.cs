@@ -325,9 +325,8 @@ internal sealed class AppWindow : Window {
     }
 
     private void Cycle(int direction) {
-        var order = Desk.Order;
-        var index = order.ToList().IndexOf(_current);
-        Focus(order[(index + direction + order.Count) % order.Count].FirstFocus);
+        var order = Desk.Order.ToList();
+        Focus(order[(order.IndexOf(_current) + direction + order.Count) % order.Count].FirstFocus);
     }
 
     private void ShowLive() {
@@ -341,6 +340,7 @@ internal sealed class AppWindow : Window {
     }
 
     private void Execute(AppCommand command) {
+        if (PointerFocus.Returns(this, command)) return;
         var screen = Dialog ?? _current;
         if (Dialog is null && Desk.Handle(command, _focus) ||
             !Desk.IsArranging && !WindowButtons.Owns(_focus) && screen.Handle(command, _focus)) return;

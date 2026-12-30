@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Layout;
@@ -320,7 +321,7 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
         var name = Text(entry.Name, 16);
         (name.TextWrapping, name.TextTrimming) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis);
         name.Margin = new Thickness(Indent, 0, 0, 0);
-        return new ActionButton(
+        var row = new ActionButton(
             entry.Id, ButtonLook.Quiet, Theme, new Grid {
                 ColumnDefinitions = new ColumnDefinitions("*,Auto"), Children = { name, value }
             }, () => Press(entry), entry.Label ?? $"{entry.Name}: {entry.Value}".TrimEnd(' ', ':')
@@ -328,6 +329,9 @@ internal sealed class SettingsPage(AppWindow app, string start) : Screen(app) {
             LightsUp = true, Height = App.Room.View.Row(RowHeight), Padding = default,
             HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
         };
+        // It is shown below the list, where a screen reader does not look for it.
+        AutomationProperties.SetHelpText(row, entry.About ?? "");
+        return row;
     }
 
     private void Press(Entry entry) {

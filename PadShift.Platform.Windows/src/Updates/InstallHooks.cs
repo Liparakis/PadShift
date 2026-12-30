@@ -22,7 +22,10 @@ public static class InstallHooks {
                    )
                    .OnBeforeUninstallFastCallback(_ => {
                            Try(FileType.Remove);
-                           if (StartupEntry.IsOn) StartupEntry.IsOn = false;
+                           Try(() => {
+                                   if (StartupEntry.IsOn) StartupEntry.IsOn = false;
+                               }
+                           );
                            try {
                                // More than a gigabyte that nothing else uses. Profiles stay.
                                if (Directory.Exists(VoiceModels.UsualFolder))

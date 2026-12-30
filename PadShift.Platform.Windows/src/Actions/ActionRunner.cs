@@ -199,8 +199,8 @@ public sealed class ActionRunner(WindowsDesktop desktop, string scripts, Action<
             _started[process] = true;
             process.Start();
         } catch {
-            _started.TryRemove(process, out _);
-            Interlocked.Decrement(ref _running);
+            // One that the user stopped at this very moment is already counted out.
+            if (_started.TryRemove(process, out _)) Interlocked.Decrement(ref _running);
             process.Dispose();
             throw;
         }

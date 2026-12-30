@@ -76,8 +76,7 @@ internal sealed class DesignView : Canvas {
             if (_rest.Interval == Rest && _chosen is { } passed && !IsUnderPointer(passed)) _rest.Interval = Way;
             else Describe();
         };
-        _spots?.Show(_chosen, true);
-        _spots?.LookAt(_chosen);
+        ShowLight(true);
         ShowTexts(true);
         ShowSelected();
         _player = new MotionPlayer(app, this);
@@ -222,12 +221,26 @@ internal sealed class DesignView : Canvas {
     public void ShowChosen() {
         if (_app.Desk.Home.Selected is var chosen && chosen == _chosen) return;
         _chosen = chosen;
-        _spots?.Show(chosen, _app.PrefersStillness);
-        _spots?.LookAt(chosen);
+        ShowLight(_app.PrefersStillness);
         ShowSelected();
         (_rest.IsEnabled, _rest.Interval) = (false, Rest);
         if (chosen is { } control && IsUnderPointer(control)) _rest.Start();
         else Describe();
+    }
+
+    // The words stay about the last one, so the pointer can go to them.
+    private PadControl? Lit => GetValue(PointerFocus.IsAwayProperty) ? null : _chosen;
+
+    private void ShowLight(bool isStill) {
+        _spots?.Show(Lit, isStill);
+        _spots?.LookAt(Lit);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
+        base.OnPropertyChanged(change);
+        if (change.Property != PointerFocus.IsAwayProperty) return;
+        ShowLight(_app.PrefersStillness);
+        ShowSelected();
     }
 
     private bool IsUnderPointer(PadControl control) {
@@ -254,8 +267,9 @@ internal sealed class DesignView : Canvas {
     private void ShowSelected() {
         foreach (var (view, element, _, part) in _pieces)
             view.Select(
-                part.IsFocused || part is ActionButton { Focusable: false, IsPointerOver: true } ||
-                (_chosen is not null && LiveValue.ButtonOf(element.Button) == _chosen), _app.PrefersStillness
+                (part.IsFocused && !GetValue(PointerFocus.IsAwayProperty)) ||
+                part is ActionButton { Focusable: false, IsPointerOver: true } ||
+                (Lit is { } lit && LiveValue.ButtonOf(element.Button) == lit), _app.PrefersStillness
             );
     }
 
