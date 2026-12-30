@@ -109,7 +109,7 @@ internal sealed class AppWindow : Window {
         _saveTimer = new DispatcherTimer { Interval = SaveInterval };
         _saveTimer.Tick += (_, _) => Save();
         _saveTimer.Start();
-        _liveTimer = LiveClock.For(this, ShowLive);
+        _liveTimer = LiveClock.For(this, Pace, ShowLive);
 
         AddHandler(KeyDownEvent, OnKeyPressed, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _heldKeys.Remove(e.Key), RoutingStrategies.Tunnel);
@@ -140,6 +140,7 @@ internal sealed class AppWindow : Window {
     /// <summary>How large everything is, and how much room a page has.</summary>
     public WindowSheet Room { get; }
 
+    public DrawingPace Pace { get; } = new(TimeProvider.System, () => Environment.CpuUsage.TotalTime);
     public LabSession Session { get; }
     public ProfileLibrary Library { get; }
     public List<string> Problems { get; }

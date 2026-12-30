@@ -26,7 +26,7 @@ What PadShift draws on the desktop was tried with random use too: on eight displ
 
 Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). All 6 steps are built, and so are opening a file with a double-click, credit for the first maker, and updating an added page. Not tried.
 
-**Feature freeze since 2026-12-30.** Only stability, clarity and what selling needs. What is open for people to test is in [TESTING.md](TESTING.md). Built that day and not tried with real hardware: the warning about double input, the choice to rest by app, the first steps for new users, the report, stopping scripts, and the folder for Steam.
+**Feature freeze since 2026-12-30.** Only stability, clarity and what selling needs. What is open for people to test is in [TESTING.md](TESTING.md). Built that day and not tried with real hardware: the warning about double input, the choice to rest by app, the first steps for new users, the report, stopping scripts, and the folder for Steam. A page by a user that costs too much to draw is slowed down by itself. An update that is cut off was tried for real with a small stand-in program, 38 times at different moments: the old or the new version was always whole, and trying again always worked. Damaged packages were refused.
 
 ## By area
 
@@ -42,7 +42,7 @@ Whole interfaces made by the user have their own plan: [THEMES.md](THEMES.md). A
 | Desktop | Media, volume, microphone, screenshot, tabs, clipboard, volume of the app in front, next sound output | None |
 | Hardware | Xbox and PlayStation, Switch, own controllers, symbols, hot plugging, rumble, trigger resistance. Tilt aiming is tried (2026-12-27): it feels nice, the owner prefers the stick, so it stays an option that is off. Not tried: battery, vibration in the clicking trigger | None |
 | Adapting | Calibration in one minute, habit learning in small steps, both can be undone or turned off, going back to an earlier calibration | None |
-| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | The developer view goes slightly over 100 MB, and a window that fills a 4K display takes up to 95 MB. Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
+| Speed | Reading in small steps, cost memory, pauses when idle or in games, no garbage from readings that change nothing | The developer view goes slightly over 100 MB, and a window that fills a 4K display takes 100 to 108 MB and up to 134. Memory over hours of real use. Chrome, Discord, File Explorer and Windows Settings are measured |
 | Reliability | Releases on unplugging, locking and crashes, comes back after a crash (tried with a stand-in program that crashed, not with PadShift itself), one instance, tray. Steam's copy of a controller never takes over from the real one. Says so when an app runs as administrator | Real checks of sleep, the lock screen, Steam Input with a game, an administrator window, and of games and players in front (built on 2026-12-30: games that Windows knows count in a window too, and Plex and other players do not). Two controllers were only tried with virtual ones |
 
 Voice is built, see [VOICE.md](VOICE.md): typing by voice and voice commands, in English. Still to do: start it with a real controller button and type into a real field. The microphone with the installed program was tried on 2026-12-29.

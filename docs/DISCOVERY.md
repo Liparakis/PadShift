@@ -302,7 +302,19 @@ Measured on 2026-12-29 on the same computer: the Default page (Modern then) in a
 | Both sticks | 13 % | 8 % | not measured | not measured |
 | Sticks, triggers and buttons at once | 60 % | 20 % | 99 % | 50 % |
 
-Memory was 58 to 62 MB, and at most 95 MB at 3840 x 2160. The input side alone, with the window closed: 0.36 % while the pointer moves all the time, 0.2 % with a controller lying still, 0.01 ms from reading to action.
+Memory was 58 to 62 MB at 1280 x 752. At 3840 x 2160 it was 100 to 108 MB, and 134 at most. This table first said 95 MB, which does not repeat. The input side alone, with the window closed: 0.36 % while the pointer moves all the time, 0.2 % with a controller lying still, 0.01 ms from reading to action.
+
+**Pages made by users**, 200 pieces, which is the most that can be seen at once. Measured on 2026-12-30, one run each, share of one core:
+
+| Page | Window | Before | With the brake |
+|---|---|---|---|
+| Nothing moves | 1280 x 752 | 2 % | same |
+| Bars, numbers, and circles that follow the sticks | 1280 x 752 | 31 % | 24 % |
+| Pieces that float and glow | 1280 x 752 | 72 % | 27 % |
+| Bars, numbers, and circles that follow the sticks | 3840 x 2160 | 91 % | 48 % |
+| Pieces that float and glow | 3840 x 2160 | 51 % | 51 % |
+
+The brake is `DrawingPace`: when PadShift needs more than 40 % of a core, the window draws fewer pictures a second, down to 15 for the controller and 10 for floating pieces. It follows the cost, so it also works on a slower computer. The pointer, the buttons and the overlay do not wait for it. Moving pictures (GIF) keep their own speed. Memory was 39 to 48 MB, and 82 to 117 at 4K.
 
 Adjustable sizes cost 2 to 5 ms when a page opens, and nothing at rest or while a stick moves. One of three runs at 3840 x 2192 with 200 % showed 29 % at rest, and the two repeats 0.2 and 0.6 %. What caused it is not known.
 

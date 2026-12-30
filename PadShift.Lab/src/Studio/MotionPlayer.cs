@@ -15,6 +15,8 @@ internal sealed class MotionPlayer {
     // Slow motions look the same with half of the pictures.
     private static readonly TimeSpan Calm = TimeSpan.FromMilliseconds(33);
 
+    private static readonly TimeSpan Longest = TimeSpan.FromMilliseconds(100);
+
     private readonly AppWindow _app;
     private readonly Control _host;
     private readonly List<Moving> _moving = [];
@@ -81,7 +83,7 @@ internal sealed class MotionPlayer {
             return;
         }
 
-        _timer.Interval = isBrief ? Smooth : Calm;
+        _timer.Interval = _app.Pace.Of(isBrief ? Smooth : Calm, Longest);
         if (!_timer.IsEnabled && TopLevel.GetTopLevel(_host) is not null) _timer.Start();
     }
 
